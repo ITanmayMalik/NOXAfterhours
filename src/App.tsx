@@ -73,6 +73,35 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    const handleRedirect = () => {
+      const hostname = window.location.hostname;
+      const pathname = window.location.pathname;
+      const hash = window.location.hash;
+
+      // Check if we are on the production domain (noxafterhours.com or www.noxafterhours.com)
+      const isProductionDomain = hostname === 'noxafterhours.com' || hostname === 'www.noxafterhours.com';
+      
+      if (isProductionDomain) {
+        if (pathname === '/admin' || pathname.startsWith('/admin/') || hash === '#admin') {
+          console.log('Redirecting to secure admin subdomain...');
+          window.location.href = 'https://admin.noxafterhours.com';
+        }
+      }
+    };
+
+    handleRedirect();
+    
+    // Support dynamic updates if they change link hash to #admin
+    window.addEventListener('hashchange', handleRedirect);
+    window.addEventListener('popstate', handleRedirect);
+    
+    return () => {
+      window.removeEventListener('hashchange', handleRedirect);
+      window.removeEventListener('popstate', handleRedirect);
+    };
+  }, []);
+
   // Hostname matching for domain boundaries:
   // - If admin.noxafterhours.com is mapped, render Admin console.
   // - Support fallback url keywords/hashes for testing inside Vite containers.
@@ -84,9 +113,17 @@ export default function App() {
     const pathname = window.location.pathname;
     const hash = window.location.hash;
 
+    const isMainProdDomain = hostname === 'noxafterhours.com' || hostname === 'www.noxafterhours.com';
+
+    if (isMainProdDomain) {
+      // Main site should only redirect, never build/render admin module inside main route
+      return false;
+    }
+
     return (
       hostname === 'admin.noxafterhours.com' ||
-      pathname.startsWith('/admin') ||
+      pathname === '/admin' ||
+      pathname.startsWith('/admin/') ||
       hash === '#admin'
     );
   };

@@ -160,8 +160,8 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
         <div className="lg:col-span-7 space-y-8 text-left">
           
           <div className="border-b border-white/5 pb-4">
-            <h2 className="font-display font-light text-xl tracking-wide uppercase text-white/95">SHIPPING DIRECTIVES</h2>
-            <p className="text-[9px] text-white/30 tracking-widest uppercase mt-0.5">Please specify precise parameters for billing and transit routing.</p>
+            <h2 className="font-display font-light text-xl tracking-wide uppercase text-white/95">SHIPPING DETAILS</h2>
+            <p className="text-[9px] text-white/30 tracking-widest uppercase mt-0.5">Please enter your shipping address below for checkout and delivery.</p>
           </div>
 
           {checkoutError && (
@@ -290,16 +290,16 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
                 {submittingCheckout ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    CONVERSION REDIRECTING PORTAL...
+                    REDIRECTING TO CHECKOUT...
                   </>
                 ) : (
                   <>
                     <CreditCard className="h-4 w-4" />
-                    PROCEDURE TO PAYMENT GATEWAY
+                    PROCEED TO CHECKOUT
                   </>
                 )}
               </button>
-              <span className="block text-[8px] text-white/20 uppercase tracking-widest text-center mt-3">PROCESSED UNDER HIGH-LEVEL ENCRYPTED SECURE SSL VIA STRIPE INC.</span>
+              <span className="block text-[8px] text-white/20 uppercase tracking-widest text-center mt-3">Secure payments processed by Stripe.</span>
             </div>
 
           </form>
@@ -310,7 +310,7 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
         <div className="lg:col-span-5 space-y-6 text-left bg-zinc-950/20 p-6 rounded border border-white/5 h-fit">
           
           <div className="border-b border-white/5 pb-3">
-            <h3 className="text-[10px] font-semibold tracking-[0.2em] text-white/80">INVOICE SPECIFICATIONS</h3>
+            <h3 className="text-[10px] font-semibold tracking-[0.2em] text-white/80">ORDER SUMMARY</h3>
           </div>
 
           {/* Cart products */}
@@ -395,23 +395,23 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
             
             {discountAmount > 0 && (
               <div className="flex justify-between text-green-400">
-                <span>PROMOTIONAL REDUCTION</span>
+                <span>DISCOUNT</span>
                 <span>-${discountAmount.toFixed(2)}</span>
               </div>
             )}
 
             <div className="flex justify-between">
               <span>SHIPPING (FLAT RATE)</span>
-              <span className="text-white/95">{shippingTotal === 0 ? 'COMPLIMENTARY' : `$${shippingTotal.toFixed(2)}`}</span>
+              <span className="text-white/95">{shippingTotal === 0 ? 'FREE' : `$${shippingTotal.toFixed(2)}`}</span>
             </div>
 
             <div className="flex justify-between">
-              <span>SECURITY TAX (13% HST)</span>
+              <span>SALES TAX (13% HST)</span>
               <span className="text-white/95">${taxTotal.toFixed(2)}</span>
             </div>
 
             <div className="flex justify-between text-xs text-white border-t border-white/5 pt-3 font-semibold tracking-widest">
-              <span>INVOICE AGGREGATE</span>
+              <span>TOTAL</span>
               <span className="font-display font-bold text-sm text-white">${finalTotal.toFixed(2)} CAD</span>
             </div>
           </div>

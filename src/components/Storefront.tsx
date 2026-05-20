@@ -4,6 +4,7 @@ import { ShoppingBag, ChevronRight, X, Plus, Minus, Check, ArrowRight, Star, Hel
 import { db } from '../lib/firebase';
 import { collection, getDocs } from 'firebase/firestore';
 import { Product, Category, Collection } from '../types';
+import { navigateTo } from '../lib/navigation';
 
 // Import our custom modular sub-components
 import Navbar from './Navbar';
@@ -25,133 +26,68 @@ const BOOTSTRAP_COLLECTIONS: Collection[] = [
   { id: 'drop-2', name: 'TERRAIN TACTICAL', slug: 'terrain-tactical', description: 'Water-resistant micro ripstocks and nylon storage layers.', image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=600&auto=format&fit=crop&q=80', status: 'active', featured: true, productIds: [], launchDate: new Date().toISOString(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
 ];
 
-const BOOTSTRAP_PRODUCTS: Product[] = [
-  {
-    id: 'prod-1',
-    name: 'NOX "VORTEX" HEAVYWEIGHT FLEECE HOODIE',
-    slug: 'vortex-heavyweight-hoodie',
-    description: 'A heavyweight, highly structured fleece sweatshirt. 550 GSM French Terry, featuring custom embroidered vortex chest detailing, double-lined drop shoulder hood, and tight ribbed knit hems. Handcrafted in Canada.',
-    shortDescription: 'Heavy-duty 550 GSM French Terry streetwear hoodie.',
-    price: 180,
-    salePrice: 165,
-    categoryId: 'cat-1',
-    categoryName: 'Hoodies',
-    dropId: 'drop-1',
-    dropName: 'VORTEX NOISE',
-    images: [
-      'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'
-    ],
-    sizes: ['S', 'M', 'L', 'XL'],
-    colors: ['Onyx Black', 'Ash Greige'],
-    inventory: 45,
-    sku: 'NOX-VTX-HD-BLK',
-    status: 'active',
-    featured: true,
-    isFeatured: true,
-    isNewArrival: true,
-    isSale: true,
-    isFinalSale: false,
-    isOutOfStock: false,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  },
-  {
-    id: 'prod-2',
-    name: 'NOX PROJECT "CHRONO" DECONSTRUCTED TEE',
-    slug: 'chrono-deconstructed-tee',
-    description: 'Constructed from premium 280 GSM single jersey cotton. Features custom raw-edge split seams, double-layered neck band, and back industrial schematic printing.',
-    shortDescription: 'Premium deconstructed 280 GSM heavyweight cotton tee.',
-    price: 85,
-    salePrice: 0,
-    categoryId: 'cat-2',
-    categoryName: 'T-Shirts',
-    dropId: 'drop-1',
-    dropName: 'VORTEX NOISE',
-    images: [
-      'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=600&auto=format&fit=crop&q=80'
-    ],
-    sizes: ['S', 'M', 'L', 'XL'],
-    colors: ['Chalk White', 'Core Onyx'],
-    inventory: 60,
-    sku: 'NOX-CHRN-TE-WHT',
-    status: 'active',
-    featured: true,
-    isFeatured: true,
-    isNewArrival: false,
-    isSale: false,
-    isFinalSale: false,
-    isOutOfStock: false,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  },
-  {
-    id: 'prod-3',
-    name: 'NOX ACTIVE "TERRAIN" TECHNICAL STRETCH CARGOS',
-    slug: 'terrain-technical-cargos',
-    description: 'Engineered with double-woven windproof nylon. Includes deep utility multi-pockets, articulated knees for enhanced extension range, water-resistant zippers, and toggled cuff cords.',
-    shortDescription: 'Water-resistant technical stretch cargos.',
-    price: 155,
-    salePrice: 139,
-    categoryId: 'cat-3',
-    categoryName: 'Pants',
-    dropId: 'drop-2',
-    dropName: 'TERRAIN TACTICAL',
-    images: [
-      'https://images.unsplash.com/photo-1542272604-787c3835535d?w=600&auto=format&fit=crop&q=80'
-    ],
-    sizes: ['30', '32', '34', '36'],
-    colors: ['Steel Olive', 'Onyx Black'],
-    inventory: 12,
-    sku: 'NOX-TER-CG-OLV',
-    status: 'active',
-    featured: true,
-    isFeatured: true,
-    isNewArrival: true,
-    isSale: true,
-    isFinalSale: false,
-    isOutOfStock: false,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  },
-  {
-    id: 'prod-4',
-    name: 'NOX AFTERHOURS "ELEMENT" STRAPBACK CAP',
-    slug: 'element-strapback-cap',
-    description: 'Completed in a six-panel structured design using heavy carbon twill fabric. Highlighted by high-density 3D rubber emblem at front panel and buckle strapback adjuster.',
-    shortDescription: 'Heavy carbon twill structured 6-panel cap.',
-    price: 55,
-    salePrice: 0,
-    categoryId: 'cat-4',
-    categoryName: 'Activewear',
-    dropId: 'drop-2',
-    dropName: 'TERRAIN TACTICAL',
-    images: [
-      'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=600&auto=format&fit=crop&q=80'
-    ],
-    sizes: ['OS'],
-    colors: ['Core Onyx'],
-    inventory: 0,
-    sku: 'NOX-ELM-CP-BLK',
-    status: 'active',
-    featured: false,
-    isFeatured: false,
-    isNewArrival: false,
-    isSale: false,
-    isFinalSale: true,
-    isOutOfStock: true,
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  }
-];
-
 export default function Storefront() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // View state: 'home', 'shop', 'collections', 'about', 'contact', 'checkout', 'category-{slug}', 'drop-{slug}', 'shop-sale'
-  const [currentView, setView] = useState('home');
+  // Real-path router system
+  const [currentPath, setCurrentPath] = useState(window.location.pathname);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentPath(window.location.pathname);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Derive active view from URL path
+  const getDerivedViewFromPath = (path: string): string => {
+    const parts = path.split('/').filter(Boolean);
+    if (parts.length === 0) return 'home';
+    const first = parts[0];
+    if (first === 'shop') return 'shop';
+    if (first === 'product') return 'product-detail';
+    if (first === 'category' && parts[1]) return `category-${parts[1]}`;
+    if (first === 'collections') {
+      if (parts[1]) return `drop-${parts[1]}`;
+      return 'collections';
+    }
+    if (first === 'cart') return 'cart';
+    if (first === 'checkout') return 'checkout';
+    if (first === 'order-confirmation') return 'order-confirmation';
+    if (first === 'contact') return 'contact';
+    if (first === 'faq') return 'faq';
+    if (first === 'size-guide') return 'size-guide';
+    if (first === 'shipping-policy') return 'shipping-policy';
+    if (first === 'return-policy') return 'return-policy';
+    if (first === 'refund-policy') return 'refund-policy';
+    if (first === 'privacy-policy') return 'privacy-policy';
+    if (first === 'terms-of-service') return 'terms-of-service';
+    return 'home';
+  };
+
+  const currentView = getDerivedViewFromPath(currentPath);
+
+  // Backward compatible dispatcher for click buttons inside old subcomponents
+  const setView = (view: string) => {
+    if (view === 'home') navigateTo('/');
+    else if (view === 'shop') navigateTo('/shop');
+    else if (view === 'collections') navigateTo('/collections');
+    else if (view === 'contact') navigateTo('/contact');
+    else if (view === 'checkout') navigateTo('/checkout');
+    else if (view === 'about') navigateTo('/faq');
+    else if (view === 'shop-sale') navigateTo('/shop?sale=true');
+    else if (view.startsWith('category-')) {
+      navigateTo(`/category/${view.replace('category-', '')}`);
+    } else if (view.startsWith('drop-')) {
+      navigateTo(`/collections/${view.replace('drop-', '')}`);
+    } else {
+      navigateTo('/');
+    }
+  };
 
   // Filters for Shop Page
   const [filterCategory, setFilterCategory] = useState<string>('all');
@@ -222,7 +158,7 @@ export default function Storefront() {
         });
 
         // Use high-end bootstrapps on locked empty datasets
-        if (finalProds.length === 0) finalProds = BOOTSTRAP_PRODUCTS;
+        if (finalProds.length === 0) finalProds = [];
         if (finalCats.length === 0) finalCats = BOOTSTRAP_CATEGORIES;
         if (finalColls.length === 0) finalColls = BOOTSTRAP_ITEMS();
 
@@ -232,7 +168,7 @@ export default function Storefront() {
         setCollections(finalColls.length > 0 ? finalColls : BOOTSTRAP_COLLECTIONS);
       } catch (err) {
         console.error('Core catalog sync failure, adopting fallback boots:', err);
-        setProducts(BOOTSTRAP_PRODUCTS);
+        setProducts([]);
         setCategories(BOOTSTRAP_CATEGORIES);
         setCollections(BOOTSTRAP_COLLECTIONS);
       } finally {
@@ -501,22 +437,28 @@ export default function Storefront() {
                 </button>
               </div>
 
-              <div id="featured-items-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
-                {products
-                  .filter(p => p.status === 'active' && (p.isFeatured || p.isNewArrival))
-                  .slice(0, 3)
-                  .map(product => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                      onClick={() => {
-                        setSelectedProduct(product);
-                        setChosenSize(product.sizes[0] || 'S');
-                        setChosenColor(product.colors[0] || 'Core Onyx');
-                      }}
-                    />
-                  ))}
-              </div>
+              {products.filter(p => p.status === 'active' && (p.isFeatured || p.isNewArrival)).length === 0 ? (
+                <div className="min-h-[180px] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-2">
+                  <p className="text-[10px] uppercase text-white/30 tracking-widest font-mono">No products available yet.</p>
+                </div>
+              ) : (
+                <div id="featured-items-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
+                  {products
+                    .filter(p => p.status === 'active' && (p.isFeatured || p.isNewArrival))
+                    .slice(0, 3)
+                    .map(product => (
+                      <ProductCard
+                        key={product.id}
+                        product={product}
+                        onClick={() => {
+                          setSelectedProduct(product);
+                          setChosenSize(product.sizes[0] || 'S');
+                          setChosenColor(product.colors[0] || 'Core Onyx');
+                        }}
+                      />
+                    ))}
+                </div>
+              )}
             </section>
 
             {/* FEATURED COLLECTIONS / DROPS FOCUSBANNER */}
@@ -596,9 +538,9 @@ export default function Storefront() {
 
             {/* BRAND STORY SEC STATEMENT */}
             <section className="max-w-5xl mx-auto px-6 text-center py-12 space-y-6">
-              <span className="font-mono text-[9px] tracking-[0.3em] text-white/30 uppercase block">THE BRAND REVELATION</span>
+              <span className="font-mono text-[9px] tracking-[0.3em] text-white/30 uppercase block">OUR STORY</span>
               <p className="font-sans font-extralight text-xl sm:text-2xl lg:text-3xl uppercase tracking-wider leading-relaxed text-[#eae5db]/90">
-                "NOX Afterhours operates on a silent oath. We reject standard fast fashion telemetry in pursuit of tactile longevity. Every fabric thread is milled under North American guidelines to sustain complete kinetic performance across cold midnight boundaries."
+                "NOX Afterhours is a Calgary-based independent streetwear brand. We design premium heavyweight garments built to last, sourcing high-quality materials and paying close attention to fit, craftsmanship, and details."
               </p>
               <div className="h-px w-20 bg-white/20 mx-auto" />
               <span className="font-mono text-[8.5px] tracking-widest text-white/20 uppercase block">Calgary, Alberta • Canadian Crafted Series</span>
@@ -609,10 +551,10 @@ export default function Storefront() {
               <div className="bg-[#090909] border border-white/5 p-8 sm:p-12 rounded relative overflow-hidden backdrop-blur-md text-center space-y-6">
                 <div className="absolute -top-12 -right-12 w-32 h-32 bg-zinc-900/40 rounded-full blur-3xl pointer-events-none" />
                 
-                <span className="font-mono text-[9px] tracking-[0.3em] text-[#d6cbbc] uppercase">WAITLIST INITIAL SIGNAL</span>
-                <h3 className="font-display font-light text-2xl uppercase tracking-wider text-white">JOIN STRATEGIC COVENANT</h3>
+                <span className="font-mono text-[9px] tracking-[0.3em] text-[#d6cbbc] uppercase">JOIN OUR NEWSLETTER</span>
+                <h3 className="font-display font-light text-2xl uppercase tracking-wider text-white">GET COLLECTION UPDATES</h3>
                 <p className="font-mono text-[10px] text-white/40 max-w-md mx-auto leading-relaxed uppercase">
-                  Transmit your email grid parameters below to receive zero-latency signals on subsequent drops, private password allocations, and limited archives access.
+                  Enter your email below to receive updates on upcoming drops, exclusive notifications, and early access to the archives.
                 </p>
 
                 <div className="max-w-md mx-auto flex flex-col sm:flex-row gap-3 pt-2">
@@ -622,16 +564,443 @@ export default function Storefront() {
                     className="flex-1 bg-black/60 border border-white/10 rounded px-4 py-3.5 font-mono text-[10px] tracking-widest uppercase focus:outline-none focus:border-white/30 text-white text-center sm:text-left"
                   />
                   <button
-                    onClick={() => alert("Subscription Signal Synchronized.")}
+                    onClick={() => alert("Thank you for subscribing. You've been added to our updates list!")}
                     className="bg-white hover:bg-neutral-200 text-black px-6 py-3.5 rounded font-mono text-[10px] uppercase tracking-[0.2em] font-bold duration-300 cursor-pointer text-center"
                   >
-                    TRANSMIT EMAIL
+                    SUBSCRIBE
                   </button>
                 </div>
-                <span className="block text-[8px] text-white/20 uppercase tracking-widest leading-none mt-2">WE DISPATCH ZERO TELEMETRY BLUNDER OR COMMERCIAL STATIC.</span>
+                <span className="block text-[8px] text-white/20 uppercase tracking-widest leading-none mt-2">WE ONLY SEND ESSENTIAL UPDATES. NO SPAM.</span>
               </div>
             </section>
 
+          </div>
+        ) : currentView === 'product-detail' ? (
+          /* DEDICATED PRODUCT ACCORD SCREEN */
+          <div className="max-w-5xl mx-auto px-6 py-16 text-left font-mono">
+            {(() => {
+              // Extract slug from URL path, standard: /product/:slug
+              const pathParts = currentPath.split('/').filter(Boolean);
+              const slug = pathParts[1] || '';
+              const matchedProduct = products.find(p => p.slug === slug);
+              
+              const productToRender = matchedProduct || selectedProduct;
+
+              if (!productToRender) {
+                return (
+                  <div className="min-h-[40vh] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-4">
+                    <p className="text-[11px] uppercase tracking-widest text-white/40">Product profile not found in current series indexes.</p>
+                    <button 
+                      onClick={() => setView('shop')}
+                      className="px-6 py-3 bg-white text-black text-[10px] uppercase tracking-widest font-bold font-mono rounded duration-150 cursor-pointer hover:bg-zinc-200"
+                    >
+                      Return to Active Listings
+                    </button>
+                  </div>
+                );
+              }
+
+              return (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-12 sm:gap-16 pt-6">
+                  
+                  {/* Images and back path links */}
+                  <div className="space-y-4">
+                    <div className="aspect-square w-full rounded-lg overflow-hidden border border-white/5 bg-black/60 relative group">
+                      <img 
+                        src={productToRender.images?.[0] || 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'} 
+                        alt={productToRender.name}
+                        className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500"
+                      />
+                    </div>
+                    <div className="flex gap-4">
+                      <button 
+                        onClick={() => setView('shop')}
+                        className="text-[10px] uppercase text-white/40 hover:text-white transition duration-150 cursor-pointer"
+                      >
+                        ← Back to Apparel Catalog
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Specific details panel */}
+                  <div className="flex flex-col justify-start space-y-6 text-left">
+                    <div className="border-b border-white/5 pb-4 space-y-1">
+                      <span className="text-[9px] font-mono tracking-[0.25em] text-[#d6cbbc] uppercase">{productToRender.categoryName || 'GENERAL APPAREL'}</span>
+                      <h1 className="font-display font-light text-2xl sm:text-3xl tracking-normal uppercase text-white leading-tight font-sans">{productToRender.name}</h1>
+                      {productToRender.dropName && (
+                        <span className="text-[9.5px] uppercase tracking-wider text-white/30 block">Series Launch: {productToRender.dropName}</span>
+                      )}
+                    </div>
+
+                    <div className="text-xl font-bold tracking-tight text-white border-b border-white/5 pb-4">
+                      {productToRender.salePrice > 0 && productToRender.salePrice < productToRender.price ? (
+                        <div className="flex items-baseline gap-2.5">
+                          <span className="text-red-400 font-bold text-lg">${productToRender.salePrice} CAD</span>
+                          <span className="text-xs text-white/30 line-through">${productToRender.price} CAD</span>
+                        </div>
+                      ) : (
+                        <span className="font-bold text-lg">${productToRender.price} CAD</span>
+                      )}
+                    </div>
+
+                    <p className="text-[10px] text-white/50 leading-relaxed uppercase tracking-wide">
+                      {productToRender.description}
+                    </p>
+
+                    {productToRender.sizes?.length > 0 && (
+                      <div className="space-y-2.5 border-t border-white/5 pt-4">
+                        <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc] font-bold block">Apparel Fit Frame</span>
+                        <div className="flex flex-wrap gap-2">
+                          {productToRender.sizes.map(sz => (
+                            <button
+                              key={sz}
+                              onClick={() => setChosenSize(sz)}
+                              className={`px-4 py-2 border text-[9.5px] tracking-widest uppercase font-bold duration-150 cursor-pointer ${
+                                chosenSize === sz 
+                                  ? 'bg-white border-white text-black' 
+                                  : 'bg-transparent border-white/10 text-white hover:border-white/30'
+                              }`}
+                            >
+                              {sz}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {productToRender.colors?.length > 0 && (
+                      <div className="space-y-2.5 border-t border-white/5 pt-4">
+                        <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc] font-bold block">Spec Formulated Dye</span>
+                        <div className="flex flex-wrap gap-2">
+                          {productToRender.colors.map(col => (
+                            <button
+                              key={col}
+                              onClick={() => setChosenColor(col)}
+                              className={`px-4 py-2 border text-[9px] uppercase tracking-wider font-semibold duration-150 cursor-pointer ${
+                                chosenColor === col 
+                                  ? 'bg-white border-white text-black' 
+                                  : 'bg-transparent border-white/10 text-white/75 hover:border-white/30'
+                              }`}
+                            >
+                              {col}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="text-[8px] font-mono tracking-widest text-white/30 uppercase mt-2">
+                      Logistics check: {(productToRender.isOutOfStock || productToRender.inventory <= 0) ? '0 PIECES REMAINING' : `${productToRender.inventory} UNITS SHIPPABLE`}
+                    </div>
+
+                    <button
+                      disabled={productToRender.isOutOfStock || productToRender.inventory <= 0}
+                      onClick={() => {
+                        addToCart(productToRender, chosenSize || productToRender.sizes[0] || 'OS', chosenColor || productToRender.colors[0] || 'Default');
+                        setCartOpen(true);
+                      }}
+                      className="w-full bg-white hover:bg-neutral-200 text-black font-mono text-[9.5px] uppercase font-bold tracking-[0.2em] py-4 rounded duration-150 cursor-pointer disabled:bg-white/10 disabled:text-white/20 disabled:cursor-not-allowed mt-4 flex items-center justify-center gap-2"
+                    >
+                      <ShoppingBag className="h-3.5 w-3.5" />
+                      {(productToRender.isOutOfStock || productToRender.inventory <= 0) ? 'OUT OF STOCK' : 'ADD TO ACTIVE GEAR BAG'}
+                    </button>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        ) : currentView === 'cart' ? (
+          /* DEDICATED FULL SCREEN CART PAGE */
+          <div className="max-w-4xl mx-auto px-6 py-16 text-left font-mono">
+            <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between font-mono">
+              <div>
+                <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">ACTIVE LOAD LAYOUT</span>
+                <h1 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">YOUR GEAR BAG</h1>
+              </div>
+              <span className="text-[9px] text-[#d6cbbc] uppercase tracking-wider">{cart.length} UNIQUE FORMULATIONS</span>
+            </div>
+
+            {cart.length === 0 ? (
+              <div className="min-h-[300px] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-4">
+                <ShoppingBag className="h-8 w-8 text-white/20 stroke-[1]" />
+                <p className="text-[10px] uppercase text-white/30 tracking-widest font-mono">Your active gear bag is empty.</p>
+                <button 
+                  onClick={() => setView('shop')}
+                  className="px-6 py-3 bg-white text-black text-[9.5px] font-bold uppercase tracking-widest rounded transition duration-200 cursor-pointer hover:bg-neutral-200"
+                >
+                  Explore Apparel
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
+                <div className="lg:col-span-2 space-y-6">
+                  {cart.map((item, idx) => (
+                    <div 
+                      key={`${item.product.id}-${item.size}-${item.color}-${idx}`} 
+                      className="flex gap-4 p-4 border border-white/5 bg-[#080808]/60 rounded-md relative text-left"
+                    >
+                      <div className="h-20 w-20 rounded bg-black/40 border border-white/5 overflow-hidden flex-shrink-0">
+                        <img 
+                          src={item.product.images?.[0] || 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'} 
+                          alt={item.product.name} 
+                          className="h-full w-full object-cover" 
+                        />
+                      </div>
+                      <div className="flex-grow space-y-1 min-w-0">
+                        <h3 className="text-[10px] font-bold text-white uppercase truncate">{item.product.name}</h3>
+                        <div className="flex flex-wrap items-center gap-2.5 text-[8.5px] text-white/40 uppercase font-medium">
+                          <span>Size: <span className="text-white">{item.size}</span></span>
+                          <span>•</span>
+                          <span>Color: <span className="text-white">{item.color}</span></span>
+                        </div>
+                        <div className="text-[9px] font-semibold text-white/85 pt-1">
+                          ${item.product.price} CAD
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col items-end justify-between min-h-[80px]">
+                        <button 
+                          onClick={() => {
+                            const nextCart = cart.filter((_, i) => i !== idx);
+                            setCart(nextCart);
+                            localStorage.setItem('nox_cart_list', JSON.stringify(nextCart));
+                          }}
+                          className="p-1 text-white/30 hover:text-red-400 transition cursor-pointer"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                        <div className="flex items-center gap-1.5 border border-white/10 rounded bg-black px-1.5 py-1">
+                          <button 
+                            onClick={() => {
+                              const nextCart = [...cart];
+                              if (item.quantity > 1) {
+                                nextCart[idx].quantity = item.quantity - 1;
+                              } else {
+                                nextCart.splice(idx, 1);
+                              }
+                              setCart(nextCart);
+                              localStorage.setItem('nox_cart_list', JSON.stringify(nextCart));
+                            }}
+                            className="p-0.5 text-white/40 hover:text-white transition cursor-pointer"
+                          >
+                            <Minus className="h-2.5 w-2.5" />
+                          </button>
+                          <span className="text-[9.5px] font-semibold text-white px-1.5">{item.quantity}</span>
+                          <button 
+                            onClick={() => {
+                              const nextCart = [...cart];
+                              nextCart[idx].quantity = item.quantity + 1;
+                              setCart(nextCart);
+                              localStorage.setItem('nox_cart_list', JSON.stringify(nextCart));
+                            }}
+                            className="p-0.5 text-white/40 hover:text-white transition cursor-pointer"
+                          >
+                            <Plus className="h-2.5 w-2.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="bg-[#070707]/90 border border-white/5 rounded-md p-6 h-fit space-y-6">
+                  <h3 className="text-[10px] font-bold text-white uppercase tracking-widest border-b border-white/5 pb-2">ORDER LEDGER</h3>
+                  
+                  <div className="space-y-3 text-[9.5px] uppercase tracking-wider text-white/40">
+                    <div className="flex justify-between font-mono">
+                      <span>Subtotal</span>
+                      <span className="text-white font-semibold">${cart.reduce((total, i) => total + (i.product.price * i.quantity), 0)} CAD</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Standard Logistics</span>
+                      <span className="text-emerald-400 font-semibold">FREE DELIVERY</span>
+                    </div>
+                    <div className="flex justify-between border-t border-white/5 pt-3 text-white font-bold text-[10.5px]">
+                      <span>TOTAL DUE</span>
+                      <span>${cart.reduce((total, i) => total + (i.product.price * i.quantity), 0)} CAD</span>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() => setView('checkout')}
+                    className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-[9.5px] uppercase font-bold tracking-[0.2em] transition cursor-pointer text-center block"
+                  >
+                    PROCEED TO SECURE CHECKOUT
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : currentView === 'order-confirmation' ? (
+          /* DEDICATED ORDER CONFIRMATION SCREEN */
+          <div className="max-w-2xl mx-auto px-6 py-20 text-center font-mono space-y-8">
+            <div className="h-16 w-16 bg-emerald-950/30 border border-emerald-500/30 rounded-full flex items-center justify-center mx-auto text-emerald-400">
+              <Check className="h-8 w-8 stroke-[1.5]" />
+            </div>
+            <div className="space-y-3">
+              <span className="text-[9px] tracking-[0.25em] text-emerald-400 uppercase block font-bold">TRANSACTION SUCCESSFULLY COMPLETED</span>
+              <h1 className="font-display font-light text-3xl uppercase tracking-wider text-white mt-1">ORDER CONFIRMED</h1>
+              <p className="text-[10px] uppercase text-white/40 tracking-widest font-mono">
+                YOUR RECORD: {stripeSuccessOrderNum || 'NX-' + Date.now().toString().slice(-6)}
+              </p>
+            </div>
+            <div className="bg-[#090909] border border-white/5 p-6 rounded text-left space-y-4 text-[10px] uppercase tracking-wider text-white/50">
+              <p className="text-white font-bold text-center">FULFILLMENT DISPATCH DIRECTIVES</p>
+              <div className="border-t border-white/5 pt-3 space-y-2.5">
+                <p>• A confirmation email has been dispatched to your provided contact channel.</p>
+                <p>• Fleet logistics will package your heavyweight apparel within 2-4 business days.</p>
+                <p>• A tracking ledger will be transmitted automatically once shipment departs Calgary.</p>
+              </div>
+            </div>
+            <div>
+              <button
+                onClick={() => setView('home')}
+                className="w-full bg-white hover:bg-neutral-200 text-black py-4 rounded font-mono text-[9.5px] uppercase tracking-[0.2em] font-bold transition cursor-pointer border-0"
+              >
+                RETURN TO OPERATIONS CENTRE
+              </button>
+            </div>
+          </div>
+        ) : ['shipping-policy', 'return-policy', 'refund-policy', 'privacy-policy', 'terms-of-service', 'faq', 'size-guide'].includes(currentView) ? (
+          /* DEDICATED INFO/POLICY INLINE ROUTE PAGES */
+          <div className="max-w-3xl mx-auto px-6 py-16 text-left font-mono">
+            <div className="border-b border-white/5 pb-6 mb-8">
+              <span className="text-[9px] tracking-[0.25em] text-[#d6cbbc]/50 uppercase block">NOX AFTERHOURS SYSTEM REFERENCE</span>
+              <h1 className="font-display font-light text-3xl uppercase tracking-wider text-white mt-1">
+                {currentView === 'shipping-policy' ? 'SHIPPING POLICY' :
+                 currentView === 'return-policy' ? 'RETURN POLICY' :
+                 currentView === 'refund-policy' ? 'REFUND POLICY' :
+                 currentView === 'privacy-policy' ? 'PRIVACY POLICY' :
+                 currentView === 'terms-of-service' ? 'TERMS OF SERVICE' :
+                 currentView === 'faq' ? 'FAQ' : 'SIZE GUIDE'}
+              </h1>
+              <p className="text-[10px] uppercase tracking-wider text-white/40 block mt-2">
+                {currentView === 'shipping-policy' ? 'Fast shipping and tracking for all orders.' :
+                 currentView === 'return-policy' ? 'How to return or exchange your items.' :
+                 currentView === 'refund-policy' ? 'Processing your refunds.' :
+                 currentView === 'privacy-policy' ? 'How we handle your personal information.' :
+                 currentView === 'terms-of-service' ? 'Terms of using our store.' :
+                 currentView === 'faq' ? 'Frequently Asked Questions.' : 'Sizing specifications and fit chart.'}
+              </p>
+            </div>
+            
+            <div className="bg-[#090909] border border-white/5 p-8 rounded shadow-xl text-white">
+              {currentView === 'shipping-policy' && (
+                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed">
+                  <p className="text-white font-semibold border-b border-white/5 pb-1">1. SHIPPING RATES</p>
+                  <p>Standard shipping rates are calculated at checkout. We provide free shipping for all orders exceeding $150.00 CAD.</p>
+                  <p className="text-white font-semibold border-b border-white/5 pb-1">2. PROCESSING TIME</p>
+                  <p>Please allow 2 to 4 business days for your order to be processed. Once shipped, we will email you your tracking information.</p>
+                  <p className="text-white font-semibold border-b border-white/5 pb-1">3. DESTINATIONS</p>
+                  <p>We ship to Canada, United States, United Kingdom, France, and Germany. Customs fees and import duties are the responsibility of the recipient.</p>
+                </div>
+              )}
+
+              {currentView === 'return-policy' && (
+                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed">
+                  <p className="text-white font-bold border-b border-white/5 pb-1">1. 14-DAY RETURNS</p>
+                  <p>You can return your items within 14 days of delivery. Returns will not be processed or accepted after this 14-day window.</p>
+                  <p className="text-white font-semibold border-b border-white/5 pb-1">2. RETURN SHIPPING</p>
+                  <p>Return shipping costs are the responsibility of the customer. We recommend using a trackable shipping service, as we cannot be responsible for lost items.</p>
+                  <p className="text-white font-semibold border-b border-white/5 pb-1">3. ITEM CONDITION</p>
+                  <p>Items must be unworn, unwashed, and in their original condition with all original packaging intact.</p>
+                  <p className="text-white font-semibold border-b border-white/5 pb-1">4. FINAL SALE</p>
+                  <p className="text-red-400 font-bold font-mono">ITEMS BOUGHT DURING SALES, WITH DISCOUNTS, OR SPECIAL CODES AND MARKED AS "FINAL SALE" CANNOT BE RETURNED OR EXCHANGED.</p>
+                </div>
+              )}
+
+              {currentView === 'refund-policy' && (
+                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed">
+                  <p className="text-white font-semibold border-b border-white/5 pb-1">1. INSPECTION</p>
+                  <p>Once your return is received at our Calgary facility, we will inspect the items within 3 to 5 business days.</p>
+                  <p className="text-white font-semibold border-b border-white/5 pb-1">2. REFUND METHOD</p>
+                  <p>Once approved, your refund will be processed back to your original payment method. Refunds usually take up to 10 business days to appear on your bank statement.</p>
+                </div>
+              )}
+
+              {currentView === 'privacy-policy' && (
+                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed">
+                  <p className="text-white font-semibold border-b border-white/5 pb-1">1. INFORMATION WE COLLECT</p>
+                  <p>We collect standard customer information such as your name, billing address, shipping address, and email to securely process your order via Stripe.</p>
+                  <p className="text-white font-semibold border-b border-white/5 pb-1">2. WE DO NOT SELL YOUR DATA</p>
+                  <p>We do not share, sell, or trade your personal information with anyone. All data is processed securely through standard industry-safe systems.</p>
+                </div>
+              )}
+
+              {currentView === 'terms-of-service' && (
+                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed">
+                  <p className="text-white font-semibold border-b border-white/5 pb-1">1. INTELLECTUAL PROPERTY</p>
+                  <p>All graphics, brand marks, designs, text, and imagery on this store are the property of NOX Projects Inc. Calgary, Canada.</p>
+                  <p className="text-white font-semibold border-b border-white/5 pb-1">2. ORDER CANCELLATION</p>
+                  <p>We reserve the right to cancel orders, change prices, or limit order quantities at our discretion.</p>
+                </div>
+              )}
+
+              {currentView === 'faq' && (
+                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-mono">
+                  <p className="text-white font-semibold border-b border-white/5 pb-1">Q: ARE PIECES PRODUCED REPETITIVELY?</p>
+                  <p>A: No. All designs are strictly released in finite limited drops. Once collections are depleted, no restock operations are planned.</p>
+                  <p className="text-white font-semibold border-b border-white/5 pb-1">Q: WHERE ARE THE APPARELS CONSTRUCTED?</p>
+                  <p>A: Each heavyweight fleece, custom jersey, and technical cargo pants series is knitted, dyed, cut, and assembled directly inside premium Canadian textile facilities.</p>
+                  <p className="text-[#d6cbbc] font-semibold border-b border-white/5 pb-1">Q: IS CHECKOUT SECURE?</p>
+                  <p>A: Yes. All checkout transactions are processed securely through Stripe with industry-standard encryption, keeping your financial details private.</p>
+                </div>
+              )}
+
+              {currentView === 'size-guide' && (
+                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
+                  <p className="text-white font-semibold border-b border-white/5 pb-1 font-mono">STREETWEAR FIT INSTRUCTIONS</p>
+                  <p>Our pieces feature a relaxed, slightly oversized drop-shoulder fit. We recommend ordering your true size for the intended fit, or sizing down once for a more tailored fit.</p>
+                  <div className="border border-white/10 rounded overflow-hidden mt-4 font-mono">
+                    <table className="w-full text-left font-mono text-[9.5px] border-collapse bg-black/40">
+                      <thead>
+                        <tr className="border-b border-white/10 bg-white/5 text-white animate-pulse">
+                          <th className="p-3">SIZE</th>
+                          <th className="p-3">CHEST (IN)</th>
+                          <th className="p-3">LENGTH (IN)</th>
+                          <th className="p-3">FIT ESTIMATE</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr className="border-b border-white/5">
+                          <td className="p-3 font-bold text-white">S</td>
+                          <td className="p-3">24.5</td>
+                          <td className="p-3">26.0</td>
+                          <td className="p-3">150 - 170LBS</td>
+                        </tr>
+                        <tr className="border-b border-white/5">
+                          <td className="p-3 font-bold text-white">M</td>
+                          <td className="p-3">25.5</td>
+                          <td className="p-3">27.0</td>
+                          <td className="p-3">170 - 190LBS</td>
+                        </tr>
+                        <tr className="border-b border-white/5">
+                          <td className="p-3 font-bold text-white">L</td>
+                          <td className="p-3">26.5</td>
+                          <td className="p-3">28.0</td>
+                          <td className="p-3">190 - 210LBS</td>
+                        </tr>
+                        <tr className="border-b border-white/5">
+                          <td className="p-3 font-bold text-white">XL</td>
+                          <td className="p-3">27.5</td>
+                          <td className="p-3">29.0</td>
+                          <td className="p-3">210LBS+</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+            </div>
+            
+            <div className="mt-8">
+              <button 
+                onClick={() => setView('shop')}
+                className="px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-mono text-[9.5px] uppercase tracking-widest rounded-md cursor-pointer transition"
+              >
+                ← Return to Shop System
+              </button>
+            </div>
           </div>
         ) : currentView === 'collections' ? (
           /* ALL COLLECTIONS OVERVIEW PAGE */
@@ -697,7 +1066,7 @@ export default function Storefront() {
           /* CONTACT PAGE */
           <div className="max-w-2xl mx-auto px-6 py-16 space-y-8 text-left font-mono">
             <div className="border-b border-white/5 pb-4">
-              <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">SIGNAL CHANNELS</span>
+              <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">GET IN TOUCH</span>
               <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">CONTACT SUPPORT</h2>
             </div>
 
@@ -903,41 +1272,41 @@ export default function Storefront() {
           <div className="space-y-4">
             <img src="/nox-logo.png" alt="NOX" className="h-6 w-auto invert brightness-200" />
             <p className="text-[9px] uppercase tracking-wider text-white/30 leading-relaxed">
-              Nocturnal streetwear synthesis milled in high organic weights under strict Canadian ecological directives.
+              Premium heavyweight streetwear designed in Calgary, Canada.
             </p>
             <p className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]">© 2026 NOX PROJECTS INC. CALGARY, AB.</p>
           </div>
 
           {/* Core navigation */}
           <div className="space-y-3">
-            <h4 className="text-[10.5px] uppercase tracking-widest font-semibold text-[#d6cbbc]/95">SITEMAP DIRECTIVES</h4>
+            <h4 className="text-[10.5px] uppercase tracking-widest font-semibold text-[#d6cbbc]/95">SITEMAP</h4>
             <div className="flex flex-col gap-2 text-[9px] uppercase tracking-wider text-white/40 font-medium">
               <button onClick={() => setView('home')} className="hover:text-white cursor-pointer text-left pl-0">Home</button>
               <button onClick={() => setView('shop')} className="hover:text-white cursor-pointer text-left pl-0">Shop Apparel</button>
               <button onClick={() => setView('collections')} className="hover:text-white cursor-pointer text-left pl-0">Drops Archives</button>
-              <button onClick={() => setView('about')} className="hover:text-white cursor-pointer text-left pl-0">Manifesto Story</button>
+              <button onClick={() => setView('about')} className="hover:text-white cursor-pointer text-left pl-0">About Us</button>
             </div>
           </div>
 
           {/* Policy Links Dialog Triggers */}
           <div className="space-y-3">
-            <h4 className="text-[10.5px] uppercase tracking-widest font-semibold text-[#d6cbbc]/95">LEGAL FILINGS</h4>
+            <h4 className="text-[10.5px] uppercase tracking-widest font-semibold text-[#d6cbbc]/95">INFORMATION</h4>
             <div className="flex flex-col gap-2 text-[9px] uppercase tracking-wider text-white/40 font-medium">
               <button onClick={() => handleOpenPolicy('shipping')} className="hover:text-white cursor-pointer text-left pl-0">Shipping Policy</button>
               <button onClick={() => handleOpenPolicy('return')} className="hover:text-white cursor-pointer text-left pl-0">Return Policy</button>
               <button onClick={() => handleOpenPolicy('refund')} className="hover:text-white cursor-pointer text-left pl-0">Refund Policy</button>
-              <button onClick={() => handleOpenPolicy('privacy')} className="hover:text-white cursor-pointer text-left pl-0">Privacy Covenant</button>
+              <button onClick={() => handleOpenPolicy('privacy')} className="hover:text-white cursor-pointer text-left pl-0">Privacy Policy</button>
               <button onClick={() => handleOpenPolicy('terms')} className="hover:text-white cursor-pointer text-left pl-0">Terms of Service</button>
             </div>
           </div>
 
           {/* Interactive Utility support links */}
           <div className="space-y-3">
-            <h4 className="text-[10.5px] uppercase tracking-widest font-semibold text-[#d6cbbc]/95">UTILITY COMPASS</h4>
+            <h4 className="text-[10.5px] uppercase tracking-widest font-semibold text-[#d6cbbc]/95">HELP & SUPPORT</h4>
             <div className="flex flex-col gap-2 text-[9px] uppercase tracking-wider text-white/40 font-medium">
-              <button onClick={() => handleOpenPolicy('faq')} className="hover:text-white cursor-pointer text-left pl-0">FAQ & Diagnostics</button>
-              <button onClick={() => handleOpenPolicy('size-guide')} className="hover:text-white cursor-pointer text-left pl-0">Size Weight Matrix</button>
-              <button onClick={() => setView('contact')} className="hover:text-white cursor-pointer text-left pl-0">Submit Help Request</button>
+              <button onClick={() => handleOpenPolicy('faq')} className="hover:text-white cursor-pointer text-left pl-0">FAQ</button>
+              <button onClick={() => handleOpenPolicy('size-guide')} className="hover:text-white cursor-pointer text-left pl-0">Size Guide</button>
+              <button onClick={() => setView('contact')} className="hover:text-white cursor-pointer text-left pl-0">Contact Us</button>
             </div>
           </div>
 
@@ -1102,20 +1471,20 @@ export default function Storefront() {
               </div>
 
               <div className="space-y-2">
-                <span className="font-mono text-[8.5px] uppercase tracking-[0.25em] text-green-400 block font-bold">TRANSACTION SIGNAL APPROVED</span>
-                <h3 className="font-display font-light text-xl uppercase tracking-wider text-white">ORDER TRANSMISSION RECEIVED</h3>
-                <p className="font-mono text-[10px] text-white/50 tracking-wider">SECURE DIGIT TOKEN: <span className="text-white font-bold">{stripeSuccessOrderNum}</span></p>
+                <span className="font-mono text-[8.5px] uppercase tracking-[0.25em] text-green-400 block font-bold">PAYMENT APPROVED</span>
+                <h3 className="font-display font-light text-xl uppercase tracking-wider text-white">ORDER SUCCESSFULLY PLACED</h3>
+                <p className="font-mono text-[10px] text-white/50 tracking-wider">ORDER NUMBER: <span className="text-white font-bold">{stripeSuccessOrderNum}</span></p>
               </div>
 
               <p className="font-mono text-[9.5px] leading-relaxed tracking-wider text-white/40 max-w-xs mx-auto uppercase">
-                Your payment was successfully approved and authorized on Stripe secure grids. Items reserved and shipped from Calgary facility. Sync administrative telemetry panel to view metrics.
+                Your payment was successfully processed. Your items have been reserved and will be shipped from our Calgary warehouse.
               </p>
 
               <button
                 onClick={() => setStripeSuccessOrderNum(null)}
                 className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded.5 font-mono text-[9px] uppercase tracking-[0.2em] cursor-pointer transition font-bold"
               >
-                RETURN TO STATIONS
+                RETURN TO SHOP
               </button>
             </motion.div>
           </div>

@@ -18,113 +18,113 @@ export default function PolicyDialog({
 
   const POLICIES: { [key: string]: { title: string; subtitle: string; body: React.ReactNode } } = {
     'shipping': {
-      title: 'SHIPPING DIRECTIVES',
-      subtitle: 'Express logistics across secure channels.',
+      title: 'SHIPPING POLICY',
+      subtitle: 'Fast shipping and tracking for all orders.',
       body: (
-        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed">
-          <p className="text-white font-semibold">1. LOGISTICS & RATES</p>
+        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
+          <p className="text-white font-semibold">1. SHIPPING RATES</p>
           <p>
-            Standard shipping rates are calculated dynamically at checkout. We provide free Alberta priority express shipping for total orders exceeding $150.00 CAD.
+            Standard shipping rates are calculated at checkout. We provide free shipping for all orders exceeding $150.00 CAD.
           </p>
-          <p className="text-white font-semibold">2. DISPATCH LATENCY</p>
+          <p className="text-white font-semibold">2. PROCESSING TIME</p>
           <p>
-            Please allow 2 to 4 business days for order processing and secure packaging at our warehouse center. Once dispatched, a separate shipment notification containing tracking signatures is transmitted to your email.
+            Please allow 2 to 4 business days for your order to be processed. Once shipped, we will email you your tracking information.
           </p>
-          <p className="text-white font-semibold">3. DOMAIN ACCESSIBILITY</p>
+          <p className="text-white font-semibold">3. DESTINATIONS</p>
           <p>
-            We ship standard to Canada, United States, United Kingdom, France, and Germany. Any potential entry customs tariffs are the sole responsibility of the ordering recipient.
+            We ship to Canada, United States, United Kingdom, France, and Germany. Customs fees and import duties are the responsibility of the recipient.
           </p>
         </div>
       )
     },
     'return': {
-      title: 'RETURN PROCEDURE',
-      subtitle: 'Guidelines for product restoration.',
+      title: 'RETURN POLICY',
+      subtitle: 'How to return or exchange your items.',
       body: (
-        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed">
-          <p className="text-white font-bold">1. 14-DAY LIMITATION</p>
+        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
+          <p className="text-white font-bold">1. 14-DAY RETURNS</p>
           <p>
-            All return requests must be initialized within fourteen (14) days from the documented date of carrier delivery. No returns will be processed after this latency window expires.
+            You can return your items within 14 days of delivery. Returns will not be processed or accepted after this 14-day window.
           </p>
-          <p className="text-white font-semibold">2. TRANSPORTATION COST</p>
+          <p className="text-white font-semibold">2. RETURN SHIPPING</p>
           <p>
-            All shipments for item returns are rendered strictly at the customer’s expense. You must procure a trackable routing method, as NOX Afterhours assumes no liability for lost transit items.
+            Return shipping costs are the responsibility of the customer. We recommend using a trackable shipping service, as we cannot be responsible for lost items.
           </p>
-          <p className="text-white font-semibold">3. CONDITION CRITERIA</p>
+          <p className="text-white font-semibold">3. ITEM CONDITION</p>
           <p>
-            Returned items must remain completely unworn, unused, unwashed, and in the exact pristine condition they were received, complete with all original designer tags and secure packaging elements intact.
+            Items must be unworn, unwashed, and in their original condition with all tags and original packaging intact.
           </p>
-          <p className="text-white font-semibold">4. FINAL SALE EXCLUSIONS</p>
+          <p className="text-white font-semibold">4. FINAL SALE</p>
           <p className="text-red-400 font-bold">
-            ANY PRODUCTS ACQUIRED IN OUTLET DESIGNS, PROMOTIONAL DISCOUNTS, OR EXPLODED DROPS MARKED AS "FINAL SALE" CANNOT BE RETURNED, EXCHANGED, OR REFUNDED UNDER ANY CIRCUMSTANCES.
+            ITEMS BOUGHT DURING SALES, WITH DISCOUNTS, OR SPECIAL CODES AND MARKED AS "FINAL SALE" CANNOT BE RETURNED OR EXCHANGED.
           </p>
-          <p className="text-white font-semibold">5. SHIPPING FEES</p>
+          <p className="text-white font-semibold">5. SHIPPING COSTS</p>
           <p>
-            Any initial shipping fees payed during raw checkout are entirely non-refundable except where mandated by local jurisdictions.
+            Original shipping costs are completely non-refundable.
           </p>
-          <p className="text-white font-semibold">6. INITIATION SIGNALS</p>
+          <p className="text-white font-semibold">6. HOW TO INITIATE A RETURN</p>
           <p>
-            Prior to returning packages, customers MUST transmit a direct notification to <span className="text-white underline">support@noxafterhours.com</span> to receive validation authorization. Unapproved packages will be rejected.
+            Email support@noxafterhours.com before sending your items back to get return approval and instructions. Unapproved returns will not be accepted.
           </p>
         </div>
       )
     },
     'refund': {
-      title: 'REFUND SETTLEMENTS',
-      subtitle: 'Financial disbursement regulations.',
+      title: 'REFUND POLICY',
+      subtitle: 'Processing your refunds.',
       body: (
-        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed">
-          <p className="text-white font-semibold">1. AUDITING PHASE</p>
+        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
+          <p className="text-white font-semibold">1. INSPECTION</p>
           <p>
-            Once returned items arrive at our Calgary sorting facility, please allow 3 to 5 business days for systematic product physical examinations by our quality staff.
+            Once your return is received at our Calgary facility, we will inspect the items within 3 to 5 business days.
           </p>
-          <p className="text-white font-semibold">2. DISBURSEMENT ROUTINE</p>
+          <p className="text-white font-semibold">2. REFUND METHOD</p>
           <p>
-            Upon approval, refunds are issued strictly to the original Stripe transaction credit card or payment asset utilized. Credits might require up to 10 standard merchant business days to process and display inside bank statements.
+            Once approved, your refund will be processed back to your original payment method. Refunds usually take up to 10 business days to appear on your bank statement.
           </p>
         </div>
       )
     },
     'privacy': {
-      title: 'PRIVACY COVENANT',
-      subtitle: 'Secure handling of personal data aggregates.',
+      title: 'PRIVACY POLICY',
+      subtitle: 'How we handle your personal information.',
       body: (
-        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed">
-          <p className="text-white font-semibold">1. DATA HARVEST</p>
+        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
+          <p className="text-white font-semibold">1. INFORMATION WE COLLECT</p>
           <p>
-            We collect standard contact profiles including full name, billing indicators, matching shipping directories, and verified credentials to validate Stripe transactions.
+            We collect standard customer information such as your name, billing address, shipping address, and email to securely process your order via Stripe.
           </p>
-          <p className="text-white font-semibold">2. ZERO SELLING CLAUSE</p>
+          <p className="text-white font-semibold">2. WE DO NOT SELL YOUR DATA</p>
           <p>
-            NOX Afterhours operates on zero third-party commercial data-sharing aggregates. Your telemetry is completely secure and loaded purely within standard security channels.
+            We do not share, sell, or trade your personal information with anyone. All data is processed securely through standard industry-safe systems.
           </p>
         </div>
       )
     },
     'terms': {
       title: 'TERMS OF SERVICE',
-      subtitle: 'Governance of digital commerce agreements.',
+      subtitle: 'Terms of using our store.',
       body: (
-        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed">
-          <p className="text-white font-semibold">1. INTELLECTUAL EMBLEMS</p>
+        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
+          <p className="text-white font-semibold">1. INTELLECTUAL PROPERTY</p>
           <p>
-            All custom graphics, fabrics formulations, brand labels, text blocks, and imagery featured on this storefront are exclusive copyrights and properties of NOX Projects Inc. Calgary, Canada.
+            All graphics, brand marks, designs, text, and imagery on this store are the property of NOX Projects Inc. Calgary, Canada.
           </p>
-          <p className="text-white font-semibold">2. SYSTEM SUSPENSIONS</p>
+          <p className="text-white font-semibold">2. ORDER CANCELLATION</p>
           <p>
-            We reserve full authorization to cancel transaction sessions, adjust values, limit purchase limits, or terminate consumer subscriptions at our distinct operational discretion.
+            We reserve the right to cancel orders, change prices, or limit order quantities at our discretion.
           </p>
         </div>
       )
     },
     'size-guide': {
-      title: 'SIZE CALCULATOR',
-      subtitle: 'Sizing specifications for optimal layout.',
+      title: 'SIZE GUIDE',
+      subtitle: 'Sizing specifications and fit chart.',
       body: (
-        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed">
+        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
           <p className="text-white font-semibold">STREETWEAR FIT INSTRUCTIONS</p>
           <p>
-            Most garments feature custom heavy drop-shoulder silhouettes. We advise selecting your typical size for an intentional oversized aesthetic. Size down once for standard fitting.
+            Our pieces feature a relaxed, slightly oversized drop-shoulder fit. We recommend ordering your true size for the intended fit, or sizing down once for a more tailored fit.
           </p>
           <div className="border border-white/10 rounded overflow-hidden mt-3">
             <table className="w-full text-left font-mono text-[9px] border-collapse bg-black/40">
@@ -168,10 +168,10 @@ export default function PolicyDialog({
       )
     },
     'faq': {
-      title: 'FREQUENCY RESOLUTIVE',
-      subtitle: 'Operational quickanswers.',
+      title: 'FAQ',
+      subtitle: 'Frequently Asked Questions.',
       body: (
-        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed">
+        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
           <p className="text-white font-semibold">Q: ARE PIECES PRODUCED REPETITIVELY?</p>
           <p className="mb-3">
             A: No. All designs are strictly released in finite limited drops. Once collections are depleted, no restock operations are planned.
@@ -180,9 +180,9 @@ export default function PolicyDialog({
           <p className="mb-3">
             A: Each heavyweight fleece, custom jersey, and technical cargo pants series is knitted, dyed, cut, and assembled directly inside premium Canadian textile facilities.
           </p>
-          <p className="text-white font-semibold">Q: HOW IS THE STRIPE SYSTEM VALIDATED?</p>
+          <p className="text-white font-semibold">Q: IS CHECKOUT SECURE?</p>
           <p>
-            A: All checkout sessions connect directly via high-grade secure modern encrypted Stripe APIs, processing transactions instantly and private.
+            A: Yes. All checkout transactions are processed securely through Stripe with industry-standard encryption, keeping your financial details private.
           </p>
         </div>
       )

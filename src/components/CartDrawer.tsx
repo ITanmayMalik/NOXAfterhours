@@ -115,7 +115,7 @@ export default function CartDrawer({
               <div className="px-6 py-5 border-b border-white/5 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <ShoppingBag className="h-4 w-4" />
-                  <span className="font-mono text-xs uppercase tracking-widest text-white/80">GEAR BAG</span>
+                  <span className="font-mono text-xs uppercase tracking-widest text-white/80">YOUR CART</span>
                 </div>
                 <button
                   onClick={onClose}
@@ -134,7 +134,7 @@ export default function CartDrawer({
                     <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                     <div>
                       <p className="font-bold uppercase tracking-wider">Out of Stock Warning</p>
-                      <p className="text-[10px] text-red-400/75 mt-1">Some items in your gear bag became unavailable. Please remove them before proceeding to secure checkout.</p>
+                      <p className="text-[10px] text-red-400/75 mt-1">Some items in your cart became unavailable. Please remove them before proceeding to checkout.</p>
                     </div>
                   </div>
                 )}
@@ -152,7 +152,7 @@ export default function CartDrawer({
                 {cart.length === 0 ? (
                   <div className="h-[60%] flex flex-col items-center justify-center text-center gap-3">
                     <ShoppingBag className="h-10 w-10 text-white/10 stroke-[1]" />
-                    <p className="font-mono text-[9px] tracking-widest text-white/30 uppercase">GEAR BAG IS COMPLETE EMPTY</p>
+                    <p className="font-mono text-[9px] tracking-widest text-white/30 uppercase">YOUR CART IS EMPTY</p>
                   </div>
                 ) : (
                   cart.map((item, idx) => {
@@ -236,7 +236,7 @@ export default function CartDrawer({
                     <div className="flex justify-between">
                       <span>ESTIMATED SHIPPING</span>
                       <span className="text-white/90">
-                        {subtotal >= 150 ? 'COMPLIMENTARY' : '$15.00'}
+                        {subtotal >= 150 ? 'FREE' : '$15.00'}
                       </span>
                     </div>
                     <div className="flex justify-between text-xs text-white tracking-[0.15em] pt-2 border-t border-white/5">
@@ -252,7 +252,7 @@ export default function CartDrawer({
                     onClick={onCheckout}
                     className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/5 disabled:hover:bg-white/5 border-0 text-black disabled:text-white/20 py-3.5 rounded font-mono text-[10px] tracking-[0.2em] uppercase flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed transition duration-200"
                   >
-                    SECURE STRIPE CHECKOUT
+                    PROCEED TO CHECKOUT
                   </button>
                 </div>
               )}

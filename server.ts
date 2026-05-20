@@ -538,8 +538,93 @@ async function finalizePaidOrder(session: Stripe.Checkout.Session) {
   return { id: orderRef.id, ...orderData };
 }
 
+// Seeding and Data Cleanup Script on startup
+async function bootstrapDatabase() {
+  console.log('Running database seeding and cleanup checks...');
+  try {
+    // 1. Purge all default/demo products
+    const productsSnapshot = await db.collection('products').get();
+    for (const docSnap of productsSnapshot.docs) {
+      const data = docSnap.data();
+      const id = docSnap.id;
+      const slug = data.slug || '';
+      
+      const isDemo = id.startsWith('prod-') || 
+                     ['vortex-heavyweight-hoodie', 'chrono-deconstructed-tee', 'terrain-technical-cargos', 'element-strapback-cap'].includes(slug);
+      
+      if (isDemo) {
+        console.log(`Deleting demo product from Firebase: ${id} (${slug})`);
+        await db.collection('products').doc(id).delete();
+      }
+    }
+
+    // 2. See default core categories if they do not exist
+    const categoryCollection = db.collection('categories');
+    const categoriesSnapshot = await categoryCollection.get();
+    
+    if (categoriesSnapshot.empty) {
+      console.log('Categories snapshot is empty. Seeding default storefront categories...');
+      const defaultCats = [
+        {
+          id: 'hoodies',
+          name: 'Hoodies',
+          slug: 'hoodies',
+          description: 'Premium NOX Afterhours hoodies and heavyweight layers.',
+          image: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80',
+          sortOrder: 1
+        },
+        {
+          id: 't-shirts',
+          name: 'T-Shirts',
+          slug: 't-shirts',
+          description: 'Everyday NOX Afterhours graphic and essential tees.',
+          image: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=600&auto=format&fit=crop&q=80',
+          sortOrder: 2
+        },
+        {
+          id: 'pants',
+          name: 'Pants',
+          slug: 'pants',
+          description: 'Streetwear pants, sweats, and bottoms.',
+          image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=600&auto=format&fit=crop&q=80',
+          sortOrder: 3
+        },
+        {
+          id: 'activewear',
+          name: 'Activewear',
+          slug: 'activewear',
+          description: 'Performance-inspired activewear and training pieces.',
+          image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=600&auto=format&fit=crop&q=80',
+          sortOrder: 4
+        }
+      ];
+
+      for (const cat of defaultCats) {
+        await categoryCollection.doc(cat.id).set({
+          name: cat.name,
+          slug: cat.slug,
+          description: cat.description,
+          image: cat.image,
+          status: 'active',
+          sortOrder: cat.sortOrder,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+        console.log(`Successfully seeded category: ${cat.name}`);
+      }
+    } else {
+      console.log('Categories already exist in Firestore, bypassing seeding.');
+    }
+  } catch (err) {
+    console.error('Database pre-flight bootstrap failed:', err);
+  }
+}
+
 // Start core fullstack engine
 async function startServer() {
+  // Execute pre-flight DB seeding and cleanups
+  await bootstrapDatabase();
+
   // Vite Integration for Hot Middleware support during development mode
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
