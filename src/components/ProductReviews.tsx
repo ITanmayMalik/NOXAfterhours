@@ -85,6 +85,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
       await addDoc(collection(db, 'reviews'), {
         productId,
         userId: user.uid,
+        customerId: user.uid,
         userName: user.displayName || user.email?.split('@')[0] || 'Nox Member',
         userEmail: user.email,
         rating,

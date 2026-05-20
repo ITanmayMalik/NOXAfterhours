@@ -5,6 +5,7 @@ import admin from 'firebase-admin';
 import Stripe from 'stripe';
 import dotenv from 'dotenv';
 import fs from 'fs';
+import { onRequest } from 'firebase-functions/v2/https';
 
 dotenv.config();
 
