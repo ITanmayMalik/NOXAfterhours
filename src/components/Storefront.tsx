@@ -12,6 +12,8 @@ import ProductCard from './ProductCard';
 import CartDrawer, { CartItem } from './CartDrawer';
 import PolicyDialog from './PolicyDialog';
 import CheckoutPage from './CheckoutPage';
+import CustomerAccount from './CustomerAccount';
+import ProductReviews from './ProductReviews';
 
 // Default dynamic categories when database is empty so there's instant premium catalog to play with!
 const BOOTSTRAP_CATEGORIES: Category[] = [
@@ -26,14 +28,32 @@ const BOOTSTRAP_COLLECTIONS: Collection[] = [
   { id: 'drop-2', name: 'TERRAIN TACTICAL', slug: 'terrain-tactical', description: 'Water-resistant micro ripstocks and nylon storage layers.', image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=600&auto=format&fit=crop&q=80', status: 'active', featured: true, productIds: [], launchDate: new Date().toISOString(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
 ];
 
+const DEFAULT_FAQS = [
+  { id: 'faq-1', question: "Are pieces produced repeatedly?", answer: "No. All designs are strictly released in finite limited drops. Once collections sell out, they will not be restocked." },
+  { id: 'faq-2', question: "Where are the garments made?", answer: "Each heavy fleece, custom jersey, and pants series is knitted, dyed, cut, and assembled directly inside premium textile facilities." },
+  { id: 'faq-3', question: "Is the checkout secure?", answer: "Yes. All checkout transactions are processed securely through Stripe with industry-standard encryption, keeping your financial details private." }
+];
+
 export default function Storefront() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
+  const [faqs, setFaqs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Real-path router system
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
+
+  useEffect(() => {
+    const checkAdminRedirect = () => {
+      if (window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/') || window.location.hash === '#admin') {
+        window.location.href = 'https://admin.noxafterhours.com';
+      }
+    };
+    checkAdminRedirect();
+    window.addEventListener('hashchange', checkAdminRedirect);
+    return () => window.removeEventListener('hashchange', checkAdminRedirect);
+  }, []);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -49,6 +69,8 @@ export default function Storefront() {
     if (parts.length === 0) return 'home';
     const first = parts[0];
     if (first === 'shop') return 'shop';
+    if (first === 'sale') return 'shop-sale';
+    if (first === 'account' || first === 'login' || first === 'register') return 'account';
     if (first === 'product') return 'product-detail';
     if (first === 'category' && parts[1]) return `category-${parts[1]}`;
     if (first === 'collections') {
@@ -79,7 +101,15 @@ export default function Storefront() {
     else if (view === 'contact') navigateTo('/contact');
     else if (view === 'checkout') navigateTo('/checkout');
     else if (view === 'about') navigateTo('/faq');
-    else if (view === 'shop-sale') navigateTo('/shop?sale=true');
+    else if (view === 'shop-sale') navigateTo('/sale');
+    else if (view === 'account') navigateTo('/account');
+    else if (view === 'shipping-policy') navigateTo('/shipping-policy');
+    else if (view === 'return-policy') navigateTo('/return-policy');
+    else if (view === 'refund-policy') navigateTo('/refund-policy');
+    else if (view === 'privacy-policy') navigateTo('/privacy-policy');
+    else if (view === 'terms-of-service') navigateTo('/terms-of-service');
+    else if (view === 'faq') navigateTo('/faq');
+    else if (view === 'size-guide') navigateTo('/size-guide');
     else if (view.startsWith('category-')) {
       navigateTo(`/category/${view.replace('category-', '')}`);
     } else if (view.startsWith('drop-')) {
@@ -140,10 +170,12 @@ export default function Storefront() {
         const prodSnap = await getDocs(collection(db, 'products'));
         const catSnap = await getDocs(collection(db, 'categories'));
         const collSnap = await getDocs(collection(db, 'collections'));
+        const faqSnap = await getDocs(collection(db, 'faq'));
 
         let finalProds: Product[] = [];
         let finalCats: Category[] = [];
         let finalColls: Collection[] = [];
+        let finalFaqs: any[] = [];
 
         prodSnap.forEach(docSnap => {
           finalProds.push({ id: docSnap.id, ...docSnap.data() } as Product);
@@ -157,6 +189,11 @@ export default function Storefront() {
           finalColls.push({ id: docSnap.id, ...docSnap.data() } as Collection);
         });
 
+        faqSnap.forEach(docSnap => {
+          finalFaqs.push({ id: docSnap.id, ...docSnap.data() });
+        });
+        finalFaqs.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+
         // Use high-end bootstrapps on locked empty datasets
         if (finalProds.length === 0) finalProds = [];
         if (finalCats.length === 0) finalCats = BOOTSTRAP_CATEGORIES;
@@ -166,11 +203,13 @@ export default function Storefront() {
         setProducts(finalProds);
         setCategories(finalCats);
         setCollections(finalColls.length > 0 ? finalColls : BOOTSTRAP_COLLECTIONS);
+        setFaqs(finalFaqs);
       } catch (err) {
         console.error('Core catalog sync failure, adopting fallback boots:', err);
         setProducts([]);
         setCategories(BOOTSTRAP_CATEGORIES);
         setCollections(BOOTSTRAP_COLLECTIONS);
+        setFaqs([]);
       } finally {
         setLoading(false);
       }
@@ -331,7 +370,7 @@ export default function Storefront() {
         {loading ? (
           <div className="h-[75vh] flex flex-col items-center justify-center font-mono text-white/30 text-[10px] uppercase gap-3">
             <div className="h-6 w-6 border-2 border-white/10 border-t-white rounded-full animate-spin" />
-            <span>Verifying active catalogue secure assets...</span>
+            <span>Loading shop catalog...</span>
           </div>
         ) : currentView === 'checkout' ? (
           <CheckoutPage
@@ -344,6 +383,8 @@ export default function Storefront() {
               setView('home');
             }}
           />
+        ) : currentView === 'account' ? (
+          <CustomerAccount />
         ) : currentView === 'home' ? (
           /* HOMEPAGE VIEW DESIGN */
           <div className="space-y-24">
@@ -417,7 +458,7 @@ export default function Storefront() {
               {/* Bottom detail badge */}
               <div className="absolute bottom-10 left-6 sm:left-12 flex items-center gap-3 font-mono text-[9px] text-white/20 uppercase tracking-widest hidden sm:flex">
                 <MapPin className="h-3.5 w-3.5" />
-                <span>Calgary Hub, Alberta</span>
+                <span>Fulfillment Network</span>
               </div>
             </section>
 
@@ -451,9 +492,7 @@ export default function Storefront() {
                         key={product.id}
                         product={product}
                         onClick={() => {
-                          setSelectedProduct(product);
-                          setChosenSize(product.sizes[0] || 'S');
-                          setChosenColor(product.colors[0] || 'Core Onyx');
+                          navigateTo(`/product/${product.slug}`);
                         }}
                       />
                     ))}
@@ -540,10 +579,10 @@ export default function Storefront() {
             <section className="max-w-5xl mx-auto px-6 text-center py-12 space-y-6">
               <span className="font-mono text-[9px] tracking-[0.3em] text-white/30 uppercase block">OUR STORY</span>
               <p className="font-sans font-extralight text-xl sm:text-2xl lg:text-3xl uppercase tracking-wider leading-relaxed text-[#eae5db]/90">
-                "NOX Afterhours is a Calgary-based independent streetwear brand. We design premium heavyweight garments built to last, sourcing high-quality materials and paying close attention to fit, craftsmanship, and details."
+                "NOX Afterhours is an independent streetwear brand. We design premium heavyweight garments built to last, sourcing high-quality materials and paying close attention to fit, craftsmanship, and details."
               </p>
               <div className="h-px w-20 bg-white/20 mx-auto" />
-              <span className="font-mono text-[8.5px] tracking-widest text-white/20 uppercase block">Calgary, Alberta • Canadian Crafted Series</span>
+              <span className="font-mono text-[8.5px] tracking-widest text-white/20 uppercase block">Premium Crafted Series</span>
             </section>
 
             {/* WAITLIST / NEWSLETTER NEWS SUBSCRIPTION */}
@@ -589,19 +628,20 @@ export default function Storefront() {
               if (!productToRender) {
                 return (
                   <div className="min-h-[40vh] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-4">
-                    <p className="text-[11px] uppercase tracking-widest text-white/40">Product profile not found in current series indexes.</p>
+                    <p className="text-[11px] uppercase tracking-widest text-white/40">Product not found.</p>
                     <button 
                       onClick={() => setView('shop')}
                       className="px-6 py-3 bg-white text-black text-[10px] uppercase tracking-widest font-bold font-mono rounded duration-150 cursor-pointer hover:bg-zinc-200"
                     >
-                      Return to Active Listings
+                      Return to Shop
                     </button>
                   </div>
                 );
               }
 
               return (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-12 sm:gap-16 pt-6">
+                <>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-12 sm:gap-16 pt-6">
                   
                   {/* Images and back path links */}
                   <div className="space-y-4">
@@ -689,8 +729,8 @@ export default function Storefront() {
                       </div>
                     )}
 
-                    <div className="text-[8px] font-mono tracking-widest text-white/30 uppercase mt-2">
-                      Logistics check: {(productToRender.isOutOfStock || productToRender.inventory <= 0) ? '0 PIECES REMAINING' : `${productToRender.inventory} UNITS SHIPPABLE`}
+                    <div className="text-[8.5px] font-mono tracking-widest text-white/30 uppercase mt-2">
+                      Stock status: {(productToRender.isOutOfStock || productToRender.inventory <= 0) ? 'OUT OF STOCK' : 'IN STOCK'}
                     </div>
 
                     <button
@@ -702,10 +742,12 @@ export default function Storefront() {
                       className="w-full bg-white hover:bg-neutral-200 text-black font-mono text-[9.5px] uppercase font-bold tracking-[0.2em] py-4 rounded duration-150 cursor-pointer disabled:bg-white/10 disabled:text-white/20 disabled:cursor-not-allowed mt-4 flex items-center justify-center gap-2"
                     >
                       <ShoppingBag className="h-3.5 w-3.5" />
-                      {(productToRender.isOutOfStock || productToRender.inventory <= 0) ? 'OUT OF STOCK' : 'ADD TO ACTIVE GEAR BAG'}
+                      {(productToRender.isOutOfStock || productToRender.inventory <= 0) ? 'OUT OF STOCK' : 'ADD TO CART'}
                     </button>
                   </div>
                 </div>
+                <ProductReviews productId={productToRender.id} productToRender={productToRender} />
+              </>
               );
             })()}
           </div>
@@ -714,16 +756,16 @@ export default function Storefront() {
           <div className="max-w-4xl mx-auto px-6 py-16 text-left font-mono">
             <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between font-mono">
               <div>
-                <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">ACTIVE LOAD LAYOUT</span>
-                <h1 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">YOUR GEAR BAG</h1>
+                <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">SHOPPING CART</span>
+                <h1 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">YOUR CART</h1>
               </div>
-              <span className="text-[9px] text-[#d6cbbc] uppercase tracking-wider">{cart.length} UNIQUE FORMULATIONS</span>
+              <span className="text-[9px] text-[#d6cbbc] uppercase tracking-wider">{cart.length} ITEMS</span>
             </div>
 
             {cart.length === 0 ? (
               <div className="min-h-[300px] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-4">
                 <ShoppingBag className="h-8 w-8 text-white/20 stroke-[1]" />
-                <p className="text-[10px] uppercase text-white/30 tracking-widest font-mono">Your active gear bag is empty.</p>
+                <p className="text-[10px] uppercase text-white/30 tracking-widest font-mono">Your shopping cart is empty.</p>
                 <button 
                   onClick={() => setView('shop')}
                   className="px-6 py-3 bg-white text-black text-[9.5px] font-bold uppercase tracking-widest rounded transition duration-200 cursor-pointer hover:bg-neutral-200"
@@ -812,7 +854,7 @@ export default function Storefront() {
                       <span className="text-white font-semibold">${cart.reduce((total, i) => total + (i.product.price * i.quantity), 0)} CAD</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Standard Logistics</span>
+                      <span>Standard Shipping</span>
                       <span className="text-emerald-400 font-semibold">FREE DELIVERY</span>
                     </div>
                     <div className="flex justify-between border-t border-white/5 pt-3 text-white font-bold text-[10.5px]">
@@ -838,18 +880,18 @@ export default function Storefront() {
               <Check className="h-8 w-8 stroke-[1.5]" />
             </div>
             <div className="space-y-3">
-              <span className="text-[9px] tracking-[0.25em] text-emerald-400 uppercase block font-bold">TRANSACTION SUCCESSFULLY COMPLETED</span>
+              <span className="text-[9px] tracking-[0.25em] text-emerald-400 uppercase block font-bold">THANK YOU FOR YOUR ORDER</span>
               <h1 className="font-display font-light text-3xl uppercase tracking-wider text-white mt-1">ORDER CONFIRMED</h1>
               <p className="text-[10px] uppercase text-white/40 tracking-widest font-mono">
-                YOUR RECORD: {stripeSuccessOrderNum || 'NX-' + Date.now().toString().slice(-6)}
+                ORDER ID: {stripeSuccessOrderNum || 'NX-' + Date.now().toString().slice(-6)}
               </p>
             </div>
             <div className="bg-[#090909] border border-white/5 p-6 rounded text-left space-y-4 text-[10px] uppercase tracking-wider text-white/50">
-              <p className="text-white font-bold text-center">FULFILLMENT DISPATCH DIRECTIVES</p>
+              <p className="text-white font-bold text-center">SHIPPING & DELIVERY INFO</p>
               <div className="border-t border-white/5 pt-3 space-y-2.5">
-                <p>• A confirmation email has been dispatched to your provided contact channel.</p>
-                <p>• Fleet logistics will package your heavyweight apparel within 2-4 business days.</p>
-                <p>• A tracking ledger will be transmitted automatically once shipment departs Calgary.</p>
+                <p>• A confirmation email has been sent to your email address.</p>
+                <p>• We will package and ship your order within 2-4 business days.</p>
+                <p>• A tracking number will be emailed to you as soon as your order ships.</p>
               </div>
             </div>
             <div>
@@ -912,7 +954,7 @@ export default function Storefront() {
               {currentView === 'refund-policy' && (
                 <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed">
                   <p className="text-white font-semibold border-b border-white/5 pb-1">1. INSPECTION</p>
-                  <p>Once your return is received at our Calgary facility, we will inspect the items within 3 to 5 business days.</p>
+                  <p>Once your return is received at our fulfillment facility, we will inspect the items within 3 to 5 business days.</p>
                   <p className="text-white font-semibold border-b border-white/5 pb-1">2. REFUND METHOD</p>
                   <p>Once approved, your refund will be processed back to your original payment method. Refunds usually take up to 10 business days to appear on your bank statement.</p>
                 </div>
@@ -930,7 +972,7 @@ export default function Storefront() {
               {currentView === 'terms-of-service' && (
                 <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed">
                   <p className="text-white font-semibold border-b border-white/5 pb-1">1. INTELLECTUAL PROPERTY</p>
-                  <p>All graphics, brand marks, designs, text, and imagery on this store are the property of NOX Projects Inc. Calgary, Canada.</p>
+                  <p>All graphics, brand marks, designs, text, and imagery on this store are the property of NOX Projects Inc.</p>
                   <p className="text-white font-semibold border-b border-white/5 pb-1">2. ORDER CANCELLATION</p>
                   <p>We reserve the right to cancel orders, change prices, or limit order quantities at our discretion.</p>
                 </div>
@@ -938,12 +980,21 @@ export default function Storefront() {
 
               {currentView === 'faq' && (
                 <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-mono">
-                  <p className="text-white font-semibold border-b border-white/5 pb-1">Q: ARE PIECES PRODUCED REPETITIVELY?</p>
-                  <p>A: No. All designs are strictly released in finite limited drops. Once collections are depleted, no restock operations are planned.</p>
-                  <p className="text-white font-semibold border-b border-white/5 pb-1">Q: WHERE ARE THE APPARELS CONSTRUCTED?</p>
-                  <p>A: Each heavyweight fleece, custom jersey, and technical cargo pants series is knitted, dyed, cut, and assembled directly inside premium Canadian textile facilities.</p>
-                  <p className="text-[#d6cbbc] font-semibold border-b border-white/5 pb-1">Q: IS CHECKOUT SECURE?</p>
-                  <p>A: Yes. All checkout transactions are processed securely through Stripe with industry-standard encryption, keeping your financial details private.</p>
+                  {faqs.length > 0 ? (
+                    faqs.map((faq) => (
+                      <div key={faq.id} className="space-y-2">
+                        <p className="text-white font-semibold border-b border-white/5 pb-1">Q: {faq.question}</p>
+                        <p>A: {faq.answer}</p>
+                      </div>
+                    ))
+                  ) : (
+                    DEFAULT_FAQS.map((faq) => (
+                      <div key={faq.id} className="space-y-2">
+                        <p className="text-white font-semibold border-b border-white/5 pb-1">Q: {faq.question}</p>
+                        <p>A: {faq.answer}</p>
+                      </div>
+                    ))
+                  )}
                 </div>
               )}
 
@@ -1050,9 +1101,9 @@ export default function Storefront() {
             <div className="space-y-6 text-[10.5px] leading-relaxed uppercase tracking-wider text-white/50">
               <p className="text-white font-semibold">1. MOTIVATION BOUNDARIES</p>
               <p>
-                Established in Calgary, Alberta, NOX Afterhours was born to design premium architectural streetwear for developers, creators, and night-shift kinetic scholars. We believe that garments are functional shielding, meant to withstand cold temperatures while maintaining deep posture confidence.
+                NOX Afterhours was born to design premium architectural streetwear for developers, creators, and night-shift kinetic scholars. We believe that garments are functional shielding, meant to withstand cold temperatures while maintaining deep posture confidence.
               </p>
-              <p className="text-white font-semibold">2. CALGARY TEXTILE MILLS</p>
+              <p className="text-white font-semibold">2. PREMIUM TEXTILE MILLS</p>
               <p>
                 Contrary to cheap synthetic fast-fashion imports, we partner directly with custom Canadian loopback cotton knit mills. We source certified organic heavy yarn weights ranging from 300 to 550 GSM, resulting in boxy heavy fabrics with permanent structural recovery.
               </p>
@@ -1252,9 +1303,7 @@ export default function Storefront() {
                     key={product.id}
                     product={product}
                     onClick={() => {
-                      setSelectedProduct(product);
-                      setChosenSize(product.sizes[0] || 'S');
-                      setChosenColor(product.colors[0] || 'Core Onyx');
+                      navigateTo(`/product/${product.slug}`);
                     }}
                   />
                 ))}
@@ -1272,9 +1321,9 @@ export default function Storefront() {
           <div className="space-y-4">
             <img src="/nox-logo.png" alt="NOX" className="h-6 w-auto invert brightness-200" />
             <p className="text-[9px] uppercase tracking-wider text-white/30 leading-relaxed">
-              Premium heavyweight streetwear designed in Calgary, Canada.
+              Premium heavyweight streetwear.
             </p>
-            <p className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]">© 2026 NOX PROJECTS INC. CALGARY, AB.</p>
+            <p className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]">© 2026 NOX PROJECTS INC.</p>
           </div>
 
           {/* Core navigation */}
@@ -1284,7 +1333,7 @@ export default function Storefront() {
               <button onClick={() => setView('home')} className="hover:text-white cursor-pointer text-left pl-0">Home</button>
               <button onClick={() => setView('shop')} className="hover:text-white cursor-pointer text-left pl-0">Shop Apparel</button>
               <button onClick={() => setView('collections')} className="hover:text-white cursor-pointer text-left pl-0">Drops Archives</button>
-              <button onClick={() => setView('about')} className="hover:text-white cursor-pointer text-left pl-0">About Us</button>
+              <button onClick={() => setView('account')} className="hover:text-white cursor-pointer text-left pl-0">Customer Account</button>
             </div>
           </div>
 
@@ -1292,11 +1341,11 @@ export default function Storefront() {
           <div className="space-y-3">
             <h4 className="text-[10.5px] uppercase tracking-widest font-semibold text-[#d6cbbc]/95">INFORMATION</h4>
             <div className="flex flex-col gap-2 text-[9px] uppercase tracking-wider text-white/40 font-medium">
-              <button onClick={() => handleOpenPolicy('shipping')} className="hover:text-white cursor-pointer text-left pl-0">Shipping Policy</button>
-              <button onClick={() => handleOpenPolicy('return')} className="hover:text-white cursor-pointer text-left pl-0">Return Policy</button>
-              <button onClick={() => handleOpenPolicy('refund')} className="hover:text-white cursor-pointer text-left pl-0">Refund Policy</button>
-              <button onClick={() => handleOpenPolicy('privacy')} className="hover:text-white cursor-pointer text-left pl-0">Privacy Policy</button>
-              <button onClick={() => handleOpenPolicy('terms')} className="hover:text-white cursor-pointer text-left pl-0">Terms of Service</button>
+              <button onClick={() => setView('shipping-policy')} className="hover:text-white cursor-pointer text-left pl-0">Shipping Policy</button>
+              <button onClick={() => setView('return-policy')} className="hover:text-white cursor-pointer text-left pl-0">Return Policy</button>
+              <button onClick={() => setView('refund-policy')} className="hover:text-white cursor-pointer text-left pl-0">Refund Policy</button>
+              <button onClick={() => setView('privacy-policy')} className="hover:text-white cursor-pointer text-left pl-0">Privacy Policy</button>
+              <button onClick={() => setView('terms-of-service')} className="hover:text-white cursor-pointer text-left pl-0">Terms of Service</button>
             </div>
           </div>
 
@@ -1304,8 +1353,8 @@ export default function Storefront() {
           <div className="space-y-3">
             <h4 className="text-[10.5px] uppercase tracking-widest font-semibold text-[#d6cbbc]/95">HELP & SUPPORT</h4>
             <div className="flex flex-col gap-2 text-[9px] uppercase tracking-wider text-white/40 font-medium">
-              <button onClick={() => handleOpenPolicy('faq')} className="hover:text-white cursor-pointer text-left pl-0">FAQ</button>
-              <button onClick={() => handleOpenPolicy('size-guide')} className="hover:text-white cursor-pointer text-left pl-0">Size Guide</button>
+              <button onClick={() => setView('faq')} className="hover:text-white cursor-pointer text-left pl-0">FAQ</button>
+              <button onClick={() => setView('size-guide')} className="hover:text-white cursor-pointer text-left pl-0">Size Guide</button>
               <button onClick={() => setView('contact')} className="hover:text-white cursor-pointer text-left pl-0">Contact Us</button>
             </div>
           </div>
@@ -1417,17 +1466,20 @@ export default function Storefront() {
                   {/* Real Remaining Holdings Indicator */}
                   <div className="flex items-center gap-2 text-[9px] text-white/35">
                     <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
-                    <span>SECURE LOGISTICS ACCORD: {(selectedProduct.isOutOfStock || selectedProduct.inventory <= 0) ? '0 PIECES REMAINING' : `${selectedProduct.inventory} UNITS RETAINED IN STOCK`}</span>
+                    <span>STOCK STATUS: {(selectedProduct.isOutOfStock || selectedProduct.inventory <= 0) ? 'OUT OF STOCK' : 'IN STOCK'}</span>
                   </div>
                 </div>
 
                 <div className="mt-8 pt-4 border-t border-white/5">
                   <button
                     disabled={selectedProduct.isOutOfStock || selectedProduct.inventory <= 0}
-                    onClick={() => addToCart(selectedProduct, chosenSize || 'OS', chosenColor || 'Default')}
+                    onClick={() => {
+                      addToCart(selectedProduct, chosenSize || 'OS', chosenColor || 'Default');
+                      setCartOpen(true);
+                    }}
                     className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/5 disabled:hover:bg-white/5 text-black disabled:text-white/20 font-mono text-[9.5px] uppercase tracking-[0.2em] py-4 rounded flex items-center justify-center gap-2 transition cursor-pointer font-bold disabled:cursor-not-allowed"
                   >
-                    {(selectedProduct.isOutOfStock || selectedProduct.inventory <= 0) ? 'OUT OF STOCK' : 'ADD TO ACTIVE GEAR BAG'}
+                    {(selectedProduct.isOutOfStock || selectedProduct.inventory <= 0) ? 'OUT OF STOCK' : 'ADD TO CART'}
                   </button>
                 </div>
               </div>
@@ -1477,7 +1529,7 @@ export default function Storefront() {
               </div>
 
               <p className="font-mono text-[9.5px] leading-relaxed tracking-wider text-white/40 max-w-xs mx-auto uppercase">
-                Your payment was successfully processed. Your items have been reserved and will be shipped from our Calgary warehouse.
+                Your payment was successfully processed. Your items have been reserved and will be shipped from our warehouse.
               </p>
 
               <button

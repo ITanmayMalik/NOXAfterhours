@@ -194,7 +194,7 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+1 403-123-4567"
+                    placeholder="+1 555-123-4567"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                   />
                 </div>
@@ -225,7 +225,7 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
                     required
                     value={street1}
                     onChange={(e) => setStreet1(e.target.value)}
-                    placeholder="120 8th Ave SW, Suite 500"
+                    placeholder="123 Fashion Blvd, Suite 100"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                   />
                 </div>
@@ -238,7 +238,7 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
                       required
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      placeholder="Calgary"
+                      placeholder="Toronto"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                     />
                   </div>
@@ -249,7 +249,7 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
                       required
                       value={state}
                       onChange={(e) => setState(e.target.value)}
-                      placeholder="Alberta"
+                      placeholder="Ontario"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                     />
                   </div>
@@ -260,7 +260,7 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
                       required
                       value={postal}
                       onChange={(e) => setPostal(e.target.value)}
-                      placeholder="T2P 1B4"
+                      placeholder="M5V 2T6"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                     />
                   </div>

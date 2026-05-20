@@ -53,123 +53,157 @@ export default function Restocking() {
   };
 
   return (
-    <main className="relative overflow-x-hidden selection:bg-white selection:text-black min-h-screen bg-[#050505] text-white flex flex-col justify-between">
+    <main className="relative overflow-x-hidden selection:bg-white selection:text-black min-h-screen bg-brand-black text-white">
       <div className="grain" />
       
-      {/* Background visual graphics */}
-      <div className="absolute inset-0 z-0 bg-black overflow-hidden">
-        <img 
-          src="/backgrounddesktop.png" 
-          alt="" 
-          className="w-full h-full object-cover opacity-30 scale-105 filter grayscale contrast-125"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black" />
-        <div className="absolute top-[20%] left-[10%] w-[300px] h-[300px] bg-white/5 rounded-full blur-[100px]" />
+      <div className="fixed inset-0 pointer-events-none">
+        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-900/10 blur-[120px]" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-900/5 blur-[120px]" />
       </div>
 
       {/* Header */}
-      <nav className="relative z-10 px-8 py-10 flex justify-center items-center">
+      <nav className="absolute top-0 left-0 w-full z-50 px-4 sm:px-8 py-10 sm:py-12 flex justify-center items-center mix-blend-difference">
         <motion.div 
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
           className="flex flex-col items-center"
         >
           <img 
             src="/nox-logo.png" 
             alt="NOX." 
-            className="h-8 sm:h-10 w-auto invert brightness-200 object-contain" 
+            className="h-10 sm:h-12 md:h-14 lg:h-16 w-auto invert brightness-200 object-contain animate-pulse" 
             id="restock-logo"
           />
         </motion.div>
       </nav>
 
-      {/* Middle main message */}
-      <div className="relative z-10 flex flex-col items-center justify-center p-6 text-center max-w-2xl mx-auto my-auto gap-8">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8 }}
-          className="bg-brand-gray/30 border border-white/5 backdrop-blur-md px-6 py-2.5 rounded-full flex items-center gap-2"
-        >
-          <Sparkles className="h-3 w-3 text-white/50 animate-bounce" />
-          <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-white/70">ARCHIVE EMPTY / RETOOLING RACKS</span>
-        </motion.div>
-
-        <div className="space-y-4">
-          <motion.h1 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="font-display font-light text-4xl sm:text-6xl uppercase tracking-[0.1em] text-white"
-          >
-            RESTOCKING LIST
-          </motion.h1>
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="font-mono text-[10px] sm:text-xs leading-relaxed text-white/40 tracking-[0.15em] max-w-md mx-auto"
-          >
-            We're replenishing our limited catalog. Enter details below to receive priority access tokens, private links, and physical drop schedules.
-          </motion.p>
+      {/* Hero Section */}
+      <section className="min-h-[100svh] w-full flex flex-col items-center justify-center py-20 px-4 sm:px-6 md:px-8 relative overflow-hidden">
+        <div className="absolute inset-0 z-0 w-full h-full pointer-events-none select-none bg-black">
+          <img 
+            src="/backgroundmobile.png" 
+            alt="" 
+            className="w-full h-full object-cover opacity-80 block md:hidden"
+          />
+          <img 
+            src="/backgrounddesktop.png" 
+            alt="" 
+            className="w-full h-full object-cover opacity-80 hidden md:block"
+          />
+          <div className="absolute inset-0 bg-black/40 mix-blend-multiply" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black via-transparent to-black" />
         </div>
 
-        <motion.div 
-          initial={{ opacity: 0, y: 25 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4 }}
-          className="w-full max-w-sm mt-4 px-2"
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
+          className="text-center z-10 flex flex-col items-center w-full max-w-5xl px-4 pt-[15vh] pb-10 sm:py-20 min-h-[100svh] justify-start sm:justify-center gap-y-10 sm:gap-y-16 animate-fade-in"
         >
-          <form onSubmit={handleSubmit} className="relative">
-            <div className="relative group">
-              <input
-                id="restock-email-input"
-                type="email"
-                placeholder="EMAIL ADDRESS FOR SIGNAL ACCESS"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-white/5 backdrop-blur-md border border-white/10 rounded-lg py-3.5 pl-4 pr-12 font-mono text-[10px] tracking-[0.15em] focus:outline-none focus:border-white/30 text-white transition placeholder:text-white/20 uppercase"
-                required
-              />
-              <button 
-                id="restock-submit-btn"
-                type="submit"
-                disabled={status.type === 'loading'}
-                className="absolute right-3.5 top-3 hover:translate-x-1 transition-transform disabled:opacity-50 cursor-pointer text-white"
-              >
-                <ArrowRight className="w-5 h-5" />
-              </button>
-            </div>
-            
-            <AnimatePresence>
-              {status.type !== 'idle' && status.type !== 'loading' && (
-                <motion.p
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  className={`mt-4 font-mono text-[9px] tracking-[0.1em] text-center w-full ${status.type === 'success' ? 'text-white' : 'text-red-400'}`}
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.8 }}
+            className="bg-brand-gray/30 border border-white/5 backdrop-blur-md px-6 py-2.5 rounded-full flex items-center gap-2 mb-2"
+          >
+            <Sparkles className="h-3 w-3 text-white/50 animate-bounce" />
+            <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-white/70">ARCHIVE EMPTY / RETOOLING RACKS</span>
+          </motion.div>
+
+          <div className="space-y-4">
+            <motion.h1 
+              initial={{ letterSpacing: "1.2em", opacity: 0 }}
+              animate={{ letterSpacing: "0.3em", opacity: 1 }}
+              transition={{ duration: 2, ease: "easeOut" }}
+              className="font-display font-light text-2xl sm:text-4xl md:text-5xl lg:text-7xl uppercase pr-[-0.3em] text-white/90 drop-shadow-2xl"
+            >
+              Restocking List
+            </motion.h1>
+            <motion.p 
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="font-mono text-[10px] sm:text-xs leading-relaxed text-white/40 tracking-[0.15em] max-w-md mx-auto uppercase"
+            >
+              We're replenishing our limited catalog. Enter details below to receive priority access tokens, private links, and physical drop schedules.
+            </motion.p>
+          </div>
+
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5, duration: 1 }}
+            className="w-full max-w-md px-4"
+          >
+            <form onSubmit={handleSubmit} className="relative">
+              <div className="relative group">
+                <input
+                  id="restock-email-input"
+                  type="email"
+                  placeholder="EMAIL ADDRESS FOR SIGNAL ACCESS"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full bg-white/5 backdrop-blur-md border-b border-white/40 py-4 px-4 font-mono text-[9px] sm:text-xs tracking-[0.2em] focus:outline-none focus:border-white transition-colors uppercase placeholder:text-white/40 pr-12 text-white"
+                  required
+                />
+                <button 
+                  id="restock-submit-btn"
+                  type="submit"
+                  disabled={status.type === 'loading'}
+                  className="absolute right-4 bottom-4 hover:translate-x-1 transition-transform disabled:opacity-50 cursor-pointer text-white"
                 >
-                  {status.message}
-                </motion.p>
-              )}
-            </AnimatePresence>
-          </form>
+                  <ArrowRight className="w-5 h-5" />
+                </button>
+              </div>
+              
+              <AnimatePresence>
+                {status.type !== 'idle' && status.type !== 'loading' && (
+                  <motion.p
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className={`absolute left-0 top-full mt-4 font-mono text-[8px] sm:text-[10px] tracking-[0.1em] text-center w-full ${status.type === 'success' ? 'text-green-500' : 'text-red-400'}`}
+                  >
+                    {status.message}
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </form>
+          </motion.div>
         </motion.div>
-      </div>
+      </section>
 
       {/* Footer / Socials */}
-      <footer className="relative z-10 py-12 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between px-8 bg-black gap-6">
-        <p className="font-mono text-[9px] tracking-[0.3em] text-white/30 uppercase">
-          &copy; {new Date().getFullYear()} NOX. AFTERHOURS
-        </p>
+      <footer className="py-20 px-8 border-t border-white/5 flex flex-col items-center gap-12 bg-black">
+        <div className="flex gap-12 animate-fade-in">
+          {[
+            { Icon: Instagram, href: "https://www.instagram.com/noxafterhour/", label: "Instagram" },
+            { Icon: Mail, href: "mailto:info@noxafterhours.com", label: "Contact" }
+          ].map((social, i) => (
+            <motion.a
+              key={i}
+              href={social.href}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.1 }}
+              viewport={{ once: true }}
+              className="group flex flex-col items-center gap-3"
+            >
+              <div className="w-12 h-12 rounded-full border border-white/10 flex items-center justify-center group-hover:bg-white group-hover:text-black transition-all duration-500">
+                <social.Icon className="w-5 h-5" />
+              </div>
+              <span className="font-mono text-[9px] uppercase tracking-[0.3em] opacity-40 group-hover:opacity-100 transition-opacity">
+                {social.label}
+              </span>
+            </motion.a>
+          ))}
+        </div>
 
-        <div className="flex gap-8">
-          <a href="https://www.instagram.com/noxafterhour/" target="_blank" rel="noreferrer" className="font-mono text-[9px] tracking-[0.2em] text-white/50 hover:text-white uppercase transition">
-            INSTAGRAM
-          </a>
-          <a href="mailto:info@noxafterhours.com" className="font-mono text-[9px] tracking-[0.2em] text-white/50 hover:text-white uppercase transition">
-            CONTACT
-          </a>
+        <div className="text-center space-y-4">
+          <p className="font-mono text-[10px] tracking-[0.3em] text-white/20">
+            &copy; {new Date().getFullYear()} NOX. AFTERHOURS
+          </p>
+          <div className="h-20 w-[1px] bg-gradient-to-b from-white/20 to-transparent mx-auto" />
         </div>
       </footer>
     </main>

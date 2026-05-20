@@ -96,14 +96,28 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow create: if true; // Customers check out without auth
       allow get: if true; // Customers can view status of their specific order
-      allow list: if isAdmin();
+      allow list: if isAdmin() || (isSignedIn() && (resource == null || resource.data.customerId == request.auth.uid));
       allow update: if isAdmin() && incoming().updatedAt == request.time;
       allow delete: if isAdmin();
     }
 
     // --- Customers Collection ---
     match /customers/{customerId} {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin() || (isSignedIn() && customerId == request.auth.uid);
+      allow write: if isAdmin() || (isSignedIn() && customerId == request.auth.uid);
+    }
+
+    // --- Reviews Collection ---
+    match /reviews/{reviewId} {
+      allow read, list: if true;
+      allow create: if isSignedIn() && incoming().customerId == request.auth.uid;
+      allow update, delete: if isAdmin() || (isSignedIn() && existing().customerId == request.auth.uid);
+    }
+
+    // --- FAQs Collection ---
+    match /faqs/{faqId} {
+      allow read, list: if true;
+      allow write: if isAdmin();
     }
   }
 }

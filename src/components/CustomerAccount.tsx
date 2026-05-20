@@ -1,0 +1,588 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { auth, db } from '../lib/firebase';
+import {
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+  User,
+  updateProfile
+} from 'firebase/auth';
+import {
+  collection,
+  query,
+  where,
+  getDocs,
+  doc,
+  getDoc,
+  setDoc,
+  orderBy
+} from 'firebase/firestore';
+import { Loader2, ShoppingBag, MapPin, User as UserIcon, LogOut, Package, AlertCircle } from 'lucide-react';
+import { navigateTo } from '../lib/navigation';
+
+export default function CustomerAccount() {
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
+  
+  // Auth Form State
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [name, setName] = useState('');
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+
+  // User Profile / Orders State
+  const [orders, setOrders] = useState<any[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [savedAddress, setSavedAddress] = useState<any | null>(null);
+  const [editingAddress, setEditingAddress] = useState(false);
+  const [addressSubmitting, setAddressSubmitting] = useState(false);
+
+  // Address Form State
+  const [addrName, setAddrName] = useState('');
+  const [addrStreet, setAddrStreet] = useState('');
+  const [addrCity, setAddrCity] = useState('');
+  const [addrState, setAddrState] = useState('');
+  const [addrPostal, setAddrPostal] = useState('');
+  const [addrCountry, setAddrCountry] = useState('Canada');
+  const [addrPhone, setAddrPhone] = useState('');
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
+      setUser(currentUser);
+      setLoading(false);
+      setAuthError(null);
+
+      if (currentUser) {
+        // Fetch order history
+        fetchOrders(currentUser.email || '');
+        // Fetch profile/saved address
+        fetchAddress(currentUser.uid);
+      } else {
+        setOrders([]);
+        setSavedAddress(null);
+      }
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const fetchOrders = async (userEmail: string) => {
+    if (!userEmail) return;
+    setOrdersLoading(true);
+    try {
+      const q = query(
+        collection(db, 'orders'),
+        where('customerEmail', '==', userEmail.toLowerCase().trim())
+      );
+      const snap = await getDocs(q);
+      const items: any[] = [];
+      snap.forEach((doc) => {
+        items.push({ id: doc.id, ...doc.data() });
+      });
+      // Sort orders locally since composite index is required for Firestore orderBy + where
+      items.sort((a, b) => {
+        const timeA = a.createdAt?.seconds || 0;
+        const timeB = b.createdAt?.seconds || 0;
+        return timeB - timeA;
+      });
+      setOrders(items);
+    } catch (e) {
+      console.error('Error fetching orders:', e);
+    } finally {
+      setOrdersLoading(false);
+    }
+  };
+
+  const fetchAddress = async (uid: string) => {
+    try {
+      const docRef = doc(db, 'customers', uid);
+      const docSnap = await getDoc(docRef);
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        setSavedAddress(data.shippingAddress || null);
+        if (data.shippingAddress) {
+          setAddrName(data.shippingAddress.name || '');
+          setAddrStreet(data.shippingAddress.street || '');
+          setAddrCity(data.shippingAddress.city || '');
+          setAddrState(data.shippingAddress.state || '');
+          setAddrPostal(data.shippingAddress.postal || '');
+          setAddrCountry(data.shippingAddress.country || 'Canada');
+          setAddrPhone(data.shippingAddress.phone || '');
+        }
+      }
+    } catch (e) {
+      console.error('Error fetching customer profile:', e);
+    }
+  };
+
+  const handleAuth = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthSubmitting(true);
+
+    const cleanEmail = email.toLowerCase().trim();
+
+    try {
+      if (mode === 'register') {
+        if (password !== confirmPassword) {
+          throw new Error('Passwords do not match.');
+        }
+        if (password.length < 6) {
+          throw new Error('Password must be at least 6 characters.');
+        }
+        
+        // Register customer account
+        const userCredential = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+        await updateProfile(userCredential.user, {
+          displayName: name || null
+        });
+
+        // Initialize customer profile in Firestore
+        await setDoc(doc(db, 'customers', userCredential.user.uid), {
+          name,
+          email: cleanEmail,
+          createdAt: new Date().toISOString()
+        });
+
+      } else {
+        // Sign in
+        await signInWithEmailAndPassword(auth, cleanEmail, password);
+      }
+    } catch (err: any) {
+      console.error('Auth error:', err);
+      let errMsg = err.message || 'An error occurred during authentication.';
+      if (errMsg.includes('auth/invalid-credential') || errMsg.includes('auth/wrong-password') || errMsg.includes('auth/user-not-found')) {
+        errMsg = 'Invalid email address or security key credentials.';
+      } else if (errMsg.includes('auth/email-already-in-use')) {
+        errMsg = 'An account already exists with this email address.';
+      }
+      setAuthError(errMsg);
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleSaveAddress = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setAddressSubmitting(true);
+
+    const shippingAddress = {
+      name: addrName,
+      street: addrStreet,
+      city: addrCity,
+      state: addrState,
+      postal: addrPostal,
+      country: addrCountry,
+      phone: addrPhone
+    };
+
+    try {
+      await setDoc(doc(db, 'customers', user.uid), {
+        name: user.displayName || addrName,
+        email: user.email,
+        shippingAddress,
+        updatedAt: new Date().toISOString()
+      }, { merge: true });
+
+      setSavedAddress(shippingAddress);
+      setEditingAddress(false);
+    } catch (e) {
+      console.error('Error saving address:', e);
+      alert('Failed to save address details.');
+    } finally {
+      setAddressSubmitting(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      navigateTo('/');
+    } catch (e) {
+      console.error('Logout error:', e);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-white font-mono">
+        <Loader2 className="h-6 w-6 animate-spin text-white/50" />
+        <span className="text-[10px] tracking-widest uppercase text-white/30">Syncing account registry...</span>
+      </div>
+    );
+  }
+
+  // --- LOGGED OUT FORM VIEWS ---
+  if (!user) {
+    return (
+      <div className="max-w-md mx-auto px-6 py-16 text-white font-mono">
+        <div className="border border-white/10 bg-brand-black/60 rounded p-8 text-left space-y-6 shadow-2xl">
+          
+          <div className="border-b border-white/5 pb-4 text-center">
+            <span className="text-[9px] tracking-[0.25em] text-white/30 uppercase block">NOX MEMBER ACCESS</span>
+            <h2 className="font-display font-light text-xl tracking-wide uppercase text-white mt-1">
+              {mode === 'login' ? 'CUSTOMER LOG IN' : 'CREATE CUSTOMER ACCOUNT'}
+            </h2>
+            <p className="text-[8px] text-white/40 uppercase tracking-widest mt-1">
+              {mode === 'login' ? 'Access your orders and leave reviews' : 'Register to manage checkout defaults'}
+            </p>
+          </div>
+
+          {authError && (
+            <div className="bg-red-950/20 border border-red-500/20 p-4 rounded flex items-start gap-2.5 text-xs text-red-400">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{authError}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleAuth} className="space-y-4">
+            {mode === 'register' && (
+              <div>
+                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Full Name</label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. John Doe"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Email Address</label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="customer@example.com"
+                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+              />
+            </div>
+
+            <div>
+              <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Password</label>
+              <input
+                type="password"
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+              />
+            </div>
+
+            {mode === 'register' && (
+              <div>
+                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Confirm Password</label>
+                <input
+                  type="password"
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                />
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={authSubmitting}
+              className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-[9.5px] uppercase tracking-[0.2em] font-bold cursor-pointer transition flex items-center justify-center gap-2 mt-6 border-0"
+            >
+              {authSubmitting ? (
+                <>
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                  AUTHENTICATING...
+                </>
+              ) : (
+                mode === 'login' ? 'SIGN IN' : 'CREATE ACCOUNT'
+              )}
+            </button>
+          </form>
+
+          <div className="text-center pt-4 border-t border-white/5">
+            <button
+              type="button"
+              onClick={() => {
+                setMode(mode === 'login' ? 'register' : 'login');
+                setAuthError(null);
+              }}
+              className="text-[9px] uppercase tracking-widest text-[#d6cbbc] hover:text-white underline cursor-pointer bg-transparent border-0"
+            >
+              {mode === 'login' ? "DONT HAVE AN ACCOUNT? REGISTER" : "ALREADY HAVE AN ACCOUNT? LOG IN"}
+            </button>
+          </div>
+
+        </div>
+      </div>
+    );
+  }
+
+  // --- LOGGED IN ACCOUNT DASHBOARD ---
+  return (
+    <div className="max-w-6xl mx-auto px-6 py-12 text-white font-mono text-left">
+      {/* Header Profile Dashboard */}
+      <div className="border-b border-white/5 pb-6 mb-10 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+        <div>
+          <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">CUSTOMER OPERATIONS CENTRE</span>
+          <h1 className="font-display font-light text-2xl uppercase tracking-widest text-white mt-1">
+            ACCOUNT HUB
+          </h1>
+          <p className="text-[9px] text-[#d6cbbc] uppercase tracking-wider mt-1 flex items-center gap-1.5">
+            <UserIcon className="h-3 w-3" />
+            Active Session: <span className="text-white font-bold">{user.email}</span>
+          </p>
+        </div>
+
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-2 border border-red-500/20 hover:border-red-500/40 hover:bg-red-950/20 text-red-400 hover:text-red-300 px-4 py-2 rounded text-[9.5px] uppercase tracking-widest cursor-pointer transition font-bold self-start md:self-auto bg-transparent"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          End Session
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        
+        {/* Left Side: Order history list - 8 Cols */}
+        <div className="lg:col-span-8 space-y-6">
+          <div className="border-b border-white/5 pb-2">
+            <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">ORDER HISTORY</h3>
+          </div>
+
+          {ordersLoading ? (
+            <div className="py-12 flex items-center justify-center gap-2 text-white/30 text-[10px] uppercase">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Retracing transaction index...
+            </div>
+          ) : orders.length === 0 ? (
+            <div className="border border-dashed border-white/10 rounded p-8 text-center space-y-3">
+              <Package className="h-6 w-6 text-white/20 mx-auto" />
+              <p className="text-[10px] uppercase text-white/40 tracking-wider">No transaction indices found for your account email.</p>
+              <button
+                onClick={() => navigateTo('/shop')}
+                className="px-5 py-2 bg-white text-black text-[9px] font-bold uppercase tracking-widest rounded hover:bg-neutral-200 cursor-pointer border-0"
+              >
+                Go to Shop
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {orders.map((order) => {
+                const dateStr = order.createdAt?.seconds 
+                  ? new Date(order.createdAt.seconds * 1000).toLocaleDateString('en-US', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric'
+                    })
+                  : 'Processing';
+
+                return (
+                  <div key={order.id} className="border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4">
+                    
+                    {/* Order summary header */}
+                    <div className="flex flex-col sm:flex-row justify-between border-b border-white/5 pb-3 text-[9.5px] uppercase tracking-wider text-white/40 gap-2">
+                      <div className="space-y-1">
+                        <span>ORDER NO: </span>
+                        <span className="text-white font-bold">{order.orderNumber}</span>
+                      </div>
+                      <div className="space-y-1 sm:text-right">
+                        <span>DATE PLACED: </span>
+                        <span className="text-white font-bold">{dateStr}</span>
+                      </div>
+                      <div className="space-y-1 sm:text-right">
+                        <span>TOTAL AMOUNT: </span>
+                        <span className="text-[#d6cbbc] font-bold">${order.total?.toFixed(2)} CAD</span>
+                      </div>
+                    </div>
+
+                    {/* Order items */}
+                    <div className="space-y-3">
+                      {order.items?.map((item: any, itemIdx: number) => (
+                        <div key={itemIdx} className="flex justify-between items-center text-xs">
+                          <div className="space-y-0.5">
+                            <span className="text-white uppercase font-medium">{item.name}</span>
+                            <span className="block text-[8.5px] text-white/40 uppercase">
+                              SIZE: {item.size} | COLOR: {item.color} | QTY: {item.quantity}
+                            </span>
+                          </div>
+                          <span className="text-white/60 text-[10.5px] font-mono">
+                            ${(item.price || (order.subtotal / (order.items?.length || 1))).toFixed(2)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Order statuses */}
+                    <div className="flex justify-between pt-3 border-t border-white/5 text-[9px] uppercase tracking-widest text-white/30">
+                      <div>
+                        STATUS: <span className="text-green-400 font-bold">{order.paymentStatus}</span>
+                      </div>
+                      <div>
+                        DELIVERY: <span className={`${order.fulfillmentStatus === 'shipped' || order.fulfillmentStatus === 'delivered' ? 'text-green-400' : 'text-[#d6cbbc]'} font-bold`}>{order.fulfillmentStatus}</span>
+                      </div>
+                    </div>
+
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Right Side: Shipping default settings - 4 Cols */}
+        <div className="lg:col-span-4 space-y-6">
+          <div className="border-b border-white/5 pb-2">
+            <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">DEFAULT SHIPPING INFO</h3>
+          </div>
+
+          <AnimatePresence mode="wait">
+            {editingAddress ? (
+              <motion.form
+                key="edit-addr"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                onSubmit={handleSaveAddress}
+                className="border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4 text-left"
+              >
+                <div>
+                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Recipient Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={addrName}
+                    onChange={(e) => setAddrName(e.target.value)}
+                    className="w-full bg-black/60 border border-white/10 rounded px-2.5 py-2 text-[10px] focus:outline-none focus:border-white/30 text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Street Address</label>
+                  <input
+                    type="text"
+                    required
+                    value={addrStreet}
+                    onChange={(e) => setAddrStreet(e.target.value)}
+                    className="w-full bg-black/60 border border-white/10 rounded px-2.5 py-2 text-[10px] focus:outline-none focus:border-white/30 text-white"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">City</label>
+                    <input
+                      type="text"
+                      required
+                      value={addrCity}
+                      onChange={(e) => setAddrCity(e.target.value)}
+                      className="w-full bg-black/60 border border-white/10 rounded px-2.5 py-2 text-[10px] focus:outline-none focus:border-white/30 text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Province/State</label>
+                    <input
+                      type="text"
+                      required
+                      value={addrState}
+                      onChange={(e) => setAddrState(e.target.value)}
+                      className="w-full bg-black/60 border border-white/10 rounded px-2.5 py-2 text-[10px] focus:outline-none focus:border-white/30 text-white"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Postal/ZIP Code</label>
+                    <input
+                      type="text"
+                      required
+                      value={addrPostal}
+                      onChange={(e) => setAddrPostal(e.target.value)}
+                      className="w-full bg-black/60 border border-white/10 rounded px-2.5 py-2 text-[10px] focus:outline-none focus:border-white/30 text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Country</label>
+                    <input
+                      type="text"
+                      required
+                      value={addrCountry}
+                      onChange={(e) => setAddrCountry(e.target.value)}
+                      className="w-full bg-black/60 border border-white/10 rounded px-2.5 py-2 text-[10px] focus:outline-none focus:border-white/30 text-white"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Phone Number</label>
+                  <input
+                    type="tel"
+                    value={addrPhone}
+                    onChange={(e) => setAddrPhone(e.target.value)}
+                    className="w-full bg-black/60 border border-white/10 rounded px-2.5 py-2 text-[10px] focus:outline-none focus:border-white/30 text-white"
+                  />
+                </div>
+
+                <div className="flex gap-2 pt-2">
+                  <button
+                    type="submit"
+                    disabled={addressSubmitting}
+                    className="flex-1 bg-white hover:bg-neutral-200 text-black py-2.5 rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition border-0"
+                  >
+                    {addressSubmitting ? 'SAVING...' : 'SAVE DETAILS'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingAddress(false)}
+                    className="px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition border border-white/10"
+                  >
+                    CANCEL
+                  </button>
+                </div>
+              </motion.form>
+            ) : (
+              <motion.div
+                key="view-addr"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4 text-left"
+              >
+                {savedAddress ? (
+                  <div className="space-y-2 text-[10.5px] uppercase tracking-wider text-white/60 font-sans">
+                    <p className="text-white font-bold font-mono">{savedAddress.name}</p>
+                    <p>{savedAddress.street}</p>
+                    <p>{savedAddress.city}, {savedAddress.state} {savedAddress.postal}</p>
+                    <p>{savedAddress.country}</p>
+                    {savedAddress.phone && <p className="mt-2 text-white/40">PHONE: {savedAddress.phone}</p>}
+                  </div>
+                ) : (
+                  <p className="text-[10px] text-white/30 uppercase tracking-wider">No default shipping coordinates registered yet.</p>
+                )}
+
+                <button
+                  onClick={() => setEditingAddress(true)}
+                  className="w-full py-2.5 border border-white/10 hover:border-white/30 hover:bg-white/5 text-white/80 hover:text-white rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition bg-transparent"
+                >
+                  {savedAddress ? 'EDIT SHIPPING INFO' : 'REGISTER SHIPPING INFO'}
+                </button>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+      </div>
+    </div>
+  );
+}

@@ -135,3 +135,22 @@ export interface AdminUser {
   role: 'admin';
   createdAt: any;
 }
+
+export interface Review {
+  id?: string;
+  productId: string;
+  customerId: string;
+  customerName: string;
+  rating: number;
+  comment: string;
+  createdAt: any;
+}
+
+export interface FAQ {
+  id?: string;
+  question: string;
+  answer: string;
+  sortOrder: number;
+  createdAt?: any;
+  updatedAt?: any;
+}

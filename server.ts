@@ -66,19 +66,14 @@ app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, 
   const sig = req.headers['stripe-signature'];
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
-  if (!sig || !webhookSecret) {
-    console.warn('Webhook signature or secret is missing. Skipping signature validation for manual triggers.');
-    // Fallback to manual payload parsing if not verified to allow simulation/direct testing
-    try {
-      const payload = JSON.parse(req.body.toString());
-      if (payload.type === 'checkout.session.completed') {
-        const session = payload.data.object;
-        await finalizePaidOrder(session);
-      }
-      return res.json({ received: true, verified: false });
-    } catch (e: any) {
-      return res.status(400).send(`Webhook Error: ${e.message}`);
-    }
+  if (!webhookSecret) {
+    console.error('STRIPE_WEBHOOK_SECRET environment variable is missing.');
+    return res.status(500).send('Webhook Error: STRIPE_WEBHOOK_SECRET environment variable is missing.');
+  }
+
+  if (!sig) {
+    console.warn('Webhook request received without stripe-signature header.');
+    return res.status(400).send('Webhook Error: Missing stripe-signature header.');
   }
 
   try {
