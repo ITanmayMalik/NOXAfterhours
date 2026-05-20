@@ -35,6 +35,17 @@ try {
 }
 
 const db = admin.firestore();
+if (firebaseConfig.firestoreDatabaseId) {
+  try {
+    db.settings({
+      databaseId: firebaseConfig.firestoreDatabaseId,
+      ignoreUndefinedProperties: true
+    });
+    console.log('Firestore Database ID configured:', firebaseConfig.firestoreDatabaseId);
+  } catch (err) {
+    console.error('Failed to configure Firestore databaseId:', err);
+  }
+}
 
 // Initialize Gemini Client lazily with appropriate developer telemetry headers
 let aiClient: GoogleGenAI | null = null;
