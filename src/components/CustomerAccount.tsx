@@ -21,6 +21,7 @@ import {
 } from 'firebase/firestore';
 import { Loader2, ShoppingBag, MapPin, User as UserIcon, LogOut, Package, AlertCircle } from 'lucide-react';
 import { navigateTo } from '../lib/navigation';
+import { getApiUrl } from '../lib/api';
 
 export default function CustomerAccount() {
   const [user, setUser] = useState<User | null>(null);
@@ -141,12 +142,17 @@ export default function CustomerAccount() {
         }
         
         // Transmit secure verification code
-        const resp = await fetch('/api/auth/send-code', {
+        const targetUrl = getApiUrl('/api/auth/send-code');
+        const resp = await fetch(targetUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: cleanEmail })
         });
-        const data = await resp.json();
+        const text = await resp.text();
+        console.log("Send code status:", resp.status);
+        console.log("Send code raw response:", text);
+
+        const data = JSON.parse(text);
         if (!resp.ok) {
           throw new Error(data.error || 'Failed to transmit passcode.');
         }
@@ -185,12 +191,17 @@ export default function CustomerAccount() {
       }
 
       // 1. Verify code on secure server side
-      const verifyResp = await fetch('/api/auth/verify-code', {
+      const targetUrl = getApiUrl('/api/auth/verify-code');
+      const verifyResp = await fetch(targetUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: cleanEmail, code: verificationCode.trim() })
       });
-      const verifyData = await verifyResp.json();
+      const text = await verifyResp.text();
+      console.log("Verify status:", verifyResp.status);
+      console.log("Verify raw response:", text);
+
+      const verifyData = JSON.parse(text);
       if (!verifyResp.ok) {
         throw new Error(verifyData.error || 'The verification code entered is incorrect.');
       }
@@ -231,12 +242,17 @@ export default function CustomerAccount() {
     const cleanEmail = email.toLowerCase().trim();
 
     try {
-      const resp = await fetch('/api/auth/send-code', {
+      const targetUrl = getApiUrl('/api/auth/send-code');
+      const resp = await fetch(targetUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: cleanEmail })
       });
-      const data = await resp.json();
+      const text = await resp.text();
+      console.log("Resend code status:", resp.status);
+      console.log("Resend code raw response:", text);
+
+      const data = JSON.parse(text);
       if (!resp.ok) {
         throw new Error(data.error || 'Failed to transmit passcode.');
       }

@@ -96,6 +96,14 @@ app.use((req, res, next) => {
   next();
 });
 
+// URL rewriting middleware to handle Firebase Functions URL routing variations (such as direct function URLs /api/api/...)
+app.use((req, res, next) => {
+  if (req.url && req.url.startsWith('/api/api/')) {
+    req.url = req.url.replace('/api/api/', '/api/');
+  }
+  next();
+});
+
 // Express raw body parser for Stripe webhook signature verification
 app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
   const sig = req.headers['stripe-signature'];

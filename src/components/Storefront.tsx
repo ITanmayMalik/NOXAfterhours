@@ -5,6 +5,7 @@ import { db } from '../lib/firebase';
 import { collection, getDocs, onSnapshot, doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { Product, Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
+import { getApiUrl } from '../lib/api';
 
 // Import our custom modular sub-components
 import Navbar from './Navbar';
@@ -218,7 +219,8 @@ export default function Storefront() {
       setVerifyingSession(true);
       setVerificationError(null);
 
-      fetch('/api/checkout/verify-session', {
+      const targetUrl = getApiUrl('/api/checkout/verify-session');
+      fetch(targetUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -226,7 +228,10 @@ export default function Storefront() {
         body: JSON.stringify({ sessionId })
       })
       .then(async (res) => {
-        const data = await res.json();
+        const text = await res.text();
+        console.log("Verify session status:", res.status);
+        console.log("Verify session raw response:", text);
+        const data = JSON.parse(text);
         if (!res.ok) {
           throw new Error(data.error || 'Failed to verify payment session.');
         }

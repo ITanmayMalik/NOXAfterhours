@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft, CreditCard, ChevronRight, CheckCircle2, Ticket, Loader2, AlertCircle } from 'lucide-react';
 import { CartItem } from './CartDrawer';
+import { getApiUrl } from '../lib/api';
 
 interface CheckoutPageProps {
   cart: CartItem[];
@@ -48,7 +49,8 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
     setValidatingPromo(true);
 
     try {
-      const res = await fetch('/api/checkout/validate-discount', {
+      const targetUrl = getApiUrl('/api/checkout/validate-discount');
+      const res = await fetch(targetUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -59,7 +61,11 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
         })
       });
 
-      const data = await res.json();
+      const text = await res.text();
+      console.log("Promo discount status:", res.status);
+      console.log("Promo discount raw response:", text);
+
+      const data = JSON.parse(text);
       if (!res.ok) {
         throw new Error(data.error || 'Promotion code rejection.');
       }
@@ -169,7 +175,8 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
         }
       };
 
-      const res = await fetch('/api/checkout/create-session', {
+      const targetUrl = getApiUrl('/api/checkout/create-session');
+      const res = await fetch(targetUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
@@ -177,7 +184,11 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
         body: JSON.stringify(payload)
       });
 
-      const data = await res.json();
+      const text = await res.text();
+      console.log("Checkout status:", res.status);
+      console.log("Checkout raw response:", text);
+
+      const data = JSON.parse(text);
       if (!res.ok) {
         throw new Error(data.error || 'Failed to initialize checkout session.');
       }

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
 import { signOut } from 'firebase/auth';
+import { getApiUrl } from '../lib/api';
 import { 
   collection, doc, getDoc, getDocs, setDoc, 
   addDoc, deleteDoc, updateDoc, serverTimestamp, 
@@ -413,7 +414,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       reader.onload = async () => {
         const base64Data = (reader.result as string).split(',')[1];
         try {
-          const res = await fetch('/api/upload', {
+          const targetUrl = getApiUrl('/api/upload');
+          const res = await fetch(targetUrl, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json'
