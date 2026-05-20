@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Menu, X, ShoppingBag, ChevronDown } from 'lucide-react';
+import { Menu, X, ShoppingBag, ChevronDown, User } from 'lucide-react';
 import { Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
 
@@ -43,7 +43,8 @@ export default function Navbar({
     { label: 'Drops', view: 'collections', hasDropdown: true, dropdownType: 'drops' },
     { label: 'Sale', view: 'shop-sale', isSale: true },
     { label: 'FAQ', view: 'faq' },
-    { label: 'Contact', view: 'contact' }
+    { label: 'Contact', view: 'contact' },
+    { label: 'Account', view: 'account' }
   ];
 
   const handleLinkClick = (view: string) => {
@@ -53,6 +54,7 @@ export default function Navbar({
     else if (view === 'faq') navigateTo('/faq');
     else if (view === 'contact') navigateTo('/contact');
     else if (view === 'shop-sale') navigateTo('/shop?sale=true');
+    else if (view === 'account') navigateTo('/account');
     else if (view.startsWith('category-')) {
       navigateTo(`/category/${view.replace('category-', '')}`);
     } else if (view.startsWith('drop-')) {
@@ -65,19 +67,19 @@ export default function Navbar({
   };
 
   return (
-    <header className="sticky top-0 bg-brand-black/90 backdrop-blur-md border-b border-white/5 z-40 px-6 sm:px-12 py-5">
+    <header className="sticky top-0 bg-brand-black/90 backdrop-blur-md border-b border-white/5 z-40 px-6 sm:px-12 py-7 transition-all duration-300">
       <div className="max-w-7xl mx-auto flex items-center justify-between">
         
         {/* Brand Logo */}
         <button 
           onClick={() => handleLinkClick('home')} 
-          className="flex items-center gap-1 cursor-pointer bg-transparent border-0"
+          className="flex items-center gap-1 cursor-pointer bg-transparent border-0 animate-fade-in"
         >
-          <img src="/nox-logo.png" alt="NOX AFTERHOURS." className="h-6 sm:h-7 w-auto invert brightness-200" />
+          <img src="/nox-logo.png" alt="NOX AFTERHOURS." className="h-7 sm:h-[34px] w-auto invert brightness-200" />
         </button>
 
         {/* Desktop Nav Items */}
-        <nav className="hidden lg:flex items-center gap-6 xl:gap-8 relative">
+        <nav className="hidden lg:flex items-center gap-8 xl:gap-11 relative">
           {navLinks.map((link) => {
             const isActive = currentView === link.view;
 
@@ -95,12 +97,12 @@ export default function Navbar({
                 >
                   <button
                     onClick={() => handleLinkClick(link.view)}
-                    className={`font-mono text-[10px] uppercase tracking-[0.2em] flex items-center gap-1 cursor-pointer bg-transparent border-0 ${
-                      isShopDropdownActive || isDropsDropdownActive ? 'text-white' : 'text-white/40 group-hover:text-white/80'
+                    className={`font-mono text-[12px] lg:text-[13px] uppercase tracking-[0.2em] flex items-center gap-1.5 cursor-pointer bg-transparent border-0 ${
+                      isShopDropdownActive || isDropsDropdownActive ? 'text-white font-medium' : 'text-white/40 group-hover:text-white/80'
                     }`}
                   >
                     {link.label}
-                    <ChevronDown className="h-3 w-3 transition-transform duration-200 group-hover:rotate-180" />
+                    <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-180" />
                   </button>
 
                   {/* Dropdown Menu */}
@@ -169,11 +171,11 @@ export default function Navbar({
               <button
                 key={link.label}
                 onClick={() => handleLinkClick(link.view)}
-                className={`font-mono text-[10px] uppercase tracking-[0.2em] transition-colors relative cursor-pointer pt-1 pb-1 bg-transparent border-0 ${
+                className={`font-mono text-[12px] lg:text-[13px] uppercase tracking-[0.2em] transition-colors relative cursor-pointer pt-1 pb-1 bg-transparent border-0 ${
                   isActive 
-                    ? 'text-white border-b border-white font-medium' 
+                    ? 'text-white border-b-2 border-white font-semibold' 
                     : link.isSale 
-                    ? 'text-red-500 hover:text-red-400 font-semibold' 
+                    ? 'text-red-500 hover:text-red-400 font-semibold animate-pulse' 
                     : 'text-white/40 hover:text-white'
                 }`}
               >
@@ -184,21 +186,35 @@ export default function Navbar({
         </nav>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3 sm:gap-4">
+          {/* LOGIN / SIGNUP Option inside navbar */}
+          <button
+            onClick={() => handleLinkClick('account')}
+            className={`hidden sm:flex items-center gap-2 border rounded-full px-5 py-2.5 transition cursor-pointer bg-transparent uppercase font-mono text-[10.5px] lg:text-[11px] tracking-wider font-semibold ${
+              currentView === 'account'
+                ? 'border-white bg-white/15 text-white'
+                : 'border-white/10 hover:border-white/30 hover:bg-white/5 text-white/45 hover:text-white'
+            }`}
+          >
+            <User className="h-4 w-4" />
+            <span>ACCOUNT</span>
+          </button>
+
+          {/* Cart button */}
           <button
             onClick={() => setCartOpen(true)}
-            className="group relative flex items-center gap-2 border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full px-4 py-2 transition cursor-pointer bg-transparent text-white"
+            className="group relative flex items-center gap-2 border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full px-5 py-2.5 transition cursor-pointer bg-transparent text-white"
           >
-            <ShoppingBag className="h-3.5 w-3.5 group-hover:scale-110 duration-200" />
-            <span className="font-mono text-[10px] tracking-wider font-medium">{cartCount}</span>
+            <ShoppingBag className="h-4 w-4 group-hover:scale-110 duration-200" />
+            <span className="font-mono text-[11px] lg:text-[11.5px] tracking-wider font-medium">{cartCount}</span>
           </button>
 
           {/* Mobile Hamburguer Toggle */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden h-9 w-9 border border-white/10 rounded-full flex items-center justify-center cursor-pointer hover:bg-white/5 text-white/80"
+            className="lg:hidden h-10 w-10 border border-white/10 rounded-full flex items-center justify-center cursor-pointer hover:bg-white/5 text-white/80"
           >
-            {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            {mobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
           </button>
         </div>
 

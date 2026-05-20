@@ -19,101 +19,125 @@ export default function PolicyDialog({
   const POLICIES: { [key: string]: { title: string; subtitle: string; body: React.ReactNode } } = {
     'shipping': {
       title: 'SHIPPING POLICY',
-      subtitle: 'Fast shipping and tracking for all orders.',
+      subtitle: 'Flat rate shipping and tracking for all orders.',
       body: (
-        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
-          <p className="text-white font-semibold">1. SHIPPING RATES</p>
+        <div className="space-y-4 text-[9.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
+          <p className="text-white font-semibold uppercase">1. Order Processing</p>
           <p>
-            Standard shipping rates are calculated at checkout. We provide free shipping for all orders exceeding $150.00 CAD.
+            All orders are processed within <strong>3 to 5 business days</strong> after payment is received, unless otherwise stated on the product page. Processing times may be longer during high-volume periods, product drops, holidays, promotional events, or unexpected delays. Business days do not include weekends or holidays.
           </p>
-          <p className="text-white font-semibold">2. PROCESSING TIME</p>
+          <p className="text-white font-semibold uppercase">2. Shipping Times</p>
           <p>
-            Please allow 2 to 4 business days for your order to be processed. Once shipped, we will email you your tracking information.
+            After your order has been processed, estimated shipping time is typically <strong>7 to 14 business days</strong> for most common delivery areas. Shipping may take longer for less common, remote, rural, or hard-to-reach areas. Delivery times are estimates only and are not guaranteed.
           </p>
-          <p className="text-white font-semibold">3. DESTINATIONS</p>
+          <p className="text-white font-semibold uppercase">3. Shipping Rates</p>
           <p>
-            We ship to Canada, United States, United Kingdom, France, and Germany. Customs fees and import duties are the responsibility of the recipient.
+            We charge a flat shipping cost of <strong>$25.00 CAD</strong> for all orders.
+          </p>
+          <p className="text-white font-semibold uppercase">4. Tracking Information</p>
+          <p>
+            Once your order has been processed and shipped, you will receive a confirmation email with tracking information, if tracking is available. Please allow time for tracking updates to appear after the carrier receives the package.
+          </p>
+          <p className="text-white font-semibold uppercase">5. Shipping Delays</p>
+          <p>
+            NOX. Afterhours is not responsible for delays caused by shipping carriers, customs, weather, incorrect addresses, high shipping volume, remote delivery locations, or other events outside of our control. Once your order has been handed over to the shipping carrier, delivery timing is managed by the carrier.
+          </p>
+          <p className="text-white font-semibold uppercase">6. Incorrect Shipping Information</p>
+          <p>
+            Customers are responsible for entering the correct shipping address at checkout. If an order is returned due to an incorrect or incomplete address, the customer will be responsible for any additional shipping costs required to resend the order. NOX. Afterhours is not responsible for lost orders caused by incorrect shipping information provided by the customer.
+          </p>
+          <p className="text-white font-semibold uppercase">7. Lost, Stolen, or Delayed Packages</p>
+          <p>
+            Once an order has been handed over to the shipping carrier, NOX. Afterhours is not responsible for lost, stolen, or delayed packages. If your package is marked as delivered but you have not received it, please contact the shipping carrier directly.
+          </p>
+          <p className="text-white font-semibold uppercase">8. International Shipping</p>
+          <p>
+            International customers are responsible for any customs fees, import duties, taxes, or additional charges required by their country. NOX. Afterhours is not responsible for delays caused by customs processing.
           </p>
         </div>
       )
     },
     'return': {
       title: 'RETURN POLICY',
-      subtitle: 'How to return or exchange your items.',
+      subtitle: 'Guidelines on return eligibility and approvals.',
       body: (
-        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
-          <p className="text-white font-bold">1. 14-DAY RETURNS</p>
-          <p>
-            You can return your items within 14 days of delivery. Returns will not be processed or accepted after this 14-day window.
-          </p>
-          <p className="text-white font-semibold">2. RETURN SHIPPING</p>
-          <p>
-            Return shipping costs are the responsibility of the customer. We recommend using a trackable shipping service, as we cannot be responsible for lost items.
-          </p>
-          <p className="text-white font-semibold">3. ITEM CONDITION</p>
-          <p>
-            Items must be unworn, unwashed, and in their original condition with all tags and original packaging intact.
-          </p>
-          <p className="text-white font-semibold">4. FINAL SALE</p>
-          <p className="text-red-400 font-bold">
-            ITEMS BOUGHT DURING SALES, WITH DISCOUNTS, OR SPECIAL CODES AND MARKED AS "FINAL SALE" CANNOT BE RETURNED OR EXCHANGED.
-          </p>
-          <p className="text-white font-semibold">5. SHIPPING COSTS</p>
-          <p>
-            Original shipping costs are completely non-refundable.
-          </p>
-          <p className="text-white font-semibold">6. HOW TO INITIATE A RETURN</p>
-          <p>
-            Email support@noxafterhours.com before sending your items back to get return approval and instructions. Unapproved returns will not be accepted.
-          </p>
+        <div className="space-y-4 text-[9.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
+          <p className="text-white font-semibold uppercase">1. Return Window</p>
+          <p>Return requests must be made within <strong>14 days of delivery</strong>. Requests made after 14 days will not be accepted.</p>
+          <p className="text-white font-semibold uppercase">2. Return Eligibility</p>
+          <p>Returns are only accepted if:</p>
+          <ul className="list-disc pl-5 mt-1 space-y-1">
+            <li>The item is defective.</li>
+            <li>The wrong item was sent.</li>
+            <li>The wrong size was sent by NOX. Afterhours.</li>
+          </ul>
+          <p className="text-red-400 font-bold uppercase mt-3">We do not accept returns for:</p>
+          <ul className="list-disc pl-5 space-y-1 text-red-400/80">
+            <li>Change of mind, Buyer’s remorse, or Personal preference</li>
+            <li>Customer ordering the wrong size or wrong item</li>
+            <li>Delayed shipping, Sale items, Discounted items, Gift cards</li>
+            <li>Worn, washed, altered, or customer-damaged items</li>
+          </ul>
+          <p className="text-white font-semibold uppercase mt-3">3. Customer Responsibility for Return Shipping</p>
+          <p>All approved returns must be shipped back at the <strong>customer’s expense</strong>. NOX. Afterhours does not cover return shipping costs unless otherwise agreed in writing. Original shipping fees are non-refundable.</p>
+          <p className="text-white font-semibold uppercase">4. Item Condition</p>
+          <p>To qualify for a return, the item must be unworn, unwashed, unaltered, free from stains, odors, deodorant marks, pet hair, or customer-caused damage, and returned in original condition and packaging where possible.</p>
+          <p className="text-white font-semibold uppercase">5. Proof Required</p>
+          <p>To request a return, customers must provide proof: Order number, full name, photos of the defective/wrong item or wrong size received, and packing slip if available.</p>
+          <p className="text-white font-semibold uppercase">6. Return Approval</p>
+          <p>All returns must be approved by NOX. Afterhours before being sent back. Items sent back without approval may not be accepted.</p>
         </div>
       )
     },
     'refund': {
       title: 'REFUND POLICY',
-      subtitle: 'Processing your refunds.',
+      subtitle: 'How refund transactions are handled and processed.',
       body: (
-        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
-          <p className="text-white font-semibold">1. INSPECTION</p>
-          <p>
-            Once your return is received at our fulfillment facility, we will inspect the items within 3 to 5 business days.
-          </p>
-          <p className="text-white font-semibold">2. REFUND METHOD</p>
-          <p>
-            Once approved, your refund will be processed back to your original payment method. Refunds usually take up to 10 business days to appear on your bank statement.
-          </p>
+        <div className="space-y-4 text-[9.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
+          <p className="text-white font-semibold uppercase">1. Refund Window</p>
+          <p>Refund requests must be made within <strong>14 days of delivery</strong>. Requests made after 14 days will not be accepted.</p>
+          <p className="text-white font-semibold uppercase">2. Refund Eligibility</p>
+          <p>Refunds are only available if: the item is defective, the wrong item was sent, or the wrong size was sent by NOX. Afterhours.</p>
+          <p className="text-white font-semibold uppercase">3. Return Shipping Cost</p>
+          <p>Customers are responsible for the cost of shipping approved return items. Return shipping costs are non-refundable. We recommend using trackable services.</p>
+          <p className="text-white font-semibold uppercase">4. Refund Process</p>
+          <p>Once your returned item is received and inspected, we will notify you whether your refund has been approved or rejected. If approved, your refund will be issued to your original payment method within 5 to 10 business days.</p>
+          <p className="text-white font-semibold uppercase">5. Original Shipping Fees</p>
+          <p>Original shipping fees are non-refundable. Refunds apply only to the eligible item cost.</p>
+          <p className="text-white font-semibold uppercase">6. Partial Refunds & Exchanges</p>
+          <p>Partial refunds or exchanges of defective/incorrect items may be offered at our discretion subject to availability. If unavailable, refund or store credit will be issued.</p>
         </div>
       )
     },
     'privacy': {
       title: 'PRIVACY POLICY',
-      subtitle: 'How we handle your personal information.',
+      subtitle: 'How we collect, protect, and use your personal information.',
       body: (
-        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
-          <p className="text-white font-semibold">1. INFORMATION WE COLLECT</p>
-          <p>
-            We collect standard customer information such as your name, billing address, shipping address, and email to securely process your order via Stripe.
-          </p>
-          <p className="text-white font-semibold">2. WE DO NOT SELL YOUR DATA</p>
-          <p>
-            We do not share, sell, or trade your personal information with anyone. All data is processed securely through standard industry-safe systems.
-          </p>
+        <div className="space-y-4 text-[9.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
+          <p className="text-white font-semibold uppercase">1. Information We Collect</p>
+          <p>We may collect your full name, email, phone number, billing address, shipping address, order details, payment info (safely processed by Stripe, not stored directly by us), device/browser info, IP address, and preferences.</p>
+          <p className="text-white font-semibold uppercase">2. How We Use & Share Your Information</p>
+          <p>We use your information to process/fulfill orders, support clients, and send optional promotional emails. We never sell your personal data. We share info with trusted service providers like payment processors & shipping carriers solely to execute their transactions.</p>
+          <p className="text-white font-semibold uppercase">3. Cookies & Security</p>
+          <p>We utilize cookies to optimize website performance and shopping experiences. We take reasonable efforts to guard your data, though no transmission is completely immune.</p>
         </div>
       )
     },
     'terms': {
       title: 'TERMS OF SERVICE',
-      subtitle: 'Terms of using our store.',
+      subtitle: 'The agreement governing your use of our platform.',
       body: (
-        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
-          <p className="text-white font-semibold">1. INTELLECTUAL PROPERTY</p>
-          <p>
-            All graphics, brand marks, designs, text, and imagery on this store are the property of NOX Projects Inc.
-          </p>
-          <p className="text-white font-semibold">2. ORDER CANCELLATION</p>
-          <p>
-            We reserve the right to cancel orders, change prices, or limit order quantities at our discretion.
-          </p>
+        <div className="space-y-4 text-[9.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
+          <p className="text-white font-semibold uppercase">1. General Overview</p>
+          <p>By accessing our website or purchasing from us, you agree to these Terms of Service, our Privacy, Shipping, Return, and Refund Policies.</p>
+          <p className="text-white font-semibold uppercase">2. Products & Orders</p>
+          <p>We display product details as accurately as possible. We reserve the right to refuse, cancel, or limit any order for reasons including suspected fraud, price anomalies, or stock limitations.</p>
+          <p className="text-white font-semibold uppercase">3. Pricing & Payments</p>
+          <p>All prices are listed in Canadian Dollars (CAD) unless specified otherwise. Payment must be completed at checkout prior to processing.</p>
+          <p className="text-white font-semibold uppercase">4. Shipping & Returns</p>
+          <p>Orders ship in 3-5 business days and deliver in 7-14 business days. Shipping flat rate is $25 CAD. Returns & refunds are available within 14 days of delivery only for defective, wrong item, or incorrect size cases. Customer covers return shipping.</p>
+          <p className="text-white font-semibold uppercase">5. Intellectual Property & Prohibited Conduct</p>
+          <p>All graphics, brands, logos, images, text, and layouts belong to NOX. Afterhours. Copying, stealing, or using assets without authorization, as well as fraudulent or malicious behavior, is strictly prohibited.</p>
         </div>
       )
     },

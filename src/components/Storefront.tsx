@@ -1038,53 +1038,79 @@ export default function Storefront() {
             
             <div className="bg-[#090909] border border-white/5 p-8 rounded shadow-xl text-white">
               {currentView === 'shipping-policy' && (
-                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed">
-                  <p className="text-white font-semibold border-b border-white/5 pb-1">1. SHIPPING RATES</p>
-                  <p>Standard shipping rates are calculated at checkout. We provide free shipping for all orders exceeding $150.00 CAD.</p>
-                  <p className="text-white font-semibold border-b border-white/5 pb-1">2. PROCESSING TIME</p>
-                  <p>Please allow 2 to 4 business days for your order to be processed. Once shipped, we will email you your tracking information.</p>
-                  <p className="text-white font-semibold border-b border-white/5 pb-1">3. DESTINATIONS</p>
-                  <p>We ship to Canada, United States, United Kingdom, France, and Germany. Customs fees and import duties are the responsibility of the recipient.</p>
+                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
+                  <div>
+                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">1. Order Processing</p>
+                    <p className="mt-1">All orders are processed within <strong>3 to 5 business days</strong> after payment is received, unless otherwise stated on the product page. Business days do not include weekends or holidays.</p>
+                  </div>
+                  <div>
+                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">2. Shipping Times</p>
+                    <p className="mt-1">After your order has been processed, estimated shipping time is typically <strong>7 to 14 business days</strong> for most common delivery areas.</p>
+                  </div>
+                  <div>
+                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">3. Shipping Rates</p>
+                    <p className="mt-1">We charge a flat shipping cost of <strong>$25.00 CAD</strong> for all orders.</p>
+                  </div>
+                  <div>
+                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">4. Tracking & Delays</p>
+                    <p className="mt-1">Once shipped, you will receive a confirmation email with tracking information. NOX. Afterhours is not responsible for delays caused by shipping carriers, customs, weather, or incorrect addresses.</p>
+                  </div>
                 </div>
               )}
 
               {currentView === 'return-policy' && (
-                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed">
-                  <p className="text-white font-bold border-b border-white/5 pb-1">1. 14-DAY RETURNS</p>
-                  <p>You can return your items within 14 days of delivery. Returns will not be processed or accepted after this 14-day window.</p>
-                  <p className="text-white font-semibold border-b border-white/5 pb-1">2. RETURN SHIPPING</p>
-                  <p>Return shipping costs are the responsibility of the customer. We recommend using a trackable shipping service, as we cannot be responsible for lost items.</p>
-                  <p className="text-white font-semibold border-b border-white/5 pb-1">3. ITEM CONDITION</p>
-                  <p>Items must be unworn, unwashed, and in their original condition with all original packaging intact.</p>
-                  <p className="text-white font-semibold border-b border-white/5 pb-1">4. FINAL SALE</p>
-                  <p className="text-red-400 font-bold font-sans">ITEMS BOUGHT DURING SALES, WITH DISCOUNTS, OR SPECIAL CODES AND MARKED AS "FINAL SALE" CANNOT BE RETURNED OR EXCHANGED.</p>
+                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
+                  <div>
+                    <p className="text-white font-bold border-b border-white/5 pb-1 uppercase">1. Return Window</p>
+                    <p className="mt-1">Return requests must be made within <strong>14 days of delivery</strong>. Requests made after 14 days will not be accepted.</p>
+                  </div>
+                  <div>
+                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">2. Return Eligibility</p>
+                    <p className="mt-1">Returns are only accepted if the item is defective, the wrong item was sent, or the wrong size was sent by us. Worn, washed, sale, discounted, or altered items cannot be returned.</p>
+                  </div>
+                  <div>
+                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">3. Return Shipping Cost</p>
+                    <p className="mt-1">All approved returns must be shipped back at the <strong>customer’s expense</strong>. Original shipping fees are non-refundable.</p>
+                  </div>
                 </div>
               )}
 
               {currentView === 'refund-policy' && (
-                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed">
-                  <p className="text-white font-semibold border-b border-white/5 pb-1">1. INSPECTION</p>
-                  <p>Once your return is received at our fulfillment facility, we will inspect the items within 3 to 5 business days.</p>
-                  <p className="text-white font-semibold border-b border-white/5 pb-1">2. REFUND METHOD</p>
-                  <p>Once approved, your refund will be processed back to your original payment method. Refunds usually take up to 10 business days to appear on your bank statement.</p>
+                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
+                  <div>
+                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">1. Refund Window & Eligibility</p>
+                    <p className="mt-1">Refund requests must be made within <strong>14 days of delivery</strong>. Only defective, wrong item, or incorrect size orders are eligible.</p>
+                  </div>
+                  <div>
+                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">2. Refund Process</p>
+                    <p className="mt-1">Once your return is received and inspected, we will notify you of approval or rejection. If approved, refunds are credited back in 5 to 10 business days.</p>
+                  </div>
                 </div>
               )}
 
               {currentView === 'privacy-policy' && (
-                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed">
-                  <p className="text-white font-semibold border-b border-white/5 pb-1">1. INFORMATION WE COLLECT</p>
-                  <p>We collect standard customer information such as your name, billing address, shipping address, and email to securely process your order via Stripe.</p>
-                  <p className="text-white font-semibold border-b border-white/5 pb-1">2. WE DO NOT SELL YOUR DATA</p>
-                  <p>We do not share, sell, or trade your personal information with anyone. All data is processed securely through standard industry-safe systems.</p>
+                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
+                  <div>
+                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">1. Information We Collect</p>
+                    <p className="mt-1">We collect name, email, phone number, stellar addresses and billing information to securely process your order via Stripe.</p>
+                  </div>
+                  <div>
+                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">2. Sharing & Security</p>
+                    <p className="mt-1">We do not sell your personal data. We share details solely with trusted payment processors and shippers necessary to fulfill orders.</p>
+                  </div>
                 </div>
               )}
 
               {currentView === 'terms-of-service' && (
-                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed">
-                  <p className="text-white font-semibold border-b border-white/5 pb-1">1. INTELLECTUAL PROPERTY</p>
-                  <p>All graphics, brand marks, designs, text, and imagery on this store are the property of NOX Projects Inc.</p>
-                  <p className="text-white font-semibold border-b border-white/5 pb-1">2. ORDER CANCELLATION</p>
-                  <p>We reserve the right to cancel orders, change prices, or limit order quantities at our discretion.</p>
+                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
+                  <div>
+                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">1. Intellectual Property</p>
+                    <p className="mt-1">All logos, graphics, brand marks, and layout on this web space are the exclusive property of NOX. Afterhours.</p>
+                  </div>
+                  <div>
+                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">2. Order Placement & Rules</p>
+                    <p className="mt-1">We reserve the right to cancel orders or refine prices at our absolute discretion. Fraudulent activities, spam, and prohibited interactions are strictly prohibited.</p>
+                  </div>
                 </div>
               )}
 
