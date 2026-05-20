@@ -132,7 +132,7 @@ export default function PolicyDialog({
           </p>
           <p className="text-white font-semibold uppercase">5. Your Rights</p>
           <p>
-            Depending on jurisdiction, customers maintain the right to inspect, correct, delete, or limit personal information stored in our databases. To exercise these privileges, submit a signed request to support@noxafterhours.com.
+            Depending on jurisdiction, customers maintain the right to inspect, correct, delete, or limit personal information stored in our databases. To exercise these privileges, submit a signed request to info@noxafterhours.com.
           </p>
         </div>
       )

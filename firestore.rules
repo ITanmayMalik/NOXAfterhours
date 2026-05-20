@@ -124,7 +124,16 @@ service cloud.firestore {
     // --- Customers Collection ---
     match /customers/{customerId} {
       allow read: if isAdmin() || (isSignedIn() && customerId == request.auth.uid);
-      allow write: if isAdmin() || (isSignedIn() && customerId == request.auth.uid);
+      allow create: if isAdmin() || (isSignedIn() && customerId == request.auth.uid && 
+                       exists(/databases/$(database)/documents/email_verifications/$(request.auth.token.email.lower())) && 
+                       get(/databases/$(database)/documents/email_verifications/$(request.auth.token.email.lower())).data.verified == true);
+      allow update: if isAdmin() || (isSignedIn() && customerId == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+    
+    // --- Email Verifications Collection ---
+    match /email_verifications/{email} {
+      allow read, write: if isAdmin();
     }
 
     // --- Reviews Collection ---

@@ -35,6 +35,11 @@ export default function CustomerAccount() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [authSubmitting, setAuthSubmitting] = useState(false);
 
+  // Email verification passcode registry states
+  const [registrationStep, setRegistrationStep] = useState<'form' | 'verify'>('form');
+  const [verificationCode, setVerificationCode] = useState('');
+  const [serverDevCode, setServerDevCode] = useState<string | null>(null);
+
   // User Profile / Orders State
   const [orders, setOrders] = useState<any[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
@@ -135,19 +140,20 @@ export default function CustomerAccount() {
           throw new Error('Password must be at least 6 characters.');
         }
         
-        // Register customer account
-        const userCredential = await createUserWithEmailAndPassword(auth, cleanEmail, password);
-        await updateProfile(userCredential.user, {
-          displayName: name || null
+        // Transmit secure verification code
+        const resp = await fetch('/api/auth/send-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: cleanEmail })
         });
-
-        // Initialize customer profile in Firestore
-        await setDoc(doc(db, 'customers', userCredential.user.uid), {
-          name,
-          email: cleanEmail,
-          createdAt: new Date().toISOString()
-        });
-
+        const data = await resp.json();
+        if (!resp.ok) {
+          throw new Error(data.error || 'Failed to transmit passcode.');
+        }
+        if (data.code) {
+          setServerDevCode(data.code);
+        }
+        setRegistrationStep('verify');
       } else {
         // Sign in
         await signInWithEmailAndPassword(auth, cleanEmail, password);
@@ -161,6 +167,86 @@ export default function CustomerAccount() {
         errMsg = 'An account already exists with this email address.';
       }
       setAuthError(errMsg);
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleVerifyAndRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthSubmitting(true);
+
+    const cleanEmail = email.toLowerCase().trim();
+
+    try {
+      if (!verificationCode.trim()) {
+        throw new Error('Please enter the verification code.');
+      }
+
+      // 1. Verify code on secure server side
+      const verifyResp = await fetch('/api/auth/verify-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail, code: verificationCode.trim() })
+      });
+      const verifyData = await verifyResp.json();
+      if (!verifyResp.ok) {
+        throw new Error(verifyData.error || 'The verification code entered is incorrect.');
+      }
+
+      // 2. Register real credential
+      const userCredential = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+      await updateProfile(userCredential.user, {
+        displayName: name || null
+      });
+
+      // 3. Document initialization in Firestore
+      await setDoc(doc(db, 'customers', userCredential.user.uid), {
+        name,
+        email: cleanEmail,
+        createdAt: new Date().toISOString()
+      });
+
+      // Reset flow variables
+      setRegistrationStep('form');
+      setVerificationCode('');
+      setServerDevCode(null);
+
+    } catch (err: any) {
+      console.error('Verify and register error:', err);
+      let errMsg = err.message || 'Verification process failed.';
+      if (errMsg.includes('auth/email-already-in-use')) {
+        errMsg = 'An account already exists with this email address.';
+      }
+      setAuthError(errMsg);
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    setAuthError(null);
+    setAuthSubmitting(true);
+    const cleanEmail = email.toLowerCase().trim();
+
+    try {
+      const resp = await fetch('/api/auth/send-code', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail })
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data.error || 'Failed to transmit passcode.');
+      }
+      if (data.code) {
+        setServerDevCode(data.code);
+      }
+      setVerificationCode('');
+      alert('Verification code resent successfully.');
+    } catch (err: any) {
+      setAuthError(err.message || 'Resend process failed.');
     } finally {
       setAuthSubmitting(false);
     }
@@ -226,10 +312,14 @@ export default function CustomerAccount() {
           <div className="border-b border-white/5 pb-4 text-center">
             <span className="text-[9px] tracking-[0.25em] text-white/30 uppercase block">NOX MEMBER ACCESS</span>
             <h2 className="font-display font-light text-xl tracking-wide uppercase text-white mt-1">
-              {mode === 'login' ? 'CUSTOMER LOG IN' : 'CREATE CUSTOMER ACCOUNT'}
+              {mode === 'login' ? 'CUSTOMER LOG IN' : (registrationStep === 'verify' ? 'EMAIL VERIFICATION' : 'CREATE CUSTOMER ACCOUNT')}
             </h2>
-            <p className="text-[8px] text-white/40 uppercase tracking-widest mt-1">
-              {mode === 'login' ? 'Access your orders and leave reviews' : 'Register to manage checkout defaults'}
+            <p className="text-[8px] text-white/40 uppercase tracking-widest mt-1 text-center">
+              {mode === 'login' 
+                ? 'Access your orders and leave reviews' 
+                : (registrationStep === 'verify' 
+                  ? 'Please check your inbox for authorization code' 
+                  : 'Register to manage checkout defaults')}
             </p>
           </div>
 
@@ -240,81 +330,148 @@ export default function CustomerAccount() {
             </div>
           )}
 
-          <form onSubmit={handleAuth} className="space-y-4">
-            {mode === 'register' && (
+          {mode === 'register' && registrationStep === 'verify' ? (
+            <form onSubmit={handleVerifyAndRegister} className="space-y-4">
               <div>
-                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Full Name</label>
+                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5 flex justify-between">
+                  <span>6-Digit Security Token</span>
+                  <span className="text-[#d6cbbc] lowercase">sent to {email}</span>
+                </label>
                 <input
                   type="text"
                   required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. John Doe"
+                  maxLength={6}
+                  value={verificationCode}
+                  onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))}
+                  placeholder="e.g. 123456"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[14px] text-center tracking-[0.5em] font-mono font-bold focus:outline-none focus:border-white/30 text-white"
+                />
+              </div>
+
+              {serverDevCode && (
+                <div className="bg-orange-500/5 border border-orange-500/25 text-[#e9be81] text-[9px] p-4 rounded space-y-1.5">
+                  <span className="font-bold uppercase tracking-wider block text-[8px]">🛠️ SANDBOX ENVIRONMENT NOTICE:</span>
+                  <p className="text-[8.5px] leading-relaxed text-[#e9be81]/80">Since you are testing in dev mode, use this passcode directly to bypass real email SMTP:</p>
+                  <span className="font-mono text-sm font-bold tracking-[0.25em] bg-black/50 px-3 py-1.5 rounded select-all text-white border border-white/5 inline-block mt-1">{serverDevCode}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={authSubmitting}
+                className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-[9.5px] uppercase tracking-[0.2em] font-bold cursor-pointer transition flex items-center justify-center gap-2 mt-6 border-0"
+              >
+                {authSubmitting ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin text-black" />
+                    VERIFYING TOKEN...
+                  </>
+                ) : (
+                  'VERIFY & REGISTER'
+                )}
+              </button>
+
+              <div className="flex justify-between items-center pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRegistrationStep('form');
+                    setAuthError(null);
+                  }}
+                  className="text-[8.5px] uppercase tracking-widest text-white/40 hover:text-white cursor-pointer bg-transparent border-0"
+                >
+                  ← Back
+                </button>
+                
+                <button
+                  type="button"
+                  onClick={handleResendCode}
+                  disabled={authSubmitting}
+                  className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc] hover:text-white cursor-pointer bg-transparent border-0 underline"
+                >
+                  Resend Passcode
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleAuth} className="space-y-4">
+              {mode === 'register' && (
+                <div>
+                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Full Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. John Doe"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Email Address</label>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="customer@example.com"
                   className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
-            )}
 
-            <div>
-              <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Email Address</label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="customer@example.com"
-                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Password</label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
-              />
-            </div>
-
-            {mode === 'register' && (
               <div>
-                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Confirm Password</label>
+                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Password</label>
                 <input
                   type="password"
                   required
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
-            )}
 
-            <button
-              type="submit"
-              disabled={authSubmitting}
-              className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-[9.5px] uppercase tracking-[0.2em] font-bold cursor-pointer transition flex items-center justify-center gap-2 mt-6 border-0"
-            >
-              {authSubmitting ? (
-                <>
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                  AUTHENTICATING...
-                </>
-              ) : (
-                mode === 'login' ? 'SIGN IN' : 'CREATE ACCOUNT'
+              {mode === 'register' && (
+                <div>
+                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Confirm Password</label>
+                  <input
+                    type="password"
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                  />
+                </div>
               )}
-            </button>
-          </form>
+
+              <button
+                type="submit"
+                disabled={authSubmitting}
+                className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-[9.5px] uppercase tracking-[0.2em] font-bold cursor-pointer transition flex items-center justify-center gap-2 mt-6 border-0"
+              >
+                {authSubmitting ? (
+                  <>
+                    <Loader2 className="h-3 w-3 animate-spin text-black" />
+                    TRANSMITTING...
+                  </>
+                ) : (
+                  mode === 'login' ? 'SIGN IN' : 'SEND CODE'
+                )}
+              </button>
+            </form>
+          )}
 
           <div className="text-center pt-4 border-t border-white/5">
             <button
               type="button"
               onClick={() => {
                 setMode(mode === 'login' ? 'register' : 'login');
+                setRegistrationStep('form');
                 setAuthError(null);
+                setServerDevCode(null);
               }}
               className="text-[9px] uppercase tracking-widest text-[#d6cbbc] hover:text-white underline cursor-pointer bg-transparent border-0"
             >

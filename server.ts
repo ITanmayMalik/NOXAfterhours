@@ -167,6 +167,139 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'healthy', stripeConfigured: !!process.env.STRIPE_SECRET_KEY });
 });
 
+// API: Send authentication code for email validation
+app.post('/api/auth/send-code', async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ error: 'Email address is required.' });
+    }
+    const cleanEmail = email.toLowerCase().trim();
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+
+    // Store in Firestore
+    await db.collection('email_verifications').doc(cleanEmail).set({
+      email: cleanEmail,
+      code,
+      verified: false,
+      expiresAt: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 15 * 60 * 1000)), // 15 mins expiration
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    console.log(`[AUTH] Verification code generated for ${cleanEmail}: ${code}`);
+
+    // If SMTP credentials exist, send real email
+    const smtpUser = process.env.SMTP_USER;
+    const smtpPass = process.env.SMTP_PASS;
+    let emailSent = false;
+    let smtpError = null;
+
+    if (smtpUser && smtpPass) {
+      try {
+        const nodemailer = await import('nodemailer');
+        const transporter = nodemailer.createTransport({
+          host: process.env.SMTP_HOST || 'smtp.gmail.com',
+          port: Number(process.env.SMTP_PORT || 587),
+          secure: process.env.SMTP_SECURE === 'true',
+          auth: {
+            user: smtpUser,
+            pass: smtpPass,
+          },
+        });
+
+        await transporter.sendMail({
+          from: `"NOX AFTERHOURS" <${smtpUser}>`,
+          to: cleanEmail,
+          subject: `${code} is your NOX verification code`,
+          text: `NOX AFTERHOURS OPERATIONS CENTRAL\n\nYour one-time authorization code is: ${code}\n\nThis code will expire in 15 minutes. Please use it to complete setting up your account.`,
+          html: `
+            <div style="font-family: monospace, sans-serif; background-color: #000; color: #fff; padding: 40px; text-align: left; border: 1px solid #222;">
+              <span style="font-size: 9px; color: #666; letter-spacing: 0.25em; display: block; margin-bottom: 5px;">NOX AFTERHOURS OPERATIONS CENTRAL</span>
+              <h1 style="font-size: 20px; font-weight: normal; border-bottom: 1px solid #111; padding-bottom: 15px; margin: 0 0 20px 0; letter-spacing: 0.15em;">ONE-TIME SECURITY PASSCODE</h1>
+              <p style="font-size: 11px; color: #aaa; line-height: 1.6;">A request was generated to initialize a customer account under your email credential. Enter the authorization token below to proceed with setting up your profile:</p>
+              <div style="background-color: #111; border: 1px solid #222; text-align: center; padding: 20px; margin: 25px 0; font-size: 28px; font-weight: bold; letter-spacing: 0.3em; color: #fff;">
+                ${code}
+              </div>
+              <p style="font-size: 9px; color: #555; margin-top: 30px; border-top: 1px solid #111; padding-top: 15px;">
+                This transmission is confidential. If you did not trigger this request, please disregard. Code is active for 15 minutes.
+              </p>
+            </div>
+          `
+        });
+        emailSent = true;
+        console.log(`[AUTH] Real email successfully delivered to ${cleanEmail}`);
+      } catch (err: any) {
+        console.error('[AUTH] Failed to send real email via SMTP:', err);
+        smtpError = err.message;
+      }
+    }
+
+    // In development mode or when SMTP is not configured, we return the code to simplify building/previewing.
+    const isDev = process.env.NODE_ENV !== 'production' || !smtpUser;
+    res.json({
+      success: true,
+      emailSent,
+      smtpError,
+      devMode: isDev,
+      code: isDev ? code : undefined,
+      message: emailSent 
+        ? 'Verification email transmitted successfully.' 
+        : 'Verification code generated.'
+    });
+
+  } catch (err: any) {
+    console.error('Send code error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// API: Verify authentication code
+app.post('/api/auth/verify-code', async (req, res) => {
+  try {
+    const { email, code } = req.body;
+    if (!email || !code) {
+      return res.status(400).json({ error: 'Email and verification code are required.' });
+    }
+
+    const cleanEmail = email.toLowerCase().trim();
+    const docRef = db.collection('email_verifications').doc(cleanEmail);
+    const docSnap = await docRef.get();
+
+    if (!docSnap.exists) {
+      return res.status(400).json({ error: 'No active verification request found for this email address.' });
+    }
+
+    const data = docSnap.data();
+    if (!data) {
+      return res.status(400).json({ error: 'Failed to retrieve verification registry.' });
+    }
+
+    // Expiry check
+    const expiresAt = data.expiresAt;
+    if (expiresAt && expiresAt.toDate().getTime() < Date.now()) {
+      return res.status(400).json({ error: 'This verification code is expired. Request a new one.' });
+    }
+
+    // Checking match
+    if (data.code !== code.trim()) {
+      return res.status(400).json({ error: 'The verification code entered is incorrect.' });
+    }
+
+    // Set verified: true
+    await docRef.update({
+      verified: true,
+      verifiedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    console.log(`[AUTH] Email verification successful for ${cleanEmail}`);
+    res.json({ success: true, message: 'Email address successfully verified.' });
+
+  } catch (err: any) {
+    console.error('Verify code error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // API: Static Sitemap Agent (Auto-Serving Static sitemap.xml)
 app.get('/sitemap.xml', (req, res) => {
   try {

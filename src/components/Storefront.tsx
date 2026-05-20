@@ -1138,7 +1138,7 @@ export default function Storefront() {
 
                     <div className="pt-4 border-t border-white/5">
                       <p className="text-white/40 font-mono text-[8.5px] uppercase tracking-widest font-bold">Contact Information</p>
-                      <p className="text-neutral-400 mt-2 font-sans normal-case">If you have questions about shipment configurations, contact the command desk at <span className="text-white select-all">support@noxafterhours.com</span>.</p>
+                      <p className="text-neutral-400 mt-2 font-sans normal-case">If you have questions about shipment configurations, contact the command desk at <span className="text-white select-all">info@noxafterhours.com</span>.</p>
                     </div>
                   </div>
                 )}
@@ -1211,7 +1211,7 @@ export default function Storefront() {
 
                     <div className="pt-4 border-t border-white/5">
                       <p className="text-white/40 font-mono text-[8.5px] uppercase tracking-widest font-bold">How to Initiate a Request</p>
-                      <p className="text-neutral-400 mt-2 font-sans normal-case">Contact our operations desk at <span className="text-white select-all">support@noxafterhours.com</span> with your credentials and required photos.</p>
+                      <p className="text-neutral-400 mt-2 font-sans normal-case">Contact our operations desk at <span className="text-white select-all">info@noxafterhours.com</span> with your credentials and required photos.</p>
                     </div>
                   </div>
                 )}
@@ -1285,7 +1285,7 @@ export default function Storefront() {
 
                     <div className="pt-4 border-t border-white/5">
                       <p className="text-white/40 font-mono text-[8.5px] uppercase tracking-widest font-bold">Contact Information</p>
-                      <p className="text-neutral-400 mt-2 font-sans normal-case">If you have questions about refund statuses, reach out to <span className="text-white select-all">support@noxafterhours.com</span>.</p>
+                      <p className="text-neutral-400 mt-2 font-sans normal-case">If you have questions about refund statuses, reach out to <span className="text-white select-all">info@noxafterhours.com</span>.</p>
                     </div>
                   </div>
                 )}
@@ -1356,7 +1356,7 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">7. Your Rights</p>
                       <p className="mt-2 text-neutral-300">
-                        Depending on jurisdiction, customers maintain the right to inspect, correct, delete, or limit personal information stored in our databases. To exercise these privileges, submit a signed request to <span className="text-white select-all">support@noxafterhours.com</span>.
+                        Depending on jurisdiction, customers maintain the right to inspect, correct, delete, or limit personal information stored in our databases. To exercise these privileges, submit a signed request to <span className="text-white select-all">info@noxafterhours.com</span>.
                       </p>
                     </div>
                   </div>

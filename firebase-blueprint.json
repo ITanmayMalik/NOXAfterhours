@@ -384,6 +384,36 @@
         }
       },
       "required": ["name", "slug", "status", "featured", "productIds", "createdAt", "updatedAt"]
+    },
+    "emailVerification": {
+      "title": "Email Verification",
+      "description": "Store one-time passcode verifications for safe email signup.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Email being verified"
+        },
+        "code": {
+          "type": "string",
+          "description": "The 1-time 6 digit verification code"
+        },
+        "verified": {
+          "type": "boolean",
+          "description": "True if the email code is verified successfully"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Passcode expiration timeline."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "code", "verified", "expiresAt", "createdAt"]
     }
   },
   "firestore": {
@@ -422,6 +452,10 @@
     "customers": {
       "schema": "customer",
       "description": "List of store shoppers."
+    },
+    "email_verifications": {
+      "schema": "emailVerification",
+      "description": "Temporary email passcodes for verifying users during customer profile signup."
     }
   }
 }
