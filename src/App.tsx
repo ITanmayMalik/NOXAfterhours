@@ -1,0 +1,150 @@
+import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { db, auth, handleFirestoreError, OperationType } from './lib/firebase';
+import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
+import { onAuthStateChanged } from 'firebase/auth';
+import { SiteSettings } from './types';
+
+// Custom core layouts
+import Waitlist from './components/Waitlist';
+import Restocking from './components/Restocking';
+import Storefront from './components/Storefront';
+import AdminLogin from './components/AdminLogin';
+import AdminPanel from './components/AdminPanel';
+import { Shield, Eye } from 'lucide-react';
+
+export default function App() {
+  const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(null);
+  const [loading, setLoading] = useState(true);
+  
+  // Authentication states
+  const [adminUser, setAdminUser] = useState<string | null>(null);
+  const [isAuthChecking, setIsAuthChecking] = useState(true);
+
+  // Manual evaluation helper to easily toggle layouts inside sandboxes
+  const [forceView, setForceView] = useState<'public' | 'admin' | null>(null);
+
+  useEffect(() => {
+    // 1. Listen to real-time site layout configurations from Firebase
+    const unsubSettings = onSnapshot(doc(db, 'siteSettings', 'main'), (dSnap) => {
+      if (dSnap.exists()) {
+        setSiteSettings(dSnap.data() as SiteSettings);
+      } else {
+        // Safe bootstrapping if database was freshly provisioned and empty
+        const defaultSettings: SiteSettings = {
+          waitlistMode: true,
+          restockingMode: false,
+          ecommerceMode: false,
+          updatedAt: serverTimestamp(),
+          updatedBy: 'System Bootstrap'
+        };
+        setDoc(doc(db, 'siteSettings', 'main'), defaultSettings).catch(err => {
+          console.warn("Bootstrap write bypassed:", err);
+        });
+        setSiteSettings(defaultSettings);
+      }
+      setLoading(false);
+    }, (err) => {
+      console.warn("Settings listener restriction (using local state count fallbacks):", err);
+      // Client safe default layout
+      setSiteSettings({
+        waitlistMode: true,
+        restockingMode: false,
+        ecommerceMode: false,
+        updatedAt: null,
+        updatedBy: ''
+      });
+      setLoading(false);
+    });
+
+    // 2. Listen to authenticated administrators
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      if (user && user.email) {
+        setAdminUser(user.email);
+      } else {
+        setAdminUser(null);
+      }
+      setIsAuthChecking(false);
+    });
+
+    return () => {
+      unsubSettings();
+      unsubAuth();
+    };
+  }, []);
+
+  // Hostname matching for domain boundaries:
+  // - If admin.noxafterhours.com is mapped, render Admin console.
+  // - Support fallback url keywords/hashes for testing inside Vite containers.
+  const checkIsAdminPath = () => {
+    if (forceView === 'admin') return true;
+    if (forceView === 'public') return false;
+
+    const hostname = window.location.hostname;
+    const pathname = window.location.pathname;
+    const hash = window.location.hash;
+
+    return (
+      hostname === 'admin.noxafterhours.com' ||
+      pathname.startsWith('/admin') ||
+      hash === '#admin'
+    );
+  };
+
+  const isAdminRoute = checkIsAdminPath();
+
+  if (loading || isAuthChecking) {
+    return (
+      <div id="loading" className="min-h-screen bg-[#050505] text-white flex flex-col items-center justify-center font-mono text-xs gap-3">
+        <div className="grain pointer-events-none" />
+        <img src="/nox-logo.png" alt="NOX." className="h-10 w-auto invert brightness-200 animate-pulse object-contain" />
+        <span className="uppercase tracking-[0.2em] text-white/30 text-[10px]">SYNCHRONIZING SECURE NODE...</span>
+      </div>
+    );
+  }
+
+  // --- RENDER PATHWAY A: ADMIN ACCESS ---
+  if (isAdminRoute) {
+    return (
+      <div className="min-h-screen bg-brand-black text-white selection:bg-white selection:text-black relative">
+        <AnimatePresence mode="wait">
+          {adminUser ? (
+            <motion.div key="panel" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <AdminPanel adminEmail={adminUser} />
+            </motion.div>
+          ) : (
+            <motion.div key="login" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <AdminLogin onSuccess={(email) => setAdminUser(email)} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    );
+  }
+
+  // --- RENDER PATHWAY B: CUSTOMER FRONTEND ACCESS ---
+  // The layout matches whatever mode the admin has enabled in real time in the Settings
+  let activeLayoutComponent = <Waitlist />; // default countdown Waitlist Mode ON
+
+  if (siteSettings?.restockingMode) {
+    activeLayoutComponent = <Restocking />;
+  } else if (siteSettings?.ecommerceMode) {
+    activeLayoutComponent = <Storefront />;
+  }
+
+  return (
+    <div className="min-h-screen bg-brand-black relative">
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={siteSettings?.restockingMode ? 'restock' : siteSettings?.ecommerceMode ? 'shop' : 'wait'}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.5 }}
+        >
+          {activeLayoutComponent}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}

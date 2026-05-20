@@ -1,0 +1,109 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default-deny Catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && (request.auth.token.email_verified == true || !('email_verified' in request.auth.token) || request.auth.token.email_verified == null);
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'thenoxprojects@gmail.com' ||
+        request.auth.token.email == 'tanmaymalik.ml@gmail.com' ||
+        exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-\\.\\@\\+]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Subscribers Collection ---
+    match /subscribers/{email} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if isValidId(email) && 
+                      incoming().email == email &&
+                      incoming().createdAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    // --- Admin Users Collection ---
+    match /adminUsers/{uid} {
+      allow read, write: if isAdmin();
+    }
+
+    // --- Site Settings Collection ---
+    match /siteSettings/{docId} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(docId) &&
+                              incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // --- Products Collection ---
+    match /products/{productId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidId(productId) &&
+                              incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // --- Categories Collection ---
+    match /categories/{categoryId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidId(categoryId) &&
+                              incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // --- Collections (Drops) Collection ---
+    match /collections/{collectionId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidId(collectionId) &&
+                              incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // --- Discounts Collection ---
+    match /discounts/{code} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(code) &&
+                              incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // --- Orders Collection ---
+    match /orders/{orderId} {
+      allow create: if true; // Customers check out without auth
+      allow get: if true; // Customers can view status of their specific order
+      allow list: if isAdmin();
+      allow update: if isAdmin() && incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // --- Customers Collection ---
+    match /customers/{customerId} {
+      allow read, write: if isAdmin();
+    }
+  }
+}

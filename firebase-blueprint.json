@@ -1,0 +1,427 @@
+{
+  "entities": {
+    "subscriber": {
+      "title": "Subscriber",
+      "description": "A user who has subscribed to the newsletter.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "The subscriber's email address."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the user subscribed."
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "adminUser": {
+      "title": "Admin User",
+      "description": "An authorized administrator for the NOX Afterhours admin panel.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "The admin's email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "The user's administrative role."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the admin account was registered."
+        }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "siteSettings": {
+      "title": "Site Settings",
+      "description": "Global toggles and configuration that controls the main website mode.",
+      "type": "object",
+      "properties": {
+        "waitlistMode": {
+          "type": "boolean",
+          "description": "True if the site should show the simple newsletter waitlist page."
+        },
+        "restockingMode": {
+          "type": "boolean",
+          "description": "True if the site should show a restocking/coming soon page."
+        },
+        "ecommerceMode": {
+          "type": "boolean",
+          "description": "True if the site should display the full Shopify-like active ecommerce experience."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When these settings were last modified."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "The admin email of who last updated settings."
+        }
+      },
+      "required": ["waitlistMode", "restockingMode", "ecommerceMode", "updatedAt", "updatedBy"]
+    },
+    "product": {
+      "title": "Product",
+      "description": "A luxury streetwear or activewear product available in the store.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Product name."
+        },
+        "slug": {
+          "type": "string",
+          "description": "URL-friendly unique Identifier for the product."
+        },
+        "description": {
+          "type": "string",
+          "description": "Full HTML or markdown description."
+        },
+        "shortDescription": {
+          "type": "string",
+          "description": "Shorter preview text."
+        },
+        "price": {
+          "type": "number",
+          "description": "Standard retail price."
+        },
+        "salePrice": {
+          "type": "number",
+          "description": "Promotional or active sales price, if any."
+        },
+        "categoryId": {
+          "type": "string",
+          "description": "Reference category document ID."
+        },
+        "categoryName": {
+          "type": "string",
+          "description": "Denormalized category name."
+        },
+        "images": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "List of URLs containing product images."
+        },
+        "sizes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Available stock sizes (e.g., S, M, L, XL)."
+        },
+        "colors": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Available product colors."
+        },
+        "inventory": {
+          "type": "number",
+          "description": "Current inventory stock level."
+        },
+        "sku": {
+          "type": "string",
+          "description": "Unique Stock Keeping Unit identifier."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive"],
+          "description": "If product is displayed/available in catalog."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether to display on homepage heroes/bento sections."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "slug", "price", "categoryId", "categoryName", "inventory", "status", "createdAt", "updatedAt"]
+    },
+    "category": {
+      "title": "Category",
+      "description": "E-commerce product category grouping (e.g., Activewear, Outerwear, Hoodies).",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Category name."
+        },
+        "slug": {
+          "type": "string",
+          "description": "Category URL-friendly path."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of products in this categories."
+        },
+        "image": {
+          "type": "string",
+          "description": "Cover/banner image URL."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive"]
+        },
+        "sortOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "slug", "status", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "discount": {
+      "title": "Discount",
+      "description": "Store discount coupon codes.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "The coupon code (e.g. NOX30)."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["percentage", "fixed"],
+          "description": "Formula type of discount."
+        },
+        "value": {
+          "type": "number",
+          "description": "The amount or percentage reduction."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Is this code active."
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the coupon expires."
+        },
+        "usageLimit": {
+          "type": "number",
+          "description": "Max number of claims."
+        },
+        "usageCount": {
+          "type": "number",
+          "description": "Total times claimed."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "type", "value", "active", "usageLimit", "usageCount", "createdAt", "updatedAt"]
+    },
+    "order": {
+      "title": "Order",
+      "description": "A customer ecommerce purchase transaction.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "description": "Human readable sequential identifier."
+        },
+        "customerId": {
+          "type": "string",
+          "description": "Optional customer UID connection."
+        },
+        "customerName": {
+          "type": "string"
+        },
+        "customerEmail": {
+          "type": "string"
+        },
+        "shippingAddress": {
+          "type": "object",
+          "description": "Address details maps."
+        },
+        "billingAddress": {
+          "type": "object",
+          "description": "Optional billing details maps."
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          },
+          "description": "Array of ordered products with size, color, name, price, qty."
+        },
+        "subtotal": {
+          "type": "number"
+        },
+        "discountTotal": {
+          "type": "number"
+        },
+        "shippingTotal": {
+          "type": "number"
+        },
+        "taxTotal": {
+          "type": "number"
+        },
+        "total": {
+          "type": "number"
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["pending", "paid", "failed", "refunded"]
+        },
+        "fulfillmentStatus": {
+          "type": "string",
+          "enum": ["unfulfilled", "processing", "shipped", "delivered", "cancelled"]
+        },
+        "trackingNumber": {
+          "type": "string"
+        },
+        "carrier": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["orderNumber", "customerName", "customerEmail", "shippingAddress", "items", "subtotal", "total", "paymentStatus", "fulfillmentStatus", "createdAt", "updatedAt"]
+    },
+    "customer": {
+      "title": "Customer",
+      "description": "Customer Profile synthesized from order records.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "format": "email"
+        },
+        "phone": {
+          "type": "string"
+        },
+        "orderCount": {
+          "type": "number"
+        },
+        "totalSpent": {
+          "type": "number"
+        },
+        "lastOrderAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "email", "orderCount", "totalSpent", "createdAt"]
+    },
+    "collection": {
+      "title": "Drop Collection",
+      "description": "A full streetwear drop with featured products and launch dates.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Collection drop name."
+        },
+        "slug": {
+          "type": "string",
+          "description": "URL slug of the drop."
+        },
+        "description": {
+          "type": "string"
+        },
+        "image": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive"]
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "productIds": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "launchDate": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["name", "slug", "status", "featured", "productIds", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "collections": {
+      "schema": "collection",
+      "description": "A collection or drop of physical products."
+    },
+    "subscribers": {
+      "schema": "subscriber",
+      "description": "Collection of email subscribers signing up via waitlist."
+    },
+    "adminUsers": {
+      "schema": "adminUser",
+      "description": "Authorized administrators for the panel."
+    },
+    "siteSettings": {
+      "schema": "siteSettings",
+      "description": "Global layout configurations."
+    },
+    "products": {
+      "schema": "product",
+      "description": "Streetwear physical catalogue catalog."
+    },
+    "categories": {
+      "schema": "category",
+      "description": "Streetwear grouping collections."
+    },
+    "discounts": {
+      "schema": "discount",
+      "description": "Coupon promotional systems."
+    },
+    "orders": {
+      "schema": "order",
+      "description": "Fulfillment purchase orders."
+    },
+    "customers": {
+      "schema": "customer",
+      "description": "List of store shoppers."
+    }
+  }
+}

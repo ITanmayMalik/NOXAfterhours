@@ -1,0 +1,266 @@
+import React, { useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { ShoppingBag, X, Plus, Minus, Trash, AlertCircle } from 'lucide-react';
+import { Product } from '../types';
+
+export interface CartItem {
+  product: Product;
+  size: string;
+  color: string;
+  quantity: number;
+}
+
+interface CartDrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  cart: CartItem[];
+  setCart: React.Dispatch<React.SetStateAction<CartItem[]>>;
+  onCheckout: () => void;
+}
+
+export default function CartDrawer({
+  isOpen,
+  onClose,
+  cart,
+  setCart,
+  onCheckout
+}: CartDrawerProps) {
+  
+  // Persist cart locally for guest users
+  useEffect(() => {
+    const local = localStorage.getItem('nox_cart_list');
+    if (local) {
+      try {
+        setCart(JSON.parse(local));
+      } catch (e) {
+        console.error('Failed to restore local cart archive:', e);
+      }
+    }
+  }, [setCart]);
+
+  const saveCart = (newCart: CartItem[]) => {
+    setCart(newCart);
+    localStorage.setItem('nox_cart_list', JSON.stringify(newCart));
+  };
+
+  const updateQuantity = (idx: number, delta: number) => {
+    const copy = [...cart];
+    const item = copy[idx];
+    const newQty = item.quantity + delta;
+
+    if (newQty <= 0) {
+      copy.splice(idx, 1);
+    } else {
+      // Enforce product limits: prevent quantity above available database inventory!
+      const maxStock = item.product.inventory ?? 99;
+      if (newQty > maxStock) {
+        // Prevent increment!
+        return;
+      }
+      item.quantity = newQty;
+    }
+    saveCart(copy);
+  };
+
+  const removeItem = (idx: number) => {
+    const copy = [...cart];
+    copy.splice(idx, 1);
+    saveCart(copy);
+  };
+
+  const getSubtotal = () => {
+    return cart.reduce((acc, item) => {
+      const price = item.product.salePrice > 0 && item.product.salePrice < item.product.price
+        ? item.product.salePrice
+        : item.product.price;
+      return acc + price * item.quantity;
+    }, 0);
+  };
+
+  // Check if cart contains any out-of-stock products
+  const hasOutOfStockItems = cart.some(
+    item => item.product.isOutOfStock || (item.product.inventory <= 0)
+  );
+
+  // Check if cart contains quantities exceeding current inventory due to background changes
+  const hasExceededInventoryItems = cart.some(
+    item => item.quantity > (item.product.inventory ?? 0)
+  );
+
+  const subtotal = getSubtotal();
+  const checkoutDisabled = cart.length === 0 || hasOutOfStockItems || hasExceededInventoryItems;
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <div className="fixed inset-0 z-50 overflow-hidden">
+          {/* Backdrop screen filter */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 0.7 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="absolute inset-0 bg-black/80"
+          />
+
+          <div className="absolute inset-y-0 right-0 max-w-full flex">
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 26, stiffness: 220 }}
+              className="w-screen max-w-md bg-brand-gray border-l border-white/10 backdrop-blur-xl flex flex-col justify-between h-full shadow-2xl relative text-white"
+            >
+              {/* Header */}
+              <div className="px-6 py-5 border-b border-white/5 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <ShoppingBag className="h-4 w-4" />
+                  <span className="font-mono text-xs uppercase tracking-widest text-white/80">GEAR BAG</span>
+                </div>
+                <button
+                  onClick={onClose}
+                  className="h-8 w-8 rounded-full bg-black/40 hover:bg-black/80 border border-white/10 flex items-center justify-center cursor-pointer text-white/60 transition"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* Items List */}
+              <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                
+                {/* Out Of Stock warning card */}
+                {hasOutOfStockItems && (
+                  <div className="bg-red-950/20 border border-red-500/20 p-4 rounded flex items-start gap-2 text-xs font-mono text-red-400">
+                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold uppercase tracking-wider">Out of Stock Warning</p>
+                      <p className="text-[10px] text-red-400/75 mt-1">Some items in your gear bag became unavailable. Please remove them before proceeding to secure checkout.</p>
+                    </div>
+                  </div>
+                )}
+
+                {hasExceededInventoryItems && !hasOutOfStockItems && (
+                  <div className="bg-amber-950/20 border border-amber-500/20 p-4 rounded flex items-start gap-2 text-xs font-mono text-amber-500">
+                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold uppercase tracking-wider">Inventory Overdraft</p>
+                      <p className="text-[10px] text-amber-500/75 mt-1">Your requested quantities exceed standard inventory holdings. Please adjust quantities to continue.</p>
+                    </div>
+                  </div>
+                )}
+
+                {cart.length === 0 ? (
+                  <div className="h-[60%] flex flex-col items-center justify-center text-center gap-3">
+                    <ShoppingBag className="h-10 w-10 text-white/10 stroke-[1]" />
+                    <p className="font-mono text-[9px] tracking-widest text-white/30 uppercase">GEAR BAG IS COMPLETE EMPTY</p>
+                  </div>
+                ) : (
+                  cart.map((item, idx) => {
+                    const isItemOOS = item.product.isOutOfStock || (item.product.inventory <= 0);
+                    const isInventoryExceeded = item.quantity > (item.product.inventory ?? 0);
+                    const currentPrice = item.product.salePrice > 0 && item.product.salePrice < item.product.price
+                      ? item.product.salePrice
+                      : item.product.price;
+
+                    return (
+                      <div 
+                        key={`${item.product.id}-${item.size}-${item.color}`} 
+                        className={`flex gap-4 border-b border-white/5 pb-4 last:border-0 last:pb-0 ${isItemOOS ? 'opacity-50' : ''}`}
+                      >
+                        {/* Image wrapper */}
+                        <div className="h-20 w-16 bg-black shrink-0 overflow-hidden rounded border border-white/5 relative">
+                          <img src={item.product.images?.[0]} alt={item.product.name} className="h-full w-full object-cover" />
+                          {isItemOOS && (
+                            <div className="absolute inset-0 bg-black/70 flex items-center justify-center">
+                              <span className="font-mono text-[6.5px] uppercase bg-red-600 px-1 py-0.5 rounded text-white font-bold">OOS</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Text controls */}
+                        <div className="flex-1 flex flex-col justify-between py-0.5 text-left">
+                          <div className="space-y-1">
+                            <h4 className="font-display font-light text-xs tracking-wide uppercase line-clamp-1">{item.product.name}</h4>
+                            <p className="font-mono text-[9.5px] text-white/40 tracking-wider">
+                              SIZE: <span className="text-white/80">{item.size}</span> &nbsp;|&nbsp; COLOR: <span className="text-white/80">{item.color}</span>
+                            </p>
+                          </div>
+
+                          <div className="flex items-center justify-between">
+                            {/* Quantity buttons */}
+                            <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded px-2 py-0.5 scale-90 origin-left">
+                              <button 
+                                onClick={() => updateQuantity(idx, -1)} 
+                                className="hover:text-white text-white/40 cursor-pointer"
+                              >
+                                <Minus className="h-3 w-3" />
+                              </button>
+                              <span className="font-mono text-xs font-semibold px-1">{item.quantity}</span>
+                              <button 
+                                onClick={() => updateQuantity(idx, 1)} 
+                                disabled={item.quantity >= (item.product.inventory ?? 99) || isItemOOS}
+                                className="hover:not-disabled:text-white disabled:opacity-25 text-white/40 cursor-pointer"
+                              >
+                                <Plus className="h-3 w-3" />
+                              </button>
+                            </div>
+
+                            <div className="flex gap-2.5 items-center">
+                              <button 
+                                onClick={() => removeItem(idx)} 
+                                className="text-white/30 hover:text-red-500 cursor-pointer duration-150"
+                              >
+                                <Trash className="h-3.5 w-3.5" />
+                              </button>
+                              <span className="font-mono text-[11px] text-white/90 font-medium">
+                                ${currentPrice * item.quantity}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Total metrics */}
+              {cart.length > 0 && (
+                <div className="bg-black/60 border-t border-white/10 p-6 space-y-4">
+                  <div className="space-y-2 font-mono text-[9.5px] uppercase tracking-widest text-white/40">
+                    <div className="flex justify-between">
+                      <span>SUBTOTAL (CAD)</span>
+                      <span className="text-white/90 font-semibold">${subtotal}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>ESTIMATED SHIPPING</span>
+                      <span className="text-white/90">
+                        {subtotal >= 150 ? 'COMPLIMENTARY' : '$15.00'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-xs text-white tracking-[0.15em] pt-2 border-t border-white/5">
+                      <span>ESTIMATED TOTAL</span>
+                      <span className="font-display font-semibold text-sm text-white">
+                        ${subtotal >= 150 ? subtotal : subtotal + 15} CAD
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    disabled={checkoutDisabled}
+                    onClick={onCheckout}
+                    className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/5 disabled:hover:bg-white/5 border-0 text-black disabled:text-white/20 py-3.5 rounded font-mono text-[10px] tracking-[0.2em] uppercase flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed transition duration-200"
+                  >
+                    SECURE STRIPE CHECKOUT
+                  </button>
+                </div>
+              )}
+
+            </motion.div>
+          </div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}

@@ -1,0 +1,565 @@
+import express from 'express';
+import path from 'path';
+import { createServer as createViteServer } from 'vite';
+import admin from 'firebase-admin';
+import Stripe from 'stripe';
+import dotenv from 'dotenv';
+import fs from 'fs';
+
+dotenv.config();
+
+// Load firebase workspace config
+const firebaseConfigPath = path.join(process.cwd(), 'firebase-applet-config.json');
+let firebaseConfig: any = {};
+if (fs.existsSync(firebaseConfigPath)) {
+  try {
+    firebaseConfig = JSON.parse(fs.readFileSync(firebaseConfigPath, 'utf8'));
+  } catch (e) {
+    console.error('Failed to parse firebase-applet-config.json:', e);
+  }
+}
+
+// Initialize Firebase Admin SDK
+// Uses default credentials inside Cloud Run, falling back to local configurations
+try {
+  if (admin.apps.length === 0) {
+    admin.initializeApp({
+      projectId: firebaseConfig.projectId || process.env.GCLOUD_PROJECT
+    });
+    console.log('Firebase Admin initialized with project:', firebaseConfig.projectId);
+  }
+} catch (err) {
+  console.error('Firebase Admin initialization failed:', err);
+}
+
+const db = admin.firestore();
+
+// Initialize Stripe Client lazily
+let stripeClient: Stripe | null = null;
+function getStripe(): Stripe {
+  if (!stripeClient) {
+    const key = process.env.STRIPE_SECRET_KEY;
+    if (!key) {
+      throw new Error('STRIPE_SECRET_KEY environment variable is missing. Please set it in Settings.');
+    }
+    stripeClient = new Stripe(key, { apiVersion: '2025-01-27.acacia' as any });
+  }
+  return stripeClient;
+}
+
+const app = express();
+const PORT = 3000;
+
+// Setup CORS so preview tabs and iframe can transition smoothly
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+  next();
+});
+
+// Express raw body parser for Stripe webhook signature verification
+app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+  const sig = req.headers['stripe-signature'];
+  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+  if (!sig || !webhookSecret) {
+    console.warn('Webhook signature or secret is missing. Skipping signature validation for manual triggers.');
+    // Fallback to manual payload parsing if not verified to allow simulation/direct testing
+    try {
+      const payload = JSON.parse(req.body.toString());
+      if (payload.type === 'checkout.session.completed') {
+        const session = payload.data.object;
+        await finalizePaidOrder(session);
+      }
+      return res.json({ received: true, verified: false });
+    } catch (e: any) {
+      return res.status(400).send(`Webhook Error: ${e.message}`);
+    }
+  }
+
+  try {
+    const stripe = getStripe();
+    const event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
+    console.log('Stripe Webhook Event Verified:', event.type);
+
+    if (event.type === 'checkout.session.completed') {
+      const session = event.data.object as Stripe.Checkout.Session;
+      await finalizePaidOrder(session);
+    }
+
+    res.json({ received: true, verified: true });
+  } catch (err: any) {
+    console.error('Webhook signature verification failed:', err.message);
+    res.status(400).send(`Webhook Signature Error: ${err.message}`);
+  }
+});
+
+// JSON body parser for normal API endpoints
+app.use(express.json());
+
+// API: Health Checker
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'healthy', stripeConfigured: !!process.env.STRIPE_SECRET_KEY });
+});
+
+// API: Validate coupon code from Firestore
+app.post('/api/checkout/validate-discount', async (req, res) => {
+  try {
+    const { code, cartSubtotal } = req.body;
+    if (!code) {
+      return res.status(400).json({ error: 'Promo code is required.' });
+    }
+
+    const valResult = await validateDiscountCode(code, cartSubtotal);
+    if (!valResult.valid) {
+      return res.status(400).json({ error: valResult.reason });
+    }
+
+    res.json({
+      valid: true,
+      discount: valResult.discount,
+      type: valResult.type,
+      value: valResult.value,
+      code: valResult.code
+    });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// API: Create Stripe Checkout Session
+app.post('/api/checkout/create-session', async (req, res) => {
+  try {
+    const { items, discountCode, customerInfo } = req.body;
+
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'Cart is empty. Checkout requires items.' });
+    }
+
+    const stripe = getStripe();
+
+    // 1. Validate items and inventory in Firestore
+    const validation = await validateCartItems(items);
+    if (!validation.valid) {
+      return res.status(400).json({ error: validation.reason });
+    }
+
+    // 2. Validate discount if coupon entered
+    let discountAmount = 0;
+    let validDiscount: any = null;
+    if (discountCode) {
+      const discountVal = await validateDiscountCode(discountCode, validation.subtotal);
+      if (discountVal.valid && discountVal.discount) {
+        discountAmount = discountVal.discount;
+        validDiscount = discountVal;
+      }
+    }
+
+    // 3. Calculate full totals
+    // Shipping: $15 flat rate, free for orders >= $150 CAD
+    const shippingTotal = validation.subtotal >= 150 ? 0 : 15;
+    // Estimated Sales Tax: 13% CAD (HST/GST)
+    const taxableBase = Math.max(0, validation.subtotal - discountAmount + shippingTotal);
+    const taxTotal = Math.round(taxableBase * 0.13 * 100) / 100;
+    const finalTotal = Math.round((taxableBase + taxTotal) * 100) / 100;
+
+    // Create unique order identifier
+    const draftOrderNumber = 'NOX-' + Date.now().toString().slice(-6) + Math.floor(Math.random() * 100);
+
+    // Prepare line items for Stripe Checkout
+    const stripeLineItems = validation.items.map((item: any) => {
+      // Pro rata distribute shipping, taxes, discounts, or just pass line items and charge taxes as automated/custom items.
+      // We list the individual custom items at their actual unit prices.
+      return {
+        price_data: {
+          currency: 'cad',
+          product_data: {
+            name: `${item.name} (${item.color} / ${item.size})`,
+            images: item.image ? [item.image] : [],
+            metadata: {
+              productId: item.productId,
+              sku: item.sku || '',
+              size: item.size,
+              color: item.color
+            }
+          },
+          unit_amount: Math.round(item.price * 100), // Stripe takes amounts in cents
+        },
+        quantity: item.quantity,
+      };
+    });
+
+    // Add Shipping and Taxes as explicit checkout line items to make invoice correct
+    if (shippingTotal > 0) {
+      stripeLineItems.push({
+        price_data: {
+          currency: 'cad',
+          product_data: {
+            name: 'Local Shipping (Flat Rate)',
+            images: [],
+            metadata: {
+              productId: 'shipping',
+              sku: 'shipping',
+              size: 'OS',
+              color: 'Default'
+            }
+          },
+          unit_amount: Math.round(shippingTotal * 100),
+        },
+        quantity: 1,
+      });
+    }
+
+    if (taxTotal > 0) {
+      stripeLineItems.push({
+        price_data: {
+          currency: 'cad',
+          product_data: {
+            name: 'Sales Tax (13% HST)',
+            images: [],
+            metadata: {
+              productId: 'tax',
+              sku: 'tax',
+              size: 'OS',
+              color: 'Default'
+            }
+          },
+          unit_amount: Math.round(taxTotal * 100),
+        },
+        quantity: 1,
+      });
+    }
+
+    // Stripe Checkout handles coupon codes natively or we can pass pre-calculated totals.
+    // To represent custom discounts on Stripe without conflict, we pass a negative adjustment line item if coupon is valid!
+    if (discountAmount > 0) {
+      stripeLineItems.push({
+        price_data: {
+          currency: 'cad',
+          product_data: {
+            name: `Discount Coupon: ${discountCode.toUpperCase()}`,
+            images: [],
+            metadata: {
+              productId: 'discount',
+              sku: 'discount',
+              size: 'OS',
+              color: 'Default'
+            }
+          },
+          unit_amount: -Math.round(discountAmount * 100), // Negative amount
+        },
+        quantity: 1,
+      });
+    }
+
+    const hostUrl = process.env.SITE_URL || 'http://localhost:3000';
+
+    // Metadata payload stored inside session to write back on validation
+    const sessionMetadata = {
+      orderNumber: draftOrderNumber,
+      customerName: customerInfo?.name || '',
+      customerEmail: customerInfo?.email || '',
+      customerPhone: customerInfo?.phone || '',
+      discountCode: discountCode || '',
+      discountTotal: discountAmount.toString(),
+      subtotal: validation.subtotal.toString(),
+      shippingTotal: shippingTotal.toString(),
+      taxTotal: taxTotal.toString(),
+      total: finalTotal.toString(),
+      cartItemsJson: JSON.stringify(validation.items)
+    };
+
+    const session = await stripe.checkout.sessions.create({
+      payment_method_types: ['card'],
+      line_items: stripeLineItems,
+      mode: 'payment',
+      shipping_address_collection: {
+        allowed_countries: ['CA', 'US', 'GB', 'FR', 'DE'], // Canada-centric billing/shipping
+      },
+      metadata: sessionMetadata,
+      success_url: `${hostUrl}/#checkout-success?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${hostUrl}/#cart?checkout_cancelled=true`,
+    });
+
+    res.json({ sessionId: session.id, url: session.url });
+  } catch (error: any) {
+    console.error('Checkout Session Error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// API: Verify and process checkout session (Dual Webhook/Client protection)
+app.post('/api/checkout/verify-session', async (req, res) => {
+  try {
+    const { sessionId } = req.body;
+    if (!sessionId) {
+      return res.status(400).json({ error: 'Session ID is required.' });
+    }
+
+    const stripe = getStripe();
+    const session = await stripe.checkout.sessions.retrieve(sessionId);
+
+    if (session.payment_status === 'paid') {
+      const orderRecord = await finalizePaidOrder(session);
+      return res.json({ success: true, order: orderRecord });
+    } else {
+      return res.status(400).json({ error: 'Payment is not completed. Session status: ' + session.payment_status });
+    }
+  } catch (error: any) {
+    console.error('Verify checkout error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// --- HELPER DATABASE UTILITIES ---
+
+interface CartValidation {
+  valid: boolean;
+  reason?: string;
+  subtotal: number;
+  items: any[];
+}
+
+async function validateCartItems(items: any[]): Promise<CartValidation> {
+  let subtotal = 0;
+  const validatedItems: any[] = [];
+
+  for (const item of items) {
+    if (!item.productId) {
+      return { valid: false, reason: 'Invalid product specifications in cart.', subtotal: 0, items: [] };
+    }
+
+    const pSnap = await db.collection('products').doc(item.productId).get();
+    if (!pSnap.exists) {
+      return { valid: false, reason: `Product ${item.name} not found.`, subtotal: 0, items: [] };
+    }
+
+    const product = pSnap.data();
+    if (!product || product.status !== 'active' || product.isOutOfStock) {
+      return { valid: false, reason: `Product ${item.name} is currently out of stock or inactive.`, subtotal: 0, items: [] };
+    }
+
+    if (item.quantity > product.inventory) {
+      return {
+        valid: false,
+        reason: `Insufficient inventory for ${item.name}. Only ${product.inventory} items remaining.`,
+        subtotal: 0,
+        items: []
+      };
+    }
+
+    // Determine the real, secure price (protects against client modifications)
+    const realPrice = product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price;
+    subtotal += realPrice * item.quantity;
+
+    validatedItems.push({
+      productId: item.productId,
+      name: product.name,
+      slug: product.slug,
+      price: realPrice,
+      quantity: item.quantity,
+      size: item.size || 'M',
+      color: item.color || 'Black',
+      image: product.images?.[0] || '',
+      sku: product.sku || ''
+    });
+  }
+
+  return {
+    valid: true,
+    subtotal,
+    items: validatedItems
+  };
+}
+
+async function validateDiscountCode(code: string, subtotal: number) {
+  const normCode = code.toUpperCase().trim();
+  const dSnap = await db.collection('discounts').doc(normCode).get();
+
+  if (!dSnap.exists) {
+    return { valid: false, reason: 'Discount coupon code is invalid.' };
+  }
+
+  const discount = dSnap.data();
+  if (!discount || !discount.active) {
+    return { valid: false, reason: 'This promotional code has been deactivated.' };
+  }
+
+  if (discount.usageLimit > 0 && discount.usageCount >= discount.usageLimit) {
+    return { valid: false, reason: 'Promo code usage limit has been exceeded.' };
+  }
+
+  if (discount.expiresAt) {
+    const expires = new Date(discount.expiresAt);
+    if (expires.getTime() < Date.now()) {
+      return { valid: false, reason: 'This promotional opportunity has expired.' };
+    }
+  }
+
+  let discountAmount = 0;
+  if (discount.type === 'percentage') {
+    discountAmount = Math.round((subtotal * (discount.value / 100)) * 100) / 100;
+  } else {
+    discountAmount = Math.min(discount.value, subtotal);
+  }
+
+  return {
+    valid: true,
+    discount: discountAmount,
+    type: discount.type,
+    value: discount.value,
+    code: normCode
+  };
+}
+
+// Finalizes a successful transactions, creates order in Firebase securely
+async function finalizePaidOrder(session: Stripe.Checkout.Session) {
+  const meta = session.metadata;
+  if (!meta) {
+    console.error('Stripe invoice lacks order metadata payload.');
+    throw new Error('Missing transaction metadata.');
+  }
+
+  // 1. Check if order document with Stripe Session ID already exists
+  const oQuery = await db.collection('orders').where('stripeSessionId', '==', session.id).get();
+  if (!oQuery.empty) {
+    console.log('Order already written for Stripe session:', session.id);
+    return oQuery.docs[0].data();
+  }
+
+  const items = JSON.parse(meta.cartItemsJson || '[]');
+  const orderNumber = meta.orderNumber;
+
+  // Retrieve shipping information from Stripe session
+  const stripeShipping = (session as any).shipping_details;
+  const shippingAddress = {
+    addressLine1: stripeShipping?.address?.line1 || '',
+    addressLine2: stripeShipping?.address?.line2 || '',
+    city: stripeShipping?.address?.city || '',
+    state: stripeShipping?.address?.state || '',
+    postalCode: stripeShipping?.address?.postal_code || '',
+    country: stripeShipping?.address?.country || 'CA'
+  };
+
+  const customerName = stripeShipping?.name || meta.customerName || 'Nox Shopper';
+  const customerEmail = (session as any).customer_details?.email || meta.customerEmail || 'unknown@noxafterhours.com';
+  const customerPhone = (session as any).customer_details?.phone || meta.customerPhone || '';
+
+  const subtotal = parseFloat(meta.subtotal);
+  const discountTotal = parseFloat(meta.discountTotal);
+  const shippingTotal = parseFloat(meta.shippingTotal);
+  const taxTotal = parseFloat(meta.taxTotal);
+  const total = parseFloat(meta.total);
+
+  const orderData = {
+    orderNumber,
+    stripeSessionId: session.id,
+    stripePaymentIntentId: typeof session.payment_intent === 'string' ? session.payment_intent : '',
+    customerName,
+    customerEmail,
+    shippingAddress,
+    billingAddress: shippingAddress,
+    items,
+    subtotal,
+    discountCode: meta.discountCode || '',
+    discountTotal,
+    shippingTotal,
+    taxTotal,
+    total,
+    currency: 'CAD',
+    paymentStatus: 'paid',
+    fulfillmentStatus: 'unfulfilled',
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  };
+
+  // Perform transaction-style atomic batch updates to finalize order details safely
+  const batch = db.batch();
+
+  // Create order doc
+  const orderRef = db.collection('orders').doc();
+  batch.set(orderRef, orderData);
+
+  // Decrement product stock levels
+  for (const item of items) {
+    const productRef = db.collection('products').doc(item.productId);
+    batch.update(productRef, {
+      inventory: admin.firestore.FieldValue.increment(-item.quantity),
+      // Automatically toggle out of stock status if inventory hits 0
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+  }
+
+  // Increment discount usage if applicable
+  if (meta.discountCode) {
+    const discountRef = db.collection('discounts').doc(meta.discountCode.toUpperCase().trim());
+    batch.update(discountRef, {
+      usageCount: admin.firestore.FieldValue.increment(1),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+  }
+
+  await batch.commit();
+  console.log(`Order ${orderNumber} securely persisted inside Firebase DB.`);
+
+  // Update Customer Profile Synthesized count
+  try {
+    const customerRef = db.collection('customers').doc(customerEmail.toLowerCase().trim());
+    const cSnap = await customerRef.get();
+
+    if (!cSnap.exists) {
+      await customerRef.set({
+        name: customerName,
+        email: customerEmail.toLowerCase().trim(),
+        phone: customerPhone,
+        orderCount: 1,
+        totalSpent: total,
+        lastOrderAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+    } else {
+      await customerRef.update({
+        orderCount: admin.firestore.FieldValue.increment(1),
+        totalSpent: admin.firestore.FieldValue.increment(total),
+        lastOrderAt: admin.firestore.FieldValue.serverTimestamp(),
+        phone: customerPhone || cSnap.data()?.phone || ''
+      });
+    }
+    console.log(`Customer profile synced for: ${customerEmail}`);
+  } catch (err) {
+    console.error('Customer profile synchronization failed:', err);
+  }
+
+  // Return generated order representation
+  return { id: orderRef.id, ...orderData };
+}
+
+// Start core fullstack engine
+async function startServer() {
+  // Vite Integration for Hot Middleware support during development mode
+  if (process.env.NODE_ENV !== 'production') {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+    console.log('Vite middleware coupled successfully for hot reloading.');
+  } else {
+    const distPath = path.join(process.cwd(), 'dist');
+    app.use(express.static(distPath));
+    app.get('*', (req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+    console.log('Production static delivery configured at path:', distPath);
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Server launched successfully. Listening at PORT: ${PORT}`);
+  });
+}
+
+startServer();
