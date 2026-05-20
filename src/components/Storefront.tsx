@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ShoppingBag, ChevronRight, X, Plus, Minus, Check, ArrowRight, Star, HelpCircle, Mail, Instagram, ShieldCheck, MapPin } from 'lucide-react';
 import { db } from '../lib/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import { collection, getDocs, onSnapshot } from 'firebase/firestore';
 import { Product, Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
 
@@ -192,63 +192,49 @@ export default function Storefront() {
     }
   }, []);
 
-  // Sync / fetch catalog from database
+  // Real-time catalog subscription from database
   useEffect(() => {
-    async function fetchCatalog() {
-      try {
-        const prodSnap = await getDocs(collection(db, 'products'));
-        const catSnap = await getDocs(collection(db, 'categories'));
-        const collSnap = await getDocs(collection(db, 'collections'));
-        const faqSnap = await getDocs(collection(db, 'faq'));
+    const unsubProducts = onSnapshot(collection(db, 'products'), (snap) => {
+      const list: Product[] = [];
+      snap.forEach(d => list.push({ id: d.id, ...d.data() } as Product));
+      setProducts(list);
+      setLoading(false);
+    }, (err) => {
+      console.error('Products subscription failure:', err);
+      setLoading(false);
+    });
 
-        let finalProds: Product[] = [];
-        let finalCats: Category[] = [];
-        let finalColls: Collection[] = [];
-        let finalFaqs: any[] = [];
+    const unsubCategories = onSnapshot(collection(db, 'categories'), (snap) => {
+      const list: Category[] = [];
+      snap.forEach(d => list.push({ id: d.id, ...d.data() } as Category));
+      setCategories(list.length > 0 ? list : BOOTSTRAP_CATEGORIES);
+    }, (err) => {
+      console.error('Categories subscription failure:', err);
+    });
 
-        prodSnap.forEach(docSnap => {
-          finalProds.push({ id: docSnap.id, ...docSnap.data() } as Product);
-        });
+    const unsubCollections = onSnapshot(collection(db, 'collections'), (snap) => {
+      const list: Collection[] = [];
+      snap.forEach(d => list.push({ id: d.id, ...d.data() } as Collection));
+      setCollections(list.length > 0 ? list : BOOTSTRAP_COLLECTIONS);
+    }, (err) => {
+      console.error('Collections subscription failure:', err);
+    });
 
-        catSnap.forEach(docSnap => {
-          finalCats.push({ id: docSnap.id, ...docSnap.data() } as Category);
-        });
+    const unsubFaqs = onSnapshot(collection(db, 'faqs'), (snap) => {
+      const list: any[] = [];
+      snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+      list.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
+      setFaqs(list.length > 0 ? list : DEFAULT_FAQS);
+    }, (err) => {
+      console.error('FAQs subscription failure:', err);
+    });
 
-        collSnap.forEach(docSnap => {
-          finalColls.push({ id: docSnap.id, ...docSnap.data() } as Collection);
-        });
-
-        faqSnap.forEach(docSnap => {
-          finalFaqs.push({ id: docSnap.id, ...docSnap.data() });
-        });
-        finalFaqs.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
-
-        // Use high-end bootstrapps on locked empty datasets
-        if (finalProds.length === 0) finalProds = [];
-        if (finalCats.length === 0) finalCats = BOOTSTRAP_CATEGORIES;
-        if (finalColls.length === 0) finalColls = BOOTSTRAP_ITEMS();
-
-        // Make sure all active flag parameters are modeled correct
-        setProducts(finalProds);
-        setCategories(finalCats);
-        setCollections(finalColls.length > 0 ? finalColls : BOOTSTRAP_COLLECTIONS);
-        setFaqs(finalFaqs);
-      } catch (err) {
-        console.error('Core catalog sync failure, adopting fallback boots:', err);
-        setProducts([]);
-        setCategories(BOOTSTRAP_CATEGORIES);
-        setCollections(BOOTSTRAP_COLLECTIONS);
-        setFaqs([]);
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    function BOOTSTRAP_ITEMS() {
-      return [];
-    }
-
-    fetchCatalog();
+    return () => {
+      unsubProducts();
+      unsubCategories();
+      unsubCollections();
+      unsubFaqs();
+    };
   }, []);
 
   // Intercept view navigation for categories or drops

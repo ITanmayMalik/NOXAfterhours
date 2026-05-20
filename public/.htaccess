@@ -6,8 +6,16 @@
   RewriteCond %{HTTP_HOST} ^noxafterhours\.com [NC]
   RewriteRule ^(.*)$ https://www.noxafterhours.com/$1 [R=301,L]
 
-  # HTML5 History API Routing fallback
+  # Option: Proxy /api and /uploads requests to Node.js backend on port 3000
+  # (Enable if you are hosting the static frontend via Apache and running Node in the background)
+  # RewriteCond %{REQUEST_URI} ^/api [OR]
+  # RewriteCond %{REQUEST_URI} ^/uploads
+  # RewriteRule ^(api|uploads)/(.*)$ http://127.0.0.1:3000/$1/$2 [P,L]
+
+  # HTML5 History API Routing fallback (excluding backend /api and static /uploads)
   RewriteRule ^index\.html$ - [L]
+  RewriteCond %{REQUEST_URI} !^/api
+  RewriteCond %{REQUEST_URI} !^/uploads
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d
   RewriteRule . /index.html [L]

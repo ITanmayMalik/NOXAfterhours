@@ -252,7 +252,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
     const pData: Partial<Product> = {
       name: formValues.get('name') as string,
-      slug: (formValues.get('slug') as string).toLowerCase().replace(/[^a-z0-9-_]/g, ''),
+      slug: (formValues.get('slug') as string || formValues.get('name') as string || '').toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-_]/g, ''),
       description: formValues.get('description') as string,
       shortDescription: formValues.get('shortDescription') as string,
       price: priceVal,
@@ -352,7 +352,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
     setUploadingImage(folder);
 
-    const uploadToFirebaseStorage = async (f: File) => {
+    const uploadToFirebaseStorage = async (f: File, originalError: string) => {
       try {
         const { ref, uploadBytesResumable, getDownloadURL } = await import('firebase/storage');
         const { storage } = await import('../lib/firebase');
@@ -364,19 +364,19 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
           null,
           (error) => {
             console.error('Firebase Storage fallback failed:', error);
-            triggerToast('Image upload failed.', 'error');
+            triggerToast(`Upload failed. Server error: ${originalError}. Firebase error: ${error.message}`, 'error');
             setUploadingImage(null);
           },
           async () => {
             const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
             onUploadComplete(downloadURL);
-            triggerToast('Image uploaded successfully.');
+            triggerToast('Image uploaded successfully via Firebase.');
             setUploadingImage(null);
           }
         );
-      } catch (err) {
+      } catch (err: any) {
         console.error('Firebase Storage import/setup failed:', err);
-        triggerToast('Upload process error.', 'error');
+        triggerToast(`Upload failed. Server error: ${originalError}. Firebase setup error: ${err.message}`, 'error');
         setUploadingImage(null);
       }
     };
@@ -397,22 +397,33 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
               fileData: base64Data
             })
           });
-          const data = await res.json();
-          if (!res.ok) {
-            throw new Error(data.error || 'Failed to upload image to backend.');
+          
+          let errorMessage = '';
+          const contentType = res.headers.get('content-type');
+          if (contentType && contentType.includes('application/json')) {
+            const data = await res.json();
+            if (!res.ok) {
+              errorMessage = data.error || 'Failed to upload image to backend.';
+            } else {
+              onUploadComplete(data.url);
+              triggerToast('Image uploaded successfully.');
+              setUploadingImage(null);
+              return;
+            }
+          } else {
+            errorMessage = `Server returned status ${res.status}. Make sure the Node backend is restarted.`;
           }
-          onUploadComplete(data.url);
-          triggerToast('Image uploaded successfully.');
-          setUploadingImage(null);
-        } catch (err) {
+          
+          throw new Error(errorMessage);
+        } catch (err: any) {
           console.warn('Backend upload failed, trying Firebase Storage fallback:', err);
-          uploadToFirebaseStorage(file);
+          uploadToFirebaseStorage(file, err.message || String(err));
         }
       };
       reader.readAsDataURL(file);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Local upload setup failed, falling back:', err);
-      uploadToFirebaseStorage(file);
+      uploadToFirebaseStorage(file, err.message || String(err));
     }
   };
 
@@ -424,7 +435,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
     const dData = {
       name: formValues.get('name') as string,
-      slug: (formValues.get('slug') as string).toLowerCase().replace(/[^a-z0-9-_]/g, ''),
+      slug: (formValues.get('slug') as string || formValues.get('name') as string || '').toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-_]/g, ''),
       description: formValues.get('description') as string,
       image: formValues.get('image') as string || 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=600&auto=format&fit=crop&q=80',
       status: formValues.get('status') as 'active' | 'inactive',
@@ -564,7 +575,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
     const cData = {
       name: formValues.get('name') as string,
-      slug: (formValues.get('slug') as string).toLowerCase().replace(/[^a-z0-9-_]/g, ''),
+      slug: (formValues.get('slug') as string || formValues.get('name') as string || '').toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-_]/g, ''),
       description: formValues.get('description') as string,
       image: formValues.get('image') as string || 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=600&auto=format&fit=crop&q=80',
       status: formValues.get('status') as 'active' | 'inactive',
