@@ -149,69 +149,6 @@ Product Details:
   }
 }
 
-// Background Firestore listener variables to handle self-healing auto-reconnects
-let seoListenerUnsubscribe: (() => void) | null = null;
-let seoReconnectTimeout: NodeJS.Timeout | null = null;
-let seoReconnectDelay = 1000; // Start with 1 second reconnection buffer
-
-// Background Firestore listener that tracks real-time additions/modifications of active products
-export function startProductSEOListener() {
-  if (seoReconnectTimeout) {
-    clearTimeout(seoReconnectTimeout);
-    seoReconnectTimeout = null;
-  }
-
-  if (seoListenerUnsubscribe) {
-    try {
-      seoListenerUnsubscribe();
-    } catch (unsubErr) {
-      console.error('[Auto-SEO] Failed during unsubscribe cleanup:', unsubErr);
-    }
-    seoListenerUnsubscribe = null;
-  }
-
-  console.log(`[Auto-SEO] Initializing background Firestore triggers for real-time AI SEO & Indexing (initial buffer: ${seoReconnectDelay}ms)...`);
-  
-  try {
-    seoListenerUnsubscribe = db.collection('products').onSnapshot(async (snapshot) => {
-      // Connection succeeded or snapshot received: reset our reconnect backoff delay to 1s
-      seoReconnectDelay = 1000;
-      
-      for (const change of snapshot.docChanges()) {
-        if (change.type === 'added' || change.type === 'modified') {
-          const productData = change.doc.data();
-          const productId = change.doc.id;
-          
-          // Automate if product is active and lacks generated SEO tags
-          if (productData.status === 'active' && (!productData.seoTitle || !productData.seoGeneratedAt)) {
-            console.log(`[Auto-SEO] Found active product lacking AI SEO: "${productData.name}" (${productId}). Triggering AI agent...`);
-            // Launch the generation task asynchronously to avoid blocking the DB main thread
-            automateProductSEO(productId, productData);
-          }
-        }
-      }
-    }, (error: any) => {
-      console.error('[Auto-SEO] Snapshot listener caught an error:', error);
-      
-      // Determine the next reconnect delay with exponential backoff (max 60 seconds)
-      const nextDelay = Math.min(seoReconnectDelay * 2, 60000);
-      console.log(`[Auto-SEO] Triggering self-healing reconnection strategy. Reconnecting in ${seoReconnectDelay}ms... (Next delay: ${nextDelay}ms due to backoff)`);
-      
-      seoReconnectTimeout = setTimeout(() => {
-        seoReconnectDelay = nextDelay;
-        startProductSEOListener();
-      }, seoReconnectDelay);
-    });
-  } catch (err: any) {
-    console.error('[Auto-SEO] Synchronous error initializing snapshot listener subscription:', err);
-    const nextDelay = Math.min(seoReconnectDelay * 2, 60000);
-    seoReconnectTimeout = setTimeout(() => {
-      seoReconnectDelay = nextDelay;
-      startProductSEOListener();
-    }, seoReconnectDelay);
-  }
-}
-
 // Initialize Stripe Client lazily
 let stripeClient: Stripe | null = null;
 function getStripe(): Stripe {
@@ -321,83 +258,53 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'healthy', stripeConfigured: !!process.env.STRIPE_SECRET_KEY });
 });
 
-// API: Dynamic Sitemap Generator (Auto-Indexing)
-app.get('/sitemap.xml', async (req, res) => {
+// API: Static Sitemap Agent (Auto-Serving Static sitemap.xml)
+app.get('/sitemap.xml', (req, res) => {
   try {
-    const hostUrl = process.env.SITE_URL || 'https://www.noxafterhours.com';
-    let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`;
+    const distPath = path.join(process.cwd(), 'dist', 'sitemap.xml');
+    const publicPath = path.join(process.cwd(), 'public', 'sitemap.xml');
 
-    // Static core pages (updated structure)
-    const staticRoutes = [
-      '/',
-      '/shop',
-      '/contact',
-      '/faq',
-      '/waitlist',
-      '/restock',
-      '/collections',
-      '/account',
-      '/shipping-policy',
-      '/return-policy',
-      '/refund-policy',
-      '/privacy-policy',
-      '/terms-of-service',
-      '/size-guide'
-    ];
-    for (const route of staticRoutes) {
-      xml += `
-  <url>
-    <loc>${hostUrl}${route}</loc>
-    <changefreq>daily</changefreq>
-    <priority>${route === '/' ? '1.0' : route === '/shop' ? '0.9' : '0.8'}</priority>
-  </url>`;
+    if (fs.existsSync(distPath)) {
+      res.header('Content-Type', 'application/xml');
+      return res.sendFile(distPath);
+    } else if (fs.existsSync(publicPath)) {
+      res.header('Content-Type', 'application/xml');
+      return res.sendFile(publicPath);
     }
 
-    // Dynamic Categories
-    const catSnap = await db.collection('categories').get();
-    catSnap.forEach(doc => {
-      const slug = doc.data().slug || doc.id;
-      xml += `
+    // Direct fallback if filesystem is read-only or files are missing
+    res.header('Content-Type', 'application/xml');
+    res.send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>${hostUrl}/category/${slug}</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>`;
-    });
-
-    // Dynamic Collections
-    const colSnap = await db.collection('collections').get();
-    colSnap.forEach(doc => {
-      const slug = doc.data().slug || doc.id;
-      xml += `
+    <loc>https://www.noxafterhours.com/</loc>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
   <url>
-    <loc>${hostUrl}/collections/${slug}</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.75</priority>
-  </url>`;
-    });
-
-    // Dynamic Products
-    const prodSnap = await db.collection('products').where('status', '==', 'active').get();
-    prodSnap.forEach(doc => {
-      // Use the canonical product URL format
-      const slug = doc.data().slug || doc.id;
-      xml += `
-  <url>
-    <loc>${hostUrl}/product/${slug}</loc>
-    <lastmod>${doc.data().updatedAt ? new Date(doc.data().updatedAt.toDate()).toISOString() : new Date().toISOString()}</lastmod>
+    <loc>https://www.noxafterhours.com/shop</loc>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
-  </url>`;
-    });
-
-    xml += `\n</urlset>`;
-    
-    res.header('Content-Type', 'application/xml');
-    res.send(xml);
+  </url>
+  <url>
+    <loc>https://www.noxafterhours.com/waitlist</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.noxafterhours.com/restock</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://www.noxafterhours.com/collections</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+</urlset>`);
   } catch (error) {
-    console.error('Sitemap generation error:', error);
-    res.status(500).send('Error generating sitemap');
+    console.error('Static sitemap serving error:', error);
+    res.status(500).send('Error serving sitemap');
   }
 });
 
@@ -1040,9 +947,6 @@ async function bootstrapDatabase() {
 async function startServer() {
   // Execute pre-flight DB seeding and cleanups
   await bootstrapDatabase();
-
-  // Initialize the real-time background listener for automated product SEO and Indexing
-  startProductSEOListener();
 
   // Vite Integration for Hot Middleware support during development mode
   if (process.env.NODE_ENV !== 'production') {

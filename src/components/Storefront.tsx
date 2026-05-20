@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShoppingBag, ChevronRight, X, Plus, Minus, Check, ArrowRight, Star, HelpCircle, Mail, Instagram, ShieldCheck, MapPin, AlertCircle } from 'lucide-react';
+import { ShoppingBag, ChevronRight, X, Plus, Minus, Check, ArrowRight, Star, HelpCircle, Mail, Instagram, ShieldCheck, MapPin, AlertCircle, Search } from 'lucide-react';
 import { db } from '../lib/firebase';
 import { collection, getDocs, onSnapshot, doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { Product, Category, Collection } from '../types';
@@ -182,6 +182,7 @@ export default function Storefront() {
   };
 
   // Filters for Shop Page
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [filterDrop, setFilterDrop] = useState<string>('all');
   const [filterPriceRange, setFilterPriceRange] = useState<number>(300);
@@ -368,6 +369,19 @@ export default function Storefront() {
   const getFilteredProducts = () => {
     let list = products.filter(p => p.status === 'active');
 
+    // Search query filter
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase().trim();
+      list = list.filter(p => 
+        p.name.toLowerCase().includes(q) || 
+        (p.description && p.description.toLowerCase().includes(q)) ||
+        (p.shortDescription && p.shortDescription.toLowerCase().includes(q)) ||
+        (p.categoryName && p.categoryName.toLowerCase().includes(q)) ||
+        (p.dropName && p.dropName.toLowerCase().includes(q)) ||
+        (p.sku && p.sku.toLowerCase().includes(q))
+      );
+    }
+
     // Category filter
     if (currentView.startsWith('category-')) {
       const slug = currentView.replace('category-', '');
@@ -517,15 +531,6 @@ export default function Storefront() {
               </div>
 
               <div id="home-hero-content" className="relative max-w-3xl space-y-6">
-                <motion.span
-                  initial={{ opacity: 0, y: 15 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.1 }}
-                  className="font-sans text-[9px] uppercase tracking-[0.3em] text-[#d6cbbc]/90 border border-[#d6cbbc]/20 rounded-full px-4 py-1.5"
-                >
-                  PREMIUM CANADIAN CLOTHING SYNTHESIS
-                </motion.span>
-
                 <motion.h1
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -565,12 +570,6 @@ export default function Storefront() {
                     Discover Drops
                   </button>
                 </motion.div>
-              </div>
-
-              {/* Bottom detail badge */}
-              <div className="absolute bottom-10 left-6 sm:left-12 flex items-center gap-3 font-sans text-[9px] text-white/20 uppercase tracking-widest hidden sm:flex">
-                <MapPin className="h-3.5 w-3.5" />
-                <span>Fulfillment Network</span>
               </div>
             </section>
 
@@ -1365,8 +1364,33 @@ export default function Storefront() {
             </div>
 
             {/* FILTERS PANEL */}
-            <section className="bg-[#080808] border border-white/5 rounded-lg p-6 mb-12 grid grid-cols-1 md:grid-cols-4 gap-6 text-left text-[10px]">
+            <section className="bg-[#080808] border border-white/5 rounded-lg p-6 mb-12 grid grid-cols-1 md:grid-cols-5 gap-6 text-left text-[10px]">
               
+              {/* Search catalog bar */}
+              <div className="space-y-2">
+                <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">SEARCH ARCHIVE</span>
+                <div className="relative">
+                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-white/40">
+                    <Search className="h-3.5 w-3.5" />
+                  </span>
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="ENTER QUERY KEYWORD..."
+                    className="w-full bg-black border border-white/10 rounded pl-9 pr-8 py-2.5 uppercase text-white placeholder-white/30 text-[10px] tracking-wider focus:outline-none focus:border-white/30"
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery('')}
+                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-white/40 hover:text-white cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
               {/* Category selector */}
               <div className="space-y-2">
                 <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">CATEGORY FILTER</span>
@@ -1432,10 +1456,18 @@ export default function Storefront() {
             </section>
 
             {/* Filter tags summary */}
-            {(filterCategory !== 'all' || filterDrop !== 'all' || filterStatus !== 'all') && (
+            {(filterCategory !== 'all' || filterDrop !== 'all' || filterStatus !== 'all' || searchQuery.trim() !== '') && (
               <div className="flex flex-wrap items-center gap-2 mb-8">
                 <span className="text-[8px] uppercase tracking-widest text-white/30 font-bold">FILTERS ENGAGED:</span>
                 
+                {searchQuery.trim() !== '' && (
+                  <button
+                    onClick={() => setSearchQuery('')}
+                    className="bg-white/5 border border-white/10 rounded-full px-3 py-1 flex items-center gap-1.5 text-[8.5px] uppercase hover:bg-white/10 transition"
+                  >
+                    Query: "{searchQuery}" <X className="h-2.5 w-2.5 text-white/40" />
+                  </button>
+                )}
                 {filterCategory !== 'all' && (
                   <button
                     onClick={() => setFilterCategory('all')}
@@ -1454,7 +1486,7 @@ export default function Storefront() {
                 )}
                 
                 <button
-                  onClick={() => { setFilterCategory('all'); setFilterDrop('all'); setFilterStatus('all'); setView('shop'); }}
+                  onClick={() => { setSearchQuery(''); setFilterCategory('all'); setFilterDrop('all'); setFilterStatus('all'); setView('shop'); }}
                   className="text-[8.5px] hover:text-white uppercase transition text-white/40 underline ml-2 cursor-pointer"
                 >
                   CLEAR FILTERS
