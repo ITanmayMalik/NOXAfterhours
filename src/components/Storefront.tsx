@@ -1207,15 +1207,15 @@ export default function Storefront() {
               <div className="space-y-2 border-t border-white/5 pt-3">
                 <p className="flex items-center gap-2 text-white/90">
                   <Mail className="h-4 w-4 text-white/40" />
-                  <span>SUPPORT EMAIL: support@noxafterhours.com</span>
+                  <span>SUPPORT EMAIL: info@noxafterhours.com</span>
                 </p>
                 <p className="flex items-center gap-2 text-white/90">
                   <Instagram className="h-4 w-4 text-white/40" />
-                  <span>INSTAGRAM FEED: @noxafterhours</span>
+                  <span>SOCIAL FEED: @noxafterhour</span>
                 </p>
                 <p className="flex items-center gap-2 text-white/90">
                   <ShieldCheck className="h-4 w-4 text-white/40" />
-                  <span>TRANSMITTED LATENCY: 12-24 HOURS RESPONSE TIME</span>
+                  <span>RESPONSE: 48-72 HOURS RESPONSE TIME</span>
                 </p>
               </div>
             </div>
