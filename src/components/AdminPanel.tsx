@@ -20,7 +20,7 @@ import {
 } from 'recharts';
 import { 
   Product, Category, Discount, Order, 
-  Customer, SiteSettings, AdminUser 
+  Customer, SiteSettings, AdminUser, Collection, FAQ 
 } from '../types';
 
 interface AdminPanelProps {
@@ -28,7 +28,7 @@ interface AdminPanelProps {
 }
 
 export default function AdminPanel({ adminEmail }: AdminPanelProps) {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'modes' | 'products' | 'categories' | 'discounts' | 'orders' | 'revenue' | 'customers' | 'settings'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'modes' | 'products' | 'categories' | 'drops' | 'faq' | 'discounts' | 'orders' | 'revenue' | 'customers' | 'settings'>('dashboard');
   
   // Real time & CRUD states
   const [siteSettings, setSiteSettings] = useState<SiteSettings>({
@@ -41,6 +41,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [collections, setCollections] = useState<Collection[]>([]);
+  const [faqs, setFaqs] = useState<FAQ[]>([]);
   const [discounts, setDiscounts] = useState<Discount[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -52,6 +54,19 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('');
   const [custSearch, setCustSearch] = useState('');
+
+  // Drop creation helper states
+  const [showQuickAddDrop, setShowQuickAddDrop] = useState(false);
+  const [quickDropName, setQuickDropName] = useState('');
+  const [quickDropDesc, setQuickDropDesc] = useState('');
+
+  // Drop main management form states
+  const [dropFormOpen, setDropFormOpen] = useState(false);
+  const [editingDrop, setEditingDrop] = useState<Collection | null>(null);
+
+  // FAQ management form states
+  const [faqFormOpen, setFaqFormOpen] = useState(false);
+  const [editingFaq, setEditingFaq] = useState<FAQ | null>(null);
 
   // Modals & form submissions
   const [productFormOpen, setProductFormOpen] = useState(false);
@@ -169,6 +184,22 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       setAdmins(items);
     }, (err) => handleFirestoreError(err, OperationType.LIST, adPath));
 
+    // 8. Collections / Drops listener
+    const colPath = 'collections';
+    const unsubColls = onSnapshot(query(collection(db, colPath), orderBy('createdAt', 'desc')), (snap) => {
+      const items: Collection[] = [];
+      snap.forEach(d => items.push({ id: d.id, ...d.data() } as Collection));
+      setCollections(items);
+    }, (err) => handleFirestoreError(err, OperationType.LIST, colPath));
+
+    // 9. FAQs listener
+    const faqPath = 'faqs';
+    const unsubFaqs = onSnapshot(query(collection(db, faqPath), orderBy('sortOrder', 'asc')), (snap) => {
+      const items: FAQ[] = [];
+      snap.forEach(d => items.push({ id: d.id, ...d.data() } as FAQ));
+      setFaqs(items);
+    }, (err) => handleFirestoreError(err, OperationType.LIST, faqPath));
+
     return () => {
       unsubSettings();
       unsubProducts();
@@ -177,6 +208,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       unsubOrders();
       unsubCustomers();
       unsubAdmins();
+      unsubColls();
+      unsubFaqs();
     };
   }, [adminEmail]);
 
@@ -214,22 +247,38 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     const colorsInput = formValues.get('colors') as string;
     const colorsArray = colorsInput ? colorsInput.split(',').map(c => c.trim()) : ['Default'];
 
+    const dropId = formValues.get('dropId') as string || '';
+    const selectedDrop = collections.find(d => d.id === dropId);
+
+    const priceNum = parseFloat(formValues.get('price') as string);
+    const salePriceNum = parseFloat(formValues.get('salePrice') as string) || 0;
+    const inventoryNum = parseInt(formValues.get('inventory') as string) || 0;
+    const isFeaturedVal = formValues.get('featured') === 'true';
+
     const pData: Partial<Product> = {
       name: formValues.get('name') as string,
       slug: (formValues.get('slug') as string).toLowerCase().replace(/[^a-z0-9-_]/g, ''),
       description: formValues.get('description') as string,
       shortDescription: formValues.get('shortDescription') as string,
-      price: parseFloat(formValues.get('price') as string),
-      salePrice: parseFloat(formValues.get('salePrice') as string) || 0,
+      price: priceNum,
+      salePrice: salePriceNum,
       categoryId: formValues.get('categoryId') as string,
       categoryName: categories.find(c => c.id === formValues.get('categoryId'))?.name || 'STREETWEAR',
       images: imagesArray.length ? imagesArray : ['https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'],
       sizes: sizesArray,
       colors: colorsArray,
-      inventory: parseInt(formValues.get('inventory') as string) || 0,
+      inventory: inventoryNum,
       sku: formValues.get('sku') as string,
       status: formValues.get('status') as 'active' | 'inactive',
-      featured: formValues.get('featured') === 'true',
+      featured: isFeaturedVal,
+      isFeatured: isFeaturedVal,
+      isSale: salePriceNum > 0 && salePriceNum < priceNum,
+      isFinalSale: salePriceNum > 0 && salePriceNum < priceNum,
+      isOutOfStock: inventoryNum <= 0,
+      isNewArrival: true,
+      dropId: dropId,
+      dropName: selectedDrop ? selectedDrop.name : '',
+      dropSlug: selectedDrop ? selectedDrop.slug : '',
       updatedAt: serverTimestamp()
     };
 
@@ -246,6 +295,36 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       setEditingProduct(null);
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, 'products');
+    }
+  };
+
+  const handleQuickAddDrop = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickDropName.trim()) {
+      triggerToast('Drop name is required', 'error');
+      return;
+    }
+    const slug = quickDropName.toLowerCase().replace(/[^a-z0-9-_]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '');
+    try {
+      const dropData = {
+        name: quickDropName,
+        slug,
+        description: quickDropDesc,
+        image: 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=600&auto=format&fit=crop&q=80',
+        status: 'active' as const,
+        featured: false,
+        productIds: [],
+        launchDate: new Date().toISOString().split('T')[0],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      };
+      await addDoc(collection(db, 'collections'), dropData);
+      triggerToast(`Collection drop "${quickDropName}" registered successfully.`);
+      setQuickDropName('');
+      setQuickDropDesc('');
+      setShowQuickAddDrop(false);
+    } catch (e) {
+      handleFirestoreError(e, OperationType.WRITE, 'collections');
     }
   };
 
@@ -307,6 +386,101 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
           triggerToast('Category destroyed.', 'success');
         } catch (err) {
           handleFirestoreError(err, OperationType.DELETE, `categories/${id}`);
+        }
+      },
+      'Delete'
+    );
+  };
+
+  // DROPS/COLLECTIONS CRUD
+  const saveDrop = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const f = e.currentTarget as HTMLFormElement;
+    const formValues = new FormData(f);
+
+    const dData = {
+      name: formValues.get('name') as string,
+      slug: (formValues.get('slug') as string).toLowerCase().replace(/[^a-z0-9-_]/g, ''),
+      description: formValues.get('description') as string,
+      image: formValues.get('image') as string || 'https://images.unsplash.com/photo-1549298916-b41d501d3772?w=600&auto=format&fit=crop&q=80',
+      status: formValues.get('status') as 'active' | 'inactive',
+      featured: formValues.get('featured') === 'true',
+      productIds: editingDrop ? editingDrop.productIds : [],
+      launchDate: formValues.get('launchDate') as string || new Date().toISOString().split('T')[0],
+      updatedAt: serverTimestamp()
+    };
+
+    try {
+      if (editingDrop?.id) {
+        await updateDoc(doc(db, 'collections', editingDrop.id), dData);
+        triggerToast('Drop collection details updated successfully.');
+      } else {
+        const payload = { ...dData, createdAt: serverTimestamp() };
+        await addDoc(collection(db, 'collections'), payload);
+        triggerToast('Premium product collection drop launched successfully.');
+      }
+      setDropFormOpen(false);
+      setEditingDrop(null);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'collections');
+    }
+  };
+
+  const deleteDropDoc = (id: string) => {
+    showConfirm(
+      'Delete Drop Collection',
+      'This will delete the selected Drop/Collection list forever. Do you wish to proceed?',
+      async () => {
+        try {
+          await deleteDoc(doc(db, 'collections', id));
+          triggerToast('Drop collection destroyed successfully.', 'success');
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `collections/${id}`);
+        }
+      },
+      'Delete'
+    );
+  };
+
+  // FAQS CRUD
+  const saveFAQ = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const f = e.currentTarget as HTMLFormElement;
+    const formValues = new FormData(f);
+
+    const faqData = {
+      question: formValues.get('question') as string,
+      answer: formValues.get('answer') as string,
+      sortOrder: parseInt(formValues.get('sortOrder') as string) || 0,
+      updatedAt: serverTimestamp()
+    };
+
+    try {
+      if (editingFaq?.id) {
+        await updateDoc(doc(db, 'faqs', editingFaq.id), faqData);
+        triggerToast('FAQ entry updated.');
+      } else {
+        const payload = { ...faqData, createdAt: serverTimestamp() };
+        await addDoc(collection(db, 'faqs'), payload);
+        triggerToast('Interactive FAQ entry added successfully.');
+      }
+      setFaqFormOpen(false);
+      setEditingFaq(null);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'faqs');
+    }
+  };
+
+  const deleteFAQDoc = (id: string) => {
+    showConfirm(
+      'Delete FAQ Entry',
+      'Are you sure you want to delete this FAQ question and answer?',
+      async () => {
+        try {
+          await deleteDoc(doc(db, 'faqs', id));
+          triggerToast('FAQ entry removed successfully.', 'success');
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `faqs/${id}`);
         }
       },
       'Delete'
@@ -598,6 +772,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
               { id: 'modes', label: 'Site Modes', Icon: ToggleLeft },
               { id: 'products', label: 'Products', Icon: Shirt },
               { id: 'categories', label: 'Categories', Icon: FolderOpen },
+              { id: 'drops', label: 'Drops (Collections)', Icon: Calendar },
+              { id: 'faq', label: 'FAQ Panel', Icon: Star },
               { id: 'discounts', label: 'Discounts', Icon: Tag },
               { id: 'orders', label: 'Orders', Icon: ShoppingBag },
               { id: 'revenue', label: 'Revenue', Icon: BarChart3 },
@@ -1068,6 +1244,158 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
             </motion.div>
           )}
 
+          {/* TAB: DROPS / COLLECTIONS CRUD */}
+          {activeTab === 'drops' && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+              <div className="flex justify-between items-center sm:flex-row flex-col gap-4">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-white/30 font-semibold">Total active drops: {collections.length}</span>
+                <button
+                  id="add-drop-tab-btn"
+                  onClick={() => {
+                    setEditingDrop(null);
+                    setDropFormOpen(true);
+                  }}
+                  className="w-full sm:w-auto bg-white hover:bg-neutral-200 text-black px-4 py-3 rounded text-xs font-mono uppercase tracking-[0.2em] font-semibold flex items-center justify-center gap-2 cursor-pointer transition shrink-0"
+                >
+                  <Plus className="h-4 w-4" />
+                  CREATE DROP
+                </button>
+              </div>
+
+              <div className="bg-brand-gray border border-white/5 rounded overflow-hidden">
+                <table className="w-full text-left font-mono text-xs text-white/50" id="drops-crud-table">
+                  <thead>
+                    <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
+                      <th className="py-4 px-6 font-semibold">Drop Identity</th>
+                      <th className="py-4 px-6 font-semibold">Slug Identifier</th>
+                      <th className="py-4 px-6 font-semibold">Target Launch</th>
+                      <th className="py-4 px-4 font-semibold uppercase">Status</th>
+                      <th className="py-4 px-6 font-semibold text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {collections.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-12 text-center text-white/20 uppercase tracking-wider text-[10px]">No Drops registered. Create one to begin.</td>
+                      </tr>
+                    ) : (
+                      collections.map(coll => (
+                        <tr key={coll.id} className="border-b border-white/5 hover:bg-white/[0.01] transition text-[11px]">
+                          <td className="py-4 px-6 font-mono text-white select-none">
+                            <div className="flex items-center gap-3">
+                              <img src={coll.image} alt="" className="h-7 w-7 rounded object-cover border border-white/10 shrink-0 bg-black" />
+                              <div>
+                                <span className="font-medium text-white uppercase block">{coll.name}</span>
+                                <span className="text-[9px] text-white/30 truncate max-w-sm block uppercase font-mono tracking-wide">{coll.description || 'No descriptor defined.'}</span>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="py-4 px-6 tracking-wider font-semibold text-white/70 uppercase select-all">{coll.slug}</td>
+                          <td className="py-4 px-6 uppercase text-white/40">{coll.launchDate}</td>
+                          <td className="py-4 px-4 select-none">
+                            <span className={`px-2 py-0.5 rounded text-[8px] uppercase tracking-wider font-semibold ${coll.status === 'active' ? 'bg-white/10 text-[#d6cbbc] border border-white/10' : 'bg-[#1a0a0a]/40 text-red-400 border border-red-500/10'}`}>
+                              {coll.status}
+                            </span>
+                          </td>
+                          <td className="py-4 px-6 text-right">
+                            <div className="flex items-center justify-end gap-3 font-medium">
+                              <button
+                                id={`edit-drop-${coll.slug}`}
+                                onClick={() => {
+                                  setEditingDrop(coll);
+                                  setDropFormOpen(true);
+                                }}
+                                className="p-1 text-white/40 hover:text-white transition cursor-pointer"
+                              >
+                                <Edit2 className="h-4 w-4" />
+                              </button>
+                              <button
+                                id={`delete-drop-${coll.id}`}
+                                onClick={() => deleteDropDoc(coll.id!)}
+                                className="p-1 text-red-500/50 hover:text-red-400 transition cursor-pointer"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </motion.div>
+          )}
+
+          {/* TAB: FAQ CRUD PANEL */}
+          {activeTab === 'faq' && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+              <div className="flex justify-between items-center sm:flex-row flex-col gap-4">
+                <span className="font-mono text-[10px] uppercase tracking-widest text-white/30 font-semibold">Interactive custom FAQs count: {faqs.length}</span>
+                <button
+                  id="add-faq-btn"
+                  onClick={() => {
+                    setEditingFaq(null);
+                    setFaqFormOpen(true);
+                  }}
+                  className="w-full sm:w-auto bg-white hover:bg-neutral-200 text-black px-4 py-3 rounded text-xs font-mono uppercase tracking-[0.2em] font-semibold flex items-center justify-center gap-2 cursor-pointer transition shrink-0"
+                >
+                  <Plus className="h-4 w-4" />
+                  ADD FAQ ENTRY
+                </button>
+              </div>
+
+              <div className="bg-brand-gray border border-white/5 rounded overflow-hidden">
+                <table className="w-full text-left font-mono text-xs text-white/50" id="faq-crud-table">
+                  <thead>
+                    <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
+                      <th className="py-4 px-6 font-semibold w-12 font-mono text-[10px]">Order</th>
+                      <th className="py-4 px-6 font-semibold">Question Topic</th>
+                      <th className="py-4 px-6 font-semibold">Detailed Answer Solution</th>
+                      <th className="py-4 px-6 font-semibold text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {faqs.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="py-12 text-center text-white/20 uppercase tracking-wider text-[10px]">No FAQ entries defined. Create one to begin.</td>
+                      </tr>
+                    ) : (
+                      faqs.map(faq => (
+                        <tr key={faq.id} className="border-b border-white/5 hover:bg-white/[0.01] transition text-[11px]">
+                          <td className="py-4 px-6 text-white font-mono">{faq.sortOrder}</td>
+                          <td className="py-4 px-6 font-semibold text-white/90 uppercase">{faq.question}</td>
+                          <td className="py-4 px-6 text-white/40 truncate max-w-xs">{faq.answer}</td>
+                          <td className="py-4 px-6 text-right">
+                            <div className="flex items-center justify-end gap-3 font-medium">
+                              <button
+                                id={`edit-faq-${faq.id}`}
+                                onClick={() => {
+                                  setEditingFaq(faq);
+                                  setFaqFormOpen(true);
+                                }}
+                                className="p-1 text-white/40 hover:text-white transition cursor-pointer"
+                              >
+                                <Edit2 className="h-4 w-4" />
+                              </button>
+                              <button
+                                id={`delete-faq-${faq.id}`}
+                                onClick={() => deleteFAQDoc(faq.id!)}
+                                className="p-1 text-red-500/50 hover:text-red-400 transition cursor-pointer"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </motion.div>
+          )}
+
           {/* TAB 5: DISCOUNTS CRUD */}
           {activeTab === 'discounts' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
@@ -1512,6 +1840,31 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                     </select>
                   </div>
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="block text-[9px] uppercase tracking-wider text-white/40">Drop Selection</label>
+                      <button
+                        type="button"
+                        onClick={() => setShowQuickAddDrop(true)}
+                        className="text-[8px] uppercase tracking-[0.2em] text-[#d6cbbc] hover:text-white underline cursor-pointer duration-200"
+                      >
+                        + Quick Add Drop
+                      </button>
+                    </div>
+                    <select
+                      id="p-form-dropId"
+                      name="dropId"
+                      defaultValue={editingProduct?.dropId || ''}
+                      className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none uppercase"
+                    >
+                      <option value="">No Active Drop (Standard Piece)</option>
+                      {collections.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">SKU / Warehouse ID</label>
                     <input
@@ -1524,9 +1877,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
                   </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Inventory stock quantity</label>
                     <input
@@ -1538,6 +1888,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
                   </div>
+                </div>
                   <div>
                     <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Display Status</label>
                     <select
@@ -1739,6 +2090,195 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-xs uppercase tracking-[0.2em] font-semibold cursor-pointer duration-200"
                 >
                   TRANSMIT ACTION
+                </button>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* MODAL WINDOW: ADD/EDIT DROPS */}
+      <AnimatePresence>
+        {dropFormOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 0.8 }} exit={{ opacity: 0 }} onClick={() => setDropFormOpen(false)} className="absolute inset-0 bg-black/95" />
+            
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-md bg-brand-gray border border-white/10 rounded overflow-hidden relative z-10 p-6 space-y-6"
+            >
+              <div className="flex justify-between items-center border-b border-white/5 pb-3 font-mono">
+                <h3 className="text-xs uppercase tracking-widest text-white/80">{editingDrop ? 'EDIT DROP DETAILS' : 'CREATE PHYSICAL DROP'}</h3>
+                <button onClick={() => setDropFormOpen(false)} className="text-white/40 hover:text-white transition cursor-pointer"><X className="h-4 w-4" /></button>
+              </div>
+
+              <form onSubmit={saveDrop} className="space-y-4 font-mono text-xs text-white/50">
+                <div>
+                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Drop Name</label>
+                  <input
+                    id="drop-form-name"
+                    type="text"
+                    required
+                    name="name"
+                    defaultValue={editingDrop?.name || ''}
+                    placeholder="WIND & FIRE COLLECTION"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none uppercase"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Unique Slug (Hyphenated)</label>
+                  <input
+                    id="drop-form-slug"
+                    type="text"
+                    required
+                    name="slug"
+                    defaultValue={editingDrop?.slug || ''}
+                    placeholder="wind-and-fire-collection"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Launch Date</label>
+                    <input
+                      id="drop-form-launchDate"
+                      type="date"
+                      required
+                      name="launchDate"
+                      defaultValue={editingDrop?.launchDate || new Date().toISOString().split('T')[0]}
+                      className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Drop Status</label>
+                    <select
+                      id="drop-form-status"
+                      name="status"
+                      defaultValue={editingDrop?.status || 'active'}
+                      className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
+                    >
+                      <option value="active">Active (Visible)</option>
+                      <option value="inactive">Inactive (Hidden)</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Is Featured Drop?</label>
+                  <select
+                    id="drop-form-featured"
+                    name="featured"
+                    defaultValue={editingDrop?.featured ? 'true' : 'false'}
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
+                  >
+                    <option value="false">Standard Drop</option>
+                    <option value="true">Featured Drop (Top of Catalog)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Crest Banner Image Address</label>
+                  <input
+                    id="drop-form-image"
+                    type="text"
+                    name="image"
+                    defaultValue={editingDrop?.image || ''}
+                    placeholder="https://imageurl-address.com/img.jpg"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Broad Description Statement</label>
+                  <textarea
+                    id="drop-form-desc"
+                    name="description"
+                    rows={3}
+                    defaultValue={editingDrop?.description || ''}
+                    placeholder="Milled fleece heavyweight activewear drop designed for street warmth..."
+                    className="w-full bg-black/60 border border-white/10 rounded p-3 text-white font-mono focus:border-white/30 focus:outline-none resize-none"
+                  />
+                </div>
+
+                <button
+                  id="drop-form-submit"
+                  type="submit"
+                  className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-xs uppercase tracking-[0.2em] font-semibold cursor-pointer duration-200"
+                >
+                  TRANSMIT DROP ACTION
+                </button>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* MODAL WINDOW: ADD/EDIT FAQS */}
+      <AnimatePresence>
+        {faqFormOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 0.8 }} exit={{ opacity: 0 }} onClick={() => setFaqFormOpen(false)} className="absolute inset-0 bg-black/95" />
+            
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="w-full max-w-md bg-brand-gray border border-white/10 rounded overflow-hidden relative z-10 p-6 space-y-6"
+            >
+              <div className="flex justify-between items-center border-b border-white/5 pb-3 font-mono">
+                <h3 className="text-xs uppercase tracking-widest text-white/80">{editingFaq ? 'EDIT FAQ ENTRY' : 'CREATE FAQ ENTRY'}</h3>
+                <button onClick={() => setFaqFormOpen(false)} className="text-white/40 hover:text-white transition cursor-pointer"><X className="h-4 w-4" /></button>
+              </div>
+
+              <form onSubmit={saveFAQ} className="space-y-4 font-mono text-xs text-white/50">
+                <div>
+                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Question / Topic</label>
+                  <input
+                    id="faq-form-question"
+                    type="text"
+                    required
+                    name="question"
+                    defaultValue={editingFaq?.question || ''}
+                    placeholder="WHAT IS THE EXCLUSIVE WAITLIST SYSTEM?"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none uppercase"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Sort Order Index Priority</label>
+                  <input
+                    id="faq-form-sortOrder"
+                    type="number"
+                    required
+                    name="sortOrder"
+                    defaultValue={editingFaq?.sortOrder ?? 1}
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Detailed Answer Statement</label>
+                  <textarea
+                    id="faq-form-answer"
+                    required
+                    name="answer"
+                    rows={5}
+                    defaultValue={editingFaq?.answer || ''}
+                    placeholder="Detailed response explaining shipping, drop dates, waitlists..."
+                    className="w-full bg-black/60 border border-white/10 rounded p-3 text-white font-mono focus:border-white/30 focus:outline-none resize-none"
+                  />
+                </div>
+
+                <button
+                  id="faq-form-submit"
+                  type="submit"
+                  className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-xs uppercase tracking-[0.2em] font-semibold cursor-pointer duration-200"
+                >
+                  TRANSMIT FAQ ACTION
                 </button>
               </form>
             </motion.div>
@@ -2050,6 +2590,73 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   {confirmModal.actionLabel}
                 </button>
               </div>
+            </motion.div>
+          </div>
+        )}
+
+        {/* QUICK ADD DROP OVERLAY DIALOG */}
+        {showQuickAddDrop && (
+          <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-[#0b0b0b] border border-white/10 w-full max-w-sm rounded overflow-hidden shadow-2xl p-6 flex flex-col gap-4 font-mono relative"
+            >
+              <button 
+                type="button"
+                onClick={() => setShowQuickAddDrop(false)}
+                className="absolute top-4 right-4 text-white/40 hover:text-white cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+
+              <div className="space-y-1">
+                <span className="font-mono text-[8px] tracking-[0.3em] text-[#d6cbbc] block uppercase">QUICK LAUNCH</span>
+                <h3 className="text-[11px] uppercase tracking-[0.2em] font-bold text-white">
+                  Add Drop / Collection
+                </h3>
+              </div>
+
+              <form onSubmit={handleQuickAddDrop} className="space-y-3">
+                <div>
+                  <label className="block text-[8px] uppercase tracking-wider mb-1 text-white/40">Drop Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={quickDropName}
+                    onChange={(e) => setQuickDropName(e.target.value)}
+                    placeholder="E.G. FALL 2026 DROP"
+                    className="w-full bg-black/60 border border-white/10 rounded p-2 text-white font-mono focus:border-white/30 focus:outline-none uppercase text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[8px] uppercase tracking-wider mb-1 text-white/40">Drop Description</label>
+                  <textarea
+                    value={quickDropDesc}
+                    onChange={(e) => setQuickDropDesc(e.target.value)}
+                    placeholder="Milled fleece heavyweight activewear drop..."
+                    rows={2}
+                    className="w-full bg-black/60 border border-white/10 rounded p-2 text-white font-mono focus:border-white/30 focus:outline-none text-xs resize-none"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowQuickAddDrop(false)}
+                    className="px-4 py-2 rounded text-[9px] uppercase tracking-widest text-white/40 hover:text-white bg-white/5 hover:bg-white/10 transition cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 rounded text-[9px] uppercase tracking-widest bg-white hover:bg-neutral-200 text-black transition cursor-pointer font-bold"
+                  >
+                    Launch
+                  </button>
+                </div>
+              </form>
             </motion.div>
           </div>
         )}

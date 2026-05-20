@@ -83,6 +83,14 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // --- FAQs Collection ---
+    match /faqs/{faqId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidId(faqId) &&
+                              incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
     // --- Discounts Collection ---
     match /discounts/{code} {
       allow get: if true;

@@ -160,17 +160,17 @@ export default function Storefront() {
         // Use high-end bootstrapps on locked empty datasets
         if (finalProds.length === 0) finalProds = [];
         if (finalCats.length === 0) finalCats = BOOTSTRAP_CATEGORIES;
-        if (finalColls.length === 0) finalColls = BOOTSTRAP_ITEMS();
+        if (finalColls.length === 0) finalColls = [];
 
         // Make sure all active flag parameters are modeled correct
         setProducts(finalProds);
         setCategories(finalCats);
-        setCollections(finalColls.length > 0 ? finalColls : BOOTSTRAP_COLLECTIONS);
+        setCollections(finalColls);
       } catch (err) {
         console.error('Core catalog sync failure, adopting fallback boots:', err);
         setProducts([]);
         setCategories(BOOTSTRAP_CATEGORIES);
-        setCollections(BOOTSTRAP_COLLECTIONS);
+        setCollections([]);
       } finally {
         setLoading(false);
       }
@@ -417,7 +417,7 @@ export default function Storefront() {
               {/* Bottom detail badge */}
               <div className="absolute bottom-10 left-6 sm:left-12 flex items-center gap-3 font-mono text-[9px] text-white/20 uppercase tracking-widest hidden sm:flex">
                 <MapPin className="h-3.5 w-3.5" />
-                <span>Calgary Hub, Alberta</span>
+                <span>Corporate Operations Hub</span>
               </div>
             </section>
 
@@ -540,10 +540,10 @@ export default function Storefront() {
             <section className="max-w-5xl mx-auto px-6 text-center py-12 space-y-6">
               <span className="font-mono text-[9px] tracking-[0.3em] text-white/30 uppercase block">OUR STORY</span>
               <p className="font-sans font-extralight text-xl sm:text-2xl lg:text-3xl uppercase tracking-wider leading-relaxed text-[#eae5db]/90">
-                "NOX Afterhours is a Calgary-based independent streetwear brand. We design premium heavyweight garments built to last, sourcing high-quality materials and paying close attention to fit, craftsmanship, and details."
+                "NOX Afterhours is an independent streetwear brand. We design premium heavyweight garments built to last, sourcing high-quality materials and paying close attention to fit, craftsmanship, and details."
               </p>
               <div className="h-px w-20 bg-white/20 mx-auto" />
-              <span className="font-mono text-[8.5px] tracking-widest text-white/20 uppercase block">Calgary, Alberta • Canadian Crafted Series</span>
+              <span className="font-mono text-[8.5px] tracking-widest text-white/20 uppercase block">Nocturnal Series • Premium Crafted Series</span>
             </section>
 
             {/* WAITLIST / NEWSLETTER NEWS SUBSCRIPTION */}
@@ -849,7 +849,7 @@ export default function Storefront() {
               <div className="border-t border-white/5 pt-3 space-y-2.5">
                 <p>• A confirmation email has been dispatched to your provided contact channel.</p>
                 <p>• Fleet logistics will package your heavyweight apparel within 2-4 business days.</p>
-                <p>• A tracking ledger will be transmitted automatically once shipment departs Calgary.</p>
+                <p>• A tracking ledger will be transmitted automatically once shipment departs our fulfillment center.</p>
               </div>
             </div>
             <div>
@@ -892,7 +892,7 @@ export default function Storefront() {
                   <p className="text-white font-semibold border-b border-white/5 pb-1">2. PROCESSING TIME</p>
                   <p>Please allow 2 to 4 business days for your order to be processed. Once shipped, we will email you your tracking information.</p>
                   <p className="text-white font-semibold border-b border-white/5 pb-1">3. DESTINATIONS</p>
-                  <p>We ship to Canada, United States, United Kingdom, France, and Germany. Customs fees and import duties are the responsibility of the recipient.</p>
+                  <p>We ship internationally. Customs fees and import duties are the responsibility of the recipient.</p>
                 </div>
               )}
 
@@ -912,7 +912,7 @@ export default function Storefront() {
               {currentView === 'refund-policy' && (
                 <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed">
                   <p className="text-white font-semibold border-b border-white/5 pb-1">1. INSPECTION</p>
-                  <p>Once your return is received at our Calgary facility, we will inspect the items within 3 to 5 business days.</p>
+                  <p>Once your return is received at our return facility, we will inspect the items within 3 to 5 business days.</p>
                   <p className="text-white font-semibold border-b border-white/5 pb-1">2. REFUND METHOD</p>
                   <p>Once approved, your refund will be processed back to your original payment method. Refunds usually take up to 10 business days to appear on your bank statement.</p>
                 </div>
@@ -930,7 +930,7 @@ export default function Storefront() {
               {currentView === 'terms-of-service' && (
                 <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed">
                   <p className="text-white font-semibold border-b border-white/5 pb-1">1. INTELLECTUAL PROPERTY</p>
-                  <p>All graphics, brand marks, designs, text, and imagery on this store are the property of NOX Projects Inc. Calgary, Canada.</p>
+                  <p>All graphics, brand marks, designs, text, and imagery on this store are the property of NOX Projects Inc.</p>
                   <p className="text-white font-semibold border-b border-white/5 pb-1">2. ORDER CANCELLATION</p>
                   <p>We reserve the right to cancel orders, change prices, or limit order quantities at our discretion.</p>
                 </div>
@@ -1050,11 +1050,11 @@ export default function Storefront() {
             <div className="space-y-6 text-[10.5px] leading-relaxed uppercase tracking-wider text-white/50">
               <p className="text-white font-semibold">1. MOTIVATION BOUNDARIES</p>
               <p>
-                Established in Calgary, Alberta, NOX Afterhours was born to design premium architectural streetwear for developers, creators, and night-shift kinetic scholars. We believe that garments are functional shielding, meant to withstand cold temperatures while maintaining deep posture confidence.
+                NOX Afterhours was born to design premium architectural streetwear for developers, creators, and night-shift kinetic scholars. We believe that garments are functional shielding, meant to withstand cold temperatures while maintaining deep posture confidence.
               </p>
-              <p className="text-white font-semibold">2. CALGARY TEXTILE MILLS</p>
+              <p className="text-white font-semibold">2. PREMIUM TEXTILE MILLS</p>
               <p>
-                Contrary to cheap synthetic fast-fashion imports, we partner directly with custom Canadian loopback cotton knit mills. We source certified organic heavy yarn weights ranging from 300 to 550 GSM, resulting in boxy heavy fabrics with permanent structural recovery.
+                Contrary to cheap synthetic fast-fashion imports, we partner directly with custom loopback cotton knit mills. We source certified organic heavy yarn weights ranging from 300 to 550 GSM, resulting in boxy heavy fabrics with permanent structural recovery.
               </p>
               <p className="text-white font-semibold">3. FINITE RUNS FOREVER</p>
               <p>
@@ -1269,12 +1269,12 @@ export default function Storefront() {
       <footer id="brand-core-footer" className="border-t border-white/5 bg-[#050505] py-16 px-6 sm:px-12 relative z-20">
         <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-10 font-mono text-left">
           
-          <div className="space-y-4">
+            <div className="space-y-4">
             <img src="/nox-logo.png" alt="NOX" className="h-6 w-auto invert brightness-200" />
             <p className="text-[9px] uppercase tracking-wider text-white/30 leading-relaxed">
-              Premium heavyweight streetwear designed in Calgary, Canada.
+              Premium heavyweight streetwear designed for nocturnal creators.
             </p>
-            <p className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]">© 2026 NOX PROJECTS INC. CALGARY, AB.</p>
+            <p className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]">© 2026 NOX PROJECTS INC.</p>
           </div>
 
           {/* Core navigation */}
@@ -1477,7 +1477,7 @@ export default function Storefront() {
               </div>
 
               <p className="font-mono text-[9.5px] leading-relaxed tracking-wider text-white/40 max-w-xs mx-auto uppercase">
-                Your payment was successfully processed. Your items have been reserved and will be shipped from our Calgary warehouse.
+                Your payment was successfully processed. Your items have been reserved and will be shipped from our fulfillment warehouse.
               </p>
 
               <button

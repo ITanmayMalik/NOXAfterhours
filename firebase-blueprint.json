@@ -384,9 +384,26 @@
         }
       },
       "required": ["name", "slug", "status", "featured", "productIds", "createdAt", "updatedAt"]
+    },
+    "faq": {
+      "title": "FAQ",
+      "description": "An interactive frequently asked question and answer pair.",
+      "type": "object",
+      "properties": {
+        "question": { "type": "string" },
+        "answer": { "type": "string" },
+        "sortOrder": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["question", "answer", "sortOrder", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
+    "faqs": {
+      "schema": "faq",
+      "description": "Storefront interactive FAQs for nocturnal scholars."
+    },
     "collections": {
       "schema": "collection",
       "description": "A collection or drop of physical products."
