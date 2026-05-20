@@ -115,11 +115,25 @@ export default function PolicyDialog({
       body: (
         <div className="space-y-4 text-[9.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
           <p className="text-white font-semibold uppercase">1. Information We Collect</p>
-          <p>We may collect your full name, email, phone number, billing address, shipping address, order details, payment info (safely processed by Stripe, not stored directly by us), device/browser info, IP address, and preferences.</p>
-          <p className="text-white font-semibold uppercase">2. How We Use & Share Your Information</p>
-          <p>We use your information to process/fulfill orders, support clients, and send optional promotional emails. We never sell your personal data. We share info with trusted service providers like payment processors & shipping carriers solely to execute their transactions.</p>
-          <p className="text-white font-semibold uppercase">3. Cookies & Security</p>
-          <p>We utilize cookies to optimize website performance and shopping experiences. We take reasonable efforts to guard your data, though no transmission is completely immune.</p>
+          <p>
+            We collect personal details necessary to process secure e-commerce transactions, including: Full name, billing address, shipping address, email address, phone number, order configurations, transaction totals, and payment status safely processed by Stripe (NOX. Afterhours does not store or see credit card credentials), device specifications, browser types, IP addresses, cookie preferences, and interaction history.
+          </p>
+          <p className="text-white font-semibold uppercase">2. How We Use Your Information</p>
+          <p>
+            We utilize collected data to execute operations and enhance customer relations: to process, fulfill, ship, and trace completed orders; save transactional updates; secure transactions, detect anomalies, prevent fraudulent activities; and send voluntary brand newsletters if opted-in.
+          </p>
+          <p className="text-white font-semibold uppercase">3. Sharing Your Information</p>
+          <p>
+            We do not rent, sell, or trade personal data. Information is only shared with accredited operational associates to execute fulfillment, including payment processors (Stripe) and logistics carriers (Canada Post, UPS, DHL, FedEx) solely to execute their transactions.
+          </p>
+          <p className="text-white font-semibold uppercase">4. Cookies & Security</p>
+          <p>
+            We utilize cookies to optimize website performance and shopping experiences. We take reasonable efforts to guard your data, though no transmission is completely immune.
+          </p>
+          <p className="text-white font-semibold uppercase">5. Your Rights</p>
+          <p>
+            Depending on jurisdiction, customers maintain the right to inspect, correct, delete, or limit personal information stored in our databases. To exercise these privileges, submit a signed request to support@noxafterhours.com.
+          </p>
         </div>
       )
     },
@@ -131,13 +145,15 @@ export default function PolicyDialog({
           <p className="text-white font-semibold uppercase">1. General Overview</p>
           <p>By accessing our website or purchasing from us, you agree to these Terms of Service, our Privacy, Shipping, Return, and Refund Policies.</p>
           <p className="text-white font-semibold uppercase">2. Products & Orders</p>
-          <p>We display product details as accurately as possible. We reserve the right to refuse, cancel, or limit any order for reasons including suspected fraud, price anomalies, or stock limitations.</p>
+          <p>We display product details as accurately as possible. We reserve the right to refuse, cancel, or limit any order for reason including suspected fraud, price anomalies, or stock limitations.</p>
           <p className="text-white font-semibold uppercase">3. Pricing & Payments</p>
           <p>All prices are listed in Canadian Dollars (CAD) unless specified otherwise. Payment must be completed at checkout prior to processing.</p>
           <p className="text-white font-semibold uppercase">4. Shipping & Returns</p>
           <p>Orders ship in 3-5 business days and deliver in 7-14 business days. Shipping flat rate is $25 CAD. Returns & refunds are available within 14 days of delivery only for defective, wrong item, or incorrect size cases. Customer covers return shipping.</p>
           <p className="text-white font-semibold uppercase">5. Intellectual Property & Prohibited Conduct</p>
           <p>All graphics, brands, logos, images, text, and layouts belong to NOX. Afterhours. Copying, stealing, or using assets without authorization, as well as fraudulent or malicious behavior, is strictly prohibited.</p>
+          <p className="text-white font-semibold uppercase">6. Limitation of Liability</p>
+          <p>NOX. Afterhours is not liable for any indirect, incidental, special, or consequential damages arising from your use of our website, products, or services.</p>
         </div>
       )
     },

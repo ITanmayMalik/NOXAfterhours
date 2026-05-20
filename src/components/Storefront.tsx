@@ -1015,9 +1015,10 @@ export default function Storefront() {
           </div>
         ) : ['shipping-policy', 'return-policy', 'refund-policy', 'privacy-policy', 'terms-of-service', 'faq', 'size-guide'].includes(currentView) ? (
           /* DEDICATED INFO/POLICY INLINE ROUTE PAGES */
-          <div className="max-w-3xl mx-auto px-6 py-16 text-left font-sans">
-            <div className="border-b border-white/5 pb-6 mb-8">
-              <span className="text-[9px] tracking-[0.25em] text-[#d6cbbc]/50 uppercase block">NOX AFTERHOURS BRAND GUIDE</span>
+          <div className="max-w-7xl mx-auto px-6 py-12 text-left font-sans animate-fade-in">
+            {/* Header section with brand watermark */}
+            <div className="border-b border-white/5 pb-6 mb-10">
+              <span className="text-[9px] tracking-[0.25em] text-[#d6cbbc]/60 uppercase block font-mono font-semibold">NOX AFTERHOURS OPERATIONS CENTRAL</span>
               <h1 className="font-display font-light text-3xl uppercase tracking-wider text-white mt-1">
                 {currentView === 'shipping-policy' ? 'SHIPPING POLICY' :
                  currentView === 'return-policy' ? 'RETURN POLICY' :
@@ -1026,166 +1027,485 @@ export default function Storefront() {
                  currentView === 'terms-of-service' ? 'TERMS OF SERVICE' :
                  currentView === 'faq' ? 'FAQ' : 'SIZE GUIDE'}
               </h1>
-              <p className="text-[10px] uppercase tracking-wider text-white/40 block mt-2">
-                {currentView === 'shipping-policy' ? 'Fast shipping and tracking for all orders.' :
-                 currentView === 'return-policy' ? 'How to return or exchange your items.' :
-                 currentView === 'refund-policy' ? 'Processing your refunds.' :
-                 currentView === 'privacy-policy' ? 'How we handle your personal information.' :
-                 currentView === 'terms-of-service' ? 'Terms of using our store.' :
-                 currentView === 'faq' ? 'Frequently Asked Questions.' : 'Sizing specifications and fit chart.'}
+              <p className="text-[10px] uppercase tracking-wider text-white/40 block mt-2 font-mono">
+                {currentView === 'shipping-policy' ? 'Flat rate distribution logistics.' :
+                 currentView === 'return-policy' ? 'Directives on defective elements and return approvals.' :
+                 currentView === 'refund-policy' ? 'Financial credit and refund reconciliation.' :
+                 currentView === 'privacy-policy' ? 'Standard user data security and storage protocols.' :
+                 currentView === 'terms-of-service' ? 'Legal compliance index and terms of operation.' :
+                 currentView === 'faq' ? 'Operational instructions and frequently asked questions.' : 'Garment dimensions and fit charts.'}
               </p>
             </div>
-            
-            <div className="bg-[#090909] border border-white/5 p-8 rounded shadow-xl text-white">
-              {currentView === 'shipping-policy' && (
-                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
-                  <div>
-                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">1. Order Processing</p>
-                    <p className="mt-1">All orders are processed within <strong>3 to 5 business days</strong> after payment is received, unless otherwise stated on the product page. Business days do not include weekends or holidays.</p>
-                  </div>
-                  <div>
-                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">2. Shipping Times</p>
-                    <p className="mt-1">After your order has been processed, estimated shipping time is typically <strong>7 to 14 business days</strong> for most common delivery areas.</p>
-                  </div>
-                  <div>
-                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">3. Shipping Rates</p>
-                    <p className="mt-1">We charge a flat shipping cost of <strong>$25.00 CAD</strong> for all orders.</p>
-                  </div>
-                  <div>
-                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">4. Tracking & Delays</p>
-                    <p className="mt-1">Once shipped, you will receive a confirmation email with tracking information. NOX. Afterhours is not responsible for delays caused by shipping carriers, customs, weather, or incorrect addresses.</p>
-                  </div>
-                </div>
-              )}
 
-              {currentView === 'return-policy' && (
-                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
-                  <div>
-                    <p className="text-white font-bold border-b border-white/5 pb-1 uppercase">1. Return Window</p>
-                    <p className="mt-1">Return requests must be made within <strong>14 days of delivery</strong>. Requests made after 14 days will not be accepted.</p>
-                  </div>
-                  <div>
-                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">2. Return Eligibility</p>
-                    <p className="mt-1">Returns are only accepted if the item is defective, the wrong item was sent, or the wrong size was sent by us. Worn, washed, sale, discounted, or altered items cannot be returned.</p>
-                  </div>
-                  <div>
-                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">3. Return Shipping Cost</p>
-                    <p className="mt-1">All approved returns must be shipped back at the <strong>customer’s expense</strong>. Original shipping fees are non-refundable.</p>
-                  </div>
+            {/* Grid layout */}
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
+              {/* Left Column: Siderail Navigation Checklist */}
+              <div className="lg:col-span-1 space-y-2 lg:sticky lg:top-28">
+                <p className="text-white/20 font-mono text-[8.5px] uppercase tracking-widest pl-3 mb-3">SYSTEM SECTIONS</p>
+                <div className="flex flex-col gap-1">
+                  {[
+                    { label: 'SHIPPING POLICY', view: 'shipping-policy', desc: 'Flat rate $25.00 distribution' },
+                    { label: 'RETURN POLICY', view: 'return-policy', desc: 'Defect approvals and window' },
+                    { label: 'REFUND POLICY', view: 'refund-policy', desc: 'Financial re-credit rules' },
+                    { label: 'PRIVACY POLICY', view: 'privacy-policy', desc: 'Data safeguarding guidelines' },
+                    { label: 'TERMS OF SERVICE', view: 'terms-of-service', desc: 'Operational terms index' },
+                    { label: 'FAQ', view: 'faq', desc: 'General queries & answers' },
+                    { label: 'SIZE GUIDE', view: 'size-guide', desc: 'Streetwear dimension specs' },
+                  ].map((item) => {
+                    const isActive = currentView === item.view;
+                    return (
+                      <button
+                        key={item.view}
+                        onClick={() => setView(item.view)}
+                        className={`w-full text-left p-3.5 rounded transition duration-200 border cursor-pointer flex flex-col gap-1 relative ${
+                          isActive
+                            ? 'bg-white/10 border-white/20 text-white shadow-md'
+                            : 'bg-transparent border-transparent text-white/40 hover:text-white/80 hover:bg-white/5'
+                        }`}
+                      >
+                        {isActive && (
+                          <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-1/2 bg-white rounded-r" />
+                        )}
+                        <span className="font-mono text-[10.5px] tracking-wider font-semibold">{item.label}</span>
+                        <span className={`text-[8.5px] font-sans ${isActive ? 'text-white/60' : 'text-white/25'}`}>{item.desc}</span>
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
+              </div>
 
-              {currentView === 'refund-policy' && (
-                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
-                  <div>
-                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">1. Refund Window & Eligibility</p>
-                    <p className="mt-1">Refund requests must be made within <strong>14 days of delivery</strong>. Only defective, wrong item, or incorrect size orders are eligible.</p>
-                  </div>
-                  <div>
-                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">2. Refund Process</p>
-                    <p className="mt-1">Once your return is received and inspected, we will notify you of approval or rejection. If approved, refunds are credited back in 5 to 10 business days.</p>
-                  </div>
-                </div>
-              )}
+              {/* Right Column: Complete policy content page */}
+              <div className="lg:col-span-3 bg-[#0a0a0a] border border-white/5 p-8 lg:p-10 rounded shadow-2xl text-white">
+                {currentView === 'shipping-policy' && (
+                  <div className="space-y-6 text-[11px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
+                    <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+                    
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">1. Order Processing</p>
+                      <p className="mt-2 text-neutral-300">
+                        All orders are processed within <strong>3 to 5 business days</strong> after payment is received, unless otherwise stated on the product page. Processing times may be longer during high-volume periods, product drops, holidays, promotional events, or unexpected delays. Business days do not include weekends or holidays.
+                      </p>
+                    </div>
 
-              {currentView === 'privacy-policy' && (
-                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
-                  <div>
-                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">1. Information We Collect</p>
-                    <p className="mt-1">We collect name, email, phone number, stellar addresses and billing information to securely process your order via Stripe.</p>
-                  </div>
-                  <div>
-                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">2. Sharing & Security</p>
-                    <p className="mt-1">We do not sell your personal data. We share details solely with trusted payment processors and shippers necessary to fulfill orders.</p>
-                  </div>
-                </div>
-              )}
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">2. Shipping Times</p>
+                      <p className="mt-2 text-neutral-300">
+                        After your order has been processed, estimated shipping time is typically <strong>7 to 14 business days</strong> for most common delivery areas. Shipping may take longer for less common, remote, rural, or hard-to-reach areas. Delivery times are estimates only and are not guaranteed.
+                      </p>
+                    </div>
 
-              {currentView === 'terms-of-service' && (
-                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
-                  <div>
-                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">1. Intellectual Property</p>
-                    <p className="mt-1">All logos, graphics, brand marks, and layout on this web space are the exclusive property of NOX. Afterhours.</p>
-                  </div>
-                  <div>
-                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase">2. Order Placement & Rules</p>
-                    <p className="mt-1">We reserve the right to cancel orders or refine prices at our absolute discretion. Fraudulent activities, spam, and prohibited interactions are strictly prohibited.</p>
-                  </div>
-                </div>
-              )}
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">3. Shipping Rates</p>
+                      <p className="mt-2 text-neutral-300">
+                        We charge a flat shipping cost of <strong>$25.00 CAD</strong> for all orders. This flat rate is calculated and applied at checkout.
+                      </p>
+                    </div>
 
-              {currentView === 'faq' && (
-                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
-                  {faqs.length > 0 ? (
-                    faqs.map((faq) => (
-                      <div key={faq.id} className="space-y-2">
-                        <p className="text-white font-semibold border-b border-white/5 pb-1">Q: {faq.question}</p>
-                        <p>A: {faq.answer}</p>
-                      </div>
-                    ))
-                  ) : (
-                    DEFAULT_FAQS.map((faq) => (
-                      <div key={faq.id} className="space-y-2">
-                        <p className="text-white font-semibold border-b border-white/5 pb-1">Q: {faq.question}</p>
-                        <p>A: {faq.answer}</p>
-                      </div>
-                    ))
-                  )}
-                </div>
-              )}
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">4. Tracking Information</p>
+                      <p className="mt-2 text-neutral-300">
+                        Once your order has been processed and shipped, you will receive a confirmation email with tracking information, if tracking is available. Please allow time for tracking updates to appear after the carrier receives the package.
+                      </p>
+                    </div>
 
-              {currentView === 'size-guide' && (
-                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
-                  <p className="text-white font-semibold border-b border-white/5 pb-1 font-sans">STREETWEAR FIT INSTRUCTIONS</p>
-                  <p>Our pieces feature a relaxed, slightly oversized drop-shoulder fit. We recommend ordering your true size for the intended fit, or sizing down once for a more tailored fit.</p>
-                  <div className="border border-white/10 rounded overflow-hidden mt-4 font-sans">
-                    <table className="w-full text-left font-sans text-[9.5px] border-collapse bg-black/40">
-                      <thead>
-                        <tr className="border-b border-white/10 bg-white/5 text-white animate-pulse">
-                          <th className="p-3">SIZE</th>
-                          <th className="p-3">CHEST (IN)</th>
-                          <th className="p-3">LENGTH (IN)</th>
-                          <th className="p-3">FIT ESTIMATE</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        <tr className="border-b border-white/5">
-                          <td className="p-3 font-bold text-white">S</td>
-                          <td className="p-3">24.5</td>
-                          <td className="p-3">26.0</td>
-                          <td className="p-3">150 - 170LBS</td>
-                        </tr>
-                        <tr className="border-b border-white/5">
-                          <td className="p-3 font-bold text-white">M</td>
-                          <td className="p-3">25.5</td>
-                          <td className="p-3">27.0</td>
-                          <td className="p-3">170 - 190LBS</td>
-                        </tr>
-                        <tr className="border-b border-white/5">
-                          <td className="p-3 font-bold text-white">L</td>
-                          <td className="p-3">26.5</td>
-                          <td className="p-3">28.0</td>
-                          <td className="p-3">190 - 210LBS</td>
-                        </tr>
-                        <tr className="border-b border-white/5">
-                          <td className="p-3 font-bold text-white">XL</td>
-                          <td className="p-3">27.5</td>
-                          <td className="p-3">29.0</td>
-                          <td className="p-3">210LBS+</td>
-                        </tr>
-                      </tbody>
-                    </table>
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">5. Shipping Delays</p>
+                      <p className="mt-2 text-neutral-300">
+                        NOX. Afterhours is not responsible for delays caused by shipping carriers, customs, weather, incorrect addresses, high shipping volume, remote delivery locations, or other events outside of our control. Once your order has been handed over to the shipping carrier, delivery timing is managed by the carrier.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">6. Incorrect Shipping Information</p>
+                      <p className="mt-2 text-neutral-300">
+                        Customers are responsible for entering the correct shipping address at checkout. If an order is returned due to an incorrect or incomplete address, the customer will be responsible for any additional shipping costs required to resend the order. NOX. Afterhours is not responsible for lost orders caused by incorrect shipping information provided by the customer.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">7. Lost, Stolen, or Delayed Packages</p>
+                      <p className="mt-2 text-neutral-300">
+                        Once an order has been handed over to the shipping carrier, NOX. Afterhours is not responsible for lost, stolen, or delayed packages. If your package is marked as delivered but you have not received it, please contact the shipping carrier directly.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">8. International Shipping</p>
+                      <p className="mt-2 text-neutral-300">
+                        International customers are responsible for any customs fees, import duties, taxes, or additional charges required by their country. NOX. Afterhours is not responsible for delays caused by customs processing.
+                      </p>
+                    </div>
+
+                    <div className="pt-4 border-t border-white/5">
+                      <p className="text-white/40 font-mono text-[8.5px] uppercase tracking-widest font-bold">Contact Information</p>
+                      <p className="text-neutral-400 mt-2 font-sans normal-case">If you have questions about shipment configurations, contact the command desk at <span className="text-white select-all">support@noxafterhours.com</span>.</p>
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+
+                {currentView === 'return-policy' && (
+                  <div className="space-y-6 text-[11px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
+                    <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">1. Return Window</p>
+                      <p className="mt-2 text-neutral-300">
+                        Return requests must be made within <strong>14 days of delivery</strong>. Requests made after this 14-day window will not be accepted or processed under any circumstances.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">2. Return Eligibility</p>
+                      <p className="mt-2 text-neutral-300">
+                        Returns are only accepted if:
+                      </p>
+                      <ul className="list-disc pl-5 mt-2 space-y-1.5 text-neutral-300">
+                        <li>The item is defective upon arrival.</li>
+                        <li>The wrong item was packaged and sent.</li>
+                        <li>The wrong size was sent by NOX. Afterhours.</li>
+                      </ul>
+                      <p className="text-red-400 font-bold font-mono text-[9.5px] uppercase tracking-wider mt-5">We do not accept returns for:</p>
+                      <ul className="list-disc pl-5 mt-1.5 space-y-1 text-red-300/80">
+                        <li>Change of mind, buyer’s remorse, or personal styling preference.</li>
+                        <li>Customer ordering the wrong size or wrong item at checkout.</li>
+                        <li>Carrier shipping delays or missed logistics events.</li>
+                        <li>Items purchased on sale, with promotional discount codes, or marked as final sale.</li>
+                        <li>Gift cards.</li>
+                        <li>Worn, washed, altered, or customer-damaged garments.</li>
+                      </ul>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">3. Customer Responsibility for Return Shipping</p>
+                      <p className="mt-2 text-neutral-300">
+                        All approved returns must be shipped back at the <strong>customer’s expense</strong>. NOX. Afterhours does not cover return shipping costs or provide complimentary return address labels. Original shipping fees are completely non-refundable.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">4. Item Condition</p>
+                      <p className="mt-2 text-neutral-300">
+                        To qualify for a return or exchange, the item must be unworn, unwashed, unaltered, free from stains, cosmetics, deodorant marks, odors, pet hair, or customer-caused damage. It must be returned in its original condition and packaging where possible. Items that do not meet these conditions may be rejected upon arrival.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">5. Proof Required</p>
+                      <p className="mt-2 text-neutral-300">
+                        To request a return, customers must provide proof of the issue. This must include:
+                      </p>
+                      <ul className="list-disc pl-5 mt-2 space-y-1.5 text-neutral-300">
+                        <li>Your original order identifier number.</li>
+                        <li>Full name utilized on the order checkout.</li>
+                        <li>Clear, high-quality photos of the defective item or incorrect size received.</li>
+                        <li>Photo of the packing slip if available.</li>
+                      </ul>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">6. Return Approvals</p>
+                      <p className="mt-2 text-neutral-300">
+                        All returns must be explicitly approved by NOX. Afterhours before being sent back. Items sent back without authorization and tracking confirmation will not be accepted or refunded.
+                      </p>
+                    </div>
+
+                    <div className="pt-4 border-t border-white/5">
+                      <p className="text-white/40 font-mono text-[8.5px] uppercase tracking-widest font-bold">How to Initiate a Request</p>
+                      <p className="text-neutral-400 mt-2 font-sans normal-case">Contact our operations desk at <span className="text-white select-all">support@noxafterhours.com</span> with your credentials and required photos.</p>
+                    </div>
+                  </div>
+                )}
+
+                {currentView === 'refund-policy' && (
+                  <div className="space-y-6 text-[11px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
+                    <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">1. Refund Window</p>
+                      <p className="mt-2 text-neutral-300">
+                        Refund requests must be made within <strong>14 days of delivery</strong>. Requests made after 14 days will not be accepted.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">2. Refund Eligibility</p>
+                      <p className="mt-2 text-neutral-300">
+                        Refunds are only available if:
+                      </p>
+                      <ul className="list-disc pl-5 mt-2 space-y-1.5 text-neutral-300">
+                        <li>The item is defective on arrival.</li>
+                        <li>The wrong item was packaged and sent.</li>
+                        <li>The wrong size was sent by NOX. Afterhours.</li>
+                      </ul>
+                      <p className="text-red-400 font-bold font-mono text-[9.5px] uppercase tracking-wider mt-5">Refunds are not provided for:</p>
+                      <ul className="list-disc pl-5 mt-1.5 space-y-1 text-red-300/80">
+                        <li>Change of mind, buyer’s remorse, or personal styling preference.</li>
+                        <li>Customer ordering the wrong size or wrong item at checkout.</li>
+                        <li>Carrier shipping delays or customs processing delays.</li>
+                        <li>Items purchased on sale, with promotional discount codes, or final sale.</li>
+                        <li>Gift cards.</li>
+                        <li>Items damaged after delivery, worn, washed, or altered.</li>
+                      </ul>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">3. Return Shipping Cost</p>
+                      <p className="mt-2 text-neutral-300">
+                        Customers are responsible for the cost of shipping approved return items back to NOX. Afterhours. Return shipping costs are non-refundable. We recommend using a tracked shipping service, as NOX. Afterhours is not responsible for return packages that are lost or damaged in transit.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">4. Refund Process</p>
+                      <p className="mt-2 text-neutral-300">
+                        Once your returned item is received at our center and inspected, we will notify you whether your refund has been approved or rejected. If approved, your refund will be issued to your original payment method. Please allow **5 to 10 business days** for the refund to appear, depending on your bank or payment provider.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">5. Original Shipping Fees</p>
+                      <p className="mt-2 text-neutral-300">
+                        Original shipping fees are non-refundable. If your refund is approved, the refund will apply only to the eligible item cost, unless otherwise required by law.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">6. Partial Refunds</p>
+                      <p className="mt-2 text-neutral-300">
+                        Partial refunds may be granted at our discretion in limited situations. This may include items returned with missing packaging, signs of handling, or other issues that affect the condition of the item.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">7. Exchanges</p>
+                      <p className="mt-2 text-neutral-300">
+                        Exchanges may be offered only if the item received was defective, incorrect, or the wrong size was sent by us. Exchanges are subject to product availability. If the original item is no longer available, we may issue a full refund or offer store credit at our discretion.
+                      </p>
+                    </div>
+
+                    <div className="pt-4 border-t border-white/5">
+                      <p className="text-white/40 font-mono text-[8.5px] uppercase tracking-widest font-bold">Contact Information</p>
+                      <p className="text-neutral-400 mt-2 font-sans normal-case">If you have questions about refund statuses, reach out to <span className="text-white select-all">support@noxafterhours.com</span>.</p>
+                    </div>
+                  </div>
+                )}
+
+                {currentView === 'privacy-policy' && (
+                  <div className="space-y-6 text-[11px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
+                    <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">1. Information We Collect</p>
+                      <p className="mt-2 text-neutral-300">
+                        We collect personal details necessary to process secure e-commerce transactions:
+                      </p>
+                      <ul className="list-disc pl-5 mt-2 space-y-1.5 text-neutral-300">
+                        <li><strong>Identity & Location:</strong> Full name, billing address, shipping address, email address, phone number.</li>
+                        <li><strong>Transactions:</strong> Order configurations, transaction totals, and payment status safely processed by Stripe (NOX. Afterhours does not store or see credit card credentials).</li>
+                        <li><strong>Usage Data:</strong> Device specifications, browser types, IP addresses, cookie preferences, and interaction history.</li>
+                      </ul>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">2. How We Use Your Information</p>
+                      <p className="mt-2 text-neutral-300">
+                        We utilize collected data to execute operations and enhance customer relations:
+                      </p>
+                      <ul className="list-disc pl-5 mt-2 space-y-1.5 text-neutral-300">
+                        <li>To process, fulfill, ship, and trace completed orders.</li>
+                        <li>To send transactional updates, e.g., order confirmations and tracking information.</li>
+                        <li>To secure transactions, detect anomalies, prevent fraudulent activities, and maintain site integrity.</li>
+                        <li>To send voluntary brand newsletters, collections promotions, or exclusive drop invitations if opted-in.</li>
+                      </ul>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">3. Marketing Communications</p>
+                      <p className="mt-2 text-neutral-300">
+                        By subscribing to the NOX email database or opting in during checking out, you authorize receiving digital communication regarding product drops, promotions, restocks, and exclusive announcements. Subscribers can opt out at any point via the unsubscribe link embedded in marketing emails.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">4. Sharing Your Information</p>
+                      <p className="mt-2 text-neutral-300">
+                        We do not rent, sell, or trade personal data. Information is only shared with accredited operational associates to execute fulfillment, including:
+                      </p>
+                      <ul className="list-disc pl-5 mt-2 space-y-1.5 text-neutral-300">
+                        <li>Payment processors (Stripe) to authenticate transactions.</li>
+                        <li>Logistics and shipping carriers (Canada Post, UPS, DHL, FedEx) to achieve physical deliveries.</li>
+                        <li>Hosting, database, and marketing service engines ensuring platform continuity.</li>
+                        <li>Legal authorities if explicitly mandated by regulatory laws or to defend intellectual integrity.</li>
+                      </ul>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">5. Cookies</p>
+                      <p className="mt-2 text-neutral-300">
+                        Our website implements cookies to track session states (e.g., keeping items in your cart) and analyze general traffic behaviors. Customers can tweak cookie authorizations through browser settings, though doing so might cause checkout or display issues.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">6. Data Security</p>
+                      <p className="mt-2 text-neutral-300">
+                        We take reasonable security measures to guard client databases. Still, no electronic protocol is entirely immune. We cannot guarantee flawless security.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">7. Your Rights</p>
+                      <p className="mt-2 text-neutral-300">
+                        Depending on jurisdiction, customers maintain the right to inspect, correct, delete, or limit personal information stored in our databases. To exercise these privileges, submit a signed request to <span className="text-white select-all">support@noxafterhours.com</span>.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {currentView === 'terms-of-service' && (
+                  <div className="space-y-6 text-[11px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
+                    <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">1. General Overview</p>
+                      <p className="mt-2 text-neutral-300">
+                        This platform is operated by <strong>NOX. Afterhours</strong>. By accessing our web space or executing a purchase, you agree to these Terms of Service including our privacy, shipping, return, and refund policies.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">2. Eligibility & Use</p>
+                      <p className="mt-2 text-neutral-300">
+                        By engaging this site, you certify being at least the age of majority in your province, state, or country of residence, or that you have permission from a parent or guardian. Content on this site is intended solely for consumer operations.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">3. Products & Availability</p>
+                      <p className="mt-2 text-neutral-300">
+                        All designs are published in limited series. Once collections are depleted, no restock operations are planned. We represent product specifications, sizing grids, and color hues as accurately as possible. However, the styling represents estimates and your screen calibration might warp colors. Prices and drop collections are subject to adjustment without notification.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">4. Order Placement & Rules</p>
+                      <p className="mt-2 text-neutral-300">
+                        We reserve the absolute right to limit, decline, or systematically cancel orders generated on suspicions of fraud, reseller activity, system exploits, incorrect customer addresses, or inventory failures. In case of cancellation post-charge, a complete financial credit will be returned to the sourcing card.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">5. Pricing & Payments</p>
+                      <p className="mt-2 text-neutral-300">
+                        All pricing is denoted in <strong>Canadian Dollars (CAD)</strong> unless stated otherwise. Transactions must be concluded successfully at checkout before processing begins.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">6. Shipping & Handover</p>
+                      <p className="mt-2 text-neutral-300">
+                        Orders require <strong>3 to 5 business days</strong> to process before logistics handover. Delivery takes approximately <strong>7 to 14 business days</strong> for standard destinations. NOX. Afterhours is not responsible for postal carrier delays, customs delays, stolen drops, or lost tracking once the parcel leaves our containment facility.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">7. User Accounts</p>
+                      <p className="mt-2 text-neutral-300">
+                        Registered customers assume absolute accountability to safeguard their password and login credentials. NOX. Afterhours declines any liability for files or actions compromised by negligent credential storage.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">8. Intellectual Property & Prohibited Activities</p>
+                      <p className="mt-2 text-neutral-300">
+                        All elements on this site—including graphic vectors, brand names, product photographs, layout styling, typographies, code blocks, and drop themes—belong exclusively to NOX. Afterhours. Any duplication, redistribution, reverse engineering, scraping, or utilization of assets without written permission is strictly prohibited.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">9. Limitation of Liability</p>
+                      <p className="mt-2 text-neutral-300">
+                        NOX. Afterhours is not liable for indirect, accidental, or consequential damages resulting from site downtime, product delivery delays, or general usage of purchased garments. Our total liability for any claim related to an order will not exceed the amount paid for that order.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {currentView === 'faq' && (
+                  <div className="space-y-6 text-[11px] tracking-wider text-white/50 leading-relaxed font-sans normal-case">
+                    <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+                    {faqs.length > 0 ? (
+                      faqs.map((faq) => (
+                        <div key={faq.id} className="space-y-2 text-left">
+                          <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase font-mono text-[10px] tracking-wider">Q: {faq.question}</p>
+                          <p className="text-neutral-300">A: {faq.answer}</p>
+                        </div>
+                      ))
+                    ) : (
+                      DEFAULT_FAQS.map((faq) => (
+                        <div key={faq.id} className="space-y-2 text-left">
+                          <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase font-mono text-[10px] tracking-wider">Q: {faq.question}</p>
+                          <p className="text-neutral-300">A: {faq.answer}</p>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+
+                {currentView === 'size-guide' && (
+                  <div className="space-y-6 text-[11px] tracking-wider text-white/50 leading-relaxed font-sans normal-case">
+                    <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase font-mono text-[10.5px] tracking-widest">STREETWEAR FIT INSTRUCTIONS</p>
+                    <p className="text-neutral-300">Our pieces feature a relaxed, slightly oversized drop-shoulder fit. We recommend ordering your true size for the intended fit, or sizing down once for a more tailored fit.</p>
+                    <div className="border border-white/10 rounded overflow-hidden mt-4">
+                      <table className="w-full text-left font-sans text-[10px] border-collapse bg-black/40">
+                        <thead>
+                          <tr className="border-b border-white/10 bg-white/5 text-white">
+                            <th className="p-3">SIZE</th>
+                            <th className="p-3">CHEST (IN)</th>
+                            <th className="p-3">LENGTH (IN)</th>
+                            <th className="p-3">FIT ESTIMATE</th>
+                          </tr>
+                        </thead>
+                        <tbody className="text-neutral-300">
+                          <tr className="border-b border-white/5">
+                            <td className="p-3 font-bold text-white">S</td>
+                            <td className="p-3">24.5</td>
+                            <td className="p-3">26.0</td>
+                            <td className="p-3">150 - 170LBS</td>
+                          </tr>
+                          <tr className="border-b border-white/5">
+                            <td className="p-3 font-bold text-white">M</td>
+                            <td className="p-3">25.5</td>
+                            <td className="p-3">27.0</td>
+                            <td className="p-3">170 - 190LBS</td>
+                          </tr>
+                          <tr className="border-b border-white/5">
+                            <td className="p-3 font-bold text-white">L</td>
+                            <td className="p-3">26.5</td>
+                            <td className="p-3">28.0</td>
+                            <td className="p-3">190 - 210LBS</td>
+                          </tr>
+                          <tr className="border-b border-white/5">
+                            <td className="p-3 font-bold text-white">XL</td>
+                            <td className="p-3">27.5</td>
+                            <td className="p-3">29.0</td>
+                            <td className="p-3">210LBS+</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
             
-            <div className="mt-8">
+            <div className="mt-12 flex justify-between items-center border-t border-white/5 pt-6">
               <button 
                 onClick={() => setView('shop')}
-                className="px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-sans text-[9.5px] uppercase tracking-widest rounded-md cursor-pointer transition"
+                className="px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-sans text-[9.5px] uppercase tracking-widest rounded-md cursor-pointer transition font-mono font-semibold"
               >
-                ← Return to Shop
+                ← Return to Operations Center
               </button>
             </div>
           </div>
