@@ -135,13 +135,3 @@ export interface AdminUser {
   role: 'admin';
   createdAt: any;
 }
-
-export interface FAQ {
-  id?: string;
-  question: string;
-  answer: string;
-  sortOrder: number;
-  createdAt: any;
-  updatedAt: any;
-}
-

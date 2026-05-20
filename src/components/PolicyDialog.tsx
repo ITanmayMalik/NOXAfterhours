@@ -32,7 +32,7 @@ export default function PolicyDialog({
           </p>
           <p className="text-white font-semibold">3. DESTINATIONS</p>
           <p>
-            We ship internationally. Customs fees and import duties are the responsibility of the recipient.
+            We ship to Canada, United States, United Kingdom, France, and Germany. Customs fees and import duties are the responsibility of the recipient.
           </p>
         </div>
       )
@@ -76,7 +76,7 @@ export default function PolicyDialog({
         <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
           <p className="text-white font-semibold">1. INSPECTION</p>
           <p>
-            Once your return is received at our return facility, we will inspect the items within 3 to 5 business days.
+            Once your return is received at our Calgary facility, we will inspect the items within 3 to 5 business days.
           </p>
           <p className="text-white font-semibold">2. REFUND METHOD</p>
           <p>
@@ -108,7 +108,7 @@ export default function PolicyDialog({
         <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
           <p className="text-white font-semibold">1. INTELLECTUAL PROPERTY</p>
           <p>
-            All graphics, brand marks, designs, text, and imagery on this store are the property of NOX Projects Inc.
+            All graphics, brand marks, designs, text, and imagery on this store are the property of NOX Projects Inc. Calgary, Canada.
           </p>
           <p className="text-white font-semibold">2. ORDER CANCELLATION</p>
           <p>

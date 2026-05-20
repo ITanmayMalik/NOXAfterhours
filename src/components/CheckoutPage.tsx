@@ -18,7 +18,7 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
   const [postal, setPostal] = useState('');
-  const [country, setCountry] = useState('');
+  const [country, setCountry] = useState('Canada');
 
   // Coupons
   const [promoCode, setPromoCode] = useState('');
@@ -238,7 +238,7 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
                       required
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
-                      placeholder="City"
+                      placeholder="Calgary"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                     />
                   </div>
@@ -249,7 +249,7 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
                       required
                       value={state}
                       onChange={(e) => setState(e.target.value)}
-                      placeholder="State / Province"
+                      placeholder="Alberta"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                     />
                   </div>
@@ -260,7 +260,7 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
                       required
                       value={postal}
                       onChange={(e) => setPostal(e.target.value)}
-                      placeholder="Postal Code"
+                      placeholder="T2P 1B4"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                     />
                   </div>
@@ -273,7 +273,7 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
                     required
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
-                    placeholder="Country"
+                    placeholder="Canada"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                   />
                 </div>

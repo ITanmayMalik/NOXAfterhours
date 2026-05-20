@@ -558,22 +558,6 @@ async function bootstrapDatabase() {
       }
     }
 
-    // 1b. Purge all default/demo drops (collections)
-    const collectionsSnapshot = await db.collection('collections').get();
-    for (const docSnap of collectionsSnapshot.docs) {
-      const data = docSnap.data();
-      const id = docSnap.id;
-      const slug = data.slug || '';
-      
-      const isDemoDrop = id.startsWith('col-') || id.startsWith('drop-') || 
-                         ['nocturnal-gradient', 'core-essentials', 'drop-1', 'drop-2'].includes(slug);
-      
-      if (isDemoDrop) {
-        console.log(`Deleting demo collection from Firebase: ${id} (${slug})`);
-        await db.collection('collections').doc(id).delete();
-      }
-    }
-
     // 2. See default core categories if they do not exist
     const categoryCollection = db.collection('categories');
     const categoriesSnapshot = await categoryCollection.get();
