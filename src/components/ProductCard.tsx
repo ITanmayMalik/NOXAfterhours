@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Star } from 'lucide-react';
 import { Product } from '../types';
+import { navigateTo } from '../lib/navigation';
 
 interface ProductCardProps {
   product: Product;
@@ -33,13 +33,24 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
     }
   }
 
+  // Use canonical /product/:id URL so Googlebot can crawl every product page
+  const productUrl = `/product/${product.id}`;
+
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    e.preventDefault();
+    navigateTo(productUrl);
+    onClick();
+  };
+
   return (
-    <motion.div
+    <motion.a
+      href={productUrl}
+      onClick={handleClick}
       initial={{ opacity: 0, y: 15 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      onClick={onClick}
-      className="group relative flex flex-col gap-4 cursor-pointer text-left"
+      className="group relative flex flex-col gap-4 cursor-pointer text-left no-underline"
+      aria-label={`View ${product.name}`}
     >
       {/* Visual Canvas Wrapper */}
       <div className="relative aspect-[3/4] w-full bg-brand-gray overflow-hidden border border-white/5 rounded">
@@ -108,7 +119,6 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
           </div>
         </div>
       </div>
-    </motion.div>
+    </motion.a>
   );
 }
-

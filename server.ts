@@ -6,6 +6,7 @@ import Stripe from 'stripe';
 import dotenv from 'dotenv';
 import fs from 'fs';
 import { onRequest } from 'firebase-functions/v2/https';
+import { GoogleGenAI, Type } from '@google/genai';
 
 dotenv.config();
 
@@ -35,6 +36,141 @@ try {
 
 const db = admin.firestore();
 
+// Initialize Gemini Client lazily with appropriate developer telemetry headers
+let aiClient: GoogleGenAI | null = null;
+function getGeminiClient(): GoogleGenAI {
+  if (!aiClient) {
+    const key = process.env.GEMINI_API_KEY;
+    if (!key) {
+      throw new Error('GEMINI_API_KEY is missing. Please populate it in the Settings/Secrets panel.');
+    }
+    aiClient = new GoogleGenAI({
+      apiKey: key,
+      httpOptions: {
+        headers: {
+          'User-Agent': 'aistudio-build',
+        }
+      }
+    });
+  }
+  return aiClient;
+}
+
+// Automatically generates high-quality SEO metadata using the official SDK (gemini-3.5-flash)
+async function automateProductSEO(productId: string, product: any) {
+  try {
+    const ai = getGeminiClient();
+    
+    const prompt = `You are an expert eCommerce SEO copywriter for NOX AFTERHOURS, a premium streetwear and activewear brand based in Calgary, Alberta, Canada.
+
+Generate SEO metadata for the following product. Respond with ONLY valid JSON in this exact format:
+{
+  "seoTitle": "...",
+  "seoDescription": "...",
+  "keywords": "..."
+}
+
+Rules:
+- seoTitle: max 60 characters, includes product name + brand, compelling and natural
+- seoDescription: max 155 characters, natural language, mentions the product, brand NOX AFTERHOURS, and Calgary/Alberta. No special chars.
+- keywords: comma-separated list of 8-12 relevant SEO keywords for this product
+
+Product Details:
+- Name: ${product.name}
+- Category: ${product.categoryName || 'Streetwear'}
+- Description: ${product.description || 'Premium apparel piece from NOX AFTERHOURS'}
+- Price: $${product.price} CAD
+- Collection: ${product.dropName || 'Main Catalog'}
+- Available Sizes: ${(product.sizes || []).join(', ')}
+- Colors: ${(product.colors || []).join(', ')}`;
+
+    console.log(`[Auto-SEO] Querying Gemini 3.5 Flash for product: ${product.name}`);
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.5-flash',
+      contents: prompt,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            seoTitle: { type: Type.STRING },
+            seoDescription: { type: Type.STRING },
+            keywords: { type: Type.STRING }
+          },
+          required: ['seoTitle', 'seoDescription', 'keywords']
+        }
+      }
+    });
+
+    const text = response.text;
+    if (!text) {
+      throw new Error('[Auto-SEO] Gemini response text is empty.');
+    }
+
+    const seo = JSON.parse(text.trim());
+    
+    // Update the product document directly in Firestore
+    await db.collection('products').doc(productId).update({
+      seoTitle: seo.seoTitle,
+      seoDescription: seo.seoDescription,
+      seoKeywords: seo.keywords,
+      seoGeneratedAt: admin.firestore.FieldValue.serverTimestamp(),
+      sitemapIndexed: true,
+      sitemapIndexedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    // Write a permanent audit log of the automatic indexing & SEO generation event
+    await db.collection('indexing_logs').add({
+      productId,
+      productName: product.name,
+      seoTitle: seo.seoTitle,
+      seoDescription: seo.seoDescription,
+      seoKeywords: seo.keywords,
+      timestamp: admin.firestore.FieldValue.serverTimestamp(),
+      status: 'success',
+      message: 'AI SEO metadata created and product indexed in dynamic sitemap'
+    });
+
+    console.log(`[Auto-SEO] Successfully generated and wrote SEO tags for: ${product.name}`);
+  } catch (err: any) {
+    console.error(`[Auto-SEO] Failed during automated generation for product ${productId}:`, err);
+    // Write a failure log so the admin can review
+    try {
+      await db.collection('indexing_logs').add({
+        productId,
+        productName: product.name || 'Unknown Item',
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        status: 'failed',
+        message: err.message || String(err)
+      });
+    } catch (logErr) {
+      console.error('[Auto-SEO] Failed to write failure log:', logErr);
+    }
+  }
+}
+
+// Background Firestore listener that tracks real-time additions/modifications of active products
+export function startProductSEOListener() {
+  console.log('[Auto-SEO] Initializing background Firestore triggers for real-time AI SEO & Indexing...');
+  db.collection('products').onSnapshot(async (snapshot) => {
+    for (const change of snapshot.docChanges()) {
+      if (change.type === 'added' || change.type === 'modified') {
+        const productData = change.doc.data();
+        const productId = change.doc.id;
+        
+        // Automate if product is active and lacks generated SEO tags
+        if (productData.status === 'active' && (!productData.seoTitle || !productData.seoGeneratedAt)) {
+          console.log(`[Auto-SEO] Found active product lacking AI SEO: "${productData.name}" (${productId}). Triggering AI agent...`);
+          // Launch the generation task asynchronously to avoid blocking the DB main thread
+          automateProductSEO(productId, productData);
+        }
+      }
+    }
+  }, (error) => {
+    console.error('[Auto-SEO] Snapshot listener caught an error:', error);
+  });
+}
+
 // Initialize Stripe Client lazily
 let stripeClient: Stripe | null = null;
 function getStripe(): Stripe {
@@ -49,7 +185,7 @@ function getStripe(): Stripe {
 }
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT || 3000);
 
 // Setup CORS so preview tabs and iframe can transition smoothly
 app.use((req, res, next) => {
@@ -142,6 +278,178 @@ app.post('/api/upload', async (req, res) => {
 // API: Health Checker
 app.get('/api/health', (req, res) => {
   res.json({ status: 'healthy', stripeConfigured: !!process.env.STRIPE_SECRET_KEY });
+});
+
+// API: Dynamic Sitemap Generator (Auto-Indexing)
+app.get('/sitemap.xml', async (req, res) => {
+  try {
+    const hostUrl = process.env.SITE_URL || 'https://www.noxafterhours.com';
+    let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`;
+
+    // Static core routes
+    const staticRoutes = ['/', '/shop', '/contact', '/faq'];
+    for (const route of staticRoutes) {
+      xml += `
+  <url>
+    <loc>${hostUrl}${route}</loc>
+    <changefreq>daily</changefreq>
+    <priority>${route === '/' ? '1.0' : '0.8'}</priority>
+  </url>`;
+    }
+
+    // Dynamic Categories
+    const catSnap = await db.collection('categories').get();
+    catSnap.forEach(doc => {
+      xml += `
+  <url>
+    <loc>${hostUrl}/category-${doc.data().slug}</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>`;
+    });
+
+    // Dynamic Products
+    const prodSnap = await db.collection('products').where('status', '==', 'active').get();
+    prodSnap.forEach(doc => {
+      // Use the canonical product URL format
+      xml += `
+  <url>
+    <loc>${hostUrl}/product/${doc.id}</loc>
+    <lastmod>${doc.data().updatedAt ? new Date(doc.data().updatedAt.toDate()).toISOString() : new Date().toISOString()}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>`;
+    });
+
+    xml += `\n</urlset>`;
+    
+    res.header('Content-Type', 'application/xml');
+    res.send(xml);
+  } catch (error) {
+    console.error('Sitemap generation error:', error);
+    res.status(500).send('Error generating sitemap');
+  }
+});
+
+// API: AI-Powered SEO Generator & Sitemapping for Products (Gemini)
+app.post('/api/ai/generate-seo', async (req, res) => {
+  try {
+    const { prompt, productId } = req.body;
+    if (!productId) return res.status(400).json({ error: 'productId is required' });
+
+    let finalPrompt = prompt;
+    let productData: any = null;
+
+    // Fetch the product from Firestore to reconstruct prompt or sync details
+    const pSnap = await db.collection('products').doc(productId).get();
+    if (pSnap.exists) {
+      productData = pSnap.data();
+    }
+
+    // Build default metadata prompt if client hasn't specified one
+    if (!finalPrompt && productData) {
+      finalPrompt = `You are an expert eCommerce SEO copywriter for NOX AFTERHOURS, a premium streetwear and activewear brand based in Calgary, Alberta, Canada.
+
+Generate SEO metadata for the following product. Respond with ONLY valid JSON in this exact format:
+{
+  "seoTitle": "...",
+  "seoDescription": "...",
+  "keywords": "..."
+}
+
+Rules:
+- seoTitle: max 60 characters, includes product name + brand, compelling and natural
+- seoDescription: max 155 characters, natural language, mentions the product, brand NOX AFTERHOURS, and Calgary/Alberta. No special chars.
+- keywords: comma-separated list of 8-12 relevant SEO keywords for this product
+
+Product Details:
+- Name: ${productData.name}
+- Category: ${productData.categoryName || 'Streetwear'}
+- Description: ${productData.description || 'Premium apparel piece from NOX AFTERHOURS'}
+- Price: $${productData.price} CAD
+- Collection: ${productData.dropName || 'Main Catalog'}
+- Available Sizes: ${(productData.sizes || []).join(', ')}
+- Colors: ${(productData.colors || []).join(', ')}`;
+    }
+
+    if (!finalPrompt) {
+      return res.status(400).json({ error: 'A prompt or a valid active product is required to generate SEO.' });
+    }
+
+    const ai = getGeminiClient();
+    console.log(`[API /generate-seo] Initiating copywriter for product ${productId}...`);
+
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.5-flash',
+      contents: finalPrompt,
+      config: {
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            seoTitle: { type: Type.STRING },
+            seoDescription: { type: Type.STRING },
+            keywords: { type: Type.STRING }
+          },
+          required: ['seoTitle', 'seoDescription', 'keywords']
+        }
+      }
+    });
+
+    const rawText = response.text;
+    if (!rawText) return res.status(500).json({ error: 'AI returned an empty response.' });
+
+    const seoData = JSON.parse(rawText.trim());
+
+    // Write metadata directly back into Firestore so it updates in real time
+    if (productData) {
+      await db.collection('products').doc(productId).update({
+        seoTitle: seoData.seoTitle,
+        seoDescription: seoData.seoDescription,
+        seoKeywords: seoData.keywords,
+        seoGeneratedAt: admin.firestore.FieldValue.serverTimestamp(),
+        sitemapIndexed: true,
+        sitemapIndexedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+
+      // Write permanent SEO + sitemap indexing event log
+      await db.collection('indexing_logs').add({
+        productId,
+        productName: productData.name,
+        seoTitle: seoData.seoTitle,
+        seoDescription: seoData.seoDescription,
+        seoKeywords: seoData.keywords,
+        timestamp: admin.firestore.FieldValue.serverTimestamp(),
+        status: 'success',
+        message: 'AI SEO metadata created and dynamic sitemap updated'
+      });
+    }
+
+    console.log(`[API /generate-seo] Completed saving & logging SEO metadata for ${productId}`);
+    res.json(seoData);
+  } catch (error: any) {
+    console.error('AI SEO generation API error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// API: Get sitemap and indexing logs for transparency monitoring
+app.get('/api/seo/indexing-logs', async (req, res) => {
+  try {
+    const logsSnap = await db.collection('indexing_logs').orderBy('timestamp', 'desc').limit(50).get();
+    const logs: any[] = [];
+    logsSnap.forEach(doc => {
+      const data = doc.data();
+      logs.push({
+        id: doc.id,
+        ...data,
+        timestamp: data.timestamp ? data.timestamp.toDate().toISOString() : new Date().toISOString()
+      });
+    });
+    res.json(logs);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
 });
 
 // API: Validate coupon code from Firestore
@@ -662,6 +970,9 @@ async function bootstrapDatabase() {
 async function startServer() {
   // Execute pre-flight DB seeding and cleanups
   await bootstrapDatabase();
+
+  // Initialize the real-time background listener for automated product SEO and Indexing
+  startProductSEOListener();
 
   // Vite Integration for Hot Middleware support during development mode
   if (process.env.NODE_ENV !== 'production') {

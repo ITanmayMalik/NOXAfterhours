@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShoppingBag, ChevronRight, X, Plus, Minus, Check, ArrowRight, Star, HelpCircle, Mail, Instagram, ShieldCheck, MapPin } from 'lucide-react';
+import { ShoppingBag, ChevronRight, X, Plus, Minus, Check, ArrowRight, Star, HelpCircle, Mail, Instagram, ShieldCheck, MapPin, AlertCircle } from 'lucide-react';
 import { db } from '../lib/firebase';
 import { collection, getDocs, onSnapshot, doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { Product, Category, Collection } from '../types';
@@ -14,6 +14,7 @@ import PolicyDialog from './PolicyDialog';
 import CheckoutPage from './CheckoutPage';
 import CustomerAccount from './CustomerAccount';
 import ProductReviews from './ProductReviews';
+import SEO from './SEO';
 
 // Default dynamic categories when database is empty
 const BOOTSTRAP_CATEGORIES: Category[] = [];
@@ -450,6 +451,33 @@ export default function Storefront() {
 
       {/* DYNAMIC PAGES */}
       <main className="relative z-10">
+
+        {/* ── SEO: dynamically updates <title> and <meta> for every page ── */}
+        {(() => {
+          const base = 'https://www.noxafterhours.com';
+          if (currentView === 'home') return <SEO title="NOX AFTERHOURS | Premium Streetwear & Activewear – Calgary" description="NOX AFTERHOURS is a premium streetwear and activewear brand based in Calgary & Edmonton, Alberta. Shop limited drops, hoodies, tees, pants and activewear." canonical={`${base}/`} />;
+          if (currentView === 'shop') return <SEO title="Shop All | NOX AFTERHOURS" description="Browse the full NOX AFTERHOURS apparel catalog – hoodies, tees, activewear and limited drops. Free shipping on orders over $150 CAD." canonical={`${base}/shop`} />;
+          if (currentView === 'contact') return <SEO title="Contact Us | NOX AFTERHOURS" description="Get in touch with the NOX AFTERHOURS team. Email us at info@noxafterhours.com. We respond within 48-72 hours." canonical={`${base}/contact`} />;
+          if (currentView === 'faq') return <SEO title="FAQ | NOX AFTERHOURS" description="Frequently asked questions about NOX AFTERHOURS – shipping, sizing, limited drops, returns, and more." canonical={`${base}/faq`} />;
+          if (currentView === 'collections') return <SEO title="Collections | NOX AFTERHOURS" description="Explore all NOX AFTERHOURS drop collections. Each collection is a limited release featuring exclusive streetwear and activewear pieces." canonical={`${base}/collections`} />;
+          if (currentView === 'shop-sale') return <SEO title="Sale | NOX AFTERHOURS" description="Shop discounted NOX AFTERHOURS pieces. Limited stock available on sale items – grab them before they're gone." canonical={`${base}/sale`} />;
+          if (currentView === 'product-detail') {
+            const pathParts = currentPath.split('/').filter(Boolean);
+            const productId = pathParts[1] || '';
+            const p = products.find(x => x.slug === productId || x.id === productId) || selectedProduct;
+            if (p) return <SEO title={`${p.name} | NOX AFTERHOURS`} description={p.description || `Shop ${p.name} by NOX AFTERHOURS. ${p.categoryName || 'Premium streetwear'} from Calgary's top clothing brand.`} canonical={`${base}/product/${p.id}`} image={p.images?.[0]} />;
+          }
+          if (currentView.startsWith('category-')) {
+            const slug = currentView.replace('category-', '');
+            const cat = categories.find(c => c.slug === slug);
+            if (cat) return <SEO title={`${cat.name} | NOX AFTERHOURS`} description={`Shop NOX AFTERHOURS ${cat.name}. ${cat.description || 'Premium limited streetwear from Calgary, Alberta.'}`} canonical={`${base}/category/${slug}`} />;
+          }
+          if (currentView.startsWith('drop-')) {
+            const slug = currentView.replace('drop-', '');
+            return <SEO title={`${slug.toUpperCase()} Collection | NOX AFTERHOURS`} description={`Shop the ${slug} drop collection from NOX AFTERHOURS. Limited release streetwear from Calgary.`} canonical={`${base}/collections/${slug}`} />;
+          }
+          return <SEO title="NOX AFTERHOURS | Premium Streetwear Calgary" description="Premium clothing brand from Calgary, Alberta." canonical={base} />;
+        })()}
         
         {loading ? (
           <div className="h-[75vh] flex flex-col items-center justify-center font-sans text-white/30 text-[10px] uppercase gap-3">
