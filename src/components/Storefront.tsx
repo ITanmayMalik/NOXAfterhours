@@ -108,7 +108,9 @@ export default function Storefront() {
 
   useEffect(() => {
     const checkAdminRedirect = () => {
-      if (window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/') || window.location.hash === '#admin') {
+      const hostname = window.location.hostname;
+      const isMainProdDomain = hostname === 'noxafterhours.com' || hostname === 'www.noxafterhours.com';
+      if (isMainProdDomain && (window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/') || window.location.hash === '#admin')) {
         window.location.href = 'https://admin.noxafterhours.com';
       }
     };
