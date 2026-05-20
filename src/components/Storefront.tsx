@@ -61,6 +61,47 @@ export default function Storefront() {
     }
   };
 
+  // Contact Form State
+  const [contactName, setContactName] = useState('');
+  const [contactEmail, setContactEmail] = useState('');
+  const [contactReason, setContactReason] = useState('');
+  const [contactStatus, setContactStatus] = useState<{ type: 'idle' | 'loading' | 'success' | 'error'; message: string }>({ type: 'idle', message: '' });
+
+  const handleContactSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setContactStatus({ type: 'loading', message: '' });
+
+    try {
+      const response = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          access_key: '792a6e61-fd0b-4e29-93cb-cd2a6b0b338e',
+          name: contactName,
+          email: contactEmail,
+          message: contactReason,
+          subject: 'New Contact Request: NOX AFTERHOURS'
+        })
+      });
+
+      const result = await response.json();
+      if (result.success) {
+        setContactStatus({ type: 'success', message: 'Message sent successfully. We will be in touch.' });
+        setContactName('');
+        setContactEmail('');
+        setContactReason('');
+      } else {
+        setContactStatus({ type: 'error', message: result.message || 'Failed to send message.' });
+      }
+    } catch (error) {
+      console.error('Contact form error:', error);
+      setContactStatus({ type: 'error', message: 'A network error occurred. Please try again later.' });
+    }
+  };
+
   // Real-path router system
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
 
@@ -1220,31 +1261,54 @@ export default function Storefront() {
               </div>
             </div>
 
-            <form onSubmit={(e) => { e.preventDefault(); alert("Contact memo transmitted."); }} className="space-y-4">
-              <div>
-                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Subject Matter</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. ORDER STATUS DISCREPANCY"
-                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-widest focus:outline-none focus:border-white/30"
-                />
+            <form onSubmit={handleContactSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={contactName}
+                    onChange={(e) => setContactName(e.target.value)}
+                    placeholder="e.g. JANE DOE"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Email Address</label>
+                  <input
+                    type="email"
+                    required
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    placeholder="e.g. CONTACT@DOMAIN.COM"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
+                  />
+                </div>
               </div>
               <div>
-                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Message Memo</label>
+                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Reason for Contact</label>
                 <textarea
                   required
+                  value={contactReason}
+                  onChange={(e) => setContactReason(e.target.value)}
                   rows={4}
-                  placeholder="State your guidelines message here..."
-                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-wider focus:outline-none focus:border-white/30"
+                  placeholder="State your reason for contacting us here..."
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-wider focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
               <button
                 type="submit"
-                className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-sans text-[9.5px] uppercase tracking-[0.2em] font-bold duration-150 cursor-pointer"
+                disabled={contactStatus.type === 'loading'}
+                className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/50 disabled:cursor-not-allowed text-black py-3 rounded font-sans text-[9.5px] uppercase tracking-[0.2em] font-bold duration-150 cursor-pointer"
               >
-                TRANSMIT SECURE MEMO
+                {contactStatus.type === 'loading' ? 'TRANSMITTING...' : 'TRANSMIT SECURE MEMO'}
               </button>
+              {contactStatus.message && (
+                <div className={`text-[10px] uppercase tracking-widest mt-4 text-center ${contactStatus.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
+                  {contactStatus.message}
+                </div>
+              )}
             </form>
           </div>
         ) : (
