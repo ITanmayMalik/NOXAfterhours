@@ -519,16 +519,18 @@ export default function Storefront() {
             
             {/* HERO HERO CONTAINER */}
             <section className="relative h-[90vh] md:h-[95vh] w-full flex items-center justify-center overflow-hidden px-6 text-center border-b border-white/5">
-              <div className="absolute inset-0 bg-black">
-                <img
-                  src="/public/backgrounddesktop.png"
-                  alt="NOX BACKGROUND"
-                  className="w-full h-full object-cover opacity-60 mix-blend-luminosity brightness-50"
-                  onError={(e) => {
-                    // Fallback to high-quality unsplash street image if background image does not exist
-                    (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1512436991641-6745cdb1723f?w=1600&auto=format&fit=crop&q=80";
-                  }}
+              <div className="absolute inset-0 z-0 w-full h-full pointer-events-none select-none bg-black">
+                <img 
+                  src="/backgroundmobile.png" 
+                  alt="" 
+                  className="w-full h-full object-cover opacity-80 block md:hidden"
                 />
+                <img 
+                  src="/backgrounddesktop.png" 
+                  alt="" 
+                  className="w-full h-full object-cover opacity-80 hidden md:block"
+                />
+                <div className="absolute inset-0 bg-black/40 mix-blend-multiply" />
                 <div className="absolute inset-0 bg-gradient-to-t from-brand-black via-brand-black/40 to-transparent" />
               </div>
 
@@ -562,14 +564,14 @@ export default function Storefront() {
                     onClick={() => setView('shop')}
                     className="w-full sm:w-auto bg-white hover:bg-neutral-200 text-black px-8 py-4 rounded font-sans text-[10px] uppercase tracking-[0.2em] font-bold flex items-center justify-center gap-2 duration-300 cursor-pointer"
                   >
-                    Acquire Apparatus
+                    Shop Now
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                   <button
                     onClick={() => setView('collections')}
                     className="w-full sm:w-auto bg-transparent hover:bg-white/5 border border-white/20 text-white px-8 py-4 rounded font-sans text-[10px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 duration-300 cursor-pointer"
                   >
-                    Discover Drops
+                    Collections
                   </button>
                 </motion.div>
               </div>
@@ -579,14 +581,14 @@ export default function Storefront() {
             <section className="max-w-7xl mx-auto px-6 sm:px-12 space-y-12">
               <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between border-b border-white/5 pb-4 text-left">
                 <div>
-                  <span className="font-sans text-[8.5px] tracking-[0.25em] text-white/30 uppercase block">DYNAMIC INVENTORY FOCUS</span>
-                  <h2 className="font-display font-light text-2xl uppercase tracking-wider text-white/95 mt-1">FEATURED ARRIVALS</h2>
+                  <span className="font-sans text-[8.5px] tracking-[0.25em] text-white/30 uppercase block font-semibold">New Releases</span>
+                  <h2 className="font-display font-light text-2xl uppercase tracking-wider text-white/95 mt-1">Featured Items</h2>
                 </div>
                 <button
                   onClick={() => { setView('shop'); setFilterStatus('all'); }}
                   className="font-sans text-[10px] uppercase tracking-wider text-white/40 hover:text-white flex items-center gap-1.5 transition cursor-pointer mt-2 sm:mt-0"
                 >
-                  Explore All Core Pieces
+                  Shop All Products
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
@@ -613,54 +615,11 @@ export default function Storefront() {
               )}
             </section>
 
-            {/* FEATURED COLLECTIONS / DROPS FOCUSBANNER */}
-            <section className="bg-zinc-950/40 border-t border-b border-white/5 py-20 px-6 sm:px-12">
-              <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-                <div className="lg:col-span-4 space-y-4 text-left">
-                  <span className="font-sans text-[9px] tracking-[0.3em] text-[#d6cbbc]/90 font-semibold block uppercase">CURRENT DROPS</span>
-                  <h2 className="font-display font-light text-3xl uppercase tracking-widest leading-tight text-white/95">THE NOCTURNAL GRADIENT SERIES</h2>
-                  <p className="font-sans text-[10px] text-white/35 leading-relaxed tracking-wider uppercase">
-                    Each launch documents a distinctive exploration of form. Strictly curated runs, no recurring assemblies. Track active collections below.
-                  </p>
-                  <button
-                    onClick={() => setView('collections')}
-                    className="bg-white hover:bg-neutral-200 text-black px-6 py-3.5 rounded font-sans text-[9.5px] uppercase tracking-[0.2em] font-bold duration-300 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 cursor-pointer mt-3"
-                  >
-                    DISCOVER ACTIVE SERIATION
-                    <ArrowRight className="h-3 w-3" />
-                  </button>
-                </div>
-
-                <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-6 text-left">
-                  {collections.slice(0, 2).map((drop) => {
-                    const linkedProducts = products.filter(p => p.dropId === drop.id && p.status === 'active');
-                    return (
-                      <div
-                        key={drop.id}
-                        onClick={() => setView(`drop-${drop.slug}`)}
-                        className="bg-[#0a0a0a] border border-white/5 p-6 rounded hover:border-white/20 transition cursor-pointer flex flex-col justify-between h-[200px]"
-                      >
-                        <div className="space-y-2">
-                          <span className="font-sans text-[8px] uppercase tracking-[0.2em] text-[#d6cbbc]">CURIOUS ASSEMBLY</span>
-                          <h4 className="font-display font-medium text-sm text-white uppercase tracking-wider">{drop.name}</h4>
-                          <p className="font-sans text-[10px] text-white/40 line-clamp-2 leading-relaxed uppercase">{drop.description}</p>
-                        </div>
-                        <div className="flex justify-between items-center font-sans text-[9px] text-white/30 border-t border-white/5 pt-3">
-                          <span>{linkedProducts.length} ACTIVE ASSETS</span>
-                          <span className="text-white flex items-center gap-1">GO TO DROP <ChevronRight className="h-3 w-3" /></span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </section>
-
             {/* EXPLORE CATEGORIES SECTIONS */}
             <section className="max-w-7xl mx-auto px-6 sm:px-12 space-y-12">
               <div className="border-b border-white/5 pb-4 text-left">
-                <span className="font-sans text-[9px] tracking-[0.25em] text-white/30 uppercase block">STRUCTURAL SPLIT</span>
-                <h2 className="font-display font-light text-2xl uppercase tracking-wider text-white/95 mt-1">APPAREL SECTORS</h2>
+                <span className="font-sans text-[9px] tracking-[0.25em] text-white/30 uppercase block">Shop By Category</span>
+                <h2 className="font-display font-light text-2xl uppercase tracking-wider text-white/95 mt-1">Categories</h2>
               </div>
 
               <div id="home-categories-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-left">
@@ -1208,8 +1167,8 @@ export default function Storefront() {
           /* ALL COLLECTIONS OVERVIEW PAGE */
           <div className="max-w-7xl mx-auto px-6 sm:px-12 py-12 space-y-12">
             <div className="border-b border-white/5 pb-4 text-left">
-              <span className="font-sans text-[9px] tracking-[0.25em] text-white/30 uppercase block">SERIATION INDEX</span>
-              <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">NOX DESIGNS FILINGS</h2>
+              <span className="font-sans text-[9px] tracking-[0.25em] text-white/30 uppercase block font-semibold">Our Collections</span>
+              <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">Collections</h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-left">
@@ -1222,17 +1181,17 @@ export default function Storefront() {
                     className="bg-zinc-950/20 hover:bg-zinc-950/40 border border-white/5 hover:border-white/15 p-8 rounded transition cursor-pointer flex flex-col justify-between min-h-[250px] relative overflow-hidden group"
                   >
                     <div className="space-y-3">
-                      <span className="font-sans text-[8px] uppercase tracking-[0.2em] text-[#d6cbbc] px-2.5 py-1 bg-white/5 rounded border border-white/5 w-fit block">
-                        DROP APPARATUS
+                      <span className="font-sans text-[8px] uppercase tracking-[0.2em] text-[#d6cbbc] px-2.5 py-1 bg-white/5 rounded border border-white/5 w-fit block font-bold">
+                        COLLECTION
                       </span>
                       <h3 className="font-display font-light text-2xl tracking-normal text-white uppercase group-hover:underline decoration-white/30">{drop.name}</h3>
                       <p className="font-sans text-[10.5px] text-white/45 leading-relaxed tracking-wider uppercase">{drop.description}</p>
                     </div>
 
                     <div className="flex justify-between items-center pt-6 border-t border-white/5 font-sans text-xs text-white/30">
-                      <span>{dropProds.length} DISTINCT APPARELS</span>
+                      <span>{dropProds.length} ITEMS</span>
                       <span className="text-white flex items-center gap-1.5 hover:text-white/80 transition uppercase text-[10px] tracking-widest font-bold">
-                        EXPLORE LINEUP
+                        EXPLORE COLLECTION
                         <ArrowRight className="h-4 w-4" />
                       </span>
                     </div>
@@ -1245,8 +1204,8 @@ export default function Storefront() {
           /* ABOUT PAGE */
           <div className="max-w-4xl mx-auto px-6 py-16 space-y-12 text-left font-sans">
             <div className="border-b border-white/5 pb-4">
-              <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">CHRONICLES ARCHIVE</span>
-              <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">THE NOX MANIFESTO</h2>
+              <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block font-semibold">OUR STORY</span>
+              <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">ABOUT NOX</h2>
             </div>
 
             <div className="space-y-6 text-[10.5px] leading-relaxed uppercase tracking-wider text-white/50">
@@ -1331,7 +1290,7 @@ export default function Storefront() {
                 disabled={contactStatus.type === 'loading'}
                 className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/50 disabled:cursor-not-allowed text-black py-3 rounded font-sans text-[9.5px] uppercase tracking-[0.2em] font-bold duration-150 cursor-pointer"
               >
-                {contactStatus.type === 'loading' ? 'TRANSMITTING...' : 'TRANSMIT SECURE MEMO'}
+                {contactStatus.type === 'loading' ? 'SENDING...' : 'SEND MESSAGE'}
               </button>
               {contactStatus.message && (
                 <div className={`text-[10px] uppercase tracking-widest mt-4 text-center ${contactStatus.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
@@ -1345,24 +1304,16 @@ export default function Storefront() {
           <div className="max-w-7xl mx-auto px-6 sm:px-12 py-10 font-sans">
             
             {/* Sector Title header */}
-            <div className="flex flex-col gap-2 text-left mb-10 pb-4 border-b border-white/5">
-              <span className="text-[9px] tracking-[0.2em] text-white/30 uppercase block">ALL PRODUCTS</span>
-              <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/90">
+            <div className="flex flex-col gap-1 text-left mb-10 pb-4 border-b border-white/5">
+              <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95">
                 {currentView.startsWith('category-') 
-                  ? `${categories.find(c => c.slug === currentView.replace('category-', ''))?.name || 'CATEGORY SECTOR'}`
+                  ? `${categories.find(c => c.slug === currentView.replace('category-', ''))?.name || 'Category'}`
                   : currentView.startsWith('drop-')
-                  ? `${collections.find(d => d.slug === currentView.replace('drop-', ''))?.name || 'COLLECTION DROP'}`
+                  ? `${collections.find(d => d.slug === currentView.replace('drop-', ''))?.name || 'Collection'}`
                   : currentView === 'shop-sale'
-                  ? 'EXCLUSIVE PROMOTIONS'
-                  : 'ALL SYSTEMS ARCHIVE'}
+                  ? 'Sale'
+                  : 'All Products'}
               </h2>
-              <p className="text-[10px] text-white/40 uppercase max-w-2xl leading-relaxed tracking-wider mt-1">
-                {currentView.startsWith('category-')
-                  ? categories.find(c => c.slug === currentView.replace('category-', ''))?.description
-                  : currentView.startsWith('drop-')
-                  ? collections.find(d => d.slug === currentView.replace('drop-', ''))?.description
-                  : 'Raw cut edges, heavy GSM fleece formulations, tactical utility trousers, and accessories filtered dynamically.'}
-              </p>
             </div>
 
             {/* FILTERS PANEL */}
@@ -1370,7 +1321,7 @@ export default function Storefront() {
               
               {/* Search catalog bar */}
               <div className="space-y-2">
-                <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">SEARCH ARCHIVE</span>
+                <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">Search Product</span>
                 <div className="relative">
                   <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-white/40">
                     <Search className="h-3.5 w-3.5" />
@@ -1379,8 +1330,8 @@ export default function Storefront() {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="ENTER QUERY KEYWORD..."
-                    className="w-full bg-black border border-white/10 rounded pl-9 pr-8 py-2.5 uppercase text-white placeholder-white/30 text-[10px] tracking-wider focus:outline-none focus:border-white/30"
+                    placeholder="Search..."
+                    className="w-full bg-black border border-white/10 rounded pl-9 pr-8 py-2.5 text-white placeholder-white/30 text-[10px] tracking-wider focus:outline-none focus:border-white/30"
                   />
                   {searchQuery && (
                     <button
@@ -1395,13 +1346,13 @@ export default function Storefront() {
 
               {/* Category selector */}
               <div className="space-y-2">
-                <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">CATEGORY FILTER</span>
+                <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">Category</span>
                 <select
                   value={filterCategory}
                   onChange={(e) => { setFilterCategory(e.target.value); setView('shop'); }}
-                  className="w-full bg-black border border-white/10 rounded px-3 py-2.5 uppercase tracking-wider focus:outline-none focus:border-white/30 text-white cursor-pointer"
+                  className="w-full bg-black border border-white/10 rounded px-3 py-2.5 tracking-wider focus:outline-none focus:border-white/30 text-white cursor-pointer"
                 >
-                  <option value="all">ALL PIECES</option>
+                  <option value="all">All Categories</option>
                   {categories.map(c => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
@@ -1410,13 +1361,13 @@ export default function Storefront() {
 
               {/* Collections drop selector */}
               <div className="space-y-2">
-                <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">SERIES LAUNCH</span>
+                <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">Drop</span>
                 <select
                   value={filterDrop}
                   onChange={(e) => { setFilterDrop(e.target.value); setView('shop'); }}
-                  className="w-full bg-black border border-white/10 rounded px-3 py-2.5 uppercase tracking-wider focus:outline-none focus:border-white/30 text-white cursor-pointer"
+                  className="w-full bg-black border border-white/10 rounded px-3 py-2.5 tracking-wider focus:outline-none focus:border-white/30 text-white cursor-pointer"
                 >
-                  <option value="all">ALL LAUNCHES</option>
+                  <option value="all">All Drops</option>
                   {collections.map(d => (
                     <option key={d.id} value={d.id}>{d.name}</option>
                   ))}
@@ -1426,7 +1377,7 @@ export default function Storefront() {
               {/* Price filter range */}
               <div className="space-y-2">
                 <div className="flex justify-between items-center text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold">
-                  <span>MAX PRICE FRAME</span>
+                  <span>Max Price</span>
                   <span className="text-white font-bold">${filterPriceRange} CAD</span>
                 </div>
                 <input
@@ -1442,16 +1393,16 @@ export default function Storefront() {
 
               {/* Sort selector dropdown */}
               <div className="space-y-2">
-                <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">METRICS SEQUENCE</span>
+                <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">Sort By</span>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
-                  className="w-full bg-black border border-white/10 rounded px-3 py-2.5 uppercase tracking-wider focus:outline-none focus:border-white/30 text-white cursor-pointer"
+                  className="w-full bg-black border border-white/10 rounded px-3 py-2.5 tracking-wider focus:outline-none focus:border-white/30 text-white cursor-pointer"
                 >
-                  <option value="newest">NEWEST ARRIVALS</option>
-                  <option value="price-low">PRICE: MIN TO MAX</option>
-                  <option value="price-high">PRICE: MAX TO MIN</option>
-                  <option value="best-seller">BEST SELLING PIECES</option>
+                  <option value="newest">Newest</option>
+                  <option value="price-low">Price: Low to High</option>
+                  <option value="price-high">Price: High to Low</option>
+                  <option value="best-seller">Best Sellers</option>
                 </select>
               </div>
 
@@ -1500,10 +1451,10 @@ export default function Storefront() {
             {finalDisplayCatalog.length === 0 ? (
               <div className="min-h-[250px] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-3">
                 <ShoppingBag className="h-8 w-8 text-white/20 stroke-[1]" />
-                <p className="text-[10px] uppercase text-white/30 tracking-widest">No matching apparel filings found within this criteria frame.</p>
+                <p className="text-[10px] uppercase text-white/30 tracking-widest">No products found matching your search.</p>
               </div>
             ) : (
-              /* PRODUCTS MAIN GRID SYSTEM */
+              /* PRODUCTS MAIN GRID */
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
                 {finalDisplayCatalog.map(product => (
                   <ProductCard

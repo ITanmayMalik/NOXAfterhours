@@ -113,31 +113,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     });
   };
 
-  // SEO & Sitemap Indexing Audit logs states
-  const [indexingLogs, setIndexingLogs] = useState<any[]>([]);
-  const [loadingLogs, setLoadingLogs] = useState(false);
-
-  const fetchIndexingLogs = async () => {
-    setLoadingLogs(true);
-    try {
-      const res = await fetch('/api/seo/indexing-logs');
-      if (res.ok) {
-        const data = await res.json();
-        setIndexingLogs(data);
-      }
-    } catch (err) {
-      console.error('Failed to fetch dynamic sitemap logs:', err);
-    } finally {
-      setLoadingLogs(false);
-    }
-  };
-
-  useEffect(() => {
-    if (activeTab === 'settings') {
-      fetchIndexingLogs();
-    }
-  }, [activeTab]);
-
   // Listeners Setup (Real-time synced databases)
   useEffect(() => {
     // 1. Site modes Settings listener
@@ -279,58 +254,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     }
   };
 
-  // AI AUTO-SEO GENERATOR: Automatically generates SEO metadata for every product using Gemini
-  const generateProductSEO = async (productId: string, product: Partial<Product>) => {
-    if (!productId || !product.name) return;
-    try {
-      const prompt = `You are an expert eCommerce SEO copywriter for NOX AFTERHOURS, a premium streetwear and activewear brand based in Calgary, Alberta, Canada.
-
-Generate SEO metadata for the following product. Respond with ONLY valid JSON in this exact format:
-{
-  "seoTitle": "...",
-  "seoDescription": "...",
-  "keywords": "..."
-}
-
-Rules:
-- seoTitle: max 60 characters, includes product name + brand, compelling and natural
-- seoDescription: max 155 characters, natural language, mentions the product, brand NOX AFTERHOURS, and Calgary/Alberta. No special chars.
-- keywords: comma-separated list of 8-12 relevant SEO keywords for this product
-
-Product Details:
-- Name: ${product.name}
-- Category: ${product.categoryName || 'Streetwear'}
-- Description: ${product.description || 'Premium apparel piece from NOX AFTERHOURS'}
-- Price: $${product.price} CAD
-- Collection: ${product.dropName || 'Main Catalog'}
-- Available Sizes: ${(product.sizes || []).join(', ')}
-- Colors: ${(product.colors || []).join(', ')}`;
-
-      const res = await fetch('/api/ai/generate-seo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt, productId })
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        if (data.seoTitle) {
-          await updateDoc(doc(db, 'products', productId), {
-            seoTitle: data.seoTitle,
-            seoDescription: data.seoDescription,
-            seoKeywords: data.keywords,
-            seoGeneratedAt: serverTimestamp()
-          });
-          triggerToast(`AI SEO generated for "${product.name}" ✓`, 'success');
-        }
-      } else {
-        console.warn('AI SEO generation failed silently — product still saved.');
-      }
-    } catch (err) {
-      console.warn('AI SEO generation error (non-critical):', err);
-    }
-  };
-
   // PRODUCTS CRUD
   const saveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -385,15 +308,11 @@ Product Details:
       if (productId) {
         await updateDoc(doc(db, 'products', productId), pData);
         triggerToast('Product details updated successfully.');
-        // Regenerate AI SEO when product is updated
-        generateProductSEO(productId, pData);
       } else {
         pData.createdAt = serverTimestamp();
         const docRef = await addDoc(collection(db, 'products'), pData);
         productId = docRef.id;
-        triggerToast('New product added — generating AI SEO…');
-        // Auto-generate SEO for new product
-        generateProductSEO(productId, pData);
+        triggerToast('New product added successfully.');
       }
 
       // Sync collections (drops)
@@ -1333,30 +1252,6 @@ Product Details:
                                 <div>
                                   <span className="text-white font-medium block uppercase text-[12.5px]">{p.name}</span>
                                   <span className="text-white/30 text-[9px] tracking-widest block uppercase mt-0.5">SKU: {p.sku || 'N/A'}</span>
-                                  <div className="flex flex-wrap gap-1 mt-1.5 font-sans">
-                                    {p.seoTitle ? (
-                                      <span className="text-[7px] uppercase tracking-widest font-semibold bg-zinc-900 border border-zinc-800 text-neutral-300 px-1 py-0.5 rounded flex items-center gap-1 leading-none select-none">
-                                        <span className="h-1 w-1 rounded-full bg-white animate-pulse" />
-                                        AI SEO ACTIVE
-                                      </span>
-                                    ) : (
-                                      <span className="text-[7px] uppercase tracking-widest font-semibold bg-zinc-950 border border-red-500/10 text-red-400 px-1 py-0.5 rounded flex items-center gap-1 leading-none select-none animate-pulse">
-                                        <span className="h-1 w-1 rounded-full bg-red-400" />
-                                        SEO GENERATING
-                                      </span>
-                                    )}
-                                    {p.status === 'active' ? (
-                                      <span className="text-[7px] uppercase tracking-widest font-semibold bg-zinc-900 border border-zinc-800 text-neutral-300 px-1 py-0.5 rounded flex items-center gap-1 leading-none select-none">
-                                        <span className="h-1 w-1 rounded-full bg-white" />
-                                        SITEMAP INDEXED
-                                      </span>
-                                    ) : (
-                                      <span className="text-[7px] uppercase tracking-widest font-semibold bg-zinc-950 border border-zinc-900 text-zinc-500 px-1 py-0.5 rounded flex items-center gap-1 leading-none select-none">
-                                        <span className="h-1 w-1 rounded-full bg-zinc-500" />
-                                        SITEMAP SKIPPED
-                                      </span>
-                                    )}
-                                  </div>
                                 </div>
                               </div>
                             </td>
@@ -2013,70 +1908,7 @@ Product Details:
                 </div>
               </div>
 
-              {/* AI SITEMAP & SEO AUDIT LOGS CLIENT PANEL */}
-              <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-6">
-                <div className="flex justify-between items-center pb-2 border-b border-white/5">
-                  <div>
-                    <h3 className="font-mono text-xs uppercase tracking-widest text-white/70 flex items-center gap-2">
-                      <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-ping" />
-                      AI SITEMAPPING & SEO MONITOR
-                    </h3>
-                    <p className="font-mono text-[9px] text-white/30 tracking-widest uppercase mt-1">Real-time indexing status of new catalog releases</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={fetchIndexingLogs}
-                    disabled={loadingLogs}
-                    className="px-2.5 py-1.5 border border-white/10 hover:border-white/30 rounded text-[9px] uppercase font-mono tracking-wider flex items-center gap-1.5 transition text-white/65 hover:text-white cursor-pointer select-none bg-black/35"
-                  >
-                    <RefreshCw className={`h-3 w-3 ${loadingLogs ? 'animate-spin' : ''}`} />
-                    {loadingLogs ? 'indexing...' : 'Refresh'}
-                  </button>
-                </div>
 
-                <div className="space-y-3 max-h-96 overflow-y-auto pr-1 font-mono">
-                  {indexingLogs.length === 0 ? (
-                    <div className="p-6 text-center border border-white/5 bg-black/20 rounded text-[10px] text-white/30 uppercase tracking-widest leading-relaxed select-none">
-                      No indexing events recorded yet.
-                      <br />
-                      Add an active item to trigger automated SEO copywriting.
-                    </div>
-                  ) : (
-                    indexingLogs.map(log => (
-                      <div key={log.id} className="p-3 bg-black/40 border border-white/5 rounded text-[10.5px] space-y-2 hover:border-white/10 transition">
-                        <header className="flex justify-between items-start gap-3">
-                          <span className="text-white font-semibold uppercase tracking-wider block text-[11px] truncate max-w-[70%]">{log.productName}</span>
-                          <span className={`px-1.5 py-0.5 rounded text-[8px] font-bold uppercase tracking-widest flex items-center gap-1 shrink-0 ${log.status === 'success' ? 'bg-green-950/40 border border-green-500/20 text-green-400' : 'bg-red-950/40 border border-red-500/20 text-red-400'}`}>
-                            {log.status === 'success' ? 'INDEXED ✓' : 'FAILED ✗'}
-                          </span>
-                        </header>
-                        
-                        <p className="text-white/40 leading-relaxed text-[9px] uppercase tracking-wide">
-                          {log.message}
-                        </p>
-
-                        {log.seoTitle && (
-                          <div className="space-y-1.5 pt-2 border-t border-white/5 text-[9.5px]">
-                            <div>
-                              <span className="text-white/20 uppercase tracking-wider block text-[8px]">SEO Meta Title:</span>
-                              <span className="text-white/80 uppercase tracking-wider">{log.seoTitle}</span>
-                            </div>
-                            <div>
-                              <span className="text-white/20 uppercase tracking-wider block text-[8px] mt-1">SEO Description:</span>
-                              <span className="text-white/70 normal-case leading-relaxed">{log.seoDescription}</span>
-                            </div>
-                          </div>
-                        )}
-
-                        <div className="flex justify-between items-center pt-2 text-[8px] text-white/20 tracking-widest select-none">
-                          <span>PID: {log.productId.slice(0, 8)}...</span>
-                          <span>{new Date(log.timestamp).toLocaleString()}</span>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
 
             </motion.div>
           )}
