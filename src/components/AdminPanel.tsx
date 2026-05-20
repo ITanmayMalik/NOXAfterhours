@@ -351,31 +351,68 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     if (!file) return;
 
     setUploadingImage(folder);
-    try {
-      const { ref, uploadBytesResumable, getDownloadURL } = await import('firebase/storage');
-      const { storage } = await import('../lib/firebase');
-      
-      const storageRef = ref(storage, `${folder}/${Date.now()}_${file.name}`);
-      const uploadTask = uploadBytesResumable(storageRef, file);
 
-      uploadTask.on('state_changed',
-        null,
-        (error) => {
-          console.error(error);
-          triggerToast('Image upload failed.', 'error');
-          setUploadingImage(null);
-        },
-        async () => {
-          const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-          onUploadComplete(downloadURL);
+    const uploadToFirebaseStorage = async (f: File) => {
+      try {
+        const { ref, uploadBytesResumable, getDownloadURL } = await import('firebase/storage');
+        const { storage } = await import('../lib/firebase');
+        
+        const storageRef = ref(storage, `${folder}/${Date.now()}_${f.name}`);
+        const uploadTask = uploadBytesResumable(storageRef, f);
+
+        uploadTask.on('state_changed',
+          null,
+          (error) => {
+            console.error('Firebase Storage fallback failed:', error);
+            triggerToast('Image upload failed.', 'error');
+            setUploadingImage(null);
+          },
+          async () => {
+            const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+            onUploadComplete(downloadURL);
+            triggerToast('Image uploaded successfully.');
+            setUploadingImage(null);
+          }
+        );
+      } catch (err) {
+        console.error('Firebase Storage import/setup failed:', err);
+        triggerToast('Upload process error.', 'error');
+        setUploadingImage(null);
+      }
+    };
+
+    // Try to upload to our local backend server first as it is 100% reliable
+    try {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const base64Data = (reader.result as string).split(',')[1];
+        try {
+          const res = await fetch('/api/upload', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              fileName: file.name,
+              fileData: base64Data
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.error || 'Failed to upload image to backend.');
+          }
+          onUploadComplete(data.url);
           triggerToast('Image uploaded successfully.');
           setUploadingImage(null);
+        } catch (err) {
+          console.warn('Backend upload failed, trying Firebase Storage fallback:', err);
+          uploadToFirebaseStorage(file);
         }
-      );
+      };
+      reader.readAsDataURL(file);
     } catch (err) {
-      console.error(err);
-      triggerToast('Upload process error.', 'error');
-      setUploadingImage(null);
+      console.error('Local upload setup failed, falling back:', err);
+      uploadToFirebaseStorage(file);
     }
   };
 

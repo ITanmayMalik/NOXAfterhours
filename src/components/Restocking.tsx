@@ -100,15 +100,6 @@ export default function Restocking() {
           transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
           className="text-center z-10 flex flex-col items-center w-full max-w-5xl px-4 pt-[15vh] pb-10 sm:py-20 min-h-[100svh] justify-start sm:justify-center gap-y-10 sm:gap-y-16 animate-fade-in"
         >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.8 }}
-            className="bg-brand-gray/30 border border-white/5 backdrop-blur-md px-6 py-2.5 rounded-full flex items-center gap-2 mb-2"
-          >
-            <Sparkles className="h-3 w-3 text-white/50 animate-bounce" />
-            <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-white/70">ARCHIVE EMPTY / RETOOLING RACKS</span>
-          </motion.div>
 
           <div className="space-y-4">
             <motion.h1 

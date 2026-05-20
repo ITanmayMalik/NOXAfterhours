@@ -93,8 +93,50 @@ app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, 
   }
 });
 
-// JSON body parser for normal API endpoints
-app.use(express.json());
+// JSON body parser with high limit for normal API endpoints and base64 image uploads
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ limit: '50mb', extended: true }));
+
+// Serve uploaded files statically
+app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')));
+app.use('/uploads', express.static(path.join(process.cwd(), 'dist', 'uploads')));
+
+// API: Upload image file locally
+app.post('/api/upload', async (req, res) => {
+  try {
+    const { fileName, fileData } = req.body;
+    if (!fileName || !fileData) {
+      return res.status(400).json({ error: 'fileName and fileData are required.' });
+    }
+
+    const buffer = Buffer.from(fileData, 'base64');
+    
+    // Ensure public/uploads exists
+    const publicUploads = path.join(process.cwd(), 'public', 'uploads');
+    if (!fs.existsSync(publicUploads)) {
+      fs.mkdirSync(publicUploads, { recursive: true });
+    }
+
+    // Ensure dist/uploads exists
+    const distUploads = path.join(process.cwd(), 'dist', 'uploads');
+    if (!fs.existsSync(distUploads)) {
+      fs.mkdirSync(distUploads, { recursive: true });
+    }
+
+    const cleanedName = fileName.replace(/[^a-zA-Z0-9.-]/g, '_');
+    const uniqueName = `${Date.now()}_${cleanedName}`;
+
+    // Write file to both folders to ensure both Vite preview and build serve it
+    fs.writeFileSync(path.join(publicUploads, uniqueName), buffer);
+    fs.writeFileSync(path.join(distUploads, uniqueName), buffer);
+
+    const fileUrl = `/uploads/${uniqueName}`;
+    res.json({ url: fileUrl });
+  } catch (err: any) {
+    console.error('File upload api error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
 
 // API: Health Checker
 app.get('/api/health', (req, res) => {
@@ -276,8 +318,8 @@ app.post('/api/checkout/create-session', async (req, res) => {
         allowed_countries: ['CA', 'US', 'GB', 'FR', 'DE'], // Canada-centric billing/shipping
       },
       metadata: sessionMetadata,
-      success_url: `${hostUrl}/#checkout-success?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${hostUrl}/#cart?checkout_cancelled=true`,
+      success_url: `${hostUrl}/order-confirmation?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${hostUrl}/cart?checkout_cancelled=true`,
     });
 
     res.json({ sessionId: session.id, url: session.url });

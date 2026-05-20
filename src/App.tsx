@@ -79,10 +79,15 @@ export default function App() {
       const pathname = window.location.pathname;
       const hash = window.location.hash;
 
-      // Check if we are on the production domain (noxafterhours.com or www.noxafterhours.com)
-      const isProductionDomain = hostname === 'noxafterhours.com' || hostname === 'www.noxafterhours.com';
-      
-      if (isProductionDomain) {
+      // 1. Force redirection from non-www to www for all pages
+      if (hostname === 'noxafterhours.com') {
+        console.log('Redirecting non-www domain to primary www domain...');
+        window.location.href = 'https://www.noxafterhours.com' + pathname + window.location.search + hash;
+        return;
+      }
+
+      // 2. Redirect admin routes on main domain to dedicated admin subdomain
+      if (hostname === 'www.noxafterhours.com') {
         if (pathname === '/admin' || pathname.startsWith('/admin/') || hash === '#admin') {
           console.log('Redirecting to secure admin subdomain...');
           window.location.href = 'https://admin.noxafterhours.com';
@@ -92,7 +97,6 @@ export default function App() {
 
     handleRedirect();
     
-    // Support dynamic updates if they change link hash to #admin
     window.addEventListener('hashchange', handleRedirect);
     window.addEventListener('popstate', handleRedirect);
     
@@ -129,6 +133,24 @@ export default function App() {
   };
 
   const isAdminRoute = checkIsAdminPath();
+
+  // Redirect non-root paths to www root if waitlist or restocking page is ON
+  useEffect(() => {
+    if (loading) return;
+    
+    const isLocked = siteSettings?.waitlistMode || siteSettings?.restockingMode || !siteSettings?.ecommerceMode;
+    const pathname = window.location.pathname;
+    const hostname = window.location.hostname;
+    
+    if (isLocked && !isAdminRoute && hostname.includes('noxafterhours.com')) {
+      const isNonRoot = pathname !== '/' && pathname !== '';
+      
+      if (isNonRoot) {
+        console.log('Site is in lockdown. Redirecting path to primary www root...');
+        window.location.href = 'https://www.noxafterhours.com/';
+      }
+    }
+  }, [siteSettings, loading, isAdminRoute]);
 
   if (loading || isAuthChecking) {
     return (

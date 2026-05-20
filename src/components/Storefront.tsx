@@ -15,18 +15,10 @@ import CheckoutPage from './CheckoutPage';
 import CustomerAccount from './CustomerAccount';
 import ProductReviews from './ProductReviews';
 
-// Default dynamic categories when database is empty so there's instant premium catalog to play with!
-const BOOTSTRAP_CATEGORIES: Category[] = [
-  { id: 'cat-1', name: 'Hoodies', slug: 'hoodies', description: 'Heavyweight loopback fleece hoodies.', image: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80', status: 'active', sortOrder: 1, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
-  { id: 'cat-2', name: 'T-Shirts', slug: 't-shirts', description: 'Deconstructed mid-heavy cotton statement garments.', image: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=600&auto=format&fit=crop&q=80', status: 'active', sortOrder: 2, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
-  { id: 'cat-3', name: 'Pants', slug: 'pants', description: 'Technical multi-pocket cargo pants and heavy utility denim.', image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=600&auto=format&fit=crop&q=80', status: 'active', sortOrder: 3, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
-  { id: 'cat-4', name: 'Activewear', slug: 'activewear', description: 'High-performance stretch shells tuned for action.', image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=600&auto=format&fit=crop&q=80', status: 'active', sortOrder: 4, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
-];
+// Default dynamic categories when database is empty
+const BOOTSTRAP_CATEGORIES: Category[] = [];
 
-const BOOTSTRAP_COLLECTIONS: Collection[] = [
-  { id: 'drop-1', name: 'VORTEX NOISE', slug: 'vortex-noise', description: 'Heavy French-terry knits and reflective graphic prints.', image: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80', status: 'active', featured: true, productIds: [], launchDate: new Date().toISOString(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
-  { id: 'drop-2', name: 'TERRAIN TACTICAL', slug: 'terrain-tactical', description: 'Water-resistant micro ripstocks and nylon storage layers.', image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=600&auto=format&fit=crop&q=80', status: 'active', featured: true, productIds: [], launchDate: new Date().toISOString(), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() }
-];
+const BOOTSTRAP_COLLECTIONS: Collection[] = [];
 
 const DEFAULT_FAQS = [
   { id: 'faq-1', question: "Are pieces produced repeatedly?", answer: "No. All designs are strictly released in finite limited drops. Once collections sell out, they will not be restocked." },
@@ -141,6 +133,44 @@ export default function Storefront() {
 
   // Success signals redirect from Stripe
   const [stripeSuccessOrderNum, setStripeSuccessOrderNum] = useState<string | null>(null);
+  const [verifyingSession, setVerifyingSession] = useState(false);
+  const [verificationError, setVerificationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get('session_id');
+    const path = window.location.pathname;
+
+    if ((path === '/order-confirmation' || path.startsWith('/order-confirmation/')) && sessionId) {
+      setVerifyingSession(true);
+      setVerificationError(null);
+
+      fetch('/api/checkout/verify-session', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ sessionId })
+      })
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to verify payment session.');
+        }
+        setStripeSuccessOrderNum(data.order?.orderNumber || 'NX-CONFIRMED');
+        setCart([]);
+        localStorage.removeItem('nox_cart_list');
+        window.history.replaceState({}, document.title, window.location.pathname);
+      })
+      .catch((err) => {
+        console.error('Session verification failed:', err);
+        setVerificationError(err.message || 'Payment verification failed.');
+      })
+      .finally(() => {
+        setVerifyingSession(false);
+      });
+    }
+  }, [currentPath]);
 
   // Load cart from localStorage
   useEffect(() => {
@@ -158,7 +188,6 @@ export default function Storefront() {
     if (params.get('payment_success') === 'true' && params.get('order_id')) {
       const oid = params.get('order_id') || 'NX-STRIPE';
       setStripeSuccessOrderNum(oid);
-      // Clean query parameters from URL to keep window clean
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }, []);
@@ -875,33 +904,63 @@ export default function Storefront() {
           </div>
         ) : currentView === 'order-confirmation' ? (
           /* DEDICATED ORDER CONFIRMATION SCREEN */
-          <div className="max-w-2xl mx-auto px-6 py-20 text-center font-mono space-y-8">
-            <div className="h-16 w-16 bg-emerald-950/30 border border-emerald-500/30 rounded-full flex items-center justify-center mx-auto text-emerald-400">
-              <Check className="h-8 w-8 stroke-[1.5]" />
-            </div>
-            <div className="space-y-3">
-              <span className="text-[9px] tracking-[0.25em] text-emerald-400 uppercase block font-bold">THANK YOU FOR YOUR ORDER</span>
-              <h1 className="font-display font-light text-3xl uppercase tracking-wider text-white mt-1">ORDER CONFIRMED</h1>
-              <p className="text-[10px] uppercase text-white/40 tracking-widest font-mono">
-                ORDER ID: {stripeSuccessOrderNum || 'NX-' + Date.now().toString().slice(-6)}
-              </p>
-            </div>
-            <div className="bg-[#090909] border border-white/5 p-6 rounded text-left space-y-4 text-[10px] uppercase tracking-wider text-white/50">
-              <p className="text-white font-bold text-center">SHIPPING & DELIVERY INFO</p>
-              <div className="border-t border-white/5 pt-3 space-y-2.5">
-                <p>• A confirmation email has been sent to your email address.</p>
-                <p>• We will package and ship your order within 2-4 business days.</p>
-                <p>• A tracking number will be emailed to you as soon as your order ships.</p>
+          <div className="max-w-2xl mx-auto px-6 py-20 text-center font-mono space-y-8 animate-fade-in">
+            {verifyingSession ? (
+              <div className="space-y-4 py-12">
+                <div className="h-8 w-8 border-2 border-white/10 border-t-white rounded-full animate-spin mx-auto" />
+                <p className="text-[10px] uppercase text-white/45 tracking-[0.2em]">Verifying payment session...</p>
               </div>
-            </div>
-            <div>
-              <button
-                onClick={() => setView('home')}
-                className="w-full bg-white hover:bg-neutral-200 text-black py-4 rounded font-mono text-[9.5px] uppercase tracking-[0.2em] font-bold transition cursor-pointer border-0"
-              >
-                RETURN TO OPERATIONS CENTRE
-              </button>
-            </div>
+            ) : verificationError ? (
+              <div className="space-y-6 py-12">
+                <div className="h-16 w-16 bg-red-950/20 border border-red-500/30 rounded-full flex items-center justify-center mx-auto text-red-400">
+                  <AlertCircle className="h-8 w-8 stroke-[1.5]" />
+                </div>
+                <div className="space-y-2">
+                  <span className="text-[9px] tracking-[0.25em] text-red-400 uppercase block font-bold">Verification Error</span>
+                  <h1 className="font-display font-light text-2xl uppercase tracking-wider text-white mt-1">Payment Unverified</h1>
+                  <p className="text-[10px] uppercase text-white/40 tracking-widest max-w-sm mx-auto mt-2">
+                    {verificationError}
+                  </p>
+                </div>
+                <div>
+                  <button
+                    onClick={() => setView('shop')}
+                    className="bg-white hover:bg-neutral-200 text-black px-6 py-3 rounded font-mono text-[9.5px] uppercase tracking-[0.2em] font-bold transition cursor-pointer"
+                  >
+                    Return to Shop
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="h-16 w-16 bg-emerald-950/30 border border-emerald-500/30 rounded-full flex items-center justify-center mx-auto text-emerald-400">
+                  <Check className="h-8 w-8 stroke-[1.5]" />
+                </div>
+                <div className="space-y-3">
+                  <span className="text-[9px] tracking-[0.25em] text-emerald-400 uppercase block font-bold">THANK YOU FOR YOUR ORDER</span>
+                  <h1 className="font-display font-light text-3xl uppercase tracking-wider text-white mt-1">ORDER CONFIRMED</h1>
+                  <p className="text-[10px] uppercase text-white/40 tracking-widest font-mono">
+                    ORDER ID: {stripeSuccessOrderNum || 'NX-' + Date.now().toString().slice(-6)}
+                  </p>
+                </div>
+                <div className="bg-[#090909] border border-white/5 p-6 rounded text-left space-y-4 text-[10px] uppercase tracking-wider text-white/50">
+                  <p className="text-white font-bold text-center">SHIPPING & DELIVERY INFO</p>
+                  <div className="border-t border-white/5 pt-3 space-y-2.5">
+                    <p>• A confirmation email has been sent to your email address.</p>
+                    <p>• We will package and ship your order within 2-4 business days.</p>
+                    <p>• A tracking number will be emailed to you as soon as your order ships.</p>
+                  </div>
+                </div>
+                <div>
+                  <button
+                    onClick={() => setView('home')}
+                    className="w-full bg-white hover:bg-neutral-200 text-black py-4 rounded font-mono text-[9.5px] uppercase tracking-[0.2em] font-bold transition cursor-pointer border-0"
+                  >
+                    RETURN TO OPERATIONS CENTRE
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         ) : ['shipping-policy', 'return-policy', 'refund-policy', 'privacy-policy', 'terms-of-service', 'faq', 'size-guide'].includes(currentView) ? (
           /* DEDICATED INFO/POLICY INLINE ROUTE PAGES */

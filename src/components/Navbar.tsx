@@ -42,7 +42,7 @@ export default function Navbar({
     { label: 'Shop', view: 'shop', hasDropdown: true, dropdownType: 'shop' },
     { label: 'Drops', view: 'collections', hasDropdown: true, dropdownType: 'drops' },
     { label: 'Sale', view: 'shop-sale', isSale: true },
-    { label: 'About', view: 'about' },
+    { label: 'FAQ', view: 'faq' },
     { label: 'Contact', view: 'contact' }
   ];
 
@@ -50,7 +50,7 @@ export default function Navbar({
     if (view === 'home') navigateTo('/');
     else if (view === 'shop') navigateTo('/shop');
     else if (view === 'collections') navigateTo('/collections');
-    else if (view === 'about') navigateTo('/faq');
+    else if (view === 'faq') navigateTo('/faq');
     else if (view === 'contact') navigateTo('/contact');
     else if (view === 'shop-sale') navigateTo('/shop?sale=true');
     else if (view.startsWith('category-')) {
@@ -138,19 +138,15 @@ export default function Navbar({
                           ) : (
                             <>
                               <span className="text-[8px] text-white/30 uppercase tracking-[0.2em] font-bold border-b border-white/5 pb-1 block">Active Drops</span>
-                              {activeDrops.length === 0 ? (
-                                <span className="text-[9px] text-white/20 italic block px-1 py-1">No Drops active</span>
-                              ) : (
-                                activeDrops.map((drop) => (
-                                  <button
-                                    key={drop.id}
-                                    onClick={() => handleLinkClick(`drop-${drop.slug}`)}
-                                    className="text-[9.5px] uppercase tracking-wider text-white/50 hover:text-white hover:translate-x-1 duration-150 cursor-pointer text-left w-full pl-0 bg-transparent border-0"
-                                  >
+                              {activeDrops.map((drop) => (
+                                <button
+                                  key={drop.id}
+                                  onClick={() => handleLinkClick(`drop-${drop.slug}`)}
+                                  className="text-[9.5px] uppercase tracking-wider text-white/50 hover:text-white hover:translate-x-1 duration-150 cursor-pointer text-left w-full pl-0 bg-transparent border-0"
+                                >
                                     {drop.name}
-                                  </button>
-                                ))
-                              )}
+                                </button>
+                              ))}
                               <div className="border-t border-white/5 mt-1 pt-2">
                                 <button
                                   onClick={() => handleLinkClick('collections')}
