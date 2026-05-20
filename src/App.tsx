@@ -145,7 +145,15 @@ export default function App() {
     if (isLocked && !isAdminRoute && hostname.includes('noxafterhours.com')) {
       const isNonRoot = pathname !== '/' && pathname !== '';
       
-      if (isNonRoot) {
+      // Do not redirect important search engine files, APIs, dynamic sitemaps, or static resource assets
+      const isExcluded = 
+        pathname === '/sitemap.xml' ||
+        pathname === '/robots.txt' ||
+        pathname.startsWith('/api/') ||
+        pathname.startsWith('/uploads/') ||
+        /\.(png|jpg|jpeg|gif|svg|webp|ico|css|js|json|xml|txt)$/i.test(pathname);
+      
+      if (isNonRoot && !isExcluded) {
         console.log('Site is in lockdown. Redirecting path to primary www root...');
         window.location.href = 'https://www.noxafterhours.com/';
       }
