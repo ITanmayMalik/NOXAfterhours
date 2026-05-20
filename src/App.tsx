@@ -134,28 +134,42 @@ export default function App() {
 
   const isAdminRoute = checkIsAdminPath();
 
-  // Redirect non-root paths to www root if waitlist or restocking page is ON
+  // Redirect logic based on active layout modes (Waitlist, Restock, Ecommerce)
   useEffect(() => {
     if (loading) return;
-    
-    const isLocked = siteSettings?.waitlistMode || siteSettings?.restockingMode || !siteSettings?.ecommerceMode;
+    if (isAdminRoute) return;
+
     const pathname = window.location.pathname;
-    const hostname = window.location.hostname;
-    
-    if (isLocked && !isAdminRoute && hostname.includes('noxafterhours.com')) {
-      const isNonRoot = pathname !== '/' && pathname !== '';
-      
-      // Do not redirect important search engine files, APIs, dynamic sitemaps, or static resource assets
-      const isExcluded = 
-        pathname === '/sitemap.xml' ||
-        pathname === '/robots.txt' ||
-        pathname.startsWith('/api/') ||
-        pathname.startsWith('/uploads/') ||
-        /\.(png|jpg|jpeg|gif|svg|webp|ico|css|js|json|xml|txt)$/i.test(pathname);
-      
-      if (isNonRoot && !isExcluded) {
-        console.log('Site is in lockdown. Redirecting path to primary www root...');
-        window.location.href = 'https://www.noxafterhours.com/';
+
+    // Do not redirect important search engine files, APIs, dynamic sitemaps, or static resource assets
+    const isExcluded = 
+      pathname === '/sitemap.xml' ||
+      pathname === '/robots.txt' ||
+      pathname.startsWith('/api/') ||
+      pathname.startsWith('/uploads/') ||
+      /\.(png|jpg|jpeg|gif|svg|webp|ico|css|js|json|xml|txt)$/i.test(pathname);
+
+    if (isExcluded) return;
+
+    // 1. Waitlist Mode Active
+    if (siteSettings?.waitlistMode) {
+      if (pathname !== '/waitlist') {
+        console.log('[Routing] Waitlist mode is active. Redirecting to /waitlist...');
+        window.location.href = '/waitlist';
+      }
+    } 
+    // 2. Restocking Mode Active
+    else if (siteSettings?.restockingMode) {
+      if (pathname !== '/restock') {
+        console.log('[Routing] Restocking mode is active. Redirecting to /restock...');
+        window.location.href = '/restock';
+      }
+    } 
+    // 3. Ecommerce Mode Active
+    else if (siteSettings?.ecommerceMode) {
+      if (pathname === '/waitlist' || pathname === '/restock') {
+        console.log('[Routing] Ecommerce mode is active. Redirecting legacy /waitlist or /restock to home...');
+        window.location.href = '/';
       }
     }
   }, [siteSettings, loading, isAdminRoute]);
@@ -190,20 +204,33 @@ export default function App() {
   }
 
   // --- RENDER PATHWAY B: CUSTOMER FRONTEND ACCESS ---
-  // The layout matches whatever mode the admin has enabled in real time in the Settings
-  let activeLayoutComponent = <Waitlist />; // default countdown Waitlist Mode ON
+  // The layout matches the active URL pathname or fallback site layout configuration mode
+  let activeLayoutComponent = <Waitlist />;
+  let navigationKey = 'wait';
 
-  if (siteSettings?.restockingMode) {
+  const currentPathname = window.location.pathname;
+  if (currentPathname === '/waitlist') {
+    activeLayoutComponent = <Waitlist />;
+    navigationKey = 'waitlist-page';
+  } else if (currentPathname === '/restock') {
     activeLayoutComponent = <Restocking />;
+    navigationKey = 'restock-page';
+  } else if (siteSettings?.restockingMode) {
+    activeLayoutComponent = <Restocking />;
+    navigationKey = 'restock';
   } else if (siteSettings?.ecommerceMode) {
     activeLayoutComponent = <Storefront />;
+    navigationKey = 'shop';
+  } else {
+    activeLayoutComponent = <Waitlist />;
+    navigationKey = 'wait';
   }
 
   return (
     <div className="min-h-screen bg-brand-black relative">
       <AnimatePresence mode="wait">
         <motion.div
-          key={siteSettings?.restockingMode ? 'restock' : siteSettings?.ecommerceMode ? 'shop' : 'wait'}
+          key={navigationKey}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

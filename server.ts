@@ -149,26 +149,67 @@ Product Details:
   }
 }
 
+// Background Firestore listener variables to handle self-healing auto-reconnects
+let seoListenerUnsubscribe: (() => void) | null = null;
+let seoReconnectTimeout: NodeJS.Timeout | null = null;
+let seoReconnectDelay = 1000; // Start with 1 second reconnection buffer
+
 // Background Firestore listener that tracks real-time additions/modifications of active products
 export function startProductSEOListener() {
-  console.log('[Auto-SEO] Initializing background Firestore triggers for real-time AI SEO & Indexing...');
-  db.collection('products').onSnapshot(async (snapshot) => {
-    for (const change of snapshot.docChanges()) {
-      if (change.type === 'added' || change.type === 'modified') {
-        const productData = change.doc.data();
-        const productId = change.doc.id;
-        
-        // Automate if product is active and lacks generated SEO tags
-        if (productData.status === 'active' && (!productData.seoTitle || !productData.seoGeneratedAt)) {
-          console.log(`[Auto-SEO] Found active product lacking AI SEO: "${productData.name}" (${productId}). Triggering AI agent...`);
-          // Launch the generation task asynchronously to avoid blocking the DB main thread
-          automateProductSEO(productId, productData);
+  if (seoReconnectTimeout) {
+    clearTimeout(seoReconnectTimeout);
+    seoReconnectTimeout = null;
+  }
+
+  if (seoListenerUnsubscribe) {
+    try {
+      seoListenerUnsubscribe();
+    } catch (unsubErr) {
+      console.error('[Auto-SEO] Failed during unsubscribe cleanup:', unsubErr);
+    }
+    seoListenerUnsubscribe = null;
+  }
+
+  console.log(`[Auto-SEO] Initializing background Firestore triggers for real-time AI SEO & Indexing (initial buffer: ${seoReconnectDelay}ms)...`);
+  
+  try {
+    seoListenerUnsubscribe = db.collection('products').onSnapshot(async (snapshot) => {
+      // Connection succeeded or snapshot received: reset our reconnect backoff delay to 1s
+      seoReconnectDelay = 1000;
+      
+      for (const change of snapshot.docChanges()) {
+        if (change.type === 'added' || change.type === 'modified') {
+          const productData = change.doc.data();
+          const productId = change.doc.id;
+          
+          // Automate if product is active and lacks generated SEO tags
+          if (productData.status === 'active' && (!productData.seoTitle || !productData.seoGeneratedAt)) {
+            console.log(`[Auto-SEO] Found active product lacking AI SEO: "${productData.name}" (${productId}). Triggering AI agent...`);
+            // Launch the generation task asynchronously to avoid blocking the DB main thread
+            automateProductSEO(productId, productData);
+          }
         }
       }
-    }
-  }, (error) => {
-    console.error('[Auto-SEO] Snapshot listener caught an error:', error);
-  });
+    }, (error: any) => {
+      console.error('[Auto-SEO] Snapshot listener caught an error:', error);
+      
+      // Determine the next reconnect delay with exponential backoff (max 60 seconds)
+      const nextDelay = Math.min(seoReconnectDelay * 2, 60000);
+      console.log(`[Auto-SEO] Triggering self-healing reconnection strategy. Reconnecting in ${seoReconnectDelay}ms... (Next delay: ${nextDelay}ms due to backoff)`);
+      
+      seoReconnectTimeout = setTimeout(() => {
+        seoReconnectDelay = nextDelay;
+        startProductSEOListener();
+      }, seoReconnectDelay);
+    });
+  } catch (err: any) {
+    console.error('[Auto-SEO] Synchronous error initializing snapshot listener subscription:', err);
+    const nextDelay = Math.min(seoReconnectDelay * 2, 60000);
+    seoReconnectTimeout = setTimeout(() => {
+      seoReconnectDelay = nextDelay;
+      startProductSEOListener();
+    }, seoReconnectDelay);
+  }
 }
 
 // Initialize Stripe Client lazily
@@ -286,25 +327,53 @@ app.get('/sitemap.xml', async (req, res) => {
     const hostUrl = process.env.SITE_URL || 'https://www.noxafterhours.com';
     let xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`;
 
-    // Static core routes
-    const staticRoutes = ['/', '/shop', '/contact', '/faq'];
+    // Static core pages (updated structure)
+    const staticRoutes = [
+      '/',
+      '/shop',
+      '/contact',
+      '/faq',
+      '/waitlist',
+      '/restock',
+      '/collections',
+      '/account',
+      '/shipping-policy',
+      '/return-policy',
+      '/refund-policy',
+      '/privacy-policy',
+      '/terms-of-service',
+      '/size-guide'
+    ];
     for (const route of staticRoutes) {
       xml += `
   <url>
     <loc>${hostUrl}${route}</loc>
     <changefreq>daily</changefreq>
-    <priority>${route === '/' ? '1.0' : '0.8'}</priority>
+    <priority>${route === '/' ? '1.0' : route === '/shop' ? '0.9' : '0.8'}</priority>
   </url>`;
     }
 
     // Dynamic Categories
     const catSnap = await db.collection('categories').get();
     catSnap.forEach(doc => {
+      const slug = doc.data().slug || doc.id;
       xml += `
   <url>
-    <loc>${hostUrl}/category-${doc.data().slug}</loc>
+    <loc>${hostUrl}/category/${slug}</loc>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+  </url>`;
+    });
+
+    // Dynamic Collections
+    const colSnap = await db.collection('collections').get();
+    colSnap.forEach(doc => {
+      const slug = doc.data().slug || doc.id;
+      xml += `
+  <url>
+    <loc>${hostUrl}/collections/${slug}</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.75</priority>
   </url>`;
     });
 
@@ -312,9 +381,10 @@ app.get('/sitemap.xml', async (req, res) => {
     const prodSnap = await db.collection('products').where('status', '==', 'active').get();
     prodSnap.forEach(doc => {
       // Use the canonical product URL format
+      const slug = doc.data().slug || doc.id;
       xml += `
   <url>
-    <loc>${hostUrl}/product/${doc.id}</loc>
+    <loc>${hostUrl}/product/${slug}</loc>
     <lastmod>${doc.data().updatedAt ? new Date(doc.data().updatedAt.toDate()).toISOString() : new Date().toISOString()}</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.9</priority>
