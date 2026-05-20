@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ShoppingBag, ChevronRight, X, Plus, Minus, Check, ArrowRight, Star, HelpCircle, Mail, Instagram, ShieldCheck, MapPin } from 'lucide-react';
 import { db } from '../lib/firebase';
-import { collection, getDocs, onSnapshot } from 'firebase/firestore';
+import { collection, getDocs, onSnapshot, doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { Product, Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
 
@@ -32,6 +32,34 @@ export default function Storefront() {
   const [collections, setCollections] = useState<Collection[]>([]);
   const [faqs, setFaqs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Newsletter State
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [newsletterStatus, setNewsletterStatus] = useState<{ type: 'idle' | 'loading' | 'success' | 'error'; message: string }>({ type: 'idle', message: '' });
+
+  const handleNewsletterSubmit = async () => {
+    if (!newsletterEmail) return;
+    setNewsletterStatus({ type: 'loading', message: '' });
+    const email = newsletterEmail.toLowerCase().trim();
+    
+    try {
+      const docRef = doc(db, 'Newsletter', email);
+      const docSnap = await getDoc(docRef);
+      if (docSnap.exists()) {
+        setNewsletterStatus({ type: 'error', message: 'Email already subscribed.' });
+      } else {
+        await setDoc(docRef, {
+          email,
+          createdAt: serverTimestamp(),
+        });
+        setNewsletterStatus({ type: 'success', message: 'Subscribed successfully!' });
+        setNewsletterEmail('');
+      }
+    } catch (err) {
+      console.error("Newsletter error:", err);
+      setNewsletterStatus({ type: 'error', message: 'Failed to subscribe.' });
+    }
+  };
 
   // Real-path router system
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
@@ -383,7 +411,7 @@ export default function Storefront() {
       <main className="relative z-10">
         
         {loading ? (
-          <div className="h-[75vh] flex flex-col items-center justify-center font-mono text-white/30 text-[10px] uppercase gap-3">
+          <div className="h-[75vh] flex flex-col items-center justify-center font-sans text-white/30 text-[10px] uppercase gap-3">
             <div className="h-6 w-6 border-2 border-white/10 border-t-white rounded-full animate-spin" />
             <span>Loading shop catalog...</span>
           </div>
@@ -424,7 +452,7 @@ export default function Storefront() {
                   initial={{ opacity: 0, y: 15 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.1 }}
-                  className="font-mono text-[9px] uppercase tracking-[0.3em] text-[#d6cbbc]/90 border border-[#d6cbbc]/20 rounded-full px-4 py-1.5"
+                  className="font-sans text-[9px] uppercase tracking-[0.3em] text-[#d6cbbc]/90 border border-[#d6cbbc]/20 rounded-full px-4 py-1.5"
                 >
                   PREMIUM CANADIAN CLOTHING SYNTHESIS
                 </motion.span>
@@ -443,7 +471,7 @@ export default function Storefront() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.7, delay: 0.3 }}
-                  className="font-mono text-[10px] md:text-xs text-white/40 max-w-lg mx-auto uppercase tracking-wider leading-relaxed"
+                  className="font-sans text-[10px] md:text-xs text-white/40 max-w-lg mx-auto uppercase tracking-wider leading-relaxed"
                 >
                   Heavyweight French Terrys, raw deconstructive seams, and custom technical garments engineered in limits for those who work the nocturnal gradient.
                 </motion.p>
@@ -456,14 +484,14 @@ export default function Storefront() {
                 >
                   <button
                     onClick={() => setView('shop')}
-                    className="w-full sm:w-auto bg-white hover:bg-neutral-200 text-black px-8 py-4 rounded font-mono text-[10px] uppercase tracking-[0.2em] font-bold flex items-center justify-center gap-2 duration-300 cursor-pointer"
+                    className="w-full sm:w-auto bg-white hover:bg-neutral-200 text-black px-8 py-4 rounded font-sans text-[10px] uppercase tracking-[0.2em] font-bold flex items-center justify-center gap-2 duration-300 cursor-pointer"
                   >
                     Acquire Apparatus
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                   <button
                     onClick={() => setView('collections')}
-                    className="w-full sm:w-auto bg-transparent hover:bg-white/5 border border-white/20 text-white px-8 py-4 rounded font-mono text-[10px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 duration-300 cursor-pointer"
+                    className="w-full sm:w-auto bg-transparent hover:bg-white/5 border border-white/20 text-white px-8 py-4 rounded font-sans text-[10px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 duration-300 cursor-pointer"
                   >
                     Discover Drops
                   </button>
@@ -471,7 +499,7 @@ export default function Storefront() {
               </div>
 
               {/* Bottom detail badge */}
-              <div className="absolute bottom-10 left-6 sm:left-12 flex items-center gap-3 font-mono text-[9px] text-white/20 uppercase tracking-widest hidden sm:flex">
+              <div className="absolute bottom-10 left-6 sm:left-12 flex items-center gap-3 font-sans text-[9px] text-white/20 uppercase tracking-widest hidden sm:flex">
                 <MapPin className="h-3.5 w-3.5" />
                 <span>Fulfillment Network</span>
               </div>
@@ -481,12 +509,12 @@ export default function Storefront() {
             <section className="max-w-7xl mx-auto px-6 sm:px-12 space-y-12">
               <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between border-b border-white/5 pb-4 text-left">
                 <div>
-                  <span className="font-mono text-[8.5px] tracking-[0.25em] text-white/30 uppercase block">DYNAMIC INVENTORY FOCUS</span>
+                  <span className="font-sans text-[8.5px] tracking-[0.25em] text-white/30 uppercase block">DYNAMIC INVENTORY FOCUS</span>
                   <h2 className="font-display font-light text-2xl uppercase tracking-wider text-white/95 mt-1">FEATURED ARRIVALS</h2>
                 </div>
                 <button
                   onClick={() => { setView('shop'); setFilterStatus('all'); }}
-                  className="font-mono text-[10px] uppercase tracking-wider text-white/40 hover:text-white flex items-center gap-1.5 transition cursor-pointer mt-2 sm:mt-0"
+                  className="font-sans text-[10px] uppercase tracking-wider text-white/40 hover:text-white flex items-center gap-1.5 transition cursor-pointer mt-2 sm:mt-0"
                 >
                   Explore All Core Pieces
                   <ChevronRight className="h-4 w-4" />
@@ -495,7 +523,7 @@ export default function Storefront() {
 
               {products.filter(p => p.status === 'active' && (p.isFeatured || p.isNewArrival)).length === 0 ? (
                 <div className="min-h-[180px] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-2">
-                  <p className="text-[10px] uppercase text-white/30 tracking-widest font-mono">No products available yet.</p>
+                  <p className="text-[10px] uppercase text-white/30 tracking-widest font-sans">No products available yet.</p>
                 </div>
               ) : (
                 <div id="featured-items-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
@@ -519,14 +547,14 @@ export default function Storefront() {
             <section className="bg-zinc-950/40 border-t border-b border-white/5 py-20 px-6 sm:px-12">
               <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
                 <div className="lg:col-span-4 space-y-4 text-left">
-                  <span className="font-mono text-[9px] tracking-[0.3em] text-[#d6cbbc]/90 font-semibold block uppercase">CURRENT DROPS</span>
+                  <span className="font-sans text-[9px] tracking-[0.3em] text-[#d6cbbc]/90 font-semibold block uppercase">CURRENT DROPS</span>
                   <h2 className="font-display font-light text-3xl uppercase tracking-widest leading-tight text-white/95">THE NOCTURNAL GRADIENT SERIES</h2>
-                  <p className="font-mono text-[10px] text-white/35 leading-relaxed tracking-wider uppercase">
+                  <p className="font-sans text-[10px] text-white/35 leading-relaxed tracking-wider uppercase">
                     Each launch documents a distinctive exploration of form. Strictly curated runs, no recurring assemblies. Track active collections below.
                   </p>
                   <button
                     onClick={() => setView('collections')}
-                    className="bg-white hover:bg-neutral-200 text-black px-6 py-3.5 rounded font-mono text-[9.5px] uppercase tracking-[0.2em] font-bold duration-300 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 cursor-pointer mt-3"
+                    className="bg-white hover:bg-neutral-200 text-black px-6 py-3.5 rounded font-sans text-[9.5px] uppercase tracking-[0.2em] font-bold duration-300 w-full sm:w-auto inline-flex items-center justify-center gap-1.5 cursor-pointer mt-3"
                   >
                     DISCOVER ACTIVE SERIATION
                     <ArrowRight className="h-3 w-3" />
@@ -543,11 +571,11 @@ export default function Storefront() {
                         className="bg-[#0a0a0a] border border-white/5 p-6 rounded hover:border-white/20 transition cursor-pointer flex flex-col justify-between h-[200px]"
                       >
                         <div className="space-y-2">
-                          <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-[#d6cbbc]">CURIOUS ASSEMBLY</span>
+                          <span className="font-sans text-[8px] uppercase tracking-[0.2em] text-[#d6cbbc]">CURIOUS ASSEMBLY</span>
                           <h4 className="font-display font-medium text-sm text-white uppercase tracking-wider">{drop.name}</h4>
-                          <p className="font-mono text-[10px] text-white/40 line-clamp-2 leading-relaxed uppercase">{drop.description}</p>
+                          <p className="font-sans text-[10px] text-white/40 line-clamp-2 leading-relaxed uppercase">{drop.description}</p>
                         </div>
-                        <div className="flex justify-between items-center font-mono text-[9px] text-white/30 border-t border-white/5 pt-3">
+                        <div className="flex justify-between items-center font-sans text-[9px] text-white/30 border-t border-white/5 pt-3">
                           <span>{linkedProducts.length} ACTIVE ASSETS</span>
                           <span className="text-white flex items-center gap-1">GO TO DROP <ChevronRight className="h-3 w-3" /></span>
                         </div>
@@ -561,7 +589,7 @@ export default function Storefront() {
             {/* EXPLORE CATEGORIES SECTIONS */}
             <section className="max-w-7xl mx-auto px-6 sm:px-12 space-y-12">
               <div className="border-b border-white/5 pb-4 text-left">
-                <span className="font-mono text-[9px] tracking-[0.25em] text-white/30 uppercase block">STRUCTURAL SPLIT</span>
+                <span className="font-sans text-[9px] tracking-[0.25em] text-white/30 uppercase block">STRUCTURAL SPLIT</span>
                 <h2 className="font-display font-light text-2xl uppercase tracking-wider text-white/95 mt-1">APPAREL SECTORS</h2>
               </div>
 
@@ -581,9 +609,9 @@ export default function Storefront() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
                     
                     <div className="absolute inset-0 p-6 flex flex-col justify-end">
-                      <span className="font-mono text-[8px] text-white/40 uppercase tracking-widest block mb-1">Sector 0{idx + 1}</span>
+                      <span className="font-sans text-[8px] text-white/40 uppercase tracking-widest block mb-1">Sector 0{idx + 1}</span>
                       <h4 className="font-display text-base font-light tracking-wide uppercase text-white/95 group-hover:underline">{cat.name}</h4>
-                      <p className="font-mono text-[9px] text-white/30 mt-1 uppercase tracking-wider group-hover:text-white/60 transition duration-150 line-clamp-1">{cat.description}</p>
+                      <p className="font-sans text-[9px] text-white/30 mt-1 uppercase tracking-wider group-hover:text-white/60 transition duration-150 line-clamp-1">{cat.description}</p>
                     </div>
                   </div>
                 ))}
@@ -592,12 +620,12 @@ export default function Storefront() {
 
             {/* BRAND STORY SEC STATEMENT */}
             <section className="max-w-5xl mx-auto px-6 text-center py-12 space-y-6">
-              <span className="font-mono text-[9px] tracking-[0.3em] text-white/30 uppercase block">OUR STORY</span>
+              <span className="font-sans text-[9px] tracking-[0.3em] text-white/30 uppercase block">OUR STORY</span>
               <p className="font-sans font-extralight text-xl sm:text-2xl lg:text-3xl uppercase tracking-wider leading-relaxed text-[#eae5db]/90">
                 "NOX Afterhours is an independent streetwear brand. We design premium heavyweight garments built to last, sourcing high-quality materials and paying close attention to fit, craftsmanship, and details."
               </p>
               <div className="h-px w-20 bg-white/20 mx-auto" />
-              <span className="font-mono text-[8.5px] tracking-widest text-white/20 uppercase block">Premium Crafted Series</span>
+              <span className="font-sans text-[8.5px] tracking-widest text-white/20 uppercase block">Premium Crafted Series</span>
             </section>
 
             {/* WAITLIST / NEWSLETTER NEWS SUBSCRIPTION */}
@@ -605,25 +633,33 @@ export default function Storefront() {
               <div className="bg-[#090909] border border-white/5 p-8 sm:p-12 rounded relative overflow-hidden backdrop-blur-md text-center space-y-6">
                 <div className="absolute -top-12 -right-12 w-32 h-32 bg-zinc-900/40 rounded-full blur-3xl pointer-events-none" />
                 
-                <span className="font-mono text-[9px] tracking-[0.3em] text-[#d6cbbc] uppercase">JOIN OUR NEWSLETTER</span>
+                <span className="font-sans text-[9px] tracking-[0.3em] text-[#d6cbbc] uppercase">JOIN OUR NEWSLETTER</span>
                 <h3 className="font-display font-light text-2xl uppercase tracking-wider text-white">GET COLLECTION UPDATES</h3>
-                <p className="font-mono text-[10px] text-white/40 max-w-md mx-auto leading-relaxed uppercase">
+                <p className="font-sans text-[10px] text-white/40 max-w-md mx-auto leading-relaxed uppercase">
                   Enter your email below to receive updates on upcoming drops, exclusive notifications, and early access to the archives.
                 </p>
 
                 <div className="max-w-md mx-auto flex flex-col sm:flex-row gap-3 pt-2">
                   <input
                     type="email"
+                    value={newsletterEmail}
+                    onChange={(e) => setNewsletterEmail(e.target.value)}
                     placeholder="shopper@domain.com"
-                    className="flex-1 bg-black/60 border border-white/10 rounded px-4 py-3.5 font-mono text-[10px] tracking-widest uppercase focus:outline-none focus:border-white/30 text-white text-center sm:text-left"
+                    className="flex-1 bg-black/60 border border-white/10 rounded px-4 py-3.5 font-sans text-[10px] tracking-widest uppercase focus:outline-none focus:border-white/30 text-white text-center sm:text-left"
                   />
                   <button
-                    onClick={() => alert("Thank you for subscribing. You've been added to our updates list!")}
-                    className="bg-white hover:bg-neutral-200 text-black px-6 py-3.5 rounded font-mono text-[10px] uppercase tracking-[0.2em] font-bold duration-300 cursor-pointer text-center"
+                    onClick={handleNewsletterSubmit}
+                    disabled={newsletterStatus.type === 'loading'}
+                    className="bg-white hover:bg-neutral-200 disabled:bg-white/50 text-black px-6 py-3.5 rounded font-sans text-[10px] uppercase tracking-[0.2em] font-bold duration-300 cursor-pointer text-center"
                   >
-                    SUBSCRIBE
+                    {newsletterStatus.type === 'loading' ? 'SUBSCRIBING...' : 'SUBSCRIBE'}
                   </button>
                 </div>
+                {newsletterStatus.message && (
+                  <div className={`text-[10px] uppercase tracking-widest mt-4 ${newsletterStatus.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
+                    {newsletterStatus.message}
+                  </div>
+                )}
                 <span className="block text-[8px] text-white/20 uppercase tracking-widest leading-none mt-2">WE ONLY SEND ESSENTIAL UPDATES. NO SPAM.</span>
               </div>
             </section>
@@ -631,7 +667,7 @@ export default function Storefront() {
           </div>
         ) : currentView === 'product-detail' ? (
           /* DEDICATED PRODUCT ACCORD SCREEN */
-          <div className="max-w-5xl mx-auto px-6 py-16 text-left font-mono">
+          <div className="max-w-5xl mx-auto px-6 py-16 text-left font-sans">
             {(() => {
               // Extract slug from URL path, standard: /product/:slug
               const pathParts = currentPath.split('/').filter(Boolean);
@@ -646,7 +682,7 @@ export default function Storefront() {
                     <p className="text-[11px] uppercase tracking-widest text-white/40">Product not found.</p>
                     <button 
                       onClick={() => setView('shop')}
-                      className="px-6 py-3 bg-white text-black text-[10px] uppercase tracking-widest font-bold font-mono rounded duration-150 cursor-pointer hover:bg-zinc-200"
+                      className="px-6 py-3 bg-white text-black text-[10px] uppercase tracking-widest font-bold font-sans rounded duration-150 cursor-pointer hover:bg-zinc-200"
                     >
                       Return to Shop
                     </button>
@@ -680,7 +716,7 @@ export default function Storefront() {
                   {/* Specific details panel */}
                   <div className="flex flex-col justify-start space-y-6 text-left">
                     <div className="border-b border-white/5 pb-4 space-y-1">
-                      <span className="text-[9px] font-mono tracking-[0.25em] text-[#d6cbbc] uppercase">{productToRender.categoryName || 'GENERAL APPAREL'}</span>
+                      <span className="text-[9px] font-sans tracking-[0.25em] text-[#d6cbbc] uppercase">{productToRender.categoryName || 'GENERAL APPAREL'}</span>
                       <h1 className="font-display font-light text-2xl sm:text-3xl tracking-normal uppercase text-white leading-tight font-sans">{productToRender.name}</h1>
                       {productToRender.dropName && (
                         <span className="text-[9.5px] uppercase tracking-wider text-white/30 block">Series Launch: {productToRender.dropName}</span>
@@ -744,7 +780,7 @@ export default function Storefront() {
                       </div>
                     )}
 
-                    <div className="text-[8.5px] font-mono tracking-widest text-white/30 uppercase mt-2">
+                    <div className="text-[8.5px] font-sans tracking-widest text-white/30 uppercase mt-2">
                       Stock status: {(productToRender.isOutOfStock || productToRender.inventory <= 0) ? 'OUT OF STOCK' : 'IN STOCK'}
                     </div>
 
@@ -754,7 +790,7 @@ export default function Storefront() {
                         addToCart(productToRender, chosenSize || productToRender.sizes[0] || 'OS', chosenColor || productToRender.colors[0] || 'Default');
                         setCartOpen(true);
                       }}
-                      className="w-full bg-white hover:bg-neutral-200 text-black font-mono text-[9.5px] uppercase font-bold tracking-[0.2em] py-4 rounded duration-150 cursor-pointer disabled:bg-white/10 disabled:text-white/20 disabled:cursor-not-allowed mt-4 flex items-center justify-center gap-2"
+                      className="w-full bg-white hover:bg-neutral-200 text-black font-sans text-[9.5px] uppercase font-bold tracking-[0.2em] py-4 rounded duration-150 cursor-pointer disabled:bg-white/10 disabled:text-white/20 disabled:cursor-not-allowed mt-4 flex items-center justify-center gap-2"
                     >
                       <ShoppingBag className="h-3.5 w-3.5" />
                       {(productToRender.isOutOfStock || productToRender.inventory <= 0) ? 'OUT OF STOCK' : 'ADD TO CART'}
@@ -768,8 +804,8 @@ export default function Storefront() {
           </div>
         ) : currentView === 'cart' ? (
           /* DEDICATED FULL SCREEN CART PAGE */
-          <div className="max-w-4xl mx-auto px-6 py-16 text-left font-mono">
-            <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between font-mono">
+          <div className="max-w-4xl mx-auto px-6 py-16 text-left font-sans">
+            <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between font-sans">
               <div>
                 <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">SHOPPING CART</span>
                 <h1 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">YOUR CART</h1>
@@ -780,7 +816,7 @@ export default function Storefront() {
             {cart.length === 0 ? (
               <div className="min-h-[300px] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-4">
                 <ShoppingBag className="h-8 w-8 text-white/20 stroke-[1]" />
-                <p className="text-[10px] uppercase text-white/30 tracking-widest font-mono">Your shopping cart is empty.</p>
+                <p className="text-[10px] uppercase text-white/30 tracking-widest font-sans">Your shopping cart is empty.</p>
                 <button 
                   onClick={() => setView('shop')}
                   className="px-6 py-3 bg-white text-black text-[9.5px] font-bold uppercase tracking-widest rounded transition duration-200 cursor-pointer hover:bg-neutral-200"
@@ -864,7 +900,7 @@ export default function Storefront() {
                   <h3 className="text-[10px] font-bold text-white uppercase tracking-widest border-b border-white/5 pb-2">ORDER LEDGER</h3>
                   
                   <div className="space-y-3 text-[9.5px] uppercase tracking-wider text-white/40">
-                    <div className="flex justify-between font-mono">
+                    <div className="flex justify-between font-sans">
                       <span>Subtotal</span>
                       <span className="text-white font-semibold">${cart.reduce((total, i) => total + (i.product.price * i.quantity), 0)} CAD</span>
                     </div>
@@ -880,7 +916,7 @@ export default function Storefront() {
 
                   <button
                     onClick={() => setView('checkout')}
-                    className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-[9.5px] uppercase font-bold tracking-[0.2em] transition cursor-pointer text-center block"
+                    className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-sans text-[9.5px] uppercase font-bold tracking-[0.2em] transition cursor-pointer text-center block"
                   >
                     PROCEED TO SECURE CHECKOUT
                   </button>
@@ -890,7 +926,7 @@ export default function Storefront() {
           </div>
         ) : currentView === 'order-confirmation' ? (
           /* DEDICATED ORDER CONFIRMATION SCREEN */
-          <div className="max-w-2xl mx-auto px-6 py-20 text-center font-mono space-y-8 animate-fade-in">
+          <div className="max-w-2xl mx-auto px-6 py-20 text-center font-sans space-y-8 animate-fade-in">
             {verifyingSession ? (
               <div className="space-y-4 py-12">
                 <div className="h-8 w-8 border-2 border-white/10 border-t-white rounded-full animate-spin mx-auto" />
@@ -911,7 +947,7 @@ export default function Storefront() {
                 <div>
                   <button
                     onClick={() => setView('shop')}
-                    className="bg-white hover:bg-neutral-200 text-black px-6 py-3 rounded font-mono text-[9.5px] uppercase tracking-[0.2em] font-bold transition cursor-pointer"
+                    className="bg-white hover:bg-neutral-200 text-black px-6 py-3 rounded font-sans text-[9.5px] uppercase tracking-[0.2em] font-bold transition cursor-pointer"
                   >
                     Return to Shop
                   </button>
@@ -925,7 +961,7 @@ export default function Storefront() {
                 <div className="space-y-3">
                   <span className="text-[9px] tracking-[0.25em] text-emerald-400 uppercase block font-bold">THANK YOU FOR YOUR ORDER</span>
                   <h1 className="font-display font-light text-3xl uppercase tracking-wider text-white mt-1">ORDER CONFIRMED</h1>
-                  <p className="text-[10px] uppercase text-white/40 tracking-widest font-mono">
+                  <p className="text-[10px] uppercase text-white/40 tracking-widest font-sans">
                     ORDER ID: {stripeSuccessOrderNum || 'NX-' + Date.now().toString().slice(-6)}
                   </p>
                 </div>
@@ -940,7 +976,7 @@ export default function Storefront() {
                 <div>
                   <button
                     onClick={() => setView('home')}
-                    className="w-full bg-white hover:bg-neutral-200 text-black py-4 rounded font-mono text-[9.5px] uppercase tracking-[0.2em] font-bold transition cursor-pointer border-0"
+                    className="w-full bg-white hover:bg-neutral-200 text-black py-4 rounded font-sans text-[9.5px] uppercase tracking-[0.2em] font-bold transition cursor-pointer border-0"
                   >
                     RETURN TO OPERATIONS CENTRE
                   </button>
@@ -950,9 +986,9 @@ export default function Storefront() {
           </div>
         ) : ['shipping-policy', 'return-policy', 'refund-policy', 'privacy-policy', 'terms-of-service', 'faq', 'size-guide'].includes(currentView) ? (
           /* DEDICATED INFO/POLICY INLINE ROUTE PAGES */
-          <div className="max-w-3xl mx-auto px-6 py-16 text-left font-mono">
+          <div className="max-w-3xl mx-auto px-6 py-16 text-left font-sans">
             <div className="border-b border-white/5 pb-6 mb-8">
-              <span className="text-[9px] tracking-[0.25em] text-[#d6cbbc]/50 uppercase block">NOX AFTERHOURS SYSTEM REFERENCE</span>
+              <span className="text-[9px] tracking-[0.25em] text-[#d6cbbc]/50 uppercase block">NOX AFTERHOURS BRAND GUIDE</span>
               <h1 className="font-display font-light text-3xl uppercase tracking-wider text-white mt-1">
                 {currentView === 'shipping-policy' ? 'SHIPPING POLICY' :
                  currentView === 'return-policy' ? 'RETURN POLICY' :
@@ -992,7 +1028,7 @@ export default function Storefront() {
                   <p className="text-white font-semibold border-b border-white/5 pb-1">3. ITEM CONDITION</p>
                   <p>Items must be unworn, unwashed, and in their original condition with all original packaging intact.</p>
                   <p className="text-white font-semibold border-b border-white/5 pb-1">4. FINAL SALE</p>
-                  <p className="text-red-400 font-bold font-mono">ITEMS BOUGHT DURING SALES, WITH DISCOUNTS, OR SPECIAL CODES AND MARKED AS "FINAL SALE" CANNOT BE RETURNED OR EXCHANGED.</p>
+                  <p className="text-red-400 font-bold font-sans">ITEMS BOUGHT DURING SALES, WITH DISCOUNTS, OR SPECIAL CODES AND MARKED AS "FINAL SALE" CANNOT BE RETURNED OR EXCHANGED.</p>
                 </div>
               )}
 
@@ -1024,7 +1060,7 @@ export default function Storefront() {
               )}
 
               {currentView === 'faq' && (
-                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-mono">
+                <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
                   {faqs.length > 0 ? (
                     faqs.map((faq) => (
                       <div key={faq.id} className="space-y-2">
@@ -1045,10 +1081,10 @@ export default function Storefront() {
 
               {currentView === 'size-guide' && (
                 <div className="space-y-6 text-[10.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
-                  <p className="text-white font-semibold border-b border-white/5 pb-1 font-mono">STREETWEAR FIT INSTRUCTIONS</p>
+                  <p className="text-white font-semibold border-b border-white/5 pb-1 font-sans">STREETWEAR FIT INSTRUCTIONS</p>
                   <p>Our pieces feature a relaxed, slightly oversized drop-shoulder fit. We recommend ordering your true size for the intended fit, or sizing down once for a more tailored fit.</p>
-                  <div className="border border-white/10 rounded overflow-hidden mt-4 font-mono">
-                    <table className="w-full text-left font-mono text-[9.5px] border-collapse bg-black/40">
+                  <div className="border border-white/10 rounded overflow-hidden mt-4 font-sans">
+                    <table className="w-full text-left font-sans text-[9.5px] border-collapse bg-black/40">
                       <thead>
                         <tr className="border-b border-white/10 bg-white/5 text-white animate-pulse">
                           <th className="p-3">SIZE</th>
@@ -1092,9 +1128,9 @@ export default function Storefront() {
             <div className="mt-8">
               <button 
                 onClick={() => setView('shop')}
-                className="px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-mono text-[9.5px] uppercase tracking-widest rounded-md cursor-pointer transition"
+                className="px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-sans text-[9.5px] uppercase tracking-widest rounded-md cursor-pointer transition"
               >
-                ← Return to Shop System
+                ← Return to Shop
               </button>
             </div>
           </div>
@@ -1102,7 +1138,7 @@ export default function Storefront() {
           /* ALL COLLECTIONS OVERVIEW PAGE */
           <div className="max-w-7xl mx-auto px-6 sm:px-12 py-12 space-y-12">
             <div className="border-b border-white/5 pb-4 text-left">
-              <span className="font-mono text-[9px] tracking-[0.25em] text-white/30 uppercase block">SERIATION INDEX</span>
+              <span className="font-sans text-[9px] tracking-[0.25em] text-white/30 uppercase block">SERIATION INDEX</span>
               <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">NOX DESIGNS FILINGS</h2>
             </div>
 
@@ -1116,14 +1152,14 @@ export default function Storefront() {
                     className="bg-zinc-950/20 hover:bg-zinc-950/40 border border-white/5 hover:border-white/15 p-8 rounded transition cursor-pointer flex flex-col justify-between min-h-[250px] relative overflow-hidden group"
                   >
                     <div className="space-y-3">
-                      <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-[#d6cbbc] px-2.5 py-1 bg-white/5 rounded border border-white/5 w-fit block">
+                      <span className="font-sans text-[8px] uppercase tracking-[0.2em] text-[#d6cbbc] px-2.5 py-1 bg-white/5 rounded border border-white/5 w-fit block">
                         DROP APPARATUS
                       </span>
                       <h3 className="font-display font-light text-2xl tracking-normal text-white uppercase group-hover:underline decoration-white/30">{drop.name}</h3>
-                      <p className="font-mono text-[10.5px] text-white/45 leading-relaxed tracking-wider uppercase">{drop.description}</p>
+                      <p className="font-sans text-[10.5px] text-white/45 leading-relaxed tracking-wider uppercase">{drop.description}</p>
                     </div>
 
-                    <div className="flex justify-between items-center pt-6 border-t border-white/5 font-mono text-xs text-white/30">
+                    <div className="flex justify-between items-center pt-6 border-t border-white/5 font-sans text-xs text-white/30">
                       <span>{dropProds.length} DISTINCT APPARELS</span>
                       <span className="text-white flex items-center gap-1.5 hover:text-white/80 transition uppercase text-[10px] tracking-widest font-bold">
                         EXPLORE LINEUP
@@ -1137,7 +1173,7 @@ export default function Storefront() {
           </div>
         ) : currentView === 'about' ? (
           /* ABOUT PAGE */
-          <div className="max-w-4xl mx-auto px-6 py-16 space-y-12 text-left font-mono">
+          <div className="max-w-4xl mx-auto px-6 py-16 space-y-12 text-left font-sans">
             <div className="border-b border-white/5 pb-4">
               <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">CHRONICLES ARCHIVE</span>
               <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">THE NOX MANIFESTO</h2>
@@ -1160,7 +1196,7 @@ export default function Storefront() {
           </div>
         ) : currentView === 'contact' ? (
           /* CONTACT PAGE */
-          <div className="max-w-2xl mx-auto px-6 py-16 space-y-8 text-left font-mono">
+          <div className="max-w-2xl mx-auto px-6 py-16 space-y-8 text-left font-sans">
             <div className="border-b border-white/5 pb-4">
               <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">GET IN TOUCH</span>
               <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">CONTACT SUPPORT</h2>
@@ -1205,7 +1241,7 @@ export default function Storefront() {
               </div>
               <button
                 type="submit"
-                className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-[9.5px] uppercase tracking-[0.2em] font-bold duration-150 cursor-pointer"
+                className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-sans text-[9.5px] uppercase tracking-[0.2em] font-bold duration-150 cursor-pointer"
               >
                 TRANSMIT SECURE MEMO
               </button>
@@ -1213,11 +1249,11 @@ export default function Storefront() {
           </div>
         ) : (
           /* GENERAL SHOP VIEW FOR APPAREL CATALOGS */
-          <div className="max-w-7xl mx-auto px-6 sm:px-12 py-10 font-mono">
+          <div className="max-w-7xl mx-auto px-6 sm:px-12 py-10 font-sans">
             
             {/* Sector Title header */}
             <div className="flex flex-col gap-2 text-left mb-10 pb-4 border-b border-white/5">
-              <span className="text-[9px] tracking-[0.2em] text-white/30 uppercase block">CORE APPAREL LISTINGS</span>
+              <span className="text-[9px] tracking-[0.2em] text-white/30 uppercase block">ALL PRODUCTS</span>
               <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/90">
                 {currentView.startsWith('category-') 
                   ? `${categories.find(c => c.slug === currentView.replace('category-', ''))?.name || 'CATEGORY SECTOR'}`
@@ -1361,7 +1397,7 @@ export default function Storefront() {
 
       {/* FOOTER COVENANT */}
       <footer id="brand-core-footer" className="border-t border-white/5 bg-[#050505] py-16 px-6 sm:px-12 relative z-20">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-10 font-mono text-left">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-10 font-sans text-left">
           
           <div className="space-y-4">
             <img src="/nox-logo.png" alt="NOX" className="h-6 w-auto invert brightness-200" />
@@ -1444,19 +1480,19 @@ export default function Storefront() {
               </div>
 
               {/* Setup Controls description */}
-              <div className="p-6 sm:p-8 flex flex-col justify-between max-h-[80svh] md:max-h-none overflow-y-auto font-mono text-left">
+              <div className="p-6 sm:p-8 flex flex-col justify-between max-h-[80svh] md:max-h-none overflow-y-auto font-sans text-left">
                 <div className="space-y-6">
                   <div>
-                    <span className="text-[8.5px] font-mono tracking-[0.2em] text-[#d6cbbc] uppercase">{selectedProduct.categoryName}</span>
+                    <span className="text-[8.5px] font-sans tracking-[0.2em] text-[#d6cbbc] uppercase">{selectedProduct.categoryName}</span>
                     <h2 className="font-display font-light text-xl tracking-normal uppercase text-white mt-1 leading-tight">{selectedProduct.name}</h2>
                     
                     {selectedProduct.dropName && (
-                      <span className="inline-block mt-1 font-mono text-[8px] uppercase bg-white/5 border border-white/10 px-2 py-0.5 rounded text-white/50">
+                      <span className="inline-block mt-1 font-sans text-[8px] uppercase bg-white/5 border border-white/10 px-2 py-0.5 rounded text-white/50">
                         Drop Collection: {selectedProduct.dropName}
                       </span>
                     )}
 
-                    <div className="font-mono text-xs text-white mt-3">
+                    <div className="font-sans text-xs text-white mt-3">
                       {selectedProduct.salePrice > 0 && selectedProduct.salePrice < selectedProduct.price ? (
                         <div className="flex gap-2.5 items-center">
                           <span className="text-red-400 font-bold text-sm">${selectedProduct.salePrice} CAD</span>
@@ -1481,7 +1517,7 @@ export default function Storefront() {
                           <button
                             key={sz}
                             onClick={() => setChosenSize(sz)}
-                            className={`px-3 py-1.5 rounded font-mono text-[9px] tracking-wider font-semibold transition cursor-pointer ${chosenSize === sz ? 'bg-white text-black' : 'bg-white/5 border border-white/10 hover:border-white/20 text-white/50'}`}
+                            className={`px-3 py-1.5 rounded font-sans text-[9px] tracking-wider font-semibold transition cursor-pointer ${chosenSize === sz ? 'bg-white text-black' : 'bg-white/5 border border-white/10 hover:border-white/20 text-white/50'}`}
                           >
                             {sz}
                           </button>
@@ -1499,7 +1535,7 @@ export default function Storefront() {
                           <button
                             key={col}
                             onClick={() => setChosenColor(col)}
-                            className={`px-3 py-1.5 rounded font-mono text-[9px] tracking-wider font-semibold transition cursor-pointer ${chosenColor === col ? 'bg-white text-black' : 'bg-white/5 border border-white/10 hover:border-white/20 text-white/50'}`}
+                            className={`px-3 py-1.5 rounded font-sans text-[9px] tracking-wider font-semibold transition cursor-pointer ${chosenColor === col ? 'bg-white text-black' : 'bg-white/5 border border-white/10 hover:border-white/20 text-white/50'}`}
                           >
                             {col}
                           </button>
@@ -1522,7 +1558,7 @@ export default function Storefront() {
                       addToCart(selectedProduct, chosenSize || 'OS', chosenColor || 'Default');
                       setCartOpen(true);
                     }}
-                    className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/5 disabled:hover:bg-white/5 text-black disabled:text-white/20 font-mono text-[9.5px] uppercase tracking-[0.2em] py-4 rounded flex items-center justify-center gap-2 transition cursor-pointer font-bold disabled:cursor-not-allowed"
+                    className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/5 disabled:hover:bg-white/5 text-black disabled:text-white/20 font-sans text-[9.5px] uppercase tracking-[0.2em] py-4 rounded flex items-center justify-center gap-2 transition cursor-pointer font-bold disabled:cursor-not-allowed"
                   >
                     {(selectedProduct.isOutOfStock || selectedProduct.inventory <= 0) ? 'OUT OF STOCK' : 'ADD TO CART'}
                   </button>
@@ -1568,18 +1604,18 @@ export default function Storefront() {
               </div>
 
               <div className="space-y-2">
-                <span className="font-mono text-[8.5px] uppercase tracking-[0.25em] text-green-400 block font-bold">PAYMENT APPROVED</span>
+                <span className="font-sans text-[8.5px] uppercase tracking-[0.25em] text-green-400 block font-bold">PAYMENT APPROVED</span>
                 <h3 className="font-display font-light text-xl uppercase tracking-wider text-white">ORDER SUCCESSFULLY PLACED</h3>
-                <p className="font-mono text-[10px] text-white/50 tracking-wider">ORDER NUMBER: <span className="text-white font-bold">{stripeSuccessOrderNum}</span></p>
+                <p className="font-sans text-[10px] text-white/50 tracking-wider">ORDER NUMBER: <span className="text-white font-bold">{stripeSuccessOrderNum}</span></p>
               </div>
 
-              <p className="font-mono text-[9.5px] leading-relaxed tracking-wider text-white/40 max-w-xs mx-auto uppercase">
+              <p className="font-sans text-[9.5px] leading-relaxed tracking-wider text-white/40 max-w-xs mx-auto uppercase">
                 Your payment was successfully processed. Your items have been reserved and will be shipped from our warehouse.
               </p>
 
               <button
                 onClick={() => setStripeSuccessOrderNum(null)}
-                className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded.5 font-mono text-[9px] uppercase tracking-[0.2em] cursor-pointer transition font-bold"
+                className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded.5 font-sans text-[9px] uppercase tracking-[0.2em] cursor-pointer transition font-bold"
               >
                 RETURN TO SHOP
               </button>
@@ -1590,3 +1626,4 @@ export default function Storefront() {
     </div>
   );
 }
+

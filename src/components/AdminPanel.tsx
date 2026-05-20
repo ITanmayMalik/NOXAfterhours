@@ -48,6 +48,10 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [admins, setAdmins] = useState<any[]>([]);
+  
+  const [waitlistUsers, setWaitlistUsers] = useState<any[]>([]);
+  const [restockUsers, setRestockUsers] = useState<any[]>([]);
+  const [newsletterUsers, setNewsletterUsers] = useState<any[]>([]);
 
   // Search/Filters states
   const [prodSearch, setProdSearch] = useState('');
@@ -196,6 +200,25 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       setFaqs(items);
     }, (err) => handleFirestoreError(err, OperationType.LIST, faqPath));
 
+    // 10. Email Lists
+    const unsubWait = onSnapshot(collection(db, 'WaitlistUsers'), (snap) => {
+      const items: any[] = [];
+      snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+      setWaitlistUsers(items);
+    }, (err) => console.error("WaitlistUsers error", err));
+    
+    const unsubRestock = onSnapshot(collection(db, 'RestockUsers'), (snap) => {
+      const items: any[] = [];
+      snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+      setRestockUsers(items);
+    }, (err) => console.error("RestockUsers error", err));
+
+    const unsubNews = onSnapshot(collection(db, 'Newsletter'), (snap) => {
+      const items: any[] = [];
+      snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+      setNewsletterUsers(items);
+    }, (err) => console.error("Newsletter error", err));
+
     return () => {
       unsubSettings();
       unsubProducts();
@@ -206,6 +229,9 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       unsubAdmins();
       unsubCollections();
       unsubFaqs();
+      unsubWait();
+      unsubRestock();
+      unsubNews();
     };
   }, [adminEmail]);
 
@@ -883,6 +909,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
               { id: 'orders', label: 'Orders', Icon: ShoppingBag },
               { id: 'revenue', label: 'Revenue', Icon: BarChart3 },
               { id: 'customers', label: 'Customers', Icon: Users },
+              { id: 'emails', label: 'Email Lists', Icon: Mail },
               { id: 'faq', label: 'FAQ Manager', Icon: HelpCircle },
               { id: 'settings', label: 'Settings', Icon: Settings2 }
             ].map(nav => {
@@ -1729,7 +1756,55 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
             </motion.div>
           )}
 
-          {/* TAB 8: FAQ CRUD */}
+          {/* TAB 8.5: EMAIL LISTS */}
+          {activeTab === 'emails' && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                
+                {/* WAITLIST */}
+                <div className="bg-brand-gray border border-white/10 rounded p-6">
+                  <h3 className="font-mono text-xs uppercase tracking-widest text-white/80 mb-4 flex items-center gap-2"><Mail className="h-4 w-4"/> Waitlist Users ({waitlistUsers.length})</h3>
+                  <div className="space-y-2 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
+                    {waitlistUsers.map((u, i) => (
+                      <div key={i} className="text-[10px] font-mono text-white/60 bg-black/40 p-2 rounded border border-white/5 truncate">
+                        {u.email}
+                      </div>
+                    ))}
+                    {waitlistUsers.length === 0 && <div className="text-[9px] text-white/30 uppercase">No entries</div>}
+                  </div>
+                </div>
+
+                {/* RESTOCK */}
+                <div className="bg-brand-gray border border-white/10 rounded p-6">
+                  <h3 className="font-mono text-xs uppercase tracking-widest text-white/80 mb-4 flex items-center gap-2"><Mail className="h-4 w-4"/> Restock Alerts ({restockUsers.length})</h3>
+                  <div className="space-y-2 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
+                    {restockUsers.map((u, i) => (
+                      <div key={i} className="text-[10px] font-mono text-white/60 bg-black/40 p-2 rounded border border-white/5 truncate">
+                        {u.email}
+                      </div>
+                    ))}
+                    {restockUsers.length === 0 && <div className="text-[9px] text-white/30 uppercase">No entries</div>}
+                  </div>
+                </div>
+
+                {/* NEWSLETTER */}
+                <div className="bg-brand-gray border border-white/10 rounded p-6">
+                  <h3 className="font-mono text-xs uppercase tracking-widest text-white/80 mb-4 flex items-center gap-2"><Mail className="h-4 w-4"/> Newsletter ({newsletterUsers.length})</h3>
+                  <div className="space-y-2 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
+                    {newsletterUsers.map((u, i) => (
+                      <div key={i} className="text-[10px] font-mono text-white/60 bg-black/40 p-2 rounded border border-white/5 truncate">
+                        {u.email}
+                      </div>
+                    ))}
+                    {newsletterUsers.length === 0 && <div className="text-[9px] text-white/30 uppercase">No entries</div>}
+                  </div>
+                </div>
+
+              </div>
+            </motion.div>
+          )}
+
+          {/* TAB 9: FAQ CRUD */}
           {activeTab === 'faq' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4">

@@ -86,12 +86,12 @@ export default function Waitlist() {
     setStatus({ type: 'loading', message: '' });
 
     const subscriberEmail = email.toLowerCase().trim();
-    const docPath = `subscribers/${subscriberEmail}`;
+    const docPath = `WaitlistUsers/${subscriberEmail}`;
 
     try {
       let docSnap;
       try {
-        const docRef = doc(db, 'subscribers', subscriberEmail);
+        const docRef = doc(db, 'WaitlistUsers', subscriberEmail);
         docSnap = await getDoc(docRef);
       } catch (error) {
         handleFirestoreError(error, OperationType.GET, docPath);
@@ -102,7 +102,7 @@ export default function Waitlist() {
         setStatus({ type: 'error', message: 'Email already registered' });
       } else {
         try {
-          const docRef = doc(db, 'subscribers', subscriberEmail);
+          const docRef = doc(db, 'WaitlistUsers', subscriberEmail);
           await setDoc(docRef, {
             email: subscriberEmail,
             createdAt: serverTimestamp(),

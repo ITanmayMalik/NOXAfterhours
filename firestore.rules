@@ -35,8 +35,28 @@ service cloud.firestore {
       return resource.data;
     }
 
-    // --- Subscribers Collection ---
-    match /subscribers/{email} {
+    // --- WaitlistUsers Collection ---
+    match /WaitlistUsers/{email} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if isValidId(email) && 
+                      incoming().email == email &&
+                      incoming().createdAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    // --- RestockUsers Collection ---
+    match /RestockUsers/{email} {
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if isValidId(email) && 
+                      incoming().email == email &&
+                      incoming().createdAt == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    // --- Newsletter Collection ---
+    match /Newsletter/{email} {
       allow get: if true;
       allow list: if isAdmin();
       allow create: if isValidId(email) && 
@@ -116,7 +136,7 @@ service cloud.firestore {
 
     // --- FAQs Collection ---
     match /faqs/{faqId} {
-      allow read, list: if true;
+      allow get, list: if true;
       allow write: if isAdmin();
     }
   }

@@ -15,12 +15,12 @@ export default function Restocking() {
     setStatus({ type: 'loading', message: '' });
 
     const subscriberEmail = email.toLowerCase().trim();
-    const docPath = `subscribers/${subscriberEmail}`;
+    const docPath = `RestockUsers/${subscriberEmail}`;
 
     try {
       let docSnap;
       try {
-        const docRef = doc(db, 'subscribers', subscriberEmail);
+        const docRef = doc(db, 'RestockUsers', subscriberEmail);
         docSnap = await getDoc(docRef);
       } catch (error) {
         handleFirestoreError(error, OperationType.GET, docPath);
@@ -31,7 +31,7 @@ export default function Restocking() {
         setStatus({ type: 'error', message: 'Email already on the notify list' });
       } else {
         try {
-          const docRef = doc(db, 'subscribers', subscriberEmail);
+          const docRef = doc(db, 'RestockUsers', subscriberEmail);
           await setDoc(docRef, {
             email: subscriberEmail,
             restockAlert: true,

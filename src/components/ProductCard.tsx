@@ -53,7 +53,7 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
         {/* Float tags */}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5 items-start">
           {product.dropName && (
-            <span className="bg-black/80 font-mono text-[8px] uppercase tracking-wider py-1 px-2.5 rounded border border-white/5 text-white/90">
+            <span className="bg-black/80 font-sans text-[8px] uppercase tracking-wider py-1 px-2.5 rounded border border-white/5 text-white/90">
               DROP: {product.dropName}
             </span>
           )}
@@ -64,7 +64,7 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
           {badges.map((badge, idx) => (
             <span
               key={idx}
-              className={`font-mono text-[7.5px] font-semibold uppercase tracking-[0.15em] py-1 px-2 rounded ${badge.bg} ${badge.textCol}`}
+              className={`font-sans text-[7.5px] font-semibold uppercase tracking-[0.15em] py-1 px-2 rounded ${badge.bg} ${badge.textCol}`}
             >
               {badge.text}
             </span>
@@ -73,8 +73,8 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
 
         {/* Quick details on hover */}
         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-center pb-6">
-          <span className="font-mono text-[9px] uppercase tracking-widest text-black bg-white px-4 py-2 rounded-full font-bold shadow-lg">
-            {(product.isOutOfStock || product.inventory <= 0) ? 'OUT OF STOCK' : 'VIEW SPECIFICATIONS'}
+          <span className="font-sans text-[9px] uppercase tracking-widest text-black bg-white px-4 py-2 rounded-full font-bold shadow-lg">
+            {(product.isOutOfStock || product.inventory <= 0) ? 'OUT OF STOCK' : 'VIEW DETAILS'}
           </span>
         </div>
       </div>
@@ -82,11 +82,11 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
       {/* Narrative block */}
       <div className="flex flex-col gap-1 px-1">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-mono tracking-widest text-white/30 uppercase">
+          <span className="text-[10px] font-sans tracking-widest text-white/30 uppercase">
             {product.categoryName}
           </span>
           {product.sku && (
-            <span className="font-mono text-[8.5px] text-white/25">
+            <span className="font-sans text-[8.5px] text-white/25">
               Ref: {product.sku}
             </span>
           )}
@@ -96,7 +96,7 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
           <span className="font-display font-medium text-xs uppercase tracking-wider group-hover:underline text-white/90 leading-tight">
             {product.name}
           </span>
-          <div className="flex flex-col items-end shrink-0 font-mono text-xs text-white">
+          <div className="flex flex-col items-end shrink-0 font-sans text-xs text-white">
             {hasSalePrice ? (
               <>
                 <span className="text-red-400 font-semibold">${product.salePrice}</span>
@@ -111,3 +111,4 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
     </motion.div>
   );
 }
+

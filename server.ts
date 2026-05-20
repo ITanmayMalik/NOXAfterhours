@@ -49,7 +49,7 @@ function getStripe(): Stripe {
 }
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 // Setup CORS so preview tabs and iframe can transition smoothly
 app.use((req, res, next) => {
@@ -685,4 +685,15 @@ async function startServer() {
   });
 }
 
-startServer();
+// Export as Firebase Cloud Function v2
+export const api = onRequest({
+  cors: true,
+  maxInstances: 10,
+  timeoutSeconds: 60,
+  memory: '256MiB'
+}, app);
+
+// Only start the local server if we are not running inside the Firebase Functions environment
+if (!process.env.FUNCTION_NAME && !process.env.FIREBASE_CONFIG) {
+  startServer();
+}
