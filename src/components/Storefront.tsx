@@ -388,6 +388,10 @@ export default function Storefront() {
     setSelectedProduct(null);
   };
 
+  const addWishlistProductToCart = (product: Product) => {
+    addToCart(product, product.sizes?.[0] || 'OS', product.colors?.[0] || 'Default');
+  };
+
   const toggleWishlist = (product: Product) => {
     if (!product.id) return;
     const next = wishlistIds.includes(product.id)
@@ -775,7 +779,7 @@ export default function Storefront() {
                       <img 
                         src={productImages[safeImageIndex]} 
                         alt={productToRender.name}
-                        className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500"
+                        className="w-full h-full object-contain p-4 transition-opacity duration-300"
                       />
                       {productImages.length > 1 && (
                         <>
@@ -810,7 +814,7 @@ export default function Storefront() {
                             }`}
                             aria-label={`View image ${index + 1}`}
                           >
-                            <img src={image} alt="" className="h-full w-full object-cover" />
+                            <img src={image} alt="" className="h-full w-full object-contain p-1" />
                           </button>
                         ))}
                       </div>
@@ -1000,7 +1004,7 @@ export default function Storefront() {
                         <img 
                           src={item.product.images?.[0] || 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'} 
                           alt={item.product.name} 
-                          className="h-full w-full object-cover" 
+                          className="h-full w-full object-contain p-1" 
                         />
                       </div>
                       <div className="flex-grow space-y-1 min-w-0">
@@ -1091,6 +1095,45 @@ export default function Storefront() {
                     PROCEED TO SECURE CHECKOUT
                   </button>
                 </div>
+
+                {wishlistProducts.length > 0 && (
+                  <div className="lg:col-span-3 border-t border-white/5 pt-8 space-y-4">
+                    <div className="flex items-end justify-between">
+                      <div>
+                        <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Wishlist</span>
+                        <h2 className="font-display font-light text-lg uppercase tracking-widest text-white/90 mt-1">Saved Items</h2>
+                      </div>
+                      <button
+                        onClick={() => setView('wishlist')}
+                        className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc] hover:text-white underline cursor-pointer"
+                      >
+                        View Wishlist
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                      {wishlistProducts.slice(0, 4).map((product) => (
+                        <div key={product.id} className="border border-white/5 bg-[#080808]/60 rounded p-3 flex gap-3 items-center">
+                          <div className="h-16 w-12 rounded bg-black/40 border border-white/5 overflow-hidden shrink-0">
+                            <img src={product.images?.[0]} alt={product.name} className="h-full w-full object-contain p-1" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <span className="block text-[9px] uppercase text-white/80 truncate font-bold">{product.name}</span>
+                            <span className="block text-[8px] text-white/35 mt-0.5">${product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price} CAD</span>
+                            <button
+                              type="button"
+                              disabled={product.isOutOfStock || product.inventory <= 0}
+                              onClick={() => addWishlistProductToCart(product)}
+                              className="mt-2 text-[8px] uppercase tracking-widest text-white hover:text-[#d6cbbc] disabled:text-white/20 cursor-pointer disabled:cursor-not-allowed bg-transparent border-0 p-0"
+                            >
+                              Add to cart
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -2048,11 +2091,11 @@ export default function Storefront() {
               </button>
 
               {/* Graphic aspect frame */}
-              <div className="aspect-[3/4] md:aspect-auto w-full md:h-full bg-black relative">
+              <div className="aspect-[3/4] w-full bg-black relative">
                 <img
                   src={modalImages[modalImageIndex]}
                   alt={selectedProduct.name}
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-contain p-4"
                   referrerPolicy="no-referrer"
                 />
                 {modalImages.length > 1 && (
@@ -2084,7 +2127,7 @@ export default function Storefront() {
                           }`}
                           aria-label={`View image ${index + 1}`}
                         >
-                          <img src={image} alt="" className="h-full w-full object-cover" />
+                          <img src={image} alt="" className="h-full w-full object-contain p-1" />
                         </button>
                       ))}
                     </div>
@@ -2211,6 +2254,8 @@ export default function Storefront() {
           setCartOpen(false);
           setView('cart');
         }}
+        wishlistProducts={wishlistProducts}
+        onAddWishlistItem={addWishlistProductToCart}
       />
 
       {/* POLICY TEXT VIEW LIGHTBOX */}

@@ -10,7 +10,6 @@ import {
 } from 'lucide-react';
 import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
 import { signOut } from 'firebase/auth';
-import { getApiUrl } from '../lib/api';
 import { 
   collection, doc, getDoc, getDocs, setDoc, 
   addDoc, deleteDoc, updateDoc, serverTimestamp, 
@@ -387,79 +386,24 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
     setUploadingImage(folder);
 
-    const uploadToFirebaseStorage = async (f: File, originalError: string) => {
-      try {
-        const { ref, uploadBytesResumable, getDownloadURL } = await import('firebase/storage');
-        const { storage } = await import('../lib/firebase');
-        
-        const storageRef = ref(storage, `${folder}/${Date.now()}_${f.name}`);
-        const uploadTask = uploadBytesResumable(storageRef, f);
-
-        uploadTask.on('state_changed',
-          null,
-          (error) => {
-            console.error('Firebase Storage fallback failed:', error);
-            triggerToast(`Upload failed. Server error: ${originalError}. Firebase error: ${error.message}`, 'error');
-            setUploadingImage(null);
-          },
-          async () => {
-            const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-            onUploadComplete(downloadURL);
-            triggerToast('Image uploaded successfully via Firebase.');
-            setUploadingImage(null);
-          }
-        );
-      } catch (err: any) {
-        console.error('Firebase Storage import/setup failed:', err);
-        triggerToast(`Upload failed. Server error: ${originalError}. Firebase setup error: ${err.message}`, 'error');
-        setUploadingImage(null);
-      }
-    };
-
-    // Try to upload to our local backend server first as it is 100% reliable
     try {
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const base64Data = (reader.result as string).split(',')[1];
-        try {
-          const targetUrl = getApiUrl('/api/upload');
-          const res = await fetch(targetUrl, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-              fileName: file.name,
-              fileData: base64Data
-            })
-          });
-          
-          let errorMessage = '';
-          const contentType = res.headers.get('content-type');
-          if (contentType && contentType.includes('application/json')) {
-            const data = await res.json();
-            if (!res.ok) {
-              errorMessage = data.error || 'Failed to upload image to backend.';
-            } else {
-              onUploadComplete(data.url);
-              triggerToast('Image uploaded successfully.');
-              setUploadingImage(null);
-              return;
-            }
-          } else {
-            errorMessage = `Server returned status ${res.status}. Make sure the Node backend is restarted.`;
-          }
-          
-          throw new Error(errorMessage);
-        } catch (err: any) {
-          console.warn('Backend upload failed, trying Firebase Storage fallback:', err);
-          uploadToFirebaseStorage(file, err.message || String(err));
-        }
-      };
-      reader.readAsDataURL(file);
+      const { ref, uploadBytes, getDownloadURL } = await import('firebase/storage');
+      const { storage } = await import('../lib/firebase');
+      const cleanedName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+      const storageRef = ref(storage, `${folder}/${Date.now()}_${cleanedName}`);
+
+      await uploadBytes(storageRef, file, {
+        contentType: file.type || 'application/octet-stream'
+      });
+
+      const downloadURL = await getDownloadURL(storageRef);
+      onUploadComplete(downloadURL);
+      triggerToast('Image uploaded successfully to Firebase Storage.');
     } catch (err: any) {
-      console.error('Local upload setup failed, falling back:', err);
-      uploadToFirebaseStorage(file, err.message || String(err));
+      console.error('Firebase Storage upload failed:', err);
+      triggerToast(`Image upload failed: ${err.message || String(err)}`, 'error');
+    } finally {
+      setUploadingImage(null);
     }
   };
 
@@ -1265,7 +1209,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                           <tr key={p.id} className="hover:bg-white/5 transition-colors">
                             <td className="py-4 px-6">
                               <div className="flex items-center gap-3">
-                                <img src={p.images[0]} alt="" className="h-12 w-10 object-cover bg-black rounded" />
+                                <img src={p.images[0]} alt="" className="h-12 w-10 object-contain p-1 bg-black rounded" />
                                 <div>
                                   <span className="text-white font-medium block uppercase text-[12.5px]">{p.name}</span>
                                   <span className="text-white/30 text-[9px] tracking-widest block uppercase mt-0.5">SKU: {p.sku || 'N/A'}</span>
@@ -1354,7 +1298,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       <tr key={c.id} className="hover:bg-white/5 transition-colors">
                         <td className="py-4 px-6">
                           <div className="flex items-center gap-3">
-                            <img src={c.image} alt="" className="h-10 w-12 object-cover bg-black rounded" />
+                            <img src={c.image} alt="" className="h-10 w-12 object-contain p-1 bg-black rounded" />
                             <span className="text-white text-[12px] font-medium uppercase">{c.name}</span>
                           </div>
                         </td>
@@ -1432,7 +1376,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                         <tr key={d.id} className="hover:bg-white/5 transition-colors">
                           <td className="py-4 px-6">
                             <div className="flex items-center gap-3">
-                              <img src={d.image} alt="" className="h-12 w-10 object-cover bg-black rounded shrink-0" />
+                              <img src={d.image} alt="" className="h-12 w-10 object-contain p-1 bg-black rounded shrink-0" />
                               <span className="text-white font-medium block uppercase text-[12.5px]">{d.name}</span>
                             </div>
                           </td>
@@ -2512,7 +2456,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   <div className="space-y-3 max-h-48 overflow-y-auto pr-2">
                     {viewingOrder.items.map((it, i) => (
                       <div key={i} className="flex gap-3 justify-between items-center bg-black/30 border border-white/5 p-2 rounded">
-                        <img src={it.image} alt="" className="h-10 w-8 object-cover rounded bg-black shrink-0" />
+                        <img src={it.image} alt="" className="h-10 w-8 object-contain p-1 rounded bg-black shrink-0" />
                         <div className="flex-1 overflow-hidden ml-1">
                           <span className="text-white block uppercase truncate font-medium">{it.name}</span>
                           <span className="text-white/40 text-[9px] font-mono tracking-widest block uppercase">Qty: {it.quantity} &bull; Size: {it.size}</span>

@@ -17,6 +17,8 @@ interface CartDrawerProps {
   setCart: React.Dispatch<React.SetStateAction<CartItem[]>>;
   onCheckout: () => void;
   onViewCart: () => void;
+  wishlistProducts?: Product[];
+  onAddWishlistItem?: (product: Product) => void;
 }
 
 export default function CartDrawer({
@@ -25,7 +27,9 @@ export default function CartDrawer({
   cart,
   setCart,
   onCheckout,
-  onViewCart
+  onViewCart,
+  wishlistProducts = [],
+  onAddWishlistItem
 }: CartDrawerProps) {
   
   // Persist cart locally for guest users
@@ -171,7 +175,7 @@ export default function CartDrawer({
                       >
                         {/* Image wrapper */}
                         <div className="h-20 w-16 bg-black shrink-0 overflow-hidden rounded border border-white/5 relative">
-                          <img src={item.product.images?.[0]} alt={item.product.name} className="h-full w-full object-cover" />
+                          <img src={item.product.images?.[0]} alt={item.product.name} className="h-full w-full object-contain p-1" />
                           {isItemOOS && (
                             <div className="absolute inset-0 bg-black/70 flex items-center justify-center">
                               <span className="font-mono text-[6.5px] uppercase bg-red-600 px-1 py-0.5 rounded text-white font-bold">OOS</span>
@@ -224,6 +228,37 @@ export default function CartDrawer({
                       </div>
                     );
                   })
+                )}
+
+                {wishlistProducts.length > 0 && (
+                  <div className="pt-4 border-t border-white/10 space-y-4">
+                    <div>
+                      <span className="font-mono text-[8.5px] uppercase tracking-[0.25em] text-white/30 block">Wishlist</span>
+                      <p className="font-mono text-[9px] uppercase tracking-wider text-white/50 mt-1">Saved pieces ready to move into cart.</p>
+                    </div>
+
+                    <div className="space-y-3">
+                      {wishlistProducts.slice(0, 4).map((product) => (
+                        <div key={product.id} className="flex gap-3 items-center border border-white/5 bg-black/20 rounded p-2">
+                          <div className="h-14 w-11 bg-black shrink-0 overflow-hidden rounded border border-white/5">
+                            <img src={product.images?.[0]} alt={product.name} className="h-full w-full object-contain p-1" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <span className="font-display text-[10px] uppercase text-white/80 truncate block">{product.name}</span>
+                            <span className="font-mono text-[8.5px] text-white/35">${product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price} CAD</span>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={product.isOutOfStock || product.inventory <= 0}
+                            onClick={() => onAddWishlistItem?.(product)}
+                            className="px-3 py-2 rounded bg-white/5 hover:bg-white/10 disabled:opacity-30 border border-white/10 text-white font-mono text-[8px] uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed"
+                          >
+                            Add
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 )}
               </div>
 

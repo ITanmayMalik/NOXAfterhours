@@ -60,7 +60,7 @@ export default function ProductCard({ product, onClick, isWishlisted = false, on
         <img
           src={mainImage}
           alt={product.name}
-          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+          className="h-full w-full object-contain p-3 transition-opacity duration-300"
           referrerPolicy="no-referrer"
         />
 
