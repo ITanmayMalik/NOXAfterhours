@@ -368,50 +368,60 @@ app.post('/api/auth/verify-code', async (req, res) => {
   }
 });
 
-// API: Static Sitemap Agent (Auto-Serving Static sitemap.xml)
-app.get('/sitemap.xml', (req, res) => {
+const sitemapUrl = (loc: string, changefreq: string, priority: string) => `  <url>
+    <loc>${loc}</loc>
+    <changefreq>${changefreq}</changefreq>
+    <priority>${priority}</priority>
+  </url>`;
+
+const baseSitemapUrls = [
+  sitemapUrl('https://www.noxafterhours.com/', 'daily', '1.0'),
+  sitemapUrl('https://www.noxafterhours.com/shop', 'daily', '0.9'),
+  sitemapUrl('https://www.noxafterhours.com/collections', 'weekly', '0.8'),
+  sitemapUrl('https://www.noxafterhours.com/sale', 'daily', '0.8'),
+  sitemapUrl('https://www.noxafterhours.com/wishlist', 'monthly', '0.5'),
+  sitemapUrl('https://www.noxafterhours.com/cart', 'monthly', '0.5'),
+  sitemapUrl('https://www.noxafterhours.com/faq', 'monthly', '0.6'),
+  sitemapUrl('https://www.noxafterhours.com/contact', 'monthly', '0.6'),
+  sitemapUrl('https://www.noxafterhours.com/account', 'monthly', '0.5'),
+  sitemapUrl('https://www.noxafterhours.com/shipping-policy', 'monthly', '0.4'),
+  sitemapUrl('https://www.noxafterhours.com/return-policy', 'monthly', '0.4'),
+  sitemapUrl('https://www.noxafterhours.com/refund-policy', 'monthly', '0.4'),
+  sitemapUrl('https://www.noxafterhours.com/privacy-policy', 'monthly', '0.4'),
+  sitemapUrl('https://www.noxafterhours.com/terms-of-service', 'monthly', '0.4'),
+  sitemapUrl('https://www.noxafterhours.com/size-guide', 'monthly', '0.4')
+];
+
+const fallbackCategorySlugs = ['hoodies', 't-shirts', 'pants', 'activewear'];
+
+async function buildSitemapXml() {
+  const categorySlugs = new Set(fallbackCategorySlugs);
+
   try {
-    const distPath = path.join(process.cwd(), 'dist', 'sitemap.xml');
-    const publicPath = path.join(process.cwd(), 'public', 'sitemap.xml');
+    const snap = await db.collection('categories').where('status', '==', 'active').get();
+    snap.forEach(doc => {
+      const category = doc.data();
+      if (category.slug) categorySlugs.add(String(category.slug));
+    });
+  } catch (error) {
+    console.warn('Could not load categories for sitemap; using fallback categories.', error);
+  }
 
-    if (fs.existsSync(distPath)) {
-      res.header('Content-Type', 'application/xml');
-      return res.sendFile(distPath);
-    } else if (fs.existsSync(publicPath)) {
-      res.header('Content-Type', 'application/xml');
-      return res.sendFile(publicPath);
-    }
+  const categoryUrls = Array.from(categorySlugs)
+    .sort()
+    .map(slug => sitemapUrl(`https://www.noxafterhours.com/category/${slug}`, 'weekly', '0.7'));
 
-    // Direct fallback if filesystem is read-only or files are missing
-    res.header('Content-Type', 'application/xml');
-    res.send(`<?xml version="1.0" encoding="UTF-8"?>
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://www.noxafterhours.com/</loc>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
-  <url>
-    <loc>https://www.noxafterhours.com/shop</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
-    <loc>https://www.noxafterhours.com/waitlist</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://www.noxafterhours.com/restock</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://www.noxafterhours.com/collections</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
-</urlset>`);
+${[...baseSitemapUrls, ...categoryUrls].join('\n')}
+</urlset>`;
+}
+
+// API: Sitemap Agent
+app.get('/sitemap.xml', async (req, res) => {
+  try {
+    res.header('Content-Type', 'application/xml');
+    res.send(await buildSitemapXml());
   } catch (error) {
     console.error('Static sitemap serving error:', error);
     res.status(500).send('Error serving sitemap');

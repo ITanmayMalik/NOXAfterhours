@@ -56,11 +56,11 @@ export default function ProductCard({ product, onClick, isWishlisted = false, on
       aria-label={`View ${product.name}`}
     >
       {/* Visual Canvas Wrapper */}
-      <div className="relative aspect-[3/4] w-full bg-brand-gray overflow-hidden border border-white/5 rounded">
+      <div className="relative aspect-[4/5] w-full bg-transparent overflow-hidden border border-white/5 rounded">
         <img
           src={mainImage}
           alt={product.name}
-          className="h-full w-full object-contain p-3 transition-opacity duration-300"
+          className="h-full w-full object-contain p-2 sm:p-4 transition-opacity duration-300"
           referrerPolicy="no-referrer"
         />
 
@@ -104,16 +104,10 @@ export default function ProductCard({ product, onClick, isWishlisted = false, on
           ))}
         </div>
 
-        {/* Quick details on hover */}
-        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-center pb-6">
-          <span className="font-sans text-[9px] uppercase tracking-widest text-black bg-white px-4 py-2 rounded-full font-bold shadow-lg">
-            {(product.isOutOfStock || product.inventory <= 0) ? 'OUT OF STOCK' : 'VIEW DETAILS'}
-          </span>
-        </div>
       </div>
 
       {/* Narrative block */}
-      <div className="flex flex-col gap-1 px-1">
+      <div className="flex flex-col gap-1.5 px-1">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-sans tracking-widest text-white/30 uppercase">
             {product.categoryName}
@@ -126,10 +120,10 @@ export default function ProductCard({ product, onClick, isWishlisted = false, on
         </div>
 
         <div className="flex justify-between items-start gap-4 mt-0.5">
-          <span className="font-display font-medium text-xs uppercase tracking-wider group-hover:underline text-white/90 leading-tight">
+          <span className="font-display font-medium text-sm uppercase tracking-wider group-hover:underline text-white/90 leading-tight">
             {product.name}
           </span>
-          <div className="flex flex-col items-end shrink-0 font-sans text-xs text-white">
+          <div className="flex flex-col items-end shrink-0 font-sans text-sm text-white">
             {hasSalePrice ? (
               <>
                 <span className="text-red-400 font-semibold">${product.salePrice}</span>

@@ -174,7 +174,7 @@ export default function CartDrawer({
                         className={`flex gap-4 border-b border-white/5 pb-4 last:border-0 last:pb-0 ${isItemOOS ? 'opacity-50' : ''}`}
                       >
                         {/* Image wrapper */}
-                        <div className="h-20 w-16 bg-black shrink-0 overflow-hidden rounded border border-white/5 relative">
+                        <div className="h-20 w-16 bg-transparent shrink-0 overflow-hidden rounded border border-white/5 relative">
                           <img src={item.product.images?.[0]} alt={item.product.name} className="h-full w-full object-contain p-1" />
                           {isItemOOS && (
                             <div className="absolute inset-0 bg-black/70 flex items-center justify-center">
@@ -240,7 +240,7 @@ export default function CartDrawer({
                     <div className="space-y-3">
                       {wishlistProducts.slice(0, 4).map((product) => (
                         <div key={product.id} className="flex gap-3 items-center border border-white/5 bg-black/20 rounded p-2">
-                          <div className="h-14 w-11 bg-black shrink-0 overflow-hidden rounded border border-white/5">
+                          <div className="h-14 w-11 bg-transparent shrink-0 overflow-hidden rounded border border-white/5">
                             <img src={product.images?.[0]} alt={product.name} className="h-full w-full object-contain p-1" />
                           </div>
                           <div className="flex-1 min-w-0">
@@ -253,7 +253,7 @@ export default function CartDrawer({
                             onClick={() => onAddWishlistItem?.(product)}
                             className="px-3 py-2 rounded bg-white/5 hover:bg-white/10 disabled:opacity-30 border border-white/10 text-white font-mono text-[8px] uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed"
                           >
-                            Add
+                            Select
                           </button>
                         </div>
                       ))}

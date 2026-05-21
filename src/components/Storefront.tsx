@@ -360,7 +360,6 @@ export default function Storefront() {
   };
 
   const openProduct = (product: Product) => {
-    setSelectedProduct(product);
     setActiveImageIndex(0);
   };
 
@@ -388,8 +387,10 @@ export default function Storefront() {
     setSelectedProduct(null);
   };
 
-  const addWishlistProductToCart = (product: Product) => {
-    addToCart(product, product.sizes?.[0] || 'OS', product.colors?.[0] || 'Default');
+  const openProductForSelection = (product: Product) => {
+    setCartOpen(false);
+    openProduct(product);
+    navigateTo(`/product/${product.slug || product.id}`);
   };
 
   const toggleWishlist = (product: Product) => {
@@ -637,7 +638,7 @@ export default function Storefront() {
                   <p className="text-[10px] uppercase text-white/30 tracking-widest font-sans">No products available yet.</p>
                 </div>
               ) : (
-                <div id="featured-items-grid" className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
+                <div id="featured-items-grid" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-10 gap-y-14">
                   {products
                     .filter(p => p.status === 'active' && (p.isFeatured || p.isNewArrival))
                     .slice(0, 3)
@@ -647,7 +648,7 @@ export default function Storefront() {
                         product={product}
                         onClick={() => {
                           openProduct(product);
-                          navigateTo(`/product/${product.slug}`);
+                          navigateTo(`/product/${product.slug || product.id}`);
                         }}
                         isWishlisted={!!product.id && wishlistIds.includes(product.id)}
                         onToggleWishlist={toggleWishlist}
@@ -738,7 +739,7 @@ export default function Storefront() {
           </div>
         ) : currentView === 'product-detail' ? (
           /* DEDICATED PRODUCT ACCORD SCREEN */
-          <div className="max-w-5xl mx-auto px-6 py-16 text-left font-sans">
+          <div className="max-w-[1400px] mx-auto px-6 sm:px-12 py-20 text-left font-sans">
             {(() => {
               // Extract slug from URL path, standard: /product/:slug
               const pathParts = currentPath.split('/').filter(Boolean);
@@ -765,21 +766,30 @@ export default function Storefront() {
                 ? productToRender.images
                 : ['https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'];
               const safeImageIndex = Math.min(activeImageIndex, productImages.length - 1);
+              const sizeOptions = productToRender.sizes || [];
+              const colorOptions = productToRender.colors || [];
+              const needsSize = sizeOptions.length > 0;
+              const needsColor = colorOptions.length > 0;
+              const canAddProductToCart =
+                !productToRender.isOutOfStock &&
+                productToRender.inventory > 0 &&
+                (!needsSize || Boolean(chosenSize)) &&
+                (!needsColor || Boolean(chosenColor));
               const nextImage = (delta: number) => {
                 setActiveImageIndex((current) => (current + delta + productImages.length) % productImages.length);
               };
 
               return (
                 <>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-12 sm:gap-16 pt-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(360px,0.75fr)] gap-12 sm:gap-16 pt-6">
                   
                   {/* Images and back path links */}
                   <div className="space-y-4">
-                    <div className="aspect-square w-full rounded-lg overflow-hidden border border-white/5 bg-black/60 relative group">
+                    <div className="aspect-[4/5] sm:aspect-square w-full rounded-lg overflow-hidden border border-white/5 bg-transparent relative group">
                       <img 
                         src={productImages[safeImageIndex]} 
                         alt={productToRender.name}
-                        className="w-full h-full object-contain p-4 transition-opacity duration-300"
+                        className="w-full h-full object-contain p-3 sm:p-6 transition-opacity duration-300"
                       />
                       {productImages.length > 1 && (
                         <>
@@ -831,9 +841,9 @@ export default function Storefront() {
 
                   {/* Specific details panel */}
                   <div className="flex flex-col justify-start space-y-6 text-left">
-                    <div className="border-b border-white/5 pb-4 space-y-1">
+                    <div className="border-b border-white/5 pb-5 space-y-2">
                       <span className="text-[9px] font-sans tracking-[0.25em] text-[#d6cbbc] uppercase">{productToRender.categoryName || 'GENERAL APPAREL'}</span>
-                      <h1 className="font-display font-light text-2xl sm:text-3xl tracking-normal uppercase text-white leading-tight font-sans">{productToRender.name}</h1>
+                      <h1 className="font-display font-light text-3xl sm:text-4xl tracking-normal uppercase text-white leading-tight font-sans">{productToRender.name}</h1>
                       {productToRender.dropName && (
                         <span className="text-[9.5px] uppercase tracking-wider text-white/30 block">Series Launch: {productToRender.dropName}</span>
                       )}
@@ -850,19 +860,19 @@ export default function Storefront() {
                       )}
                     </div>
 
-                    <p className="text-[10px] text-white/50 leading-relaxed uppercase tracking-wide">
+                    <p className="text-sm text-white/55 leading-relaxed tracking-wide">
                       {productToRender.description}
                     </p>
 
-                    {productToRender.sizes?.length > 0 && (
+                    {sizeOptions.length > 0 && (
                       <div className="space-y-2.5 border-t border-white/5 pt-4">
-                        <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc] font-bold block">Apparel Fit Frame</span>
+                        <span className="text-[10px] uppercase tracking-widest text-[#d6cbbc] font-bold block">Size</span>
                         <div className="flex flex-wrap gap-2">
-                          {productToRender.sizes.map(sz => (
+                          {sizeOptions.map(sz => (
                             <button
                               key={sz}
                               onClick={() => setChosenSize(sz)}
-                              className={`px-4 py-2 border text-[9.5px] tracking-widest uppercase font-bold duration-150 cursor-pointer ${
+                              className={`px-5 py-3 border text-[10px] tracking-widest uppercase font-bold duration-150 cursor-pointer ${
                                 chosenSize === sz 
                                   ? 'bg-white border-white text-black' 
                                   : 'bg-transparent border-white/10 text-white hover:border-white/30'
@@ -875,15 +885,15 @@ export default function Storefront() {
                       </div>
                     )}
 
-                    {productToRender.colors?.length > 0 && (
+                    {colorOptions.length > 0 && (
                       <div className="space-y-2.5 border-t border-white/5 pt-4">
-                        <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc] font-bold block">Spec Formulated Dye</span>
+                        <span className="text-[10px] uppercase tracking-widest text-[#d6cbbc] font-bold block">Color</span>
                         <div className="flex flex-wrap gap-2">
-                          {productToRender.colors.map(col => (
+                          {colorOptions.map(col => (
                             <button
                               key={col}
                               onClick={() => setChosenColor(col)}
-                              className={`px-4 py-2 border text-[9px] uppercase tracking-wider font-semibold duration-150 cursor-pointer ${
+                              className={`px-5 py-3 border text-[10px] uppercase tracking-wider font-semibold duration-150 cursor-pointer ${
                                 chosenColor === col 
                                   ? 'bg-white border-white text-black' 
                                   : 'bg-transparent border-white/10 text-white/75 hover:border-white/30'
@@ -902,9 +912,10 @@ export default function Storefront() {
 
                     <div className="grid grid-cols-[1fr_auto] gap-3 mt-4">
                       <button
-                        disabled={productToRender.isOutOfStock || productToRender.inventory <= 0}
+                        disabled={!canAddProductToCart}
                         onClick={() => {
-                          addToCart(productToRender, chosenSize || productToRender.sizes[0] || 'OS', chosenColor || productToRender.colors[0] || 'Default');
+                          if (!canAddProductToCart) return;
+                          addToCart(productToRender, chosenSize || 'OS', chosenColor || 'Default');
                           setCartOpen(true);
                         }}
                         className="w-full bg-white hover:bg-neutral-200 text-black font-sans text-[9.5px] uppercase font-bold tracking-[0.2em] py-4 rounded duration-150 cursor-pointer disabled:bg-white/10 disabled:text-white/20 disabled:cursor-not-allowed flex items-center justify-center gap-2"
@@ -925,6 +936,11 @@ export default function Storefront() {
                         <Heart className={`h-4 w-4 ${productToRender.id && wishlistIds.includes(productToRender.id) ? 'fill-current' : ''}`} />
                       </button>
                     </div>
+                    {!canAddProductToCart && !(productToRender.isOutOfStock || productToRender.inventory <= 0) && (
+                      <p className="text-[10px] uppercase tracking-widest text-white/35">
+                        Select Size and Color before adding to cart.
+                      </p>
+                    )}
                   </div>
                 </div>
                 <ProductReviews productId={productToRender.id} productToRender={productToRender} />
@@ -933,7 +949,7 @@ export default function Storefront() {
             })()}
           </div>
         ) : currentView === 'wishlist' ? (
-          <div className="max-w-6xl mx-auto px-6 py-16 text-left font-sans">
+          <div className="max-w-7xl mx-auto px-6 sm:px-10 py-20 text-left font-sans">
             <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between">
               <div>
                 <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Saved Pieces</span>
@@ -961,7 +977,7 @@ export default function Storefront() {
                     product={product}
                     onClick={() => {
                       openProduct(product);
-                      navigateTo(`/product/${product.slug}`);
+                      navigateTo(`/product/${product.slug || product.id}`);
                     }}
                     isWishlisted={!!product.id && wishlistIds.includes(product.id)}
                     onToggleWishlist={toggleWishlist}
@@ -972,7 +988,7 @@ export default function Storefront() {
           </div>
         ) : currentView === 'cart' ? (
           /* DEDICATED FULL SCREEN CART PAGE */
-          <div className="max-w-4xl mx-auto px-6 py-16 text-left font-sans">
+          <div className="max-w-5xl mx-auto px-6 sm:px-10 py-20 text-left font-sans">
             <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between font-sans">
               <div>
                 <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">SHOPPING CART</span>
@@ -1000,7 +1016,7 @@ export default function Storefront() {
                       key={`${item.product.id}-${item.size}-${item.color}-${idx}`} 
                       className="flex gap-4 p-4 border border-white/5 bg-[#080808]/60 rounded-md relative text-left"
                     >
-                      <div className="h-20 w-20 rounded bg-black/40 border border-white/5 overflow-hidden flex-shrink-0">
+                      <div className="h-24 w-24 rounded bg-transparent border border-white/5 overflow-hidden flex-shrink-0">
                         <img 
                           src={item.product.images?.[0] || 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'} 
                           alt={item.product.name} 
@@ -1114,7 +1130,7 @@ export default function Storefront() {
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                       {wishlistProducts.slice(0, 4).map((product) => (
                         <div key={product.id} className="border border-white/5 bg-[#080808]/60 rounded p-3 flex gap-3 items-center">
-                          <div className="h-16 w-12 rounded bg-black/40 border border-white/5 overflow-hidden shrink-0">
+                          <div className="h-[72px] w-14 rounded bg-transparent border border-white/5 overflow-hidden shrink-0">
                             <img src={product.images?.[0]} alt={product.name} className="h-full w-full object-contain p-1" />
                           </div>
                           <div className="flex-1 min-w-0">
@@ -1123,11 +1139,11 @@ export default function Storefront() {
                             <button
                               type="button"
                               disabled={product.isOutOfStock || product.inventory <= 0}
-                              onClick={() => addWishlistProductToCart(product)}
-                              className="mt-2 text-[8px] uppercase tracking-widest text-white hover:text-[#d6cbbc] disabled:text-white/20 cursor-pointer disabled:cursor-not-allowed bg-transparent border-0 p-0"
-                            >
-                              Add to cart
-                            </button>
+                        onClick={() => openProductForSelection(product)}
+                        className="mt-2 text-[8px] uppercase tracking-widest text-white hover:text-[#d6cbbc] disabled:text-white/20 cursor-pointer disabled:cursor-not-allowed bg-transparent border-0 p-0"
+                      >
+                        Select options
+                      </button>
                           </div>
                         </div>
                       ))}
@@ -1831,7 +1847,7 @@ export default function Storefront() {
           </div>
         ) : (
           /* GENERAL SHOP VIEW FOR APPAREL CATALOGS */
-          <div className="max-w-7xl mx-auto px-6 sm:px-12 py-10 font-sans">
+          <div className="max-w-[1500px] mx-auto px-6 sm:px-12 py-14 font-sans">
             
             {/* Sector Title header */}
             <div className="flex flex-col gap-1 text-left mb-10 pb-4 border-b border-white/5">
@@ -1985,14 +2001,14 @@ export default function Storefront() {
               </div>
             ) : (
               /* PRODUCTS MAIN GRID */
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-10 gap-y-14">
                 {finalDisplayCatalog.map(product => (
                   <ProductCard
                     key={product.id}
                     product={product}
                     onClick={() => {
                       openProduct(product);
-                      navigateTo(`/product/${product.slug}`);
+                      navigateTo(`/product/${product.slug || product.id}`);
                     }}
                     isWishlisted={!!product.id && wishlistIds.includes(product.id)}
                     onToggleWishlist={toggleWishlist}
@@ -2006,56 +2022,125 @@ export default function Storefront() {
       </main>
 
       {/* FOOTER COVENANT */}
-      <footer id="brand-core-footer" className="border-t border-white/5 bg-[#050505] py-16 px-6 sm:px-12 relative z-20">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-10 font-sans text-left">
-          
-          <div className="space-y-4">
-            <img src="/nox-logo.png" alt="NOX" className="h-6 w-auto invert brightness-200" />
-            <p className="text-[9px] uppercase tracking-wider text-white/30 leading-relaxed">
-              Premium heavyweight streetwear.
-            </p>
-            <p className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]">© 2026 NOX PROJECTS INC.</p>
-          </div>
-
-          {/* Core navigation */}
-          <div className="space-y-3">
-            <h4 className="text-[10.5px] uppercase tracking-widest font-semibold text-[#d6cbbc]/95">SITEMAP</h4>
-            <div className="flex flex-col gap-2 text-[9px] uppercase tracking-wider text-white/40 font-medium">
-              <button onClick={() => setView('home')} className="hover:text-white cursor-pointer text-left pl-0">Home</button>
-              <button onClick={() => setView('shop')} className="hover:text-white cursor-pointer text-left pl-0">Shop Apparel</button>
-              <button onClick={() => setView('collections')} className="hover:text-white cursor-pointer text-left pl-0">Drops Archives</button>
-              <button onClick={() => setView('account')} className="hover:text-white cursor-pointer text-left pl-0">Customer Account</button>
+      <footer id="brand-core-footer" className="border-t border-white/10 bg-black relative z-20 text-left font-sans">
+        <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] border-b border-white/10">
+          <div className="min-h-[320px] px-6 sm:px-12 lg:px-16 py-14 sm:py-16 flex flex-col justify-between gap-12">
+            <div className="space-y-7">
+              <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl leading-[0.98] font-semibold tracking-normal text-white max-w-2xl">
+                Build your afterhours uniform.
+              </h2>
+              <button
+                onClick={() => setView('shop')}
+                className="group inline-flex items-center gap-5 bg-transparent border-0 pl-0 text-white cursor-pointer"
+              >
+                <span className="text-xs uppercase tracking-[0.22em] font-bold">Shop the latest drop</span>
+                <span className="h-px w-12 bg-white/40 group-hover:w-16 group-hover:bg-white transition-all" />
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="space-y-4">
+              <img src="/nox-logo.png" alt="NOX" className="h-9 w-auto invert brightness-200" />
+              <p className="text-[10px] uppercase tracking-[0.22em] text-white/40">
+                NOX. Afterhours by The NOX Projects
+              </p>
             </div>
           </div>
 
-          {/* Policy Links Dialog Triggers */}
-          <div className="space-y-3">
-            <h4 className="text-[10.5px] uppercase tracking-widest font-semibold text-[#d6cbbc]/95">INFORMATION</h4>
-            <div className="flex flex-col gap-2 text-[9px] uppercase tracking-wider text-white/40 font-medium">
-              <button onClick={() => setView('shipping-policy')} className="hover:text-white cursor-pointer text-left pl-0">Shipping Policy</button>
-              <button onClick={() => setView('return-policy')} className="hover:text-white cursor-pointer text-left pl-0">Return Policy</button>
-              <button onClick={() => setView('refund-policy')} className="hover:text-white cursor-pointer text-left pl-0">Refund Policy</button>
-              <button onClick={() => setView('privacy-policy')} className="hover:text-white cursor-pointer text-left pl-0">Privacy Policy</button>
-              <button onClick={() => setView('terms-of-service')} className="hover:text-white cursor-pointer text-left pl-0">Terms of Service</button>
+          <div className="border-t lg:border-t-0 lg:border-l border-white/10 px-6 sm:px-12 py-14 sm:py-16 flex flex-col justify-between gap-16">
+            <div className="space-y-6">
+              <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Contact Info</h3>
+              <div className="space-y-5 text-sm text-white/80">
+                <div className="flex items-center gap-4">
+                  <MapPin className="h-4 w-4 text-white/60" />
+                  <span>Calgary & Edmonton, Alberta, CA</span>
+                </div>
+                <button
+                  onClick={() => setView('contact')}
+                  className="flex items-center gap-4 bg-transparent border-0 p-0 text-white/80 hover:text-white cursor-pointer"
+                >
+                  <Mail className="h-4 w-4 text-white/60" />
+                  <span>Contact NOX. Afterhours</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-5">
+              <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Connect</h3>
+              <div className="flex items-center gap-5 text-white/70">
+                <a href="https://www.instagram.com/nox.afterhours/" target="_blank" rel="noreferrer" className="hover:text-white transition" aria-label="NOX Afterhours Instagram">
+                  <Instagram className="h-5 w-5" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1.85fr] border-b border-white/10">
+          <div className="px-6 sm:px-12 lg:px-16 py-10 border-b md:border-r xl:border-b-0 border-white/10 space-y-5">
+            <h4 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Sitemap</h4>
+            <div className="flex flex-col gap-3 text-sm uppercase tracking-wider text-white font-bold">
+              <button onClick={() => setView('home')} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Home</button>
+              <button onClick={() => setView('shop')} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Shop</button>
+              <button onClick={() => setView('collections')} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Collections</button>
+              <button onClick={() => setView('wishlist')} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Wishlist</button>
+              <button onClick={() => setView('cart')} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Cart</button>
+              <button onClick={() => setView('contact')} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Contact</button>
             </div>
           </div>
 
-          {/* Interactive Utility support links */}
-          <div className="space-y-3">
-            <h4 className="text-[10.5px] uppercase tracking-widest font-semibold text-[#d6cbbc]/95">HELP & SUPPORT</h4>
-            <div className="flex flex-col gap-2 text-[9px] uppercase tracking-wider text-white/40 font-medium">
-              <button onClick={() => setView('faq')} className="hover:text-white cursor-pointer text-left pl-0">FAQ</button>
+          <div className="px-6 sm:px-12 py-10 border-b xl:border-b-0 xl:border-r border-white/10 space-y-5">
+            <h4 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Shop By Category</h4>
+            <div className="flex flex-col gap-3 text-sm uppercase tracking-wider text-white/65 font-bold">
+              <button onClick={() => setView('shop-sale')} className="hover:text-white cursor-pointer text-left pl-0">Sale</button>
+              {categories.filter(c => c.status === 'active').length === 0 ? (
+                <button onClick={() => setView('shop')} className="hover:text-white cursor-pointer text-left pl-0">All Categories</button>
+              ) : (
+                categories.filter(c => c.status === 'active').map(cat => (
+                  <button key={cat.id} onClick={() => setView(`category-${cat.slug}`)} className="hover:text-white cursor-pointer text-left pl-0">
+                    {cat.name}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="px-6 sm:px-12 py-10 border-b md:border-r xl:border-b-0 border-white/10 space-y-5">
+            <h4 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Customer Care</h4>
+            <div className="flex flex-col gap-3 text-sm uppercase tracking-wider text-white/65 font-bold">
+              <button onClick={() => setView('account')} className="hover:text-white cursor-pointer text-left pl-0">Account</button>
               <button onClick={() => setView('size-guide')} className="hover:text-white cursor-pointer text-left pl-0">Size Guide</button>
-              <button onClick={() => setView('contact')} className="hover:text-white cursor-pointer text-left pl-0">Contact Us</button>
+              <button onClick={() => setView('shipping-policy')} className="hover:text-white cursor-pointer text-left pl-0">Shipping Policy</button>
+              <button onClick={() => setView('return-policy')} className="hover:text-white cursor-pointer text-left pl-0">Returns</button>
+              <button onClick={() => setView('refund-policy')} className="hover:text-white cursor-pointer text-left pl-0">Refunds</button>
+              <button onClick={() => setView('privacy-policy')} className="hover:text-white cursor-pointer text-left pl-0">Privacy</button>
+              <button onClick={() => setView('terms-of-service')} className="hover:text-white cursor-pointer text-left pl-0">Terms</button>
+              <button onClick={() => setView('faq')} className="hover:text-white cursor-pointer text-left pl-0">FAQ</button>
             </div>
           </div>
 
+          <div className="px-6 sm:px-12 py-10 space-y-12 flex flex-col justify-between">
+            <div className="space-y-5">
+              <h4 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Brand Statement</h4>
+              <p className="text-base sm:text-lg leading-relaxed text-white font-semibold max-w-xl">
+                Limited-run streetwear built for late nights, heavy rotation, and clean everyday silhouettes. Designed in Alberta for the ones who move after hours.
+              </p>
+            </div>
+            <div className="space-y-2">
+              <p className="text-[10px] uppercase tracking-[0.28em] text-white/35">Copyright 2026 NOX. Afterhours</p>
+              <p className="text-[10px] uppercase tracking-[0.28em] text-white/25">NOX. Afterhours by The NOX Projects</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="px-6 sm:px-12 lg:px-16 py-5 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between text-[9px] uppercase tracking-[0.28em] text-white/35">
+          <span>Calgary / Edmonton</span>
+          <span>Engineered in Alberta</span>
         </div>
       </footer>
 
       {/* SINGLE APPAREL SPECIFICATIONS DETAIL DIALOG */}
       <AnimatePresence>
-        {selectedProduct && (
+        {false && selectedProduct && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             {(() => {
               const modalImages = selectedProduct.images?.length
@@ -2167,7 +2252,7 @@ export default function Storefront() {
                   {/* Size Weight selections */}
                   {selectedProduct.sizes?.length > 0 && selectedProduct.sizes[0] !== 'OS' && (
                     <div>
-                      <span className="block text-[8px] uppercase tracking-widest text-white/40 mb-2 font-semibold">CHOOSE GEOMETRIC SIZE</span>
+                      <span className="block text-[8px] uppercase tracking-widest text-white/40 mb-2 font-semibold">Size</span>
                       <div className="flex flex-wrap gap-2">
                         {selectedProduct.sizes.map(sz => (
                           <button
@@ -2185,7 +2270,7 @@ export default function Storefront() {
                   {/* Colors selectors */}
                   {selectedProduct.colors?.length > 0 && (
                     <div>
-                      <span className="block text-[8px] uppercase tracking-widest text-white/40 mb-2 font-semibold">SELECT COLORWAY</span>
+                      <span className="block text-[8px] uppercase tracking-widest text-white/40 mb-2 font-semibold">Color</span>
                       <div className="flex flex-wrap gap-2">
                         {selectedProduct.colors.map(col => (
                           <button
@@ -2255,7 +2340,7 @@ export default function Storefront() {
           setView('cart');
         }}
         wishlistProducts={wishlistProducts}
-        onAddWishlistItem={addWishlistProductToCart}
+        onAddWishlistItem={openProductForSelection}
       />
 
       {/* POLICY TEXT VIEW LIGHTBOX */}

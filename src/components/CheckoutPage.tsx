@@ -517,7 +517,7 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
                 : item.product.price;
               return (
                 <div key={id} className="flex gap-4 border-b border-white/5 pb-3 last:border-0 last:pb-0">
-                  <div className="h-16 w-12 bg-black shrink-0 overflow-hidden rounded border border-white/10">
+                  <div className="h-16 w-12 bg-transparent shrink-0 overflow-hidden rounded border border-white/10">
                     <img src={item.product.images?.[0]} alt={item.product.name} className="h-full w-full object-contain p-1" />
                   </div>
                   <div className="flex-1 flex flex-col justify-between py-0.5 text-xs">

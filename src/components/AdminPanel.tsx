@@ -1209,7 +1209,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                           <tr key={p.id} className="hover:bg-white/5 transition-colors">
                             <td className="py-4 px-6">
                               <div className="flex items-center gap-3">
-                                <img src={p.images[0]} alt="" className="h-12 w-10 object-contain p-1 bg-black rounded" />
+                                <img src={p.images[0]} alt="" className="h-12 w-10 object-contain p-1 bg-transparent rounded" />
                                 <div>
                                   <span className="text-white font-medium block uppercase text-[12.5px]">{p.name}</span>
                                   <span className="text-white/30 text-[9px] tracking-widest block uppercase mt-0.5">SKU: {p.sku || 'N/A'}</span>
@@ -1298,7 +1298,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       <tr key={c.id} className="hover:bg-white/5 transition-colors">
                         <td className="py-4 px-6">
                           <div className="flex items-center gap-3">
-                            <img src={c.image} alt="" className="h-10 w-12 object-contain p-1 bg-black rounded" />
+                            <img src={c.image} alt="" className="h-10 w-12 object-contain p-1 bg-transparent rounded" />
                             <span className="text-white text-[12px] font-medium uppercase">{c.name}</span>
                           </div>
                         </td>
@@ -1376,7 +1376,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                         <tr key={d.id} className="hover:bg-white/5 transition-colors">
                           <td className="py-4 px-6">
                             <div className="flex items-center gap-3">
-                              <img src={d.image} alt="" className="h-12 w-10 object-contain p-1 bg-black rounded shrink-0" />
+                              <img src={d.image} alt="" className="h-12 w-10 object-contain p-1 bg-transparent rounded shrink-0" />
                               <span className="text-white font-medium block uppercase text-[12.5px]">{d.name}</span>
                             </div>
                           </td>
@@ -2456,7 +2456,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   <div className="space-y-3 max-h-48 overflow-y-auto pr-2">
                     {viewingOrder.items.map((it, i) => (
                       <div key={i} className="flex gap-3 justify-between items-center bg-black/30 border border-white/5 p-2 rounded">
-                        <img src={it.image} alt="" className="h-10 w-8 object-contain p-1 rounded bg-black shrink-0" />
+                        <img src={it.image} alt="" className="h-10 w-8 object-contain p-1 rounded bg-transparent shrink-0" />
                         <div className="flex-1 overflow-hidden ml-1">
                           <span className="text-white block uppercase truncate font-medium">{it.name}</span>
                           <span className="text-white/40 text-[9px] font-mono tracking-widest block uppercase">Qty: {it.quantity} &bull; Size: {it.size}</span>
