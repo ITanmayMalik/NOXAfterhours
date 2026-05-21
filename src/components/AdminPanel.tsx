@@ -2822,3 +2822,4 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     </div>
   );
 }
+  
