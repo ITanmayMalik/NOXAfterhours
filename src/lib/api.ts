@@ -15,11 +15,7 @@ export function getApiUrl(subpath: string): string {
 
   const cleanSubpath = subpath.startsWith('/') ? subpath : `/${subpath}`;
 
-  if (!isLocalDev) {
-    // Production Cloud Function endpoint
-    const projectId = firebaseConfig.projectId || 'noxprojects';
-    return `https://us-central1-${projectId}.cloudfunctions.net/api${cleanSubpath}`;
-  }
-
+  // Using the relative path in production leverages your firebase.json rewrites,
+  // making requests under the same domain and completely eliminating CORS preflight errors.
   return cleanSubpath;
 }
