@@ -261,7 +261,7 @@ app.post('/api/auth/send-code', async (req, res) => {
         });
 
         await transporter.sendMail({
-          from: `"NOX AFTERHOURS" <${smtpUser}>`,
+          from: process.env.SMTP_FROM || `"NOX AFTERHOURS" <${smtpUser}>`,
           to: cleanEmail,
           subject: `${code} is your NOX verification code`,
           text: `NOX AFTERHOURS OPERATIONS CENTRAL\n\nYour one-time authorization code is: ${code}\n\nThis code will expire in 15 minutes. Please use it to complete setting up your account.`,
@@ -288,7 +288,22 @@ app.post('/api/auth/send-code', async (req, res) => {
     }
 
     // In development mode or when SMTP is not configured, we return the code to simplify building/previewing.
-    const isDev = process.env.NODE_ENV !== 'production' || !smtpUser;
+    const isDev = process.env.NODE_ENV !== 'production';
+
+    if (!isDev && (!smtpUser || !smtpPass)) {
+      return res.status(500).json({
+        error: 'SMTP is not configured. Add SMTP_USER and SMTP_PASS in Hostinger environment variables.'
+      });
+    }
+
+    if (!isDev && !emailSent) {
+      return res.status(500).json({
+        error: smtpError
+          ? `SMTP failed to send verification email: ${smtpError}`
+          : 'SMTP failed to send verification email.'
+      });
+    }
+
     res.json({
       success: true,
       emailSent,
