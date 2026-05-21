@@ -21,17 +21,50 @@ if (fs.existsSync(firebaseConfigPath)) {
   }
 }
 
+function parseFirebaseServiceAccount() {
+  const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT;
+  const rawBase64 = process.env.FIREBASE_SERVICE_ACCOUNT_BASE64;
+
+  if (!rawJson && !rawBase64) {
+    return null;
+  }
+
+  const source = rawBase64
+    ? Buffer.from(rawBase64, 'base64').toString('utf8')
+    : rawJson || '';
+
+  const serviceAccount = JSON.parse(source);
+
+  if (typeof serviceAccount.private_key === 'string') {
+    serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+  }
+
+  return serviceAccount;
+}
+
 // Initialize Firebase Admin SDK
-// Uses default credentials inside Cloud Run, falling back to local configurations
+// Hostinger needs an explicit service account; Google default credentials only
+// work inside Firebase/Google-managed runtimes.
 try {
   if (admin.apps.length === 0) {
-    admin.initializeApp({
-      projectId: firebaseConfig.projectId || process.env.GCLOUD_PROJECT
-    });
-    console.log('Firebase Admin initialized with project:', firebaseConfig.projectId);
+    const serviceAccount = parseFirebaseServiceAccount();
+
+    if (serviceAccount) {
+      admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
+        projectId: serviceAccount.project_id || firebaseConfig.projectId
+      });
+      console.log('Firebase Admin initialized with service account.');
+    } else {
+      admin.initializeApp({
+        projectId: firebaseConfig.projectId || process.env.GCLOUD_PROJECT
+      });
+      console.log('Firebase Admin initialized with default credentials.');
+    }
   }
 } catch (err) {
   console.error('Firebase Admin initialization failed:', err);
+  throw err;
 }
 
 const db = admin.firestore();
@@ -947,9 +980,6 @@ app.use('/api', (req, res) => {
 
 // Start core fullstack engine
 async function startServer() {
-  // Execute pre-flight DB seeding and cleanups
-  await bootstrapDatabase();
-
   // Vite Integration for Hot Middleware support during development mode
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
@@ -970,6 +1000,12 @@ async function startServer() {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server launched successfully. Listening at PORT: ${PORT}`);
   });
+
+  // Run database seeding after the HTTP server is already listening. Hostinger
+  // marks apps unhealthy if startup waits too long on external services.
+  bootstrapDatabase().catch((err) => {
+    console.error('Database pre-flight bootstrap failed:', err);
+  });
 }
 
 // Export as Firebase Cloud Function v2
@@ -980,7 +1016,9 @@ export const api = onRequest({
   memory: '256MiB'
 }, app);
 
-// Only start the local server if we are not running inside the Firebase Functions environment
-if (!process.env.FUNCTION_NAME && !process.env.FIREBASE_CONFIG) {
+// Only skip the HTTP listener inside managed Firebase/Cloud Run functions.
+// Hostinger may have FIREBASE_CONFIG set as a normal env var, so do not use
+// that as a reason to suppress app.listen().
+if (!process.env.FUNCTION_NAME && !process.env.FUNCTION_TARGET && !process.env.K_SERVICE) {
   startServer();
 }
