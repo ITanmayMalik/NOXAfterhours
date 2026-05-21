@@ -657,8 +657,10 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     const f = e.currentTarget as HTMLFormElement;
     const formValues = new FormData(f);
 
+    const normalizedCode = (formValues.get('code') as string).toUpperCase().replace(/[^A-Z0-9]/g, '');
+
     const dData = {
-      code: (formValues.get('code') as string).toUpperCase().replace(/[^A-Z0-9]/g, ''),
+      code: normalizedCode,
       type: formValues.get('type') as 'percentage' | 'fixed',
       value: parseFloat(formValues.get('value') as string),
       active: formValues.get('active') === 'true',
@@ -670,11 +672,16 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
     try {
       if (editingDiscount?.id) {
-        await updateDoc(doc(db, 'discounts', editingDiscount.id), dData);
+        if (editingDiscount.id !== normalizedCode) {
+          await setDoc(doc(db, 'discounts', normalizedCode), dData);
+          await deleteDoc(doc(db, 'discounts', editingDiscount.id));
+        } else {
+          await updateDoc(doc(db, 'discounts', editingDiscount.id), dData);
+        }
         triggerToast('Coupon modified on checkout gates.');
       } else {
         const payload = { ...dData, createdAt: serverTimestamp() };
-        await addDoc(collection(db, 'discounts'), payload);
+        await setDoc(doc(db, 'discounts', normalizedCode), payload);
         triggerToast('Active store discount code generated.');
       }
       setDiscountFormOpen(false);
@@ -1203,7 +1210,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <input
                       id="prod-search-input"
                       type="text"
-                      placeholder="SEARCH PRODUCT CATALOG..."
+                      placeholder="Search products"
                       value={prodSearch}
                       onChange={(e) => setProdSearch(e.target.value)}
                       className="w-full bg-brand-gray border border-white/5 rounded pl-9 pr-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none focus:border-white/20 uppercase"
@@ -1556,7 +1563,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   <input
                     id="order-search-input"
                     type="text"
-                    placeholder="SEARCH COURIER OR ORDER CODE..."
+                    placeholder="Search orders"
                     value={orderSearch}
                     onChange={(e) => setOrderSearch(e.target.value)}
                     className="w-full bg-brand-gray border border-white/5 rounded pl-9 pr-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none focus:border-white/20 uppercase"
@@ -1725,7 +1732,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                 <input
                   id="customer-search-input"
                   type="text"
-                  placeholder="SEARCH SHOPPER RECOREDS BY NAME/EMAIL..."
+                  placeholder="Search customers"
                   value={custSearch}
                   onChange={(e) => setCustSearch(e.target.value)}
                   className="w-full bg-brand-gray border border-white/5 rounded pl-9 pr-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none focus:border-white/20 uppercase"
@@ -1953,7 +1960,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       required
                       name="name"
                       defaultValue={editingProduct?.name || ''}
-                      placeholder='AERIAL WIND BREAKER'
+                      placeholder="Product name"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
                   </div>
@@ -1965,7 +1972,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       required
                       name="slug"
                       defaultValue={editingProduct?.slug || ''}
-                      placeholder="aerial-wind-breaker"
+                      placeholder="product-slug"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
                   </div>
@@ -1981,7 +1988,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       step="0.01"
                       name="price"
                       defaultValue={editingProduct?.price || ''}
-                      placeholder="185.00"
+                      placeholder="Price"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
                   </div>
@@ -1993,7 +2000,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       step="0.01"
                       name="salePrice"
                       defaultValue={editingProduct?.salePrice || ''}
-                      placeholder="0.00"
+                      placeholder="Sale price"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
                   </div>
@@ -2021,7 +2028,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       required
                       name="sku"
                       defaultValue={editingProduct?.sku || ''}
-                      placeholder="NOX-AR-WND-BLK"
+                      placeholder="SKU"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
                   </div>
@@ -2089,7 +2096,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     type="text"
                     name="images"
                     defaultValue={editingProduct?.images?.join(', ') || ''}
-                    placeholder="https://image-u1.com, https://image-u2.com"
+                    placeholder="Image URLs separated by commas"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                   />
                   {uploadingImage === 'products' && <span className="text-[10px] text-yellow-400 block mt-1 animate-pulse">Uploading file to storage...</span>}
@@ -2126,7 +2133,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       type="text"
                       name="shortDescription"
                       defaultValue={editingProduct?.shortDescription || ''}
-                      placeholder="Heavyweight cotton with raw cut hems"
+                      placeholder="Short product description"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
                   </div>
@@ -2178,7 +2185,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     name="description"
                     rows={4}
                     defaultValue={editingProduct?.description || ''}
-                    placeholder="Milled fleece construction engineered for street warmth..."
+                    placeholder="Full product description"
                     className="w-full bg-black/60 border border-white/10 rounded p-3 text-white font-mono focus:border-white/30 focus:outline-none resize-none"
                     required
                   />
@@ -2223,7 +2230,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     required
                     name="name"
                     defaultValue={editingCategory?.name || ''}
-                    placeholder="ACTIVEWEAR"
+                    placeholder="Category name"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none uppercase"
                   />
                 </div>
@@ -2236,7 +2243,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     required
                     name="slug"
                     defaultValue={editingCategory?.slug || ''}
-                    placeholder="activewear"
+                    placeholder="category-slug"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                   />
                 </div>
@@ -2288,7 +2295,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     type="text"
                     name="image"
                     defaultValue={editingCategory?.image || ''}
-                    placeholder="https://imageurl-address.com/img.jpg"
+                    placeholder="Image URL"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                   />
                   {uploadingImage === 'categories' && <span className="text-[10px] text-yellow-400 block mt-1 animate-pulse">Uploading file to storage...</span>}
@@ -2301,7 +2308,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     name="description"
                     rows={3}
                     defaultValue={editingCategory?.description || ''}
-                    placeholder="High intensity activewear designs..."
+                    placeholder="Category description"
                     className="w-full bg-black/60 border border-white/10 rounded p-3 text-white font-mono focus:border-white/30 focus:outline-none resize-none"
                   />
                 </div>
@@ -2345,7 +2352,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     required
                     name="code"
                     defaultValue={editingDiscount?.code || ''}
-                    placeholder="NOX30"
+                    placeholder="Discount code"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none uppercase"
                   />
                 </div>
@@ -2371,7 +2378,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       required
                       name="value"
                       defaultValue={editingDiscount?.value || ''}
-                      placeholder="30.00"
+                      placeholder="Discount value"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
                   </div>
@@ -2543,7 +2550,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     id="tracking-carrier-input"
                     type="text"
                     required
-                    placeholder="CARRIER (E.G. CANADA POST)"
+                    placeholder="Carrier"
                     value={trackingNumberForm.carrier}
                     onChange={(e) => setTrackingNumberForm(prev => ({ ...prev, carrier: e.target.value }))}
                     className="bg-black/80 border border-white/10 rounded px-3 py-2 text-xs font-mono uppercase text-white focus:outline-none focus:border-white/30"
@@ -2552,7 +2559,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     id="tracking-number-input"
                     type="text"
                     required
-                    placeholder="TRACKING ID/NUMBER"
+                    placeholder="Tracking number"
                     value={trackingNumberForm.number}
                     onChange={(e) => setTrackingNumberForm(prev => ({ ...prev, number: e.target.value }))}
                     className="bg-black/80 border border-white/10 rounded px-3 py-2 text-xs font-mono uppercase text-white focus:outline-none focus:border-white/30"
@@ -2596,7 +2603,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     required
                     name="name"
                     defaultValue={editingDrop?.name || ''}
-                    placeholder="WINTER DROP"
+                    placeholder="Collection name"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none uppercase"
                   />
                 </div>
@@ -2608,7 +2615,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     required
                     name="slug"
                     defaultValue={editingDrop?.slug || ''}
-                    placeholder="winter-drop"
+                    placeholder="collection-slug"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                   />
                 </div>
@@ -2669,7 +2676,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     type="text"
                     name="image"
                     defaultValue={editingDrop?.image || ''}
-                    placeholder="https://imageurl.com/drop.jpg"
+                    placeholder="Image URL"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                   />
                   {uploadingImage === 'collections' && <span className="text-[10px] text-yellow-400 block mt-1 animate-pulse">Uploading file to storage...</span>}
@@ -2681,7 +2688,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     name="description"
                     rows={3}
                     defaultValue={editingDrop?.description || ''}
-                    placeholder="Premium garments released in limited quantities..."
+                    placeholder="Collection description"
                     className="w-full bg-black/60 border border-white/10 rounded p-3 text-white font-mono focus:border-white/30 focus:outline-none resize-none"
                   />
                 </div>
@@ -2723,7 +2730,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     required
                     name="question"
                     defaultValue={editingFaq?.question || ''}
-                    placeholder="WHAT IS YOUR RETURN POLICY?"
+                    placeholder="Question"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none uppercase"
                   />
                 </div>
@@ -2746,7 +2753,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     name="answer"
                     rows={4}
                     defaultValue={editingFaq?.answer || ''}
-                    placeholder="We offer a 14-day return policy on all unworn items..."
+                    placeholder="Answer"
                     className="w-full bg-black/60 border border-white/10 rounded p-3 text-white font-mono focus:border-white/30 focus:outline-none resize-none"
                   />
                 </div>

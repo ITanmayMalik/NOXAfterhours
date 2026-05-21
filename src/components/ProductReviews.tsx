@@ -190,7 +190,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
                     rows={4}
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
-                    placeholder="Provide details about fit, weight, and build quality..."
+                    placeholder="Write your review"
                     className="w-full bg-black/60 border border-white/10 rounded p-3 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white font-mono uppercase"
                   />
                 </div>

@@ -364,7 +364,7 @@ export default function CustomerAccount() {
                   maxLength={6}
                   value={verificationCode}
                   onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))}
-                  placeholder="e.g. 123456"
+                  placeholder="Verification code"
                   className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[14px] text-center tracking-[0.5em] font-mono font-bold focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
@@ -424,7 +424,7 @@ export default function CustomerAccount() {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. John Doe"
+                    placeholder="Full name"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                   />
                 </div>
@@ -437,7 +437,7 @@ export default function CustomerAccount() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="customer@example.com"
+                  placeholder="Email address"
                   className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
@@ -449,7 +449,7 @@ export default function CustomerAccount() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder="Password"
                   className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
@@ -462,7 +462,7 @@ export default function CustomerAccount() {
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="••••••••"
+                    placeholder="Confirm password"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                   />
                 </div>

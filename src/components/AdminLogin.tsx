@@ -187,7 +187,7 @@ export default function AdminLogin({ onSuccess }: AdminLoginProps) {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@noxafterhours.com"
+                placeholder="Admin email"
                 className="w-full bg-brand-black/80 border border-white/10 rounded px-4 py-3 text-xs placeholder:white/20 text-white focus:outline-none focus:border-white/30 font-mono transition"
                 required
               />
@@ -202,7 +202,7 @@ export default function AdminLogin({ onSuccess }: AdminLoginProps) {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="Password"
                 className="w-full bg-brand-black/80 border border-white/10 rounded px-4 py-3 text-xs placeholder:white/20 text-white focus:outline-none focus:border-white/30 font-mono transition"
                 required
               />

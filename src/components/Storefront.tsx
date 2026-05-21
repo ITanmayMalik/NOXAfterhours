@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShoppingBag, ChevronRight, X, Plus, Minus, Check, ArrowRight, Star, HelpCircle, Mail, Instagram, ShieldCheck, MapPin, AlertCircle, Search, Heart } from 'lucide-react';
+import { ShoppingBag, ChevronRight, X, Plus, Minus, Check, ArrowRight, Star, HelpCircle, Mail, Instagram, ShieldCheck, MapPin, AlertCircle, Search, Heart, ChevronLeft } from 'lucide-react';
 import { db } from '../lib/firebase';
 import { collection, getDocs, onSnapshot, doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { Product, Category, Collection } from '../types';
@@ -204,6 +204,7 @@ export default function Storefront() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [chosenSize, setChosenSize] = useState('');
   const [chosenColor, setChosenColor] = useState('');
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   // Policy View Dialogue State
   const [policyOpen, setPolicyOpen] = useState(false);
@@ -356,6 +357,11 @@ export default function Storefront() {
   const handleOpenPolicy = (key: string) => {
     setActivePolicyKey(key);
     setPolicyOpen(true);
+  };
+
+  const openProduct = (product: Product) => {
+    setSelectedProduct(product);
+    setActiveImageIndex(0);
   };
 
   const addToCart = (product: Product, size: string, color: string) => {
@@ -636,6 +642,7 @@ export default function Storefront() {
                         key={product.id}
                         product={product}
                         onClick={() => {
+                          openProduct(product);
                           navigateTo(`/product/${product.slug}`);
                         }}
                         isWishlisted={!!product.id && wishlistIds.includes(product.id)}
@@ -704,7 +711,7 @@ export default function Storefront() {
                     type="email"
                     value={newsletterEmail}
                     onChange={(e) => setNewsletterEmail(e.target.value)}
-                    placeholder="shopper@domain.com"
+                    placeholder="Email address"
                     className="flex-1 bg-black/60 border border-white/10 rounded px-4 py-3.5 font-sans text-[10px] tracking-widest uppercase focus:outline-none focus:border-white/30 text-white text-center sm:text-left"
                   />
                   <button
@@ -750,6 +757,14 @@ export default function Storefront() {
                 );
               }
 
+              const productImages = productToRender.images?.length
+                ? productToRender.images
+                : ['https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'];
+              const safeImageIndex = Math.min(activeImageIndex, productImages.length - 1);
+              const nextImage = (delta: number) => {
+                setActiveImageIndex((current) => (current + delta + productImages.length) % productImages.length);
+              };
+
               return (
                 <>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-12 sm:gap-16 pt-6">
@@ -758,11 +773,48 @@ export default function Storefront() {
                   <div className="space-y-4">
                     <div className="aspect-square w-full rounded-lg overflow-hidden border border-white/5 bg-black/60 relative group">
                       <img 
-                        src={productToRender.images?.[0] || 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'} 
+                        src={productImages[safeImageIndex]} 
                         alt={productToRender.name}
                         className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500"
                       />
+                      {productImages.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => nextImage(-1)}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-black/70 border border-white/10 text-white/70 hover:text-white hover:border-white/30 flex items-center justify-center cursor-pointer"
+                            aria-label="Previous image"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => nextImage(1)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-black/70 border border-white/10 text-white/70 hover:text-white hover:border-white/30 flex items-center justify-center cursor-pointer"
+                            aria-label="Next image"
+                          >
+                            <ChevronRight className="h-4 w-4" />
+                          </button>
+                        </>
+                      )}
                     </div>
+                    {productImages.length > 1 && (
+                      <div className="flex gap-2 overflow-x-auto pb-1">
+                        {productImages.map((image, index) => (
+                          <button
+                            key={`${image}-${index}`}
+                            type="button"
+                            onClick={() => setActiveImageIndex(index)}
+                            className={`h-16 w-16 shrink-0 rounded overflow-hidden border cursor-pointer ${
+                              safeImageIndex === index ? 'border-white' : 'border-white/10 opacity-60 hover:opacity-100'
+                            }`}
+                            aria-label={`View image ${index + 1}`}
+                          >
+                            <img src={image} alt="" className="h-full w-full object-cover" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <div className="flex gap-4">
                       <button 
                         onClick={() => setView('shop')}
@@ -903,7 +955,10 @@ export default function Storefront() {
                   <ProductCard
                     key={product.id}
                     product={product}
-                    onClick={() => navigateTo(`/product/${product.slug}`)}
+                    onClick={() => {
+                      openProduct(product);
+                      navigateTo(`/product/${product.slug}`);
+                    }}
                     isWishlisted={!!product.id && wishlistIds.includes(product.id)}
                     onToggleWishlist={toggleWishlist}
                   />
@@ -1690,7 +1745,7 @@ export default function Storefront() {
                     required
                     value={contactName}
                     onChange={(e) => setContactName(e.target.value)}
-                    placeholder="e.g. JANE DOE"
+                    placeholder="Full name"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
                   />
                 </div>
@@ -1701,7 +1756,7 @@ export default function Storefront() {
                     required
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
-                    placeholder="e.g. CONTACT@DOMAIN.COM"
+                    placeholder="Email address"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
                   />
                 </div>
@@ -1713,7 +1768,7 @@ export default function Storefront() {
                   value={contactReason}
                   onChange={(e) => setContactReason(e.target.value)}
                   rows={4}
-                  placeholder="State your reason for contacting us here..."
+                  placeholder="Message"
                   className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-wider focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
@@ -1762,7 +1817,7 @@ export default function Storefront() {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search..."
+                    placeholder="Search products"
                     className="w-full bg-black border border-white/10 rounded pl-9 pr-8 py-2.5 text-white placeholder-white/30 text-[10px] tracking-wider focus:outline-none focus:border-white/30"
                   />
                   {searchQuery && (
@@ -1893,6 +1948,7 @@ export default function Storefront() {
                     key={product.id}
                     product={product}
                     onClick={() => {
+                      openProduct(product);
                       navigateTo(`/product/${product.slug}`);
                     }}
                     isWishlisted={!!product.id && wishlistIds.includes(product.id)}
@@ -1958,6 +2014,17 @@ export default function Storefront() {
       <AnimatePresence>
         {selectedProduct && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            {(() => {
+              const modalImages = selectedProduct.images?.length
+                ? selectedProduct.images
+                : ['https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'];
+              const modalImageIndex = Math.min(activeImageIndex, modalImages.length - 1);
+              const nextModalImage = (delta: number) => {
+                setActiveImageIndex((current) => (current + delta + modalImages.length) % modalImages.length);
+              };
+
+              return (
+                <>
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 0.85 }}
@@ -1981,13 +2048,48 @@ export default function Storefront() {
               </button>
 
               {/* Graphic aspect frame */}
-              <div className="aspect-[3/4] md:aspect-auto w-full md:h-full bg-black">
+              <div className="aspect-[3/4] md:aspect-auto w-full md:h-full bg-black relative">
                 <img
-                  src={selectedProduct.images?.[0] || 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'}
+                  src={modalImages[modalImageIndex]}
                   alt={selectedProduct.name}
                   className="h-full w-full object-cover"
                   referrerPolicy="no-referrer"
                 />
+                {modalImages.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => nextModalImage(-1)}
+                      className="absolute left-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-black/70 border border-white/10 text-white/70 hover:text-white flex items-center justify-center cursor-pointer"
+                      aria-label="Previous image"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => nextModalImage(1)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-black/70 border border-white/10 text-white/70 hover:text-white flex items-center justify-center cursor-pointer"
+                      aria-label="Next image"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                    <div className="absolute bottom-3 left-3 right-3 flex gap-2 overflow-x-auto">
+                      {modalImages.map((image, index) => (
+                        <button
+                          key={`${image}-${index}`}
+                          type="button"
+                          onClick={() => setActiveImageIndex(index)}
+                          className={`h-12 w-12 shrink-0 rounded overflow-hidden border cursor-pointer ${
+                            modalImageIndex === index ? 'border-white' : 'border-white/10 opacity-60 hover:opacity-100'
+                          }`}
+                          aria-label={`View image ${index + 1}`}
+                        >
+                          <img src={image} alt="" className="h-full w-full object-cover" />
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Setup Controls description */}
@@ -2088,6 +2190,9 @@ export default function Storefront() {
                 </div>
               </div>
             </motion.div>
+                </>
+              );
+            })()}
           </div>
         )}
       </AnimatePresence>

@@ -741,10 +741,14 @@ async function validateCartItems(items: any[]): Promise<CartValidation> {
 
 async function validateDiscountCode(code: string, subtotal: number) {
   const normCode = code.toUpperCase().trim();
-  const dSnap = await db.collection('discounts').doc(normCode).get();
+  let dSnap = await db.collection('discounts').doc(normCode).get();
 
   if (!dSnap.exists) {
-    return { valid: false, reason: 'Discount coupon code is invalid.' };
+    const codeQuery = await db.collection('discounts').where('code', '==', normCode).limit(1).get();
+    if (codeQuery.empty) {
+      return { valid: false, reason: 'Discount coupon code is invalid.' };
+    }
+    dSnap = codeQuery.docs[0];
   }
 
   const discount = dSnap.data();
