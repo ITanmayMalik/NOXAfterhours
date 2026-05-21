@@ -43,6 +43,7 @@
     "vite": "^6.2.3"
   },
   "overrides": {
-    "node-domexception": "file:./tools/node-domexception-stub"
+    "node-domexception": "file:./tools/node-domexception-stub",
+    "uuid": "^11.1.0"
   }
 }
