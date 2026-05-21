@@ -16,6 +16,7 @@ interface CartDrawerProps {
   cart: CartItem[];
   setCart: React.Dispatch<React.SetStateAction<CartItem[]>>;
   onCheckout: () => void;
+  onViewCart: () => void;
 }
 
 export default function CartDrawer({
@@ -23,7 +24,8 @@ export default function CartDrawer({
   onClose,
   cart,
   setCart,
-  onCheckout
+  onCheckout,
+  onViewCart
 }: CartDrawerProps) {
   
   // Persist cart locally for guest users
@@ -235,17 +237,22 @@ export default function CartDrawer({
                     </div>
                     <div className="flex justify-between">
                       <span>ESTIMATED SHIPPING</span>
-                      <span className="text-white/90">
-                        {subtotal >= 150 ? 'FREE' : '$15.00'}
-                      </span>
+                      <span className="text-white/90">$25.00</span>
                     </div>
                     <div className="flex justify-between text-xs text-white tracking-[0.15em] pt-2 border-t border-white/5">
                       <span>ESTIMATED TOTAL</span>
                       <span className="font-display font-semibold text-sm text-white">
-                        ${subtotal >= 150 ? subtotal : subtotal + 15} CAD
+                        ${subtotal + 25} CAD
                       </span>
                     </div>
                   </div>
+
+                  <button
+                    onClick={onViewCart}
+                    className="w-full bg-white/5 hover:bg-white/10 border border-white/10 text-white py-3 rounded font-mono text-[9.5px] tracking-[0.2em] uppercase flex items-center justify-center gap-2 cursor-pointer transition duration-200"
+                  >
+                    VIEW FULL CART
+                  </button>
 
                   <button
                     disabled={checkoutDisabled}

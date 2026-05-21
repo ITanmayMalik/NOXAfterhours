@@ -23,6 +23,20 @@ import { Loader2, ShoppingBag, MapPin, User as UserIcon, LogOut, Package, AlertC
 import { navigateTo } from '../lib/navigation';
 import { getApiUrl } from '../lib/api';
 
+async function readJsonResponse(resp: Response) {
+  const text = await resp.text();
+  console.log('API status:', resp.status);
+  console.log('API raw response:', text);
+
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new Error(
+      'The account API returned a website page instead of JSON. Check that Hostinger is routing /api requests to your Node.js app.'
+    );
+  }
+}
+
 export default function CustomerAccount() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -142,17 +156,14 @@ export default function CustomerAccount() {
         }
         
         // Transmit secure verification code
-        const targetUrl = getApiUrl('/api/auth/send-code');
+        const targetUrl = getApiUrl('/auth/send-code');
         const resp = await fetch(targetUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: cleanEmail })
         });
-        const text = await resp.text();
-        console.log("Send code status:", resp.status);
-        console.log("Send code raw response:", text);
 
-        const data = JSON.parse(text);
+        const data = await readJsonResponse(resp);
         if (!resp.ok) {
           throw new Error(data.error || 'Failed to transmit passcode.');
         }
@@ -191,17 +202,14 @@ export default function CustomerAccount() {
       }
 
       // 1. Verify code on secure server side
-      const targetUrl = getApiUrl('/api/auth/verify-code');
+      const targetUrl = getApiUrl('/auth/verify-code');
       const verifyResp = await fetch(targetUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: cleanEmail, code: verificationCode.trim() })
       });
-      const text = await verifyResp.text();
-      console.log("Verify status:", verifyResp.status);
-      console.log("Verify raw response:", text);
 
-      const verifyData = JSON.parse(text);
+      const verifyData = await readJsonResponse(verifyResp);
       if (!verifyResp.ok) {
         throw new Error(verifyData.error || 'The verification code entered is incorrect.');
       }
@@ -242,17 +250,14 @@ export default function CustomerAccount() {
     const cleanEmail = email.toLowerCase().trim();
 
     try {
-      const targetUrl = getApiUrl('/api/auth/send-code');
+      const targetUrl = getApiUrl('/auth/send-code');
       const resp = await fetch(targetUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: cleanEmail })
       });
-      const text = await resp.text();
-      console.log("Resend code status:", resp.status);
-      console.log("Resend code raw response:", text);
 
-      const data = JSON.parse(text);
+      const data = await readJsonResponse(resp);
       if (!resp.ok) {
         throw new Error(data.error || 'Failed to transmit passcode.');
       }

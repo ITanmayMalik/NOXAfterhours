@@ -42,6 +42,7 @@ export default function Navbar({
     { label: 'Shop', view: 'shop', hasDropdown: true, dropdownType: 'shop' },
     { label: 'Drops', view: 'collections', hasDropdown: true, dropdownType: 'drops' },
     { label: 'Sale', view: 'shop-sale', isSale: true },
+    { label: 'Wishlist', view: 'wishlist' },
     { label: 'FAQ', view: 'faq' },
     { label: 'Contact', view: 'contact' },
     { label: 'Account', view: 'account' }
@@ -55,6 +56,8 @@ export default function Navbar({
     else if (view === 'contact') navigateTo('/contact');
     else if (view === 'shop-sale') navigateTo('/shop?sale=true');
     else if (view === 'account') navigateTo('/account');
+    else if (view === 'cart') navigateTo('/cart');
+    else if (view === 'wishlist') navigateTo('/wishlist');
     else if (view.startsWith('category-')) {
       navigateTo(`/category/${view.replace('category-', '')}`);
     } else if (view.startsWith('drop-')) {
@@ -202,10 +205,11 @@ export default function Navbar({
 
           {/* Cart button */}
           <button
-            onClick={() => setCartOpen(true)}
+            onClick={() => handleLinkClick('cart')}
             className="group relative flex items-center gap-2 border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full px-5 py-2.5 transition cursor-pointer bg-transparent text-white"
           >
             <ShoppingBag className="h-4 w-4 group-hover:scale-110 duration-200" />
+            <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-wider text-white/45">Cart</span>
             <span className="font-mono text-[11px] lg:text-[11.5px] tracking-wider font-medium">{cartCount}</span>
           </button>
 

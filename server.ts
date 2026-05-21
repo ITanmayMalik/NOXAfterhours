@@ -21,17 +21,50 @@ if (fs.existsSync(firebaseConfigPath)) {
   }
 }
 
+function parseFirebaseServiceAccount() {
+  const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT;
+  const rawBase64 = process.env.FIREBASE_SERVICE_ACCOUNT_BASE64;
+
+  if (!rawJson && !rawBase64) {
+    return null;
+  }
+
+  const source = rawBase64
+    ? Buffer.from(rawBase64, 'base64').toString('utf8')
+    : rawJson || '';
+
+  const serviceAccount = JSON.parse(source);
+
+  if (typeof serviceAccount.private_key === 'string') {
+    serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+  }
+
+  return serviceAccount;
+}
+
 // Initialize Firebase Admin SDK
-// Uses default credentials inside Cloud Run, falling back to local configurations
+// Hostinger needs an explicit service account; Google default credentials only
+// work inside Firebase/Google-managed runtimes.
 try {
   if (admin.apps.length === 0) {
-    admin.initializeApp({
-      projectId: firebaseConfig.projectId || process.env.GCLOUD_PROJECT
-    });
-    console.log('Firebase Admin initialized with project:', firebaseConfig.projectId);
+    const serviceAccount = parseFirebaseServiceAccount();
+
+    if (serviceAccount) {
+      admin.initializeApp({
+        credential: admin.credential.cert(serviceAccount),
+        projectId: serviceAccount.project_id || firebaseConfig.projectId
+      });
+      console.log('Firebase Admin initialized with service account.');
+    } else {
+      admin.initializeApp({
+        projectId: firebaseConfig.projectId || process.env.GCLOUD_PROJECT
+      });
+      console.log('Firebase Admin initialized with default credentials.');
+    }
   }
 } catch (err) {
   console.error('Firebase Admin initialization failed:', err);
+  throw err;
 }
 
 const db = admin.firestore();
@@ -84,6 +117,7 @@ function getStripe(): Stripe {
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+app.set('trust proxy', 1);
 
 // Setup CORS so preview tabs and iframe can transition smoothly
 app.use((req, res, next) => {
@@ -227,7 +261,7 @@ app.post('/api/auth/send-code', async (req, res) => {
         });
 
         await transporter.sendMail({
-          from: `"NOX AFTERHOURS" <${smtpUser}>`,
+          from: process.env.SMTP_FROM || `"NOX AFTERHOURS" <${smtpUser}>`,
           to: cleanEmail,
           subject: `${code} is your NOX verification code`,
           text: `NOX AFTERHOURS OPERATIONS CENTRAL\n\nYour one-time authorization code is: ${code}\n\nThis code will expire in 15 minutes. Please use it to complete setting up your account.`,
@@ -254,7 +288,22 @@ app.post('/api/auth/send-code', async (req, res) => {
     }
 
     // In development mode or when SMTP is not configured, we return the code to simplify building/previewing.
-    const isDev = process.env.NODE_ENV !== 'production' || !smtpUser;
+    const isDev = process.env.NODE_ENV !== 'production';
+
+    if (!isDev && (!smtpUser || !smtpPass)) {
+      return res.status(500).json({
+        error: 'SMTP is not configured. Add SMTP_USER and SMTP_PASS in Hostinger environment variables.'
+      });
+    }
+
+    if (!isDev && !emailSent) {
+      return res.status(500).json({
+        error: smtpError
+          ? `SMTP failed to send verification email: ${smtpError}`
+          : 'SMTP failed to send verification email.'
+      });
+    }
+
     res.json({
       success: true,
       emailSent,
@@ -413,12 +462,10 @@ app.post('/api/checkout/create-session', async (req, res) => {
 
     // 2. Validate discount if coupon entered
     let discountAmount = 0;
-    let validDiscount: any = null;
     if (discountCode) {
       const discountVal = await validateDiscountCode(discountCode, validation.subtotal);
       if (discountVal.valid && discountVal.discount) {
         discountAmount = discountVal.discount;
-        validDiscount = discountVal;
       }
     }
 
@@ -481,9 +528,21 @@ app.post('/api/checkout/create-session', async (req, res) => {
 
     // Create unique order identifier
     const draftOrderNumber = 'NOX-' + Date.now().toString().slice(-6) + Math.floor(Math.random() * 100);
+    const hostUrl = (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+
+    const resolveStripeImageUrl = (imageUrl: string) => {
+      if (!imageUrl) return [];
+      if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+        return [imageUrl];
+      }
+      if (imageUrl.startsWith('/')) {
+        return [`${hostUrl}${imageUrl}`];
+      }
+      return [];
+    };
 
     // Prepare line items for Stripe Checkout
-    const stripeLineItems = validation.items.map((item: any) => {
+    const stripeLineItems: any[] = validation.items.map((item: any) => {
       // Pro rata distribute shipping, taxes, discounts, or just pass line items and charge taxes as automated/custom items.
       // We list the individual custom items at their actual unit prices.
       return {
@@ -491,7 +550,7 @@ app.post('/api/checkout/create-session', async (req, res) => {
           currency: 'cad',
           product_data: {
             name: `${item.name} (${item.color} / ${item.size})`,
-            images: item.image ? [item.image] : [],
+            images: resolveStripeImageUrl(item.image),
             metadata: {
               productId: item.productId,
               sku: item.sku || '',
@@ -546,31 +605,17 @@ app.post('/api/checkout/create-session', async (req, res) => {
       });
     }
 
-    // Stripe Checkout handles coupon codes natively or we can pass pre-calculated totals.
-    // To represent custom discounts on Stripe without conflict, we pass a negative adjustment line item if coupon is valid!
+    const checkoutDiscounts: any[] = [];
     if (discountAmount > 0) {
-      stripeLineItems.push({
-        price_data: {
-          currency: 'cad',
-          product_data: {
-            name: `Discount Coupon: ${discountCode.toUpperCase()}`,
-            images: [],
-            metadata: {
-              productId: 'discount',
-              sku: 'discount',
-              size: 'OS',
-              color: 'Default'
-            }
-          },
-          unit_amount: -Math.round(discountAmount * 100), // Negative amount
-        },
-        quantity: 1,
+      const coupon = await stripe.coupons.create({
+        amount_off: Math.round(discountAmount * 100),
+        currency: 'cad',
+        duration: 'once',
+        name: `NOX discount ${discountCode.toUpperCase().trim()}`
       });
+      checkoutDiscounts.push({ coupon: coupon.id });
     }
 
-    const hostUrl = process.env.SITE_URL || 'http://localhost:3000';
-
-    // Metadata payload stored inside session to write back on validation
     const sessionMetadata = {
       orderNumber: draftOrderNumber,
       customerName: customerInfo?.name || '',
@@ -585,7 +630,7 @@ app.post('/api/checkout/create-session', async (req, res) => {
       cartItemsJson: JSON.stringify(validation.items)
     };
 
-    const session = await stripe.checkout.sessions.create({
+    const sessionParams: any = {
       payment_method_types: ['card'],
       line_items: stripeLineItems,
       mode: 'payment',
@@ -595,7 +640,13 @@ app.post('/api/checkout/create-session', async (req, res) => {
       metadata: sessionMetadata,
       success_url: `${hostUrl}/order-confirmation?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${hostUrl}/cart?checkout_cancelled=true`,
-    });
+    };
+
+    if (checkoutDiscounts.length > 0) {
+      sessionParams.discounts = checkoutDiscounts;
+    }
+
+    const session = await stripe.checkout.sessions.create(sessionParams);
 
     res.json({ sessionId: session.id, url: session.url });
   } catch (error: any) {
@@ -932,11 +983,18 @@ async function bootstrapDatabase() {
   }
 }
 
+// Any unmatched API request should return JSON, not the React app HTML.
+// This prevents frontend response.json()/JSON.parse errors that start with
+// "Unexpected token '<'" when a route path is wrong or Hostinger forwards a
+// request to the Node app but no API handler matches it.
+app.use('/api', (req, res) => {
+  res.status(404).json({
+    error: `API route not found: ${req.method} ${req.originalUrl}`
+  });
+});
+
 // Start core fullstack engine
 async function startServer() {
-  // Execute pre-flight DB seeding and cleanups
-  await bootstrapDatabase();
-
   // Vite Integration for Hot Middleware support during development mode
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
@@ -957,6 +1015,12 @@ async function startServer() {
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server launched successfully. Listening at PORT: ${PORT}`);
   });
+
+  // Run database seeding after the HTTP server is already listening. Hostinger
+  // marks apps unhealthy if startup waits too long on external services.
+  bootstrapDatabase().catch((err) => {
+    console.error('Database pre-flight bootstrap failed:', err);
+  });
 }
 
 // Export as Firebase Cloud Function v2
@@ -967,7 +1031,9 @@ export const api = onRequest({
   memory: '256MiB'
 }, app);
 
-// Only start the local server if we are not running inside the Firebase Functions environment
-if (!process.env.FUNCTION_NAME && !process.env.FIREBASE_CONFIG) {
+// Only skip the HTTP listener inside managed Firebase/Cloud Run functions.
+// Hostinger may have FIREBASE_CONFIG set as a normal env var, so do not use
+// that as a reason to suppress app.listen().
+if (!process.env.FUNCTION_NAME && !process.env.FUNCTION_TARGET && !process.env.K_SERVICE) {
   startServer();
 }

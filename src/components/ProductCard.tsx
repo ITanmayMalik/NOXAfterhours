@@ -2,14 +2,17 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Product } from '../types';
 import { navigateTo } from '../lib/navigation';
+import { Heart } from 'lucide-react';
 
 interface ProductCardProps {
   product: Product;
   onClick: () => void;
+  isWishlisted?: boolean;
+  onToggleWishlist?: (product: Product) => void;
   key?: string | number;
 }
 
-export default function ProductCard({ product, onClick }: ProductCardProps) {
+export default function ProductCard({ product, onClick, isWishlisted = false, onToggleWishlist }: ProductCardProps) {
   const mainImage = product.images?.[0] || 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80';
   const hasSalePrice = product.salePrice > 0 && product.salePrice < product.price;
 
@@ -69,6 +72,25 @@ export default function ProductCard({ product, onClick }: ProductCardProps) {
             </span>
           )}
         </div>
+
+        {onToggleWishlist && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onToggleWishlist(product);
+            }}
+            className={`absolute bottom-3 right-3 h-9 w-9 rounded-full border flex items-center justify-center transition cursor-pointer ${
+              isWishlisted
+                ? 'bg-white text-black border-white'
+                : 'bg-black/70 text-white/70 border-white/10 hover:text-white hover:border-white/30'
+            }`}
+            aria-label={isWishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
+          >
+            <Heart className={`h-4 w-4 ${isWishlisted ? 'fill-current' : ''}`} />
+          </button>
+        )}
 
         {/* Float badges */}
         <div className="absolute top-3 right-3 flex flex-col gap-1.5 items-end">
