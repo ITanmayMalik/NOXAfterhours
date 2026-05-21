@@ -2024,51 +2024,52 @@ export default function Storefront() {
       {/* FOOTER COVENANT */}
       <footer id="brand-core-footer" className="border-t border-white/10 bg-black relative z-20 text-left font-sans">
         <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] border-b border-white/10">
-          <div className="min-h-[320px] px-6 sm:px-12 lg:px-16 py-14 sm:py-16 flex flex-col justify-between gap-12">
-            <div className="space-y-7">
-              <h2 className="font-display text-4xl sm:text-5xl lg:text-6xl leading-[0.98] font-semibold tracking-normal text-white max-w-2xl">
+          <div className="min-h-[260px] px-6 sm:px-10 lg:px-14 py-10 sm:py-12 flex flex-col justify-between gap-9">
+            <div className="space-y-5">
+              <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl leading-[0.98] font-semibold tracking-normal text-white max-w-xl">
                 Build your afterhours uniform.
               </h2>
               <button
                 onClick={() => setView('shop')}
                 className="group inline-flex items-center gap-5 bg-transparent border-0 pl-0 text-white cursor-pointer"
               >
-                <span className="text-xs uppercase tracking-[0.22em] font-bold">Shop the latest drop</span>
-                <span className="h-px w-12 bg-white/40 group-hover:w-16 group-hover:bg-white transition-all" />
-                <ArrowRight className="h-4 w-4" />
+                <span className="text-[10px] uppercase tracking-[0.22em] font-bold">Shop the latest drop</span>
+                <span className="h-px w-10 bg-white/40 group-hover:w-14 group-hover:bg-white transition-all" />
+                <ArrowRight className="h-3.5 w-3.5" />
               </button>
             </div>
-            <div className="space-y-4">
-              <img src="/nox-logo.png" alt="NOX" className="h-9 w-auto invert brightness-200" />
-              <p className="text-[10px] uppercase tracking-[0.22em] text-white/40">
-                NOX. Afterhours by The NOX Projects
-              </p>
+            <div>
+              <img src="/nox-logo.png" alt="NOX" className="h-8 w-auto invert brightness-200" />
             </div>
           </div>
 
-          <div className="border-t lg:border-t-0 lg:border-l border-white/10 px-6 sm:px-12 py-14 sm:py-16 flex flex-col justify-between gap-16">
-            <div className="space-y-6">
-              <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Contact Info</h3>
-              <div className="space-y-5 text-sm text-white/80">
-                <div className="flex items-center gap-4">
-                  <MapPin className="h-4 w-4 text-white/60" />
+          <div className="border-t lg:border-t-0 lg:border-l border-white/10 px-6 sm:px-10 py-10 sm:py-12 flex flex-col justify-between gap-12">
+            <div className="space-y-5">
+              <h3 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Contact Info</h3>
+              <div className="space-y-4 text-xs text-white/80">
+                <div className="flex items-center gap-3.5">
+                  <MapPin className="h-3.5 w-3.5 text-white/60" />
                   <span>Calgary & Edmonton, Alberta, CA</span>
                 </div>
                 <button
                   onClick={() => setView('contact')}
-                  className="flex items-center gap-4 bg-transparent border-0 p-0 text-white/80 hover:text-white cursor-pointer"
+                  className="flex items-center gap-3.5 bg-transparent border-0 p-0 text-white/80 hover:text-white cursor-pointer"
                 >
-                  <Mail className="h-4 w-4 text-white/60" />
+                  <Mail className="h-3.5 w-3.5 text-white/60" />
                   <span>Contact NOX. Afterhours</span>
                 </button>
               </div>
             </div>
 
-            <div className="space-y-5">
-              <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Connect</h3>
+            <div className="space-y-4">
+              <h3 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Connect</h3>
               <div className="flex items-center gap-5 text-white/70">
                 <a href="https://www.instagram.com/nox.afterhours/" target="_blank" rel="noreferrer" className="hover:text-white transition" aria-label="NOX Afterhours Instagram">
-                  <Instagram className="h-5 w-5" />
+                  <Instagram className="h-4.5 w-4.5" />
+                </a>
+                <a href="mailto:info@noxafterhours.com" className="inline-flex items-center gap-2 hover:text-white transition" aria-label="Email NOX Afterhours">
+                  <Mail className="h-4.5 w-4.5" />
+                  <span className="text-xs">info@noxafterhours.com</span>
                 </a>
               </div>
             </div>
@@ -2076,9 +2077,9 @@ export default function Storefront() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1.85fr] border-b border-white/10">
-          <div className="px-6 sm:px-12 lg:px-16 py-10 border-b md:border-r xl:border-b-0 border-white/10 space-y-5">
-            <h4 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Sitemap</h4>
-            <div className="flex flex-col gap-3 text-sm uppercase tracking-wider text-white font-bold">
+          <div className="px-6 sm:px-10 lg:px-14 py-8 border-b md:border-r xl:border-b-0 border-white/10 space-y-4">
+            <h4 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Sitemap</h4>
+            <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white font-bold">
               <button onClick={() => setView('home')} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Home</button>
               <button onClick={() => setView('shop')} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Shop</button>
               <button onClick={() => setView('collections')} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Collections</button>
@@ -2088,9 +2089,9 @@ export default function Storefront() {
             </div>
           </div>
 
-          <div className="px-6 sm:px-12 py-10 border-b xl:border-b-0 xl:border-r border-white/10 space-y-5">
-            <h4 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Shop By Category</h4>
-            <div className="flex flex-col gap-3 text-sm uppercase tracking-wider text-white/65 font-bold">
+          <div className="px-6 sm:px-10 py-8 border-b xl:border-b-0 xl:border-r border-white/10 space-y-4">
+            <h4 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Shop By Category</h4>
+            <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white/65 font-bold">
               <button onClick={() => setView('shop-sale')} className="hover:text-white cursor-pointer text-left pl-0">Sale</button>
               {categories.filter(c => c.status === 'active').length === 0 ? (
                 <button onClick={() => setView('shop')} className="hover:text-white cursor-pointer text-left pl-0">All Categories</button>
@@ -2104,9 +2105,9 @@ export default function Storefront() {
             </div>
           </div>
 
-          <div className="px-6 sm:px-12 py-10 border-b md:border-r xl:border-b-0 border-white/10 space-y-5">
-            <h4 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Customer Care</h4>
-            <div className="flex flex-col gap-3 text-sm uppercase tracking-wider text-white/65 font-bold">
+          <div className="px-6 sm:px-10 py-8 border-b md:border-r xl:border-b-0 border-white/10 space-y-4">
+            <h4 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Customer Care</h4>
+            <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white/65 font-bold">
               <button onClick={() => setView('account')} className="hover:text-white cursor-pointer text-left pl-0">Account</button>
               <button onClick={() => setView('size-guide')} className="hover:text-white cursor-pointer text-left pl-0">Size Guide</button>
               <button onClick={() => setView('shipping-policy')} className="hover:text-white cursor-pointer text-left pl-0">Shipping Policy</button>
@@ -2118,23 +2119,18 @@ export default function Storefront() {
             </div>
           </div>
 
-          <div className="px-6 sm:px-12 py-10 space-y-12 flex flex-col justify-between">
-            <div className="space-y-5">
-              <h4 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Brand Statement</h4>
-              <p className="text-base sm:text-lg leading-relaxed text-white font-semibold max-w-xl">
+          <div className="px-6 sm:px-10 py-8 space-y-8 flex flex-col justify-between">
+            <div className="space-y-4">
+              <h4 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Brand Statement</h4>
+              <p className="text-sm sm:text-base leading-relaxed text-white font-semibold max-w-xl">
                 Limited-run streetwear built for late nights, heavy rotation, and clean everyday silhouettes. Designed in Alberta for the ones who move after hours.
               </p>
             </div>
             <div className="space-y-2">
-              <p className="text-[10px] uppercase tracking-[0.28em] text-white/35">Copyright 2026 NOX. Afterhours</p>
-              <p className="text-[10px] uppercase tracking-[0.28em] text-white/25">NOX. Afterhours by The NOX Projects</p>
+              <p className="text-[9px] uppercase tracking-[0.28em] text-white/35">Copyright 2026 NOX. Afterhours</p>
+              <p className="text-[9px] uppercase tracking-[0.28em] text-white/25">NOX. Afterhours by The NOX Projects</p>
             </div>
           </div>
-        </div>
-
-        <div className="px-6 sm:px-12 lg:px-16 py-5 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between text-[9px] uppercase tracking-[0.28em] text-white/35">
-          <span>Calgary / Edmonton</span>
-          <span>Engineered in Alberta</span>
         </div>
       </footer>
 
