@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft, CreditCard, ChevronRight, CheckCircle2, Ticket, Loader2, AlertCircle } from 'lucide-react';
 import { CartItem } from './CartDrawer';
 import { getApiUrl } from '../lib/api';
+import { auth, db } from '../lib/firebase';
+import { onAuthStateChanged } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 
 interface CheckoutPageProps {
   cart: CartItem[];
@@ -19,7 +22,10 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
   const [postal, setPostal] = useState('');
-  const [country, setCountry] = useState('Canada');
+  const [country, setCountry] = useState('');
+  const [savedAddress, setSavedAddress] = useState<any | null>(null);
+  const [addressAutocompleteStatus, setAddressAutocompleteStatus] = useState('');
+  const streetInputRef = useRef<HTMLInputElement | null>(null);
 
   // Coupons
   const [promoCode, setPromoCode] = useState('');
@@ -41,6 +47,111 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
   };
 
   const subtotal = getSubtotal();
+  const googleMapsApiKey = ((import.meta as any).env || {}).VITE_GOOGLE_MAPS_API_KEY || '';
+
+  const applyAddress = (address: any) => {
+    setName(address.name || name);
+    setStreet1(address.street || address.addressLine1 || '');
+    setCity(address.city || '');
+    setState(address.state || '');
+    setPostal(address.postal || address.postalCode || '');
+    setCountry(address.country || '');
+    setPhone(address.phone || phone);
+  };
+
+  useEffect(() => {
+    const unsub = onAuthStateChanged(auth, async (currentUser) => {
+      if (!currentUser) return;
+      setEmail(currentUser.email || '');
+      setName(currentUser.displayName || '');
+
+      try {
+        const snap = await getDoc(doc(db, 'customers', currentUser.uid));
+        if (snap.exists()) {
+          const data = snap.data();
+          if (data.shippingAddress) {
+            setSavedAddress(data.shippingAddress);
+          }
+          setName(data.name || currentUser.displayName || '');
+          setPhone(data.phone || data.shippingAddress?.phone || '');
+        }
+      } catch (err) {
+        console.error('Failed to load saved checkout address:', err);
+      }
+    });
+
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    if (!googleMapsApiKey || !streetInputRef.current) {
+      setAddressAutocompleteStatus(googleMapsApiKey ? '' : 'Address autocomplete activates when VITE_GOOGLE_MAPS_API_KEY is configured.');
+      return;
+    }
+
+    let autocomplete: any = null;
+    let listener: any = null;
+
+    const getComponent = (components: any[], type: string, useShortName = false) => {
+      const match = components.find((component) => component.types?.includes(type));
+      return match ? (useShortName ? match.short_name : match.long_name) : '';
+    };
+
+    const initAutocomplete = () => {
+      const google = (window as any).google;
+      if (!google?.maps?.places || !streetInputRef.current) return;
+
+      autocomplete = new google.maps.places.Autocomplete(streetInputRef.current, {
+        fields: ['address_components', 'formatted_address'],
+        types: ['address'],
+        componentRestrictions: { country: ['ca', 'us'] }
+      });
+
+      listener = autocomplete.addListener('place_changed', () => {
+        const place = autocomplete.getPlace();
+        const components = place.address_components || [];
+        const streetNumber = getComponent(components, 'street_number');
+        const route = getComponent(components, 'route');
+        const locality =
+          getComponent(components, 'locality') ||
+          getComponent(components, 'postal_town') ||
+          getComponent(components, 'sublocality');
+        const adminArea = getComponent(components, 'administrative_area_level_1');
+        const postalCode = getComponent(components, 'postal_code');
+        const selectedCountry = getComponent(components, 'country');
+
+        setStreet1([streetNumber, route].filter(Boolean).join(' ') || place.formatted_address || street1);
+        setCity(locality);
+        setState(adminArea);
+        setPostal(postalCode);
+        setCountry(selectedCountry);
+      });
+
+      setAddressAutocompleteStatus('');
+    };
+
+    const existingScript = document.querySelector<HTMLScriptElement>('script[data-google-maps-places="true"]');
+    if ((window as any).google?.maps?.places) {
+      initAutocomplete();
+    } else if (existingScript) {
+      existingScript.addEventListener('load', initAutocomplete, { once: true });
+    } else {
+      const script = document.createElement('script');
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(googleMapsApiKey)}&libraries=places&loading=async`;
+      script.async = true;
+      script.defer = true;
+      script.dataset.googleMapsPlaces = 'true';
+      script.addEventListener('load', initAutocomplete, { once: true });
+      script.addEventListener('error', () => {
+        setAddressAutocompleteStatus('Google address autocomplete failed to load. Check your API key and enabled Maps JavaScript + Places APIs.');
+      });
+      document.head.appendChild(script);
+    }
+
+    return () => {
+      if (listener?.remove) listener.remove();
+    };
+  }, [googleMapsApiKey]);
 
   // Validate coupon against Firebase backend `/api/checkout/validate-discount`
   const handleValidatePromo = async () => {
@@ -138,15 +249,16 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
   // Calculations
   const discountAmount = appliedPromo?.discount || 0;
   const shippingTotal = 25; // Flat shipping cost of $25
-  const taxInfo = getTaxRateAndLabel(state, country);
+  const hasTaxAddress = !!state.trim() && !!country.trim();
+  const taxInfo = hasTaxAddress ? getTaxRateAndLabel(state, country) : null;
   const taxableBase = Math.max(0, subtotal - discountAmount + shippingTotal);
-  const taxTotal = Math.round(taxableBase * taxInfo.rate * 100) / 100;
+  const taxTotal = taxInfo ? Math.round(taxableBase * taxInfo.rate * 100) / 100 : 0;
   const finalTotal = Math.round((taxableBase + taxTotal) * 100) / 100;
 
   // Submit checkout calls stripe checkout
   const handleStripeCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (cart.length === 0 || !email || !name || !street1 || !city || !state || !postal) {
+    if (cart.length === 0 || !email || !name || !street1 || !city || !state || !postal || !country) {
       setCheckoutError('Please populate all required shipping fields.');
       return;
     }
@@ -170,7 +282,10 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
           name,
           email,
           phone,
+          addressLine1: street1,
+          city,
           state,
+          postalCode: postal,
           country
         }
       };
@@ -267,7 +382,18 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
 
             {/* Address Group */}
             <div className="space-y-4">
-              <h4 className="text-[10px] text-white/40 uppercase tracking-[0.25em] font-semibold border-b border-white/5 pb-1.5">2. SHIPPING ADDRESS</h4>
+              <div className="flex items-center justify-between gap-3 border-b border-white/5 pb-1.5">
+                <h4 className="text-[10px] text-white/40 uppercase tracking-[0.25em] font-semibold">2. SHIPPING ADDRESS</h4>
+                {savedAddress && (
+                  <button
+                    type="button"
+                    onClick={() => applyAddress(savedAddress)}
+                    className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc] hover:text-white underline cursor-pointer bg-transparent border-0"
+                  >
+                    Use Saved Address
+                  </button>
+                )}
+              </div>
               
               <div className="space-y-4">
                 <div>
@@ -282,9 +408,10 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
                   />
                 </div>
 
-                <div>
+                <div className="relative">
                   <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Street Address *</label>
                   <input
+                    ref={streetInputRef}
                     type="text"
                     required
                     value={street1}
@@ -292,6 +419,11 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
                     placeholder="123 Fashion Blvd, Suite 100"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                   />
+                  {addressAutocompleteStatus && (
+                    <span className="block mt-1 text-[8px] uppercase tracking-wider text-white/20">
+                      {addressAutocompleteStatus}
+                    </span>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -469,10 +601,17 @@ export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPagePr
               <span className="text-white/95">${shippingTotal.toFixed(2)}</span>
             </div>
 
-            <div className="flex justify-between">
-              <span>{taxInfo.label.toUpperCase()}</span>
-              <span className="text-white/95">${taxTotal.toFixed(2)}</span>
-            </div>
+            {taxInfo ? (
+              <div className="flex justify-between">
+                <span>{taxInfo.label.toUpperCase()}</span>
+                <span className="text-white/95">${taxTotal.toFixed(2)}</span>
+              </div>
+            ) : (
+              <div className="flex justify-between text-white/25">
+                <span>TAX</span>
+                <span>ENTER ADDRESS</span>
+              </div>
+            )}
 
             <div className="flex justify-between text-xs text-white border-t border-white/5 pt-3 font-semibold tracking-widest">
               <span>TOTAL</span>

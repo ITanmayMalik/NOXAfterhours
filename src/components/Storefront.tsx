@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShoppingBag, ChevronRight, X, Plus, Minus, Check, ArrowRight, Star, HelpCircle, Mail, Instagram, ShieldCheck, MapPin, AlertCircle, Search } from 'lucide-react';
+import { ShoppingBag, ChevronRight, X, Plus, Minus, Check, ArrowRight, Star, HelpCircle, Mail, Instagram, ShieldCheck, MapPin, AlertCircle, Search, Heart } from 'lucide-react';
 import { db } from '../lib/firebase';
 import { collection, getDocs, onSnapshot, doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { Product, Category, Collection } from '../types';
@@ -143,6 +143,7 @@ export default function Storefront() {
       return 'collections';
     }
     if (first === 'cart') return 'cart';
+    if (first === 'wishlist') return 'wishlist';
     if (first === 'checkout') return 'checkout';
     if (first === 'order-confirmation') return 'order-confirmation';
     if (first === 'contact') return 'contact';
@@ -165,6 +166,8 @@ export default function Storefront() {
     else if (view === 'collections') navigateTo('/collections');
     else if (view === 'contact') navigateTo('/contact');
     else if (view === 'checkout') navigateTo('/checkout');
+    else if (view === 'cart') navigateTo('/cart');
+    else if (view === 'wishlist') navigateTo('/wishlist');
     else if (view === 'about') navigateTo('/faq');
     else if (view === 'shop-sale') navigateTo('/sale');
     else if (view === 'account') navigateTo('/account');
@@ -195,6 +198,7 @@ export default function Storefront() {
   // Cart operations
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
+  const [wishlistIds, setWishlistIds] = useState<string[]>([]);
 
   // Dialog / Modal details
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -258,6 +262,15 @@ export default function Storefront() {
         setCart(JSON.parse(saved));
       } catch (e) {
         console.error('Failed to parse cart storage:', e);
+      }
+    }
+
+    const savedWishlist = localStorage.getItem('nox_wishlist_ids');
+    if (savedWishlist) {
+      try {
+        setWishlistIds(JSON.parse(savedWishlist));
+      } catch (e) {
+        console.error('Failed to parse wishlist storage:', e);
       }
     }
 
@@ -369,8 +382,18 @@ export default function Storefront() {
     setSelectedProduct(null);
   };
 
+  const toggleWishlist = (product: Product) => {
+    if (!product.id) return;
+    const next = wishlistIds.includes(product.id)
+      ? wishlistIds.filter(id => id !== product.id)
+      : [...wishlistIds, product.id];
+    setWishlistIds(next);
+    localStorage.setItem('nox_wishlist_ids', JSON.stringify(next));
+  };
+
   // Cart count utility
   const totalCartCount = cart.reduce((total, item) => total + item.quantity, 0);
+  const wishlistProducts = products.filter(product => product.id && wishlistIds.includes(product.id));
 
   // Sorting and Filtering logic
   const getFilteredProducts = () => {
@@ -477,11 +500,12 @@ export default function Storefront() {
         {(() => {
           const base = 'https://www.noxafterhours.com';
           if (currentView === 'home') return <SEO title="NOX AFTERHOURS | Premium Streetwear & Activewear – Calgary" description="NOX AFTERHOURS is a premium streetwear and activewear brand based in Calgary & Edmonton, Alberta. Shop limited drops, hoodies, tees, pants and activewear." canonical={`${base}/`} />;
-          if (currentView === 'shop') return <SEO title="Shop All | NOX AFTERHOURS" description="Browse the full NOX AFTERHOURS apparel catalog – hoodies, tees, activewear and limited drops. Free shipping on orders over $150 CAD." canonical={`${base}/shop`} />;
+          if (currentView === 'shop') return <SEO title="Shop All | NOX AFTERHOURS" description="Browse the full NOX AFTERHOURS apparel catalog – hoodies, tees, activewear and limited drops with $25 CAD flat-rate shipping." canonical={`${base}/shop`} />;
           if (currentView === 'contact') return <SEO title="Contact Us | NOX AFTERHOURS" description="Get in touch with the NOX AFTERHOURS team. Email us at info@noxafterhours.com. We respond within 48-72 hours." canonical={`${base}/contact`} />;
           if (currentView === 'faq') return <SEO title="FAQ | NOX AFTERHOURS" description="Frequently asked questions about NOX AFTERHOURS – shipping, sizing, limited drops, returns, and more." canonical={`${base}/faq`} />;
           if (currentView === 'collections') return <SEO title="Collections | NOX AFTERHOURS" description="Explore all NOX AFTERHOURS drop collections. Each collection is a limited release featuring exclusive streetwear and activewear pieces." canonical={`${base}/collections`} />;
           if (currentView === 'shop-sale') return <SEO title="Sale | NOX AFTERHOURS" description="Shop discounted NOX AFTERHOURS pieces. Limited stock available on sale items – grab them before they're gone." canonical={`${base}/sale`} />;
+          if (currentView === 'wishlist') return <SEO title="Wishlist | NOX AFTERHOURS" description="Review your saved NOX AFTERHOURS pieces before checkout." canonical={`${base}/wishlist`} />;
           if (currentView === 'product-detail') {
             const pathParts = currentPath.split('/').filter(Boolean);
             const productId = pathParts[1] || '';
@@ -614,6 +638,8 @@ export default function Storefront() {
                         onClick={() => {
                           navigateTo(`/product/${product.slug}`);
                         }}
+                        isWishlisted={!!product.id && wishlistIds.includes(product.id)}
+                        onToggleWishlist={toggleWishlist}
                       />
                     ))}
                 </div>
@@ -818,23 +844,72 @@ export default function Storefront() {
                       Stock status: {(productToRender.isOutOfStock || productToRender.inventory <= 0) ? 'OUT OF STOCK' : 'IN STOCK'}
                     </div>
 
-                    <button
-                      disabled={productToRender.isOutOfStock || productToRender.inventory <= 0}
-                      onClick={() => {
-                        addToCart(productToRender, chosenSize || productToRender.sizes[0] || 'OS', chosenColor || productToRender.colors[0] || 'Default');
-                        setCartOpen(true);
-                      }}
-                      className="w-full bg-white hover:bg-neutral-200 text-black font-sans text-[9.5px] uppercase font-bold tracking-[0.2em] py-4 rounded duration-150 cursor-pointer disabled:bg-white/10 disabled:text-white/20 disabled:cursor-not-allowed mt-4 flex items-center justify-center gap-2"
-                    >
-                      <ShoppingBag className="h-3.5 w-3.5" />
-                      {(productToRender.isOutOfStock || productToRender.inventory <= 0) ? 'OUT OF STOCK' : 'ADD TO CART'}
-                    </button>
+                    <div className="grid grid-cols-[1fr_auto] gap-3 mt-4">
+                      <button
+                        disabled={productToRender.isOutOfStock || productToRender.inventory <= 0}
+                        onClick={() => {
+                          addToCart(productToRender, chosenSize || productToRender.sizes[0] || 'OS', chosenColor || productToRender.colors[0] || 'Default');
+                          setCartOpen(true);
+                        }}
+                        className="w-full bg-white hover:bg-neutral-200 text-black font-sans text-[9.5px] uppercase font-bold tracking-[0.2em] py-4 rounded duration-150 cursor-pointer disabled:bg-white/10 disabled:text-white/20 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                      >
+                        <ShoppingBag className="h-3.5 w-3.5" />
+                        {(productToRender.isOutOfStock || productToRender.inventory <= 0) ? 'OUT OF STOCK' : 'ADD TO CART'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleWishlist(productToRender)}
+                        className={`h-full aspect-square rounded border flex items-center justify-center transition cursor-pointer ${
+                          productToRender.id && wishlistIds.includes(productToRender.id)
+                            ? 'bg-white text-black border-white'
+                            : 'bg-white/5 text-white/50 border-white/10 hover:text-white hover:border-white/30'
+                        }`}
+                        aria-label="Toggle wishlist"
+                      >
+                        <Heart className={`h-4 w-4 ${productToRender.id && wishlistIds.includes(productToRender.id) ? 'fill-current' : ''}`} />
+                      </button>
+                    </div>
                   </div>
                 </div>
                 <ProductReviews productId={productToRender.id} productToRender={productToRender} />
               </>
               );
             })()}
+          </div>
+        ) : currentView === 'wishlist' ? (
+          <div className="max-w-6xl mx-auto px-6 py-16 text-left font-sans">
+            <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between">
+              <div>
+                <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Saved Pieces</span>
+                <h1 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">Wishlist</h1>
+              </div>
+              <span className="text-[9px] text-[#d6cbbc] uppercase tracking-wider">{wishlistProducts.length} ITEMS</span>
+            </div>
+
+            {wishlistProducts.length === 0 ? (
+              <div className="min-h-[300px] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-4">
+                <Heart className="h-8 w-8 text-white/20 stroke-[1]" />
+                <p className="text-[10px] uppercase text-white/30 tracking-widest">Your wishlist is empty.</p>
+                <button
+                  onClick={() => setView('shop')}
+                  className="px-6 py-3 bg-white text-black text-[9.5px] font-bold uppercase tracking-widest rounded transition duration-200 cursor-pointer hover:bg-neutral-200"
+                >
+                  Explore Apparel
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
+                {wishlistProducts.map(product => (
+                  <ProductCard
+                    key={product.id}
+                    product={product}
+                    onClick={() => navigateTo(`/product/${product.slug}`)}
+                    isWishlisted={!!product.id && wishlistIds.includes(product.id)}
+                    onToggleWishlist={toggleWishlist}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         ) : currentView === 'cart' ? (
           /* DEDICATED FULL SCREEN CART PAGE */
@@ -881,7 +956,7 @@ export default function Storefront() {
                           <span>Color: <span className="text-white">{item.color}</span></span>
                         </div>
                         <div className="text-[9px] font-semibold text-white/85 pt-1">
-                          ${item.product.price} CAD
+                          ${((item.product.salePrice > 0 && item.product.salePrice < item.product.price) ? item.product.salePrice : item.product.price)} CAD
                         </div>
                       </div>
 
@@ -936,15 +1011,21 @@ export default function Storefront() {
                   <div className="space-y-3 text-[9.5px] uppercase tracking-wider text-white/40">
                     <div className="flex justify-between font-sans">
                       <span>Subtotal</span>
-                      <span className="text-white font-semibold">${cart.reduce((total, i) => total + (i.product.price * i.quantity), 0)} CAD</span>
+                      <span className="text-white font-semibold">${cart.reduce((total, i) => {
+                        const price = i.product.salePrice > 0 && i.product.salePrice < i.product.price ? i.product.salePrice : i.product.price;
+                        return total + (price * i.quantity);
+                      }, 0).toFixed(2)} CAD</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Standard Shipping</span>
-                      <span className="text-emerald-400 font-semibold">FREE DELIVERY</span>
+                      <span>Flat Rate Shipping</span>
+                      <span className="text-white font-semibold">$25.00 CAD</span>
                     </div>
                     <div className="flex justify-between border-t border-white/5 pt-3 text-white font-bold text-[10.5px]">
                       <span>TOTAL DUE</span>
-                      <span>${cart.reduce((total, i) => total + (i.product.price * i.quantity), 0)} CAD</span>
+                      <span>${(cart.reduce((total, i) => {
+                        const price = i.product.salePrice > 0 && i.product.salePrice < i.product.price ? i.product.salePrice : i.product.price;
+                        return total + (price * i.quantity);
+                      }, 0) + 25).toFixed(2)} CAD</span>
                     </div>
                   </div>
 
@@ -1102,7 +1183,7 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">3. Shipping Rates</p>
                       <p className="mt-2 text-neutral-300">
-                        We charge a flat shipping cost of <strong>$25.00 CAD</strong> for all orders. This flat rate is calculated and applied at checkout.
+                        We charge a universal flat shipping fee of <strong>$25.00 CAD</strong> for every order.
                       </p>
                     </div>
 
@@ -1814,6 +1895,8 @@ export default function Storefront() {
                     onClick={() => {
                       navigateTo(`/product/${product.slug}`);
                     }}
+                    isWishlisted={!!product.id && wishlistIds.includes(product.id)}
+                    onToggleWishlist={toggleWishlist}
                   />
                 ))}
               </div>
@@ -1979,7 +2062,7 @@ export default function Storefront() {
                   </div>
                 </div>
 
-                <div className="mt-8 pt-4 border-t border-white/5">
+                <div className="mt-8 pt-4 border-t border-white/5 grid grid-cols-[1fr_auto] gap-3">
                   <button
                     disabled={selectedProduct.isOutOfStock || selectedProduct.inventory <= 0}
                     onClick={() => {
@@ -1989,6 +2072,18 @@ export default function Storefront() {
                     className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/5 disabled:hover:bg-white/5 text-black disabled:text-white/20 font-sans text-[9.5px] uppercase tracking-[0.2em] py-4 rounded flex items-center justify-center gap-2 transition cursor-pointer font-bold disabled:cursor-not-allowed"
                   >
                     {(selectedProduct.isOutOfStock || selectedProduct.inventory <= 0) ? 'OUT OF STOCK' : 'ADD TO CART'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleWishlist(selectedProduct)}
+                    className={`h-full aspect-square rounded border flex items-center justify-center transition cursor-pointer ${
+                      selectedProduct.id && wishlistIds.includes(selectedProduct.id)
+                        ? 'bg-white text-black border-white'
+                        : 'bg-white/5 text-white/50 border-white/10 hover:text-white hover:border-white/30'
+                    }`}
+                    aria-label="Toggle wishlist"
+                  >
+                    <Heart className={`h-4 w-4 ${selectedProduct.id && wishlistIds.includes(selectedProduct.id) ? 'fill-current' : ''}`} />
                   </button>
                 </div>
               </div>
@@ -2006,6 +2101,10 @@ export default function Storefront() {
         onCheckout={() => {
           setCartOpen(false);
           setView('checkout');
+        }}
+        onViewCart={() => {
+          setCartOpen(false);
+          setView('cart');
         }}
       />
 
