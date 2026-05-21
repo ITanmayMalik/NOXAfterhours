@@ -487,7 +487,7 @@ export default function Storefront() {
   const finalDisplayCatalog = getFilteredProducts();
 
   return (
-    <div id="nox-ecom-platform" className="min-h-screen bg-brand-black text-white font-sans selection:bg-white selection:text-black pb-20 relative">
+    <div id="nox-ecom-platform" className="min-h-screen bg-brand-black text-white font-sans selection:bg-white selection:text-black relative">
       <div className="grain pointer-events-none" />
 
       {/* Atmospheric deep glow meshes */}
@@ -2064,7 +2064,7 @@ export default function Storefront() {
             <div className="space-y-4">
               <h3 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Connect</h3>
               <div className="flex items-center gap-5 text-white/70">
-                <a href="https://www.instagram.com/nox.afterhours/" target="_blank" rel="noreferrer" className="hover:text-white transition" aria-label="NOX Afterhours Instagram">
+                <a href="https://www.instagram.com/noxafterhour/" target="_blank" rel="noreferrer" className="hover:text-white transition" aria-label="NOX Afterhours Instagram">
                   <Instagram className="h-4.5 w-4.5" />
                 </a>
                 <a href="mailto:info@noxafterhours.com" className="inline-flex items-center gap-2 hover:text-white transition" aria-label="Email NOX Afterhours">
@@ -2127,8 +2127,7 @@ export default function Storefront() {
               </p>
             </div>
             <div className="space-y-2">
-              <p className="text-[9px] uppercase tracking-[0.28em] text-white/35">Copyright 2026 NOX. Afterhours</p>
-              <p className="text-[9px] uppercase tracking-[0.28em] text-white/25">NOX. Afterhours by The NOX Projects</p>
+              <p className="text-[9px] uppercase tracking-[0.28em] text-white/35">NOX. Afterhours by The NOX Projects © 2026</p>
             </div>
           </div>
         </div>
