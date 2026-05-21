@@ -4,6 +4,8 @@
  */
 export function getApiUrl(subpath: string): string {
   const hostname = window.location.hostname;
+  const env = (import.meta as any).env || {};
+  const configuredApiBase = env.VITE_API_BASE_URL?.replace(/\/$/, '');
   
   // Detect local environment configurations
   const isLocalDev = hostname === 'localhost' || 
@@ -18,6 +20,10 @@ export function getApiUrl(subpath: string): string {
   // return the app HTML instead of the JSON API response.
   if (cleanSubpath.startsWith('/api/')) {
     cleanSubpath = cleanSubpath.slice(4);
+  }
+
+  if (configuredApiBase) {
+    return `${configuredApiBase}/api${cleanSubpath}`;
   }
 
   if (isLocalDev) {

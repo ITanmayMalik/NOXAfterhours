@@ -84,6 +84,7 @@ function getStripe(): Stripe {
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
+app.set('trust proxy', 1);
 
 // Setup CORS so preview tabs and iframe can transition smoothly
 app.use((req, res, next) => {
@@ -413,12 +414,10 @@ app.post('/api/checkout/create-session', async (req, res) => {
 
     // 2. Validate discount if coupon entered
     let discountAmount = 0;
-    let validDiscount: any = null;
     if (discountCode) {
       const discountVal = await validateDiscountCode(discountCode, validation.subtotal);
       if (discountVal.valid && discountVal.discount) {
         discountAmount = discountVal.discount;
-        validDiscount = discountVal;
       }
     }
 
@@ -481,9 +480,21 @@ app.post('/api/checkout/create-session', async (req, res) => {
 
     // Create unique order identifier
     const draftOrderNumber = 'NOX-' + Date.now().toString().slice(-6) + Math.floor(Math.random() * 100);
+    const hostUrl = (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+
+    const resolveStripeImageUrl = (imageUrl: string) => {
+      if (!imageUrl) return [];
+      if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
+        return [imageUrl];
+      }
+      if (imageUrl.startsWith('/')) {
+        return [`${hostUrl}${imageUrl}`];
+      }
+      return [];
+    };
 
     // Prepare line items for Stripe Checkout
-    const stripeLineItems = validation.items.map((item: any) => {
+    const stripeLineItems: any[] = validation.items.map((item: any) => {
       // Pro rata distribute shipping, taxes, discounts, or just pass line items and charge taxes as automated/custom items.
       // We list the individual custom items at their actual unit prices.
       return {
@@ -491,7 +502,7 @@ app.post('/api/checkout/create-session', async (req, res) => {
           currency: 'cad',
           product_data: {
             name: `${item.name} (${item.color} / ${item.size})`,
-            images: item.image ? [item.image] : [],
+            images: resolveStripeImageUrl(item.image),
             metadata: {
               productId: item.productId,
               sku: item.sku || '',
@@ -546,31 +557,17 @@ app.post('/api/checkout/create-session', async (req, res) => {
       });
     }
 
-    // Stripe Checkout handles coupon codes natively or we can pass pre-calculated totals.
-    // To represent custom discounts on Stripe without conflict, we pass a negative adjustment line item if coupon is valid!
+    const checkoutDiscounts: any[] = [];
     if (discountAmount > 0) {
-      stripeLineItems.push({
-        price_data: {
-          currency: 'cad',
-          product_data: {
-            name: `Discount Coupon: ${discountCode.toUpperCase()}`,
-            images: [],
-            metadata: {
-              productId: 'discount',
-              sku: 'discount',
-              size: 'OS',
-              color: 'Default'
-            }
-          },
-          unit_amount: -Math.round(discountAmount * 100), // Negative amount
-        },
-        quantity: 1,
+      const coupon = await stripe.coupons.create({
+        amount_off: Math.round(discountAmount * 100),
+        currency: 'cad',
+        duration: 'once',
+        name: `NOX discount ${discountCode.toUpperCase().trim()}`
       });
+      checkoutDiscounts.push({ coupon: coupon.id });
     }
 
-    const hostUrl = process.env.SITE_URL || 'http://localhost:3000';
-
-    // Metadata payload stored inside session to write back on validation
     const sessionMetadata = {
       orderNumber: draftOrderNumber,
       customerName: customerInfo?.name || '',
@@ -585,7 +582,7 @@ app.post('/api/checkout/create-session', async (req, res) => {
       cartItemsJson: JSON.stringify(validation.items)
     };
 
-    const session = await stripe.checkout.sessions.create({
+    const sessionParams: any = {
       payment_method_types: ['card'],
       line_items: stripeLineItems,
       mode: 'payment',
@@ -595,7 +592,13 @@ app.post('/api/checkout/create-session', async (req, res) => {
       metadata: sessionMetadata,
       success_url: `${hostUrl}/order-confirmation?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${hostUrl}/cart?checkout_cancelled=true`,
-    });
+    };
+
+    if (checkoutDiscounts.length > 0) {
+      sessionParams.discounts = checkoutDiscounts;
+    }
+
+    const session = await stripe.checkout.sessions.create(sessionParams);
 
     res.json({ sessionId: session.id, url: session.url });
   } catch (error: any) {
