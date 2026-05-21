@@ -2,21 +2,14 @@
   RewriteEngine On
   RewriteBase /
 
-  # Redirect non-www to www
-  RewriteCond %{HTTP_HOST} ^noxafterhours\.com [NC]
-  RewriteRule ^(.*)$ https://www.noxafterhours.com/$1 [R=301,L]
+  # 1. If the request is for an API route, forward it directly to your running Node.js process port
+  # (Hostinger runs your Node app script internally. If your dashboard uses a specific environment port, it proxies automatically)
+  RewriteCond %{REQUEST_URI} ^/api [NC]
+  RewriteRule ^api/(.*)$ dist/server.cjs [L]
 
-  # Option: Proxy /api and /uploads requests to Node.js backend on port 3000
-  # (Enable if you are hosting the static frontend via Apache and running Node in the background)
-  # RewriteCond %{REQUEST_URI} ^/api [OR]
-  # RewriteCond %{REQUEST_URI} ^/uploads
-  # RewriteRule ^(api|uploads)/(.*)$ http://127.0.0.1:3000/$1/$2 [P,L]
-
-  # HTML5 History API Routing fallback (excluding backend /api and static /uploads)
+  # 2. Otherwise, route standard traffic to the React frontend single-page application router
   RewriteRule ^index\.html$ - [L]
-  RewriteCond %{REQUEST_URI} !^/api
-  RewriteCond %{REQUEST_URI} !^/uploads
   RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_FILENAME} !-dir
   RewriteRule . /index.html [L]
 </IfModule>

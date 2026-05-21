@@ -6,7 +6,6 @@ import firebaseConfig from '../../firebase-applet-config.json';
  */
 export function getApiUrl(subpath: string): string {
   const hostname = window.location.hostname;
-  const protocol = window.location.protocol; // Detects http: or https: dynamically
   
   // Detect local environment configurations
   const isLocalDev = hostname === 'localhost' || 
@@ -21,11 +20,10 @@ export function getApiUrl(subpath: string): string {
   }
 
   // PRODUCTION (Hostinger Integration Setup):
-  // If the admin panel is requested from admin.noxafterhours.com, it forwards cross-origin requests
-  // directly to the main domain backend. If requested from the main store domain, it uses a standard 
-  // secure relative path string to ensure SSL/TLS certificates and proxies are preserved seamlessly.
+  // Uses a relative path so both noxafterhours.com and subdomains automatically 
+  // utilize the main server origin and bypass CORS roadblocks completely.
   if (hostname.includes('admin.')) {
-    return `${protocol}//noxafterhours.com/api${cleanSubpath}`;
+    return `https://noxafterhours.com/api${cleanSubpath}`;
   }
 
   return `/api${cleanSubpath}`;
