@@ -1,5 +1,3 @@
-import firebaseConfig from '../../firebase-applet-config.json';
-
 /**
  * Resolves the correct API path depending on whether the app is running in
  * development, preview, or live on Hostinger.
@@ -13,10 +11,17 @@ export function getApiUrl(subpath: string): string {
                      hostname.includes('ais-dev-') || 
                      hostname.includes('ais-pre-');
 
-  const cleanSubpath = subpath.startsWith('/') ? subpath : `/${subpath}`;
+  let cleanSubpath = subpath.startsWith('/') ? subpath : `/${subpath}`;
+
+  // Callers sometimes pass "/api/..." already. Normalize it here so the
+  // production URL never becomes "/api/api/...", which can make Hostinger
+  // return the app HTML instead of the JSON API response.
+  if (cleanSubpath.startsWith('/api/')) {
+    cleanSubpath = cleanSubpath.slice(4);
+  }
 
   if (isLocalDev) {
-    return cleanSubpath;
+    return `/api${cleanSubpath}`;
   }
 
   // PRODUCTION (Hostinger Integration Setup):

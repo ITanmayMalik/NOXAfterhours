@@ -932,6 +932,16 @@ async function bootstrapDatabase() {
   }
 }
 
+// Any unmatched API request should return JSON, not the React app HTML.
+// This prevents frontend response.json()/JSON.parse errors that start with
+// "Unexpected token '<'" when a route path is wrong or Hostinger forwards a
+// request to the Node app but no API handler matches it.
+app.use('/api', (req, res) => {
+  res.status(404).json({
+    error: `API route not found: ${req.method} ${req.originalUrl}`
+  });
+});
+
 // Start core fullstack engine
 async function startServer() {
   // Execute pre-flight DB seeding and cleanups
