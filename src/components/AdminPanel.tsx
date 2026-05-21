@@ -173,7 +173,15 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     const cuPath = 'customers';
     const unsubCustomers = onSnapshot(query(collection(db, cuPath), orderBy('createdAt', 'desc')), (snap) => {
       const items: Customer[] = [];
-      snap.forEach(d => items.push({ id: d.id, ...d.data() } as Customer));
+      snap.forEach(d => {
+        const data = d.data();
+        items.push({
+          id: d.id,
+          ...data,
+          orderCount: typeof data.orderCount === 'number' ? data.orderCount : 0,
+          totalSpent: typeof data.totalSpent === 'number' ? data.totalSpent : 0
+        } as Customer);
+      });
       setCustomers(items);
     }, (err) => handleFirestoreError(err, OperationType.LIST, cuPath));
 
@@ -1745,8 +1753,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                             <span className="text-white font-[12.5px] font-medium block uppercase">{c.name}</span>
                           </td>
                           <td className="py-4 px-6 text-white/70">{c.email}</td>
-                          <td className="py-4 px-6 text-center text-white font-medium">{c.orderCount} checkouts</td>
-                          <td className="py-4 px-6 text-white font-medium text-right">${c.totalSpent.toFixed(2)} CAD</td>
+                          <td className="py-4 px-6 text-center text-white font-medium">{c.orderCount ?? 0} checkouts</td>
+                          <td className="py-4 px-6 text-white font-medium text-right">${(c.totalSpent ?? 0).toFixed(2)} CAD</td>
                           <td className="py-4 px-6 text-right text-white/30">
                             {c.lastOrderAt?.seconds ? new Date(c.lastOrderAt.seconds * 1000).toLocaleDateString() : 'Simulated Checkout'}
                           </td>
