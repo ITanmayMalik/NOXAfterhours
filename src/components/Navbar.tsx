@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Menu, X, ShoppingBag, ChevronDown, User } from 'lucide-react';
+import { Menu, X, ShoppingBag, ChevronDown, User, Search } from 'lucide-react';
 import { Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
 
@@ -11,6 +11,8 @@ interface NavbarProps {
   collections: Collection[];
   cartCount: number;
   setCartOpen: (open: boolean) => void;
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
 }
 
 export default function Navbar({
@@ -19,12 +21,15 @@ export default function Navbar({
   categories,
   collections,
   cartCount,
-  setCartOpen
+  setCartOpen,
+  searchQuery,
+  setSearchQuery
 }: NavbarProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileShopOpen, setMobileShopOpen] = useState(false);
   const [mobileDropsOpen, setMobileDropsOpen] = useState(false);
   const [hoveredMenu, setHoveredMenu] = useState<'shop' | 'drops' | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const activeCategories = categories.filter(c => c.status === 'active');
   const activeDrops = collections.filter(d => d.status === 'active');
@@ -54,7 +59,7 @@ export default function Navbar({
     else if (view === 'collections') navigateTo('/collections');
     else if (view === 'faq') navigateTo('/faq');
     else if (view === 'contact') navigateTo('/contact');
-    else if (view === 'shop-sale') navigateTo('/shop?sale=true');
+    else if (view === 'shop-sale') navigateTo('/sale');
     else if (view === 'account') navigateTo('/account');
     else if (view === 'cart') navigateTo('/cart');
     else if (view === 'wishlist') navigateTo('/wishlist');
@@ -67,6 +72,13 @@ export default function Navbar({
     }
     setMobileMenuOpen(false);
     setHoveredMenu(null);
+  };
+
+  const handleSearchChange = (value: string) => {
+    setSearchQuery(value);
+    if (value.trim() && currentView !== 'shop') {
+      navigateTo('/shop');
+    }
   };
 
   return (
@@ -116,17 +128,17 @@ export default function Navbar({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 10 }}
                         transition={{ duration: 0.15 }}
-                        className="absolute left-1/2 -translate-x-1/2 top-full pt-2 w-[220px] pointer-events-auto"
+                        className="absolute left-1/2 -translate-x-1/2 top-full pt-2 w-[280px] pointer-events-auto"
                       >
-                        <div className="bg-[#0b0b0b] border border-white/10 p-4 rounded shadow-2xl font-mono text-left flex flex-col gap-2.5">
+                        <div className="bg-[#0b0b0b] border border-white/10 p-4 rounded shadow-2xl font-mono text-left flex flex-col gap-3">
                           {link.dropdownType === 'shop' ? (
                             <>
-                              <span className="text-[8px] text-white/30 uppercase tracking-[0.2em] font-bold border-b border-white/5 pb-1 block">Categories</span>
+                              <span className="text-xs text-white/30 uppercase tracking-[0.18em] font-bold border-b border-white/5 pb-2 block">Categories</span>
                               {activeCategories.map((cat) => (
                                 <button
                                   key={cat.id}
                                   onClick={() => handleLinkClick(`category-${cat.slug}`)}
-                                  className="text-[9.5px] uppercase tracking-wider text-white/50 hover:text-white hover:translate-x-1 duration-150 cursor-pointer text-left w-full pl-0 bg-transparent border-0"
+                                  className="text-sm uppercase tracking-[0.18em] text-white/50 hover:text-white hover:translate-x-1 duration-150 cursor-pointer text-left w-full pl-0 bg-transparent border-0"
                                 >
                                   {cat.name}
                                 </button>
@@ -134,7 +146,7 @@ export default function Navbar({
                               <div className="border-t border-white/5 mt-1 pt-2">
                                 <button
                                   onClick={() => handleLinkClick('shop')}
-                                  className="text-[9.5px] uppercase tracking-wider text-white hover:translate-x-1 duration-150 cursor-pointer text-left w-full pl-0 bg-transparent border-0 font-semibold"
+                                  className="text-sm uppercase tracking-[0.18em] text-white hover:translate-x-1 duration-150 cursor-pointer text-left w-full pl-0 bg-transparent border-0 font-semibold"
                                 >
                                   ALL APPAREL
                                 </button>
@@ -142,12 +154,12 @@ export default function Navbar({
                             </>
                           ) : (
                             <>
-                              <span className="text-[8px] text-white/30 uppercase tracking-[0.2em] font-bold border-b border-white/5 pb-1 block">Active Drops</span>
+                              <span className="text-xs text-white/30 uppercase tracking-[0.18em] font-bold border-b border-white/5 pb-2 block">Active Drops</span>
                               {activeDrops.map((drop) => (
                                 <button
                                   key={drop.id}
                                   onClick={() => handleLinkClick(`drop-${drop.slug}`)}
-                                  className="text-[9.5px] uppercase tracking-wider text-white/50 hover:text-white hover:translate-x-1 duration-150 cursor-pointer text-left w-full pl-0 bg-transparent border-0"
+                                  className="text-sm uppercase tracking-[0.18em] text-white/50 hover:text-white hover:translate-x-1 duration-150 cursor-pointer text-left w-full pl-0 bg-transparent border-0"
                                 >
                                     {drop.name}
                                 </button>
@@ -155,7 +167,7 @@ export default function Navbar({
                               <div className="border-t border-white/5 mt-1 pt-2">
                                 <button
                                   onClick={() => handleLinkClick('collections')}
-                                  className="text-[9.5px] uppercase tracking-wider text-white hover:translate-x-1 duration-150 cursor-pointer text-left w-full pl-0 bg-transparent border-0 font-semibold"
+                                  className="text-sm uppercase tracking-[0.18em] text-white hover:translate-x-1 duration-150 cursor-pointer text-left w-full pl-0 bg-transparent border-0 font-semibold"
                                 >
                                   ALL DROPS
                                 </button>
@@ -190,6 +202,45 @@ export default function Navbar({
 
         {/* Action Controls */}
         <div className="flex items-center gap-3 sm:gap-4">
+          <div className={`relative flex items-center transition-all ${searchOpen ? 'w-[170px] sm:w-[240px]' : 'w-12 sm:w-auto'}`}>
+            {searchOpen ? (
+              <div className="relative w-full">
+                <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-white/45">
+                  <Search className="h-4 w-4" />
+                </span>
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => handleSearchChange(e.target.value)}
+                  autoFocus
+                  placeholder="Search"
+                  className="w-full h-12 rounded-full bg-black/70 border border-white/15 pl-9 pr-9 text-xs uppercase tracking-wider text-white placeholder-white/35 focus:outline-none focus:border-white/35"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (searchQuery) setSearchQuery('');
+                    else setSearchOpen(false);
+                  }}
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-white/45 hover:text-white cursor-pointer bg-transparent border-0"
+                  aria-label={searchQuery ? 'Clear search' : 'Close search'}
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                className="h-12 w-12 sm:w-auto sm:px-5 border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full flex items-center justify-center gap-2 cursor-pointer bg-transparent text-white/75 hover:text-white transition"
+                aria-label="Open product search"
+              >
+                <Search className="h-4.5 w-4.5" />
+                <span className="hidden sm:inline font-mono text-xs uppercase tracking-wider">Search</span>
+              </button>
+            )}
+          </div>
+
           {/* LOGIN / SIGNUP Option inside navbar */}
           <button
             onClick={() => handleLinkClick('account')}
@@ -216,9 +267,9 @@ export default function Navbar({
           {/* Mobile Hamburguer Toggle */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden h-12 w-12 border border-white/10 rounded-full flex items-center justify-center cursor-pointer hover:bg-white/5 text-white/80"
+            className="lg:hidden h-14 w-14 border border-white/20 rounded-full flex items-center justify-center cursor-pointer hover:bg-white/10 text-white"
           >
-            {mobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
+            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
 
@@ -232,16 +283,16 @@ export default function Navbar({
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.3 }}
-            className="lg:hidden mt-5 pt-4 border-t border-white/5 font-mono flex flex-col gap-3 text-left"
+            className="lg:hidden mt-5 pt-4 border-t border-white/5 font-mono flex flex-col gap-3.5 text-left"
           >
             {navLinks.map((link) => {
               if (link.dropdownType === 'shop') {
                 return (
                   <div key={link.label} className="flex flex-col">
-                    <div className="flex items-center justify-between py-1.5 hover:bg-white/5 rounded pr-2">
+                    <div className="flex items-center justify-between py-2.5 hover:bg-white/5 rounded pr-2">
                       <button
                         onClick={() => handleLinkClick(link.view)}
-                        className={`text-[10px] uppercase tracking-wider cursor-pointer pl-2 text-left flex-1 bg-transparent border-0 ${
+                        className={`text-sm uppercase tracking-wider cursor-pointer pl-2 text-left flex-1 bg-transparent border-0 ${
                           currentView === link.view ? 'text-white font-bold' : 'text-white/50'
                         }`}
                       >
@@ -249,9 +300,9 @@ export default function Navbar({
                       </button>
                       <button 
                         onClick={() => setMobileShopOpen(!mobileShopOpen)}
-                        className="h-6 w-6 rounded border border-white/10 flex items-center justify-center text-white/40 cursor-pointer bg-transparent"
+                        className="h-9 w-9 rounded border border-white/15 flex items-center justify-center text-white/70 cursor-pointer bg-transparent"
                       >
-                        <ChevronDown className={`h-3 w-3 duration-200 ${mobileShopOpen ? 'rotate-180' : ''}`} />
+                        <ChevronDown className={`h-4 w-4 duration-200 ${mobileShopOpen ? 'rotate-180' : ''}`} />
                       </button>
                     </div>
                     <AnimatePresence>
@@ -266,7 +317,7 @@ export default function Navbar({
                             <button
                               key={cat.id}
                               onClick={() => handleLinkClick(`category-${cat.slug}`)}
-                              className="text-[9px] uppercase tracking-wider text-white/40 hover:text-white py-1 cursor-pointer text-left bg-transparent border-0"
+                              className="text-xs uppercase tracking-wider text-white/50 hover:text-white py-2 cursor-pointer text-left bg-transparent border-0"
                             >
                               {cat.name}
                             </button>
@@ -281,10 +332,10 @@ export default function Navbar({
               if (link.dropdownType === 'drops') {
                 return (
                   <div key={link.label} className="flex flex-col">
-                    <div className="flex items-center justify-between py-1.5 hover:bg-white/5 rounded pr-2">
+                    <div className="flex items-center justify-between py-2.5 hover:bg-white/5 rounded pr-2">
                       <button
                         onClick={() => handleLinkClick(link.view)}
-                        className={`text-[10px] uppercase tracking-wider cursor-pointer pl-2 text-left flex-1 bg-transparent border-0 ${
+                        className={`text-sm uppercase tracking-wider cursor-pointer pl-2 text-left flex-1 bg-transparent border-0 ${
                           currentView === link.view ? 'text-white font-bold' : 'text-white/50'
                         }`}
                       >
@@ -292,9 +343,9 @@ export default function Navbar({
                       </button>
                       <button 
                         onClick={() => setMobileDropsOpen(!mobileDropsOpen)}
-                        className="h-6 w-6 rounded border border-white/10 flex items-center justify-center text-white/40 cursor-pointer bg-transparent"
+                        className="h-9 w-9 rounded border border-white/15 flex items-center justify-center text-white/70 cursor-pointer bg-transparent"
                       >
-                        <ChevronDown className={`h-3 w-3 duration-200 ${mobileDropsOpen ? 'rotate-180' : ''}`} />
+                        <ChevronDown className={`h-4 w-4 duration-200 ${mobileDropsOpen ? 'rotate-180' : ''}`} />
                       </button>
                     </div>
                     <AnimatePresence>
@@ -309,7 +360,7 @@ export default function Navbar({
                             <button
                               key={drop.id}
                               onClick={() => handleLinkClick(`drop-${drop.slug}`)}
-                              className="text-[9px] uppercase tracking-wider text-white/40 hover:text-white py-1 cursor-pointer text-left bg-transparent border-0"
+                              className="text-xs uppercase tracking-wider text-white/50 hover:text-white py-2 cursor-pointer text-left bg-transparent border-0"
                             >
                               {drop.name}
                             </button>
@@ -325,7 +376,7 @@ export default function Navbar({
                 <button
                   key={link.label}
                   onClick={() => handleLinkClick(link.view)}
-                  className={`text-[10px] uppercase tracking-wider py-1.5 cursor-pointer pl-2 w-full text-left rounded hover:bg-white/5 transition duration-150 bg-transparent border-0 ${
+                  className={`text-sm uppercase tracking-wider py-3 cursor-pointer pl-2 w-full text-left rounded hover:bg-white/5 transition duration-150 bg-transparent border-0 ${
                     currentView === link.view 
                       ? 'text-white font-bold bg-white/5 pl-4' 
                       : link.isSale 

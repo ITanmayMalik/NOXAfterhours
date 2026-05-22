@@ -564,7 +564,21 @@ app.post('/api/checkout/validate-discount', rateLimit('checkout-discount', 30, 1
 // API: Create Stripe Checkout Session
 app.post('/api/checkout/create-session', rateLimit('checkout-create-session', 15, 15 * 60 * 1000), async (req, res) => {
   try {
-    const { items, discountCode, customerInfo } = req.body;
+    const { items, discountCode } = req.body;
+    const customerInfo = { ...(req.body.customerInfo || {}) };
+    const authHeader = String(req.headers.authorization || '');
+    const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+
+    if (!idToken) {
+      return res.status(401).json({ error: 'Please create an account or sign in before checkout.' });
+    }
+
+    const decodedToken = await admin.auth().verifyIdToken(idToken);
+    if (!decodedToken.uid || !decodedToken.email) {
+      return res.status(401).json({ error: 'A verified customer account is required before checkout.' });
+    }
+
+    customerInfo.email = String(decodedToken.email).toLowerCase().trim();
 
     if (!items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ error: 'Cart is empty. Checkout requires items.' });

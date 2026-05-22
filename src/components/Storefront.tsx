@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShoppingBag, ChevronRight, X, Plus, Minus, Check, ArrowRight, Star, HelpCircle, Mail, Instagram, ShieldCheck, MapPin, AlertCircle, Search, Heart, ChevronLeft } from 'lucide-react';
-import { db } from '../lib/firebase';
+import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Star, HelpCircle, Mail, Instagram, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon } from 'lucide-react';
+import { auth, db } from '../lib/firebase';
+import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
 import { collection, getDocs, onSnapshot, doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { Product, Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
@@ -34,6 +35,9 @@ export default function Storefront() {
   const [collections, setCollections] = useState<Collection[]>([]);
   const [faqs, setFaqs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [checkoutCustomer, setCheckoutCustomer] = useState<FirebaseUser | null>(null);
+  const [checkoutAuthReady, setCheckoutAuthReady] = useState(false);
+  const [checkoutAccountPromptOpen, setCheckoutAccountPromptOpen] = useState(false);
 
   // Newsletter State
   const [newsletterEmail, setNewsletterEmail] = useState('');
@@ -191,6 +195,7 @@ export default function Storefront() {
   const [filterPriceRange, setFilterPriceRange] = useState<number>(300);
   const [filterStatus, setFilterStatus] = useState<string>('all'); // 'all', 'featured', 'sale', 'new'
   const [sortBy, setSortBy] = useState<string>('newest'); // 'newest', 'price-low', 'price-high', 'best-seller'
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   // Cart operations
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -201,6 +206,26 @@ export default function Storefront() {
   const [chosenSize, setChosenSize] = useState('');
   const [chosenColor, setChosenColor] = useState('');
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setCheckoutCustomer(currentUser);
+      setCheckoutAuthReady(true);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const requestCheckout = () => {
+    if (checkoutCustomer) {
+      setCartOpen(false);
+      setCheckoutAccountPromptOpen(false);
+      setView('checkout');
+      return;
+    }
+
+    setCartOpen(false);
+    setCheckoutAccountPromptOpen(true);
+  };
 
   // Policy View Dialogue State
   const [policyOpen, setPolicyOpen] = useState(false);
@@ -575,6 +600,8 @@ export default function Storefront() {
         collections={collections}
         cartCount={totalCartCount}
         setCartOpen={setCartOpen}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
       />
 
       {/* DYNAMIC PAGES */}
@@ -655,10 +682,45 @@ export default function Storefront() {
             <span>Loading shop catalog...</span>
           </div>
         ) : currentView === 'checkout' ? (
-          <CheckoutPage
-            cart={cart}
-            onBack={() => setView('shop')}
-          />
+          !checkoutAuthReady ? (
+            <div className="min-h-[60vh] flex items-center justify-center text-white/40 text-[10px] uppercase tracking-widest">
+              Checking account access...
+            </div>
+          ) : checkoutCustomer ? (
+            <CheckoutPage
+              cart={cart}
+              onBack={() => setView('shop')}
+            />
+          ) : (
+            <div className="max-w-xl mx-auto px-6 py-24 min-h-[60vh] text-center font-sans">
+              <div className="border border-white/10 bg-[#080808]/80 rounded p-8 space-y-6">
+                <div className="h-12 w-12 rounded-full border border-white/10 bg-white/5 flex items-center justify-center mx-auto">
+                  <UserIcon className="h-5 w-5 text-white/70" />
+                </div>
+                <div className="space-y-2">
+                  <span className="text-[9px] uppercase tracking-[0.25em] text-[#d6cbbc] font-bold">Account Required</span>
+                  <h1 className="text-2xl uppercase tracking-wider text-white font-display">Create an account before checkout</h1>
+                  <p className="text-[10px] uppercase tracking-wider text-white/45 leading-relaxed">
+                    Checkout is only available to signed-in customers so your order history, saved address, and confirmation details stay attached to your account.
+                  </p>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <button
+                    onClick={() => setView('account')}
+                    className="flex-1 bg-white hover:bg-neutral-200 text-black py-3 rounded text-[9.5px] uppercase tracking-[0.2em] font-bold cursor-pointer"
+                  >
+                    Create Account / Sign In
+                  </button>
+                  <button
+                    onClick={() => setView('cart')}
+                    className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 text-white py-3 rounded text-[9.5px] uppercase tracking-[0.2em] font-bold cursor-pointer"
+                  >
+                    Return to Cart
+                  </button>
+                </div>
+              </div>
+            </div>
+          )
         ) : currentView === 'account' ? (
           <CustomerAccount />
         ) : currentView === 'home' ? (
@@ -723,6 +785,16 @@ export default function Storefront() {
                   </button>
                 </motion.div>
               </div>
+
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 1 }}
+                className="absolute bottom-8 sm:bottom-12 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
+              >
+                <span className="font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.3em] text-white/30">Scroll</span>
+                <ChevronDown className="w-4 h-4 text-white/20 animate-bounce" />
+              </motion.div>
             </section>
 
             {/* FEATURED / NEW ARRIVALS GRID */}
@@ -1258,7 +1330,7 @@ export default function Storefront() {
                   </div>
 
                   <button
-                    onClick={() => setView('checkout')}
+                    onClick={requestCheckout}
                     className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-sans text-[9.5px] uppercase font-bold tracking-[0.2em] transition cursor-pointer text-center block"
                   >
                     PROCEED TO SECURE CHECKOUT
@@ -1968,32 +2040,17 @@ export default function Storefront() {
             </div>
 
             {/* FILTERS PANEL */}
-            <section className="bg-[#080808] border border-white/5 rounded-lg p-6 mb-12 grid grid-cols-1 md:grid-cols-5 gap-6 text-left text-[10px]">
-              
-              {/* Search catalog bar */}
-              <div className="space-y-2">
-                <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">Search Product</span>
-                <div className="relative">
-                  <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-white/40">
-                    <Search className="h-3.5 w-3.5" />
-                  </span>
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search products"
-                    className="w-full bg-black border border-white/10 rounded pl-9 pr-8 py-2.5 text-white placeholder-white/30 text-[10px] tracking-wider focus:outline-none focus:border-white/30"
-                  />
-                  {searchQuery && (
-                    <button
-                      onClick={() => setSearchQuery('')}
-                      className="absolute inset-y-0 right-0 pr-3 flex items-center text-white/40 hover:text-white cursor-pointer"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
+            <section className="bg-[#080808] border border-white/5 rounded-lg p-4 sm:p-6 mb-12 text-left text-[10px] space-y-4">
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen((open) => !open)}
+                className="md:hidden w-full border border-white/10 bg-white/5 hover:bg-white/10 rounded px-3 py-2.5 text-[9px] uppercase tracking-widest text-white/75 font-bold flex items-center justify-between cursor-pointer"
+              >
+                <span>{mobileFiltersOpen ? 'Hide Filters' : 'Show Filters'}</span>
+                <ChevronRight className={`h-3.5 w-3.5 transition-transform ${mobileFiltersOpen ? 'rotate-90' : ''}`} />
+              </button>
+
+              <div className={`${mobileFiltersOpen ? 'grid' : 'hidden'} md:grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6`}>
 
               {/* Category selector */}
               <div className="space-y-2">
@@ -2055,6 +2112,8 @@ export default function Storefront() {
                   <option value="price-high">Price: High to Low</option>
                   <option value="best-seller">Best Sellers</option>
                 </select>
+              </div>
+
               </div>
 
             </section>
@@ -2244,8 +2303,7 @@ export default function Storefront() {
         cart={cart}
         setCart={setCart}
         onCheckout={() => {
-          setCartOpen(false);
-          setView('checkout');
+          requestCheckout();
         }}
         onViewCart={() => {
           setCartOpen(false);
@@ -2261,6 +2319,55 @@ export default function Storefront() {
         policyKey={activePolicyKey}
         onClose={() => setPolicyOpen(false)}
       />
+
+      <AnimatePresence>
+        {checkoutAccountPromptOpen && (
+          <div className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/85">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setCheckoutAccountPromptOpen(false)}
+              className="absolute inset-0"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              className="relative w-full max-w-md bg-[#080808] border border-white/10 rounded p-7 text-center space-y-5 shadow-2xl"
+            >
+              <button
+                type="button"
+                onClick={() => setCheckoutAccountPromptOpen(false)}
+                className="absolute top-4 right-4 h-8 w-8 rounded-full border border-white/10 bg-white/5 text-white/55 hover:text-white hover:bg-white/10 flex items-center justify-center cursor-pointer"
+                aria-label="Close account prompt"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <div className="h-12 w-12 rounded-full border border-white/10 bg-white/5 flex items-center justify-center mx-auto">
+                <UserIcon className="h-5 w-5 text-white/70" />
+              </div>
+              <div className="space-y-2">
+                <span className="text-[9px] uppercase tracking-[0.25em] text-[#d6cbbc] font-bold">Account Required</span>
+                <h2 className="text-xl uppercase tracking-wider text-white font-display">Create an account before checkout</h2>
+                <p className="text-[10px] uppercase tracking-wider text-white/45 leading-relaxed">
+                  You need a customer account to continue to payment and save your order history.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setCheckoutAccountPromptOpen(false);
+                  setView('account');
+                }}
+                className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded text-[9.5px] uppercase tracking-[0.2em] font-bold cursor-pointer"
+              >
+                Create Account / Sign In
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* STRIPE SECURE PAYMENT APPROVED OVERLAYS */}
       <AnimatePresence>

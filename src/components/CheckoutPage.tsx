@@ -4,7 +4,7 @@ import { ArrowLeft, CreditCard, ChevronRight, CheckCircle2, Ticket, Loader2, Ale
 import { CartItem } from './CartDrawer';
 import { getApiUrl } from '../lib/api';
 import { auth, db } from '../lib/firebase';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 
 interface CheckoutPageProps {
@@ -23,6 +23,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
   const [postal, setPostal] = useState('');
   const [country, setCountry] = useState('');
   const [savedAddress, setSavedAddress] = useState<any | null>(null);
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
   const [addressAutocompleteStatus, setAddressAutocompleteStatus] = useState('');
   const streetInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -60,6 +61,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (currentUser) => {
+      setCurrentUser(currentUser);
       if (!currentUser) return;
       setEmail(currentUser.email || '');
       setName(currentUser.displayName || '');
@@ -257,6 +259,11 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
   // Submit checkout calls stripe checkout
   const handleStripeCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!currentUser) {
+      setCheckoutError('Please create an account or sign in before checkout.');
+      return;
+    }
+
     if (cart.length === 0 || !email || !name || !street1 || !city || !state || !postal || !country) {
       setCheckoutError('Please populate all required shipping fields.');
       return;
@@ -289,11 +296,13 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
         }
       };
 
+      const idToken = await currentUser.getIdToken();
       const targetUrl = getApiUrl('/api/checkout/create-session');
       const res = await fetch(targetUrl, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${idToken}`
         },
         body: JSON.stringify(payload)
       });
