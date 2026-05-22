@@ -21,6 +21,17 @@ if (fs.existsSync(firebaseConfigPath)) {
   }
 }
 
+const firebaseProjectId =
+  process.env.FIREBASE_PROJECT_ID ||
+  process.env.VITE_FIREBASE_PROJECT_ID ||
+  firebaseConfig.projectId ||
+  process.env.GCLOUD_PROJECT;
+
+const firebaseFirestoreDatabaseId =
+  process.env.FIREBASE_FIRESTORE_DATABASE_ID ||
+  process.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID ||
+  firebaseConfig.firestoreDatabaseId;
+
 function parseFirebaseServiceAccount() {
   const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT;
   const rawBase64 = process.env.FIREBASE_SERVICE_ACCOUNT_BASE64;
@@ -52,12 +63,12 @@ try {
     if (serviceAccount) {
       admin.initializeApp({
         credential: admin.credential.cert(serviceAccount),
-        projectId: serviceAccount.project_id || firebaseConfig.projectId
+        projectId: serviceAccount.project_id || firebaseProjectId
       });
       console.log('Firebase Admin initialized with service account.');
     } else {
       admin.initializeApp({
-        projectId: firebaseConfig.projectId || process.env.GCLOUD_PROJECT
+        projectId: firebaseProjectId
       });
       console.log('Firebase Admin initialized with default credentials.');
     }
@@ -68,13 +79,13 @@ try {
 }
 
 const db = admin.firestore();
-if (firebaseConfig.firestoreDatabaseId) {
+if (firebaseFirestoreDatabaseId) {
   try {
     db.settings({
-      databaseId: firebaseConfig.firestoreDatabaseId,
+      databaseId: firebaseFirestoreDatabaseId,
       ignoreUndefinedProperties: true
     });
-    console.log('Firestore Database ID configured:', firebaseConfig.firestoreDatabaseId);
+    console.log('Firestore Database ID configured:', firebaseFirestoreDatabaseId);
   } catch (err) {
     console.error('Failed to configure Firestore databaseId:', err);
   }
@@ -119,13 +130,68 @@ const app = express();
 const PORT = Number(process.env.PORT || 3000);
 app.set('trust proxy', 1);
 
-// Setup CORS so preview tabs and iframe can transition smoothly
+const allowedOrigins = new Set([
+  'https://noxafterhours.com',
+  'https://www.noxafterhours.com',
+  'https://admin.noxafterhours.com',
+  'http://localhost:3000',
+  'http://localhost:5173'
+]);
+
+function clientIp(req: express.Request) {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    return forwarded.split(',')[0].trim();
+  }
+  return req.ip || req.socket.remoteAddress || 'unknown';
+}
+
+const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+function rateLimit(name: string, max: number, windowMs: number) {
+  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    const key = `${name}:${clientIp(req)}`;
+    const now = Date.now();
+    const bucket = rateBuckets.get(key);
+
+    if (!bucket || bucket.resetAt <= now) {
+      rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+
+    if (bucket.count >= max) {
+      return res.status(429).json({ error: 'Too many requests. Please try again later.' });
+    }
+
+    bucket.count += 1;
+    return next();
+  };
+}
+
+app.disable('x-powered-by');
+
 app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
+  res.header('X-Content-Type-Options', 'nosniff');
+  res.header('X-Frame-Options', 'DENY');
+  res.header('X-XSS-Protection', '0');
+  res.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=(self)');
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.header('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
+  }
+  next();
+});
+
+// Strict CORS for browser API calls.
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && allowedOrigins.has(origin)) {
+    res.header('Access-Control-Allow-Origin', origin);
+  }
   res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
-  res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.header('Access-Control-Max-Age', '86400');
   if (req.method === 'OPTIONS') {
-    return res.sendStatus(200);
+    return origin && allowedOrigins.has(origin) ? res.sendStatus(204) : res.sendStatus(403);
   }
   next();
 });
@@ -174,58 +240,64 @@ async function handleStripeWebhook(req: express.Request, res: express.Response) 
   }
 }
 
-// JSON body parser with high limit for normal API endpoints and base64 image uploads
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ limit: '50mb', extended: true }));
+// JSON body parser for normal API endpoints.
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ limit: '1mb', extended: true }));
 
-// Serve uploaded files statically
+// Keep legacy uploaded files available. New product images use Firebase Storage.
 app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')));
 app.use('/uploads', express.static(path.join(process.cwd(), 'dist', 'uploads')));
-
-// API: Upload image file locally
-app.post('/api/upload', async (req, res) => {
-  try {
-    const { fileName, fileData } = req.body;
-    if (!fileName || !fileData) {
-      return res.status(400).json({ error: 'fileName and fileData are required.' });
-    }
-
-    const buffer = Buffer.from(fileData, 'base64');
-    
-    // Ensure public/uploads exists
-    const publicUploads = path.join(process.cwd(), 'public', 'uploads');
-    if (!fs.existsSync(publicUploads)) {
-      fs.mkdirSync(publicUploads, { recursive: true });
-    }
-
-    // Ensure dist/uploads exists
-    const distUploads = path.join(process.cwd(), 'dist', 'uploads');
-    if (!fs.existsSync(distUploads)) {
-      fs.mkdirSync(distUploads, { recursive: true });
-    }
-
-    const cleanedName = fileName.replace(/[^a-zA-Z0-9.-]/g, '_');
-    const uniqueName = `${Date.now()}_${cleanedName}`;
-
-    // Write file to both folders to ensure both Vite preview and build serve it
-    fs.writeFileSync(path.join(publicUploads, uniqueName), buffer);
-    fs.writeFileSync(path.join(distUploads, uniqueName), buffer);
-
-    const fileUrl = `/uploads/${uniqueName}`;
-    res.json({ url: fileUrl });
-  } catch (err: any) {
-    console.error('File upload api error:', err);
-    res.status(500).json({ error: err.message });
-  }
-});
 
 // API: Health Checker
 app.get('/api/health', (req, res) => {
   res.json({ status: 'healthy', stripeConfigured: !!process.env.STRIPE_SECRET_KEY });
 });
 
+app.post('/api/contact', rateLimit('contact', 5, 15 * 60 * 1000), async (req, res) => {
+  try {
+    const accessKey = process.env.WEB3FORMS_ACCESS_KEY;
+    if (!accessKey) {
+      return res.status(503).json({ error: 'Contact form is not configured yet.' });
+    }
+
+    const name = String(req.body.name || '').trim();
+    const email = String(req.body.email || '').trim();
+    const message = String(req.body.message || '').trim();
+    const subject = String(req.body.subject || 'New Contact Request: NOX AFTERHOURS').trim();
+
+    if (!name || !email || !message) {
+      return res.status(400).json({ error: 'Name, email, and message are required.' });
+    }
+
+    const response = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify({
+        access_key: accessKey,
+        name,
+        email,
+        message,
+        subject,
+      }),
+    });
+
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.success) {
+      return res.status(502).json({ error: result.message || 'Failed to send message.' });
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Contact form error:', err);
+    res.status(500).json({ error: 'A network error occurred. Please try again later.' });
+  }
+});
+
 // API: Send authentication code for email validation
-app.post('/api/auth/send-code', async (req, res) => {
+app.post('/api/auth/send-code', rateLimit('auth-send-code', 5, 15 * 60 * 1000), async (req, res) => {
   try {
     const { email } = req.body;
     if (!email) {
@@ -326,7 +398,7 @@ app.post('/api/auth/send-code', async (req, res) => {
 });
 
 // API: Verify authentication code
-app.post('/api/auth/verify-code', async (req, res) => {
+app.post('/api/auth/verify-code', rateLimit('auth-verify-code', 10, 15 * 60 * 1000), async (req, res) => {
   try {
     const { email, code } = req.body;
     if (!email || !code) {
@@ -433,7 +505,7 @@ app.get('/sitemap.xml', async (req, res) => {
 });
 
 // API: Validate coupon code from Firestore
-app.post('/api/checkout/validate-discount', async (req, res) => {
+app.post('/api/checkout/validate-discount', rateLimit('checkout-discount', 30, 15 * 60 * 1000), async (req, res) => {
   try {
     const { code, cartSubtotal } = req.body;
     if (!code) {
@@ -458,7 +530,7 @@ app.post('/api/checkout/validate-discount', async (req, res) => {
 });
 
 // API: Create Stripe Checkout Session
-app.post('/api/checkout/create-session', async (req, res) => {
+app.post('/api/checkout/create-session', rateLimit('checkout-create-session', 15, 15 * 60 * 1000), async (req, res) => {
   try {
     const { items, discountCode, customerInfo } = req.body;
 
@@ -540,8 +612,6 @@ app.post('/api/checkout/create-session', async (req, res) => {
     const taxTotal = Math.round(taxableBase * taxInfo.rate * 100) / 100;
     const finalTotal = Math.round((taxableBase + taxTotal) * 100) / 100;
 
-    // Create unique order identifier
-    const draftOrderNumber = 'NOX-' + Date.now().toString().slice(-6) + Math.floor(Math.random() * 100);
     const hostUrl = (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 
     const resolveStripeImageUrl = (imageUrl: string) => {
@@ -631,7 +701,6 @@ app.post('/api/checkout/create-session', async (req, res) => {
     }
 
     const sessionMetadata = {
-      orderNumber: draftOrderNumber,
       customerName: customerInfo?.name || '',
       customerEmail: customerInfo?.email || '',
       customerPhone: customerInfo?.phone || '',
@@ -670,7 +739,7 @@ app.post('/api/checkout/create-session', async (req, res) => {
 });
 
 // API: Verify and process checkout session (Dual Webhook/Client protection)
-app.post('/api/checkout/verify-session', async (req, res) => {
+app.post('/api/checkout/verify-session', rateLimit('checkout-verify-session', 30, 15 * 60 * 1000), async (req, res) => {
   try {
     const { sessionId } = req.body;
     if (!sessionId) {
@@ -682,7 +751,12 @@ app.post('/api/checkout/verify-session', async (req, res) => {
 
     if (session.payment_status === 'paid') {
       const orderRecord = await finalizePaidOrder(session);
-      return res.json({ success: true, order: orderRecord });
+      return res.json({
+        success: true,
+        order: {
+          orderNumber: (orderRecord as any).orderNumber
+        }
+      });
     } else {
       return res.status(400).json({ error: 'Payment is not completed. Session status: ' + session.payment_status });
     }
@@ -920,6 +994,23 @@ async function sendOrderConfirmationEmail(orderData: any) {
   });
 }
 
+async function generateUniqueOrderNumber() {
+  const counterRef = db.collection('counters').doc('orders');
+
+  return db.runTransaction(async (transaction) => {
+    const counterSnap = await transaction.get(counterRef);
+    const current = counterSnap.exists ? Number(counterSnap.data()?.nextOrderNumber || 30121) : 30121;
+    const next = current + 1;
+
+    transaction.set(counterRef, {
+      nextOrderNumber: next,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    return `NOX-${String(current).padStart(6, '0')}`;
+  });
+}
+
 // Finalizes a successful transactions, creates order in Firebase securely
 async function finalizePaidOrder(session: Stripe.Checkout.Session) {
   const meta = session.metadata;
@@ -959,7 +1050,7 @@ async function finalizePaidOrder(session: Stripe.Checkout.Session) {
   }
 
   const items = JSON.parse(meta.cartItemsJson || '[]');
-  const orderNumber = meta.orderNumber;
+  const orderNumber = await generateUniqueOrderNumber();
 
   // Retrieve shipping information from Stripe session
   const stripeShipping = (session as any).shipping_details;

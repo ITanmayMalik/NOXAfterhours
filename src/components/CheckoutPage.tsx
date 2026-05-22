@@ -10,10 +10,9 @@ import { doc, getDoc } from 'firebase/firestore';
 interface CheckoutPageProps {
   cart: CartItem[];
   onBack: () => void;
-  onSuccess: (orderNumber: string) => void;
 }
 
-export default function CheckoutPage({ cart, onBack, onSuccess }: CheckoutPageProps) {
+export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
   // Customer shipping info
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');

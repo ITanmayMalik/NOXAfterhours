@@ -16,8 +16,7 @@ import {
   getDocs,
   doc,
   getDoc,
-  setDoc,
-  orderBy
+  setDoc
 } from 'firebase/firestore';
 import { Loader2, ShoppingBag, MapPin, User as UserIcon, LogOut, Package, AlertCircle } from 'lucide-react';
 import { navigateTo } from '../lib/navigation';
@@ -103,7 +102,7 @@ export default function CustomerAccount() {
       snap.forEach((doc) => {
         items.push({ id: doc.id, ...doc.data() });
       });
-      // Sort orders locally since composite index is required for Firestore orderBy + where
+      // Sort orders locally since composite indexes are not required for this query.
       items.sort((a, b) => {
         const timeA = a.createdAt?.seconds || 0;
         const timeB = b.createdAt?.seconds || 0;

@@ -74,14 +74,13 @@ export default function Storefront() {
     setContactStatus({ type: 'loading', message: '' });
 
     try {
-      const response = await fetch('https://api.web3forms.com/submit', {
+      const response = await fetch(getApiUrl('/api/contact'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         },
         body: JSON.stringify({
-          access_key: '792a6e61-fd0b-4e29-93cb-cd2a6b0b338e',
           name: contactName,
           email: contactEmail,
           message: contactReason,
@@ -90,7 +89,7 @@ export default function Storefront() {
       });
 
       const result = await response.json();
-      if (result.success) {
+      if (response.ok && result.success) {
         setContactStatus({ type: 'success', message: 'Message sent successfully. We will be in touch.' });
         setContactName('');
         setContactEmail('');
@@ -200,8 +199,7 @@ export default function Storefront() {
   const [cartOpen, setCartOpen] = useState(false);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
 
-  // Dialog / Modal details
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  // Product selection state
   const [chosenSize, setChosenSize] = useState('');
   const [chosenColor, setChosenColor] = useState('');
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -384,7 +382,6 @@ export default function Storefront() {
     setCart(nextCart);
     localStorage.setItem('nox_cart_list', JSON.stringify(nextCart));
     setCartOpen(true);
-    setSelectedProduct(null);
   };
 
   const openProductForSelection = (product: Product) => {
@@ -520,7 +517,7 @@ export default function Storefront() {
           if (currentView === 'product-detail') {
             const pathParts = currentPath.split('/').filter(Boolean);
             const productId = pathParts[1] || '';
-            const p = products.find(x => x.slug === productId || x.id === productId) || selectedProduct;
+            const p = products.find(x => x.slug === productId || x.id === productId);
             if (p) return <SEO title={`${p.name} | NOX AFTERHOURS`} description={p.description || `Shop ${p.name} by NOX AFTERHOURS. ${p.categoryName || 'Premium streetwear'} from Calgary's top clothing brand.`} canonical={`${base}/product/${p.id}`} image={p.images?.[0]} />;
           }
           if (currentView.startsWith('category-')) {
@@ -544,12 +541,6 @@ export default function Storefront() {
           <CheckoutPage
             cart={cart}
             onBack={() => setView('shop')}
-            onSuccess={(orderId) => {
-              setStripeSuccessOrderNum(orderId);
-              setCart([]);
-              localStorage.removeItem('nox_cart_list');
-              setView('home');
-            }}
           />
         ) : currentView === 'account' ? (
           <CustomerAccount />
@@ -746,7 +737,7 @@ export default function Storefront() {
               const slug = pathParts[1] || '';
               const matchedProduct = products.find(p => p.slug === slug);
               
-              const productToRender = matchedProduct || selectedProduct;
+              const productToRender = matchedProduct;
 
               if (!productToRender) {
                 return (
@@ -2132,193 +2123,6 @@ export default function Storefront() {
           </div>
         </div>
       </footer>
-
-      {/* SINGLE APPAREL SPECIFICATIONS DETAIL DIALOG */}
-      <AnimatePresence>
-        {false && selectedProduct && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            {(() => {
-              const modalImages = selectedProduct.images?.length
-                ? selectedProduct.images
-                : ['https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'];
-              const modalImageIndex = Math.min(activeImageIndex, modalImages.length - 1);
-              const nextModalImage = (delta: number) => {
-                setActiveImageIndex((current) => (current + delta + modalImages.length) % modalImages.length);
-              };
-
-              return (
-                <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 0.85 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSelectedProduct(null)}
-              className="absolute inset-0 bg-black/95"
-            />
-
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="w-full max-w-3xl bg-brand-gray/95 border border-white/10 backdrop-blur-xl rounded overflow-hidden shadow-2xl relative z-10 grid grid-cols-1 md:grid-cols-2 text-white"
-            >
-              {/* Close Button float */}
-              <button
-                onClick={() => setSelectedProduct(null)}
-                className="absolute top-5 right-5 h-8 w-8 rounded-full bg-black/50 hover:bg-black/80 border border-white/10 flex items-center justify-center cursor-pointer text-white/70"
-              >
-                <X className="h-4 w-4" />
-              </button>
-
-              {/* Graphic aspect frame */}
-              <div className="aspect-[3/4] w-full bg-black relative">
-                <img
-                  src={modalImages[modalImageIndex]}
-                  alt={selectedProduct.name}
-                  className="h-full w-full object-contain p-4"
-                  referrerPolicy="no-referrer"
-                />
-                {modalImages.length > 1 && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => nextModalImage(-1)}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-black/70 border border-white/10 text-white/70 hover:text-white flex items-center justify-center cursor-pointer"
-                      aria-label="Previous image"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => nextModalImage(1)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-black/70 border border-white/10 text-white/70 hover:text-white flex items-center justify-center cursor-pointer"
-                      aria-label="Next image"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                    <div className="absolute bottom-3 left-3 right-3 flex gap-2 overflow-x-auto">
-                      {modalImages.map((image, index) => (
-                        <button
-                          key={`${image}-${index}`}
-                          type="button"
-                          onClick={() => setActiveImageIndex(index)}
-                          className={`h-12 w-12 shrink-0 rounded overflow-hidden border cursor-pointer ${
-                            modalImageIndex === index ? 'border-white' : 'border-white/10 opacity-60 hover:opacity-100'
-                          }`}
-                          aria-label={`View image ${index + 1}`}
-                        >
-                          <img src={image} alt="" className="h-full w-full object-contain p-1" />
-                        </button>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-
-              {/* Setup Controls description */}
-              <div className="p-6 sm:p-8 flex flex-col justify-between max-h-[80svh] md:max-h-none overflow-y-auto font-sans text-left">
-                <div className="space-y-6">
-                  <div>
-                    <span className="text-[8.5px] font-sans tracking-[0.2em] text-[#d6cbbc] uppercase">{selectedProduct.categoryName}</span>
-                    <h2 className="font-display font-light text-xl tracking-normal uppercase text-white mt-1 leading-tight">{selectedProduct.name}</h2>
-                    
-                    {selectedProduct.dropName && (
-                      <span className="inline-block mt-1 font-sans text-[8px] uppercase bg-white/5 border border-white/10 px-2 py-0.5 rounded text-white/50">
-                        Drop Collection: {selectedProduct.dropName}
-                      </span>
-                    )}
-
-                    <div className="font-sans text-xs text-white mt-3">
-                      {selectedProduct.salePrice > 0 && selectedProduct.salePrice < selectedProduct.price ? (
-                        <div className="flex gap-2.5 items-center">
-                          <span className="text-red-400 font-bold text-sm">${selectedProduct.salePrice} CAD</span>
-                          <span className="text-[10px] text-white/30 line-through">${selectedProduct.price}</span>
-                        </div>
-                      ) : (
-                        <span className="font-bold text-sm">${selectedProduct.price} CAD</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <p className="text-[10px] leading-relaxed tracking-wider text-white/45 border-t border-b border-white/5 py-4">
-                    {selectedProduct.description}
-                  </p>
-
-                  {/* Size Weight selections */}
-                  {selectedProduct.sizes?.length > 0 && selectedProduct.sizes[0] !== 'OS' && (
-                    <div>
-                      <span className="block text-[8px] uppercase tracking-widest text-white/40 mb-2 font-semibold">Size</span>
-                      <div className="flex flex-wrap gap-2">
-                        {selectedProduct.sizes.map(sz => (
-                          <button
-                            key={sz}
-                            onClick={() => setChosenSize(sz)}
-                            className={`px-3 py-1.5 rounded font-sans text-[9px] tracking-wider font-semibold transition cursor-pointer ${chosenSize === sz ? 'bg-white text-black' : 'bg-white/5 border border-white/10 hover:border-white/20 text-white/50'}`}
-                          >
-                            {sz}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Colors selectors */}
-                  {selectedProduct.colors?.length > 0 && (
-                    <div>
-                      <span className="block text-[8px] uppercase tracking-widest text-white/40 mb-2 font-semibold">Color</span>
-                      <div className="flex flex-wrap gap-2">
-                        {selectedProduct.colors.map(col => (
-                          <button
-                            key={col}
-                            onClick={() => setChosenColor(col)}
-                            className={`px-3 py-1.5 rounded font-sans text-[9px] tracking-wider font-semibold transition cursor-pointer ${chosenColor === col ? 'bg-white text-black' : 'bg-white/5 border border-white/10 hover:border-white/20 text-white/50'}`}
-                          >
-                            {col}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Real Remaining Holdings Indicator */}
-                  <div className="flex items-center gap-2 text-[9px] text-white/35">
-                    <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />
-                    <span>STOCK STATUS: {(selectedProduct.isOutOfStock || selectedProduct.inventory <= 0) ? 'OUT OF STOCK' : 'IN STOCK'}</span>
-                  </div>
-                </div>
-
-                <div className="mt-8 pt-4 border-t border-white/5 grid grid-cols-[1fr_auto] gap-3">
-                  <button
-                    disabled={selectedProduct.isOutOfStock || selectedProduct.inventory <= 0}
-                    onClick={() => {
-                      addToCart(selectedProduct, chosenSize || 'OS', chosenColor || 'Default');
-                      setCartOpen(true);
-                    }}
-                    className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/5 disabled:hover:bg-white/5 text-black disabled:text-white/20 font-sans text-[9.5px] uppercase tracking-[0.2em] py-4 rounded flex items-center justify-center gap-2 transition cursor-pointer font-bold disabled:cursor-not-allowed"
-                  >
-                    {(selectedProduct.isOutOfStock || selectedProduct.inventory <= 0) ? 'OUT OF STOCK' : 'ADD TO CART'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => toggleWishlist(selectedProduct)}
-                    className={`h-full aspect-square rounded border flex items-center justify-center transition cursor-pointer ${
-                      selectedProduct.id && wishlistIds.includes(selectedProduct.id)
-                        ? 'bg-white text-black border-white'
-                        : 'bg-white/5 text-white/50 border-white/10 hover:text-white hover:border-white/30'
-                    }`}
-                    aria-label="Toggle wishlist"
-                  >
-                    <Heart className={`h-4 w-4 ${selectedProduct.id && wishlistIds.includes(selectedProduct.id) ? 'fill-current' : ''}`} />
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-                </>
-              );
-            })()}
-          </div>
-        )}
-      </AnimatePresence>
 
       {/* SECURE CART SYSTEM SLIDEOUT DRAWER */}
       <CartDrawer
