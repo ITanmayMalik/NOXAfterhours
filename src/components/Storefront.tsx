@@ -821,7 +821,7 @@ export default function Storefront() {
                   <p className="text-[10px] uppercase text-white/30 tracking-widest font-sans">No products available yet.</p>
                 </div>
               ) : (
-                <div id="featured-items-grid" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-12 gap-y-16">
+                <div id="featured-items-grid" className="grid grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-x-4 sm:gap-x-8 xl:gap-x-12 gap-y-10 sm:gap-y-16">
                   {products
                     .filter(p => p.status === 'active' && (p.isFeatured || p.isNewArrival))
                     .slice(0, 3)
@@ -1198,7 +1198,7 @@ export default function Storefront() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
+              <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-x-4 sm:gap-x-8 gap-y-10 sm:gap-y-12">
                 {wishlistProducts.map(product => (
                   <ProductCard
                     key={product.id}
@@ -1355,7 +1355,7 @@ export default function Storefront() {
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
                       {wishlistProducts.slice(0, 4).map((product) => (
                         <div key={product.id} className="border border-white/5 bg-[#080808]/60 rounded p-3 flex gap-3 items-center">
                           <div className="h-[72px] w-14 rounded bg-transparent border border-white/5 overflow-hidden shrink-0">
@@ -1782,7 +1782,7 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">4A. PIPEDA Notice and Service Providers</p>
                       <p className="mt-2 text-neutral-300">
-                        The NOX Projects collects, uses, and discloses personal information for purposes a reasonable customer would expect when buying clothing, creating an account, requesting support, or interacting with NOX. Studio services. This includes names, emails, phone numbers, billing and shipping addresses, order history, device information, IP address, browser information, cookie identifiers, fraud-prevention signals, and communication records. We share only what is reasonably necessary with third-party service providers such as Stripe or other payment processors, Firebase and hosting/database providers, shipping carriers, email providers, analytics tools, advertising platforms, and Shopify if connected to a brand channel.
+                        The NOX Projects collects, uses, and discloses personal information for purposes a reasonable customer would expect when buying NOX. Afterhours clothing, creating an account, requesting support, or interacting with this website. This includes names, emails, phone numbers, billing and shipping addresses, order history, device information, IP address, browser information, cookie identifiers, fraud-prevention signals, and communication records. We share only what is reasonably necessary with third-party service providers such as Stripe or other payment processors, Firebase and hosting/database providers, shipping carriers, email providers, analytics tools, and advertising platforms.
                       </p>
                     </div>
 
@@ -1823,7 +1823,7 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">1. General Overview</p>
                       <p className="mt-2 text-neutral-300">
-                        This platform is operated by <strong>The NOX Projects</strong>, an Alberta sole proprietorship operating the trade name <strong>NOX. Afterhours</strong> for clothing and the trade name <strong>NOX. Studio</strong> for graphic design services. By accessing our web space, creating an account, purchasing clothing, or entering a design service agreement, you agree to these Terms of Service including our privacy, shipping, return, and refund policies.
+                        This platform is operated by <strong>The NOX Projects</strong>, an Alberta sole proprietorship operating <strong>NOX. Afterhours</strong> for clothing. By accessing our web space, creating an account, or purchasing clothing, you agree to these Terms of Service including our privacy, shipping, return, and refund policies.
                       </p>
                     </div>
 
@@ -1879,21 +1879,14 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">9. Limitation of Liability</p>
                       <p className="mt-2 text-neutral-300">
-                        To the maximum extent permitted by law, The NOX Projects, its owner, contractors, and brand channels are not liable for indirect, incidental, special, punitive, or consequential damages resulting from site downtime, product delivery delays, service interruptions, design-service disputes, or use of purchased garments. Our total liability for any claim related to a clothing order or design service will not exceed the amount paid by the customer for that specific order or service engagement.
+                        To the maximum extent permitted by law, The NOX Projects, its owner, contractors, and NOX. Afterhours are not liable for indirect, incidental, special, punitive, or consequential damages resulting from site downtime, product delivery delays, service interruptions, or use of purchased garments. Our total liability for any claim related to a clothing order will not exceed the amount paid by the customer for that specific order.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">10. NOX. Studio Design Services</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">10. Governing Law</p>
                       <p className="mt-2 text-neutral-300">
-                        Any NOX. Studio quote, retainer, invoice, design package, or creative service agreement is contracted directly with The NOX Projects. Scope, revision limits, deadlines, deliverables, deposit terms, cancellation terms, and intellectual-property transfer conditions must be confirmed in writing. Unless a written agreement says otherwise, unpaid concepts, drafts, source files, and unused creative directions remain the property of The NOX Projects.
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">11. Governing Law</p>
-                      <p className="mt-2 text-neutral-300">
-                        All contracts, online clothing sales, account activity, billing disputes, and NOX. Studio service engagements are governed by the laws of the Province of Alberta and the federal laws of Canada applicable in Alberta, without regard to conflict-of-law rules. Any dispute must be handled in Alberta unless applicable consumer law requires otherwise.
+                        All contracts, online clothing sales, account activity, and billing disputes are governed by the laws of the Province of Alberta and the federal laws of Canada applicable in Alberta, without regard to conflict-of-law rules. Any dispute must be handled in Alberta unless applicable consumer law requires otherwise.
                       </p>
                     </div>
                   </div>
@@ -2238,7 +2231,7 @@ export default function Storefront() {
               </div>
             ) : (
               /* PRODUCTS MAIN GRID */
-              <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-x-12 gap-y-16">
+              <div className="grid grid-cols-2 md:grid-cols-2 2xl:grid-cols-3 gap-x-4 sm:gap-x-8 xl:gap-x-12 gap-y-10 sm:gap-y-16">
                 {finalDisplayCatalog.map(product => (
                   <ProductCard
                     key={product.id}
@@ -2366,10 +2359,10 @@ export default function Storefront() {
               <a
                 href="/terms-of-service"
                 onClick={(e) => { e.preventDefault(); setView('terms-of-service'); }}
-                title="NOX. Afterhours and NOX. Studio are registered trade names of The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects."
+                title="NOX. Afterhours is operated by The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects."
                 className="block text-[8px] leading-relaxed uppercase tracking-[0.2em] text-white/25 hover:text-white/50"
               >
-                NOX. Afterhours and NOX. Studio are registered trade names of The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects.
+                NOX. Afterhours is operated by The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects.
               </a>
             </div>
           </div>

@@ -270,10 +270,10 @@ export default function Waitlist() {
         </div>
 
         <nav className="flex flex-wrap justify-center gap-x-6 gap-y-3 font-mono text-[9px] uppercase tracking-[0.22em] text-white/35">
-          <a href="/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</a>
-          <a href="/terms-of-service" className="hover:text-white transition-colors">Terms of Service</a>
-          <a href="/shipping-policy" className="hover:text-white transition-colors">Shipping & Returns Policy</a>
-          <a href="/cookie-notice" className="hover:text-white transition-colors">Cookie Notice</a>
+          <a href="/waitlist/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</a>
+          <a href="/waitlist/terms-of-service" className="hover:text-white transition-colors">Terms of Service</a>
+          <a href="/waitlist/shipping-policy" className="hover:text-white transition-colors">Shipping & Returns Policy</a>
+          <a href="/waitlist/cookie-notice" className="hover:text-white transition-colors">Cookie Notice</a>
         </nav>
 
         <div className="text-center space-y-4 max-w-3xl">
@@ -281,7 +281,7 @@ export default function Waitlist() {
             NOX. Afterhours by THE NOX PROJECTS © 2026
           </p>
           <p className="font-mono text-[8px] uppercase tracking-[0.18em] leading-relaxed text-white/20">
-            NOX. Afterhours and NOX. Studio are registered trade names of The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects.
+            NOX. Afterhours is operated by The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects.
           </p>
           <div className="h-20 w-[1px] bg-gradient-to-b from-white/20 to-transparent mx-auto" />
         </div>

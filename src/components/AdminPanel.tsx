@@ -847,7 +847,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   };
 
   return (
-    <div id="admin-dashboard-layout" className="min-h-screen bg-brand-black text-white flex relative font-sans overflow-x-hidden">
+    <div id="admin-dashboard-layout" className="min-h-screen md:h-screen bg-brand-black text-white flex relative font-sans overflow-x-hidden md:overflow-hidden">
       <div className="grain pointer-events-none" />
 
       {/* TOAST NOTIFIER */}
@@ -885,10 +885,10 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
         )}
       </AnimatePresence>
 
-      <aside className={`fixed inset-y-0 left-0 z-40 bg-brand-gray border-r border-white/5 flex flex-col justify-between shrink-0 transition-all duration-300 md:sticky md:top-0 md:h-screen ${
+      <aside className={`fixed inset-y-0 left-0 z-40 bg-brand-gray border-r border-white/5 flex flex-col justify-between shrink-0 transition-all duration-300 md:relative md:inset-auto md:h-screen ${
         mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
       } ${sidebarCollapsed ? 'w-20' : 'w-72'}`}>
-        <div>
+        <div className="min-h-0 flex-1 overflow-y-auto">
           {/* Logo Identity */}
           <div className={`px-4 py-5 border-b border-white/5 flex items-center gap-3 ${sidebarCollapsed ? 'justify-center' : 'justify-between'}`}>
             <div className={`min-w-0 ${sidebarCollapsed ? 'hidden' : 'block'}`}>
@@ -960,11 +960,11 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       </aside>
 
       {/* PRIMARY VIEWS CONTAINER */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-12 overflow-y-auto md:max-h-screen">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-10 xl:p-12 overflow-y-auto md:h-screen">
         <div className="max-w-[1500px] mx-auto space-y-10">
           
           {/* HEADER BAR */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/5 pb-6">
+          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b border-white/5 pb-6">
             <div className="flex items-start gap-3 min-w-0">
               <button
                 type="button"
@@ -975,17 +975,17 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                 <Menu className="h-5 w-5" />
               </button>
               <div className="min-w-0">
-              <h1 className="font-display font-light text-2xl sm:text-4xl uppercase tracking-[0.12em] sm:tracking-[0.15em] text-white break-words">
-                {activeTab.toUpperCase()}
-              </h1>
-              <p className="font-mono text-[9.5px] uppercase tracking-widest text-white/30 mt-1">
-                Real-time admin control interface / {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
-              </p>
+                <h1 className="font-display font-light text-2xl sm:text-4xl uppercase tracking-[0.12em] sm:tracking-[0.15em] text-white break-words">
+                  {activeTab.toUpperCase()}
+                </h1>
+                <p className="font-mono text-[9.5px] uppercase tracking-widest text-white/30 mt-1">
+                  Real-time admin control interface / {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                </p>
               </div>
             </div>
 
             {/* QUICK INDICATOR OF ACTIVE MODE */}
-            <div className="bg-brand-gray border border-white/5 py-2.5 px-4 rounded flex items-center gap-3 font-mono text-[10px] tracking-widest uppercase">
+            <div className="bg-brand-gray border border-white/5 py-2.5 px-4 rounded flex items-center gap-3 font-mono text-[10px] tracking-widest uppercase shrink-0">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>

@@ -9,6 +9,7 @@ import { SiteSettings } from './types';
 import Waitlist from './components/Waitlist';
 import Restocking from './components/Restocking';
 import Storefront from './components/Storefront';
+import ModePolicyPage, { type PolicyKey } from './components/ModePolicyPage';
 import AdminLogin from './components/AdminLogin';
 import AdminPanel from './components/AdminPanel';
 import { Shield, Eye } from 'lucide-react';
@@ -141,12 +142,16 @@ export default function App() {
 
     const pathname = window.location.pathname;
     const legalPaths = ['/privacy-policy', '/terms-of-service', '/shipping-policy', '/cookie-notice'];
+    const waitlistLegalPaths = legalPaths.map(path => `/waitlist${path}`);
+    const restockLegalPaths = legalPaths.map(path => `/restock${path}`);
 
     // Do not redirect important search engine files, APIs, dynamic sitemaps, or static resource assets
     const isExcluded = 
       pathname === '/sitemap.xml' ||
       pathname === '/robots.txt' ||
       legalPaths.includes(pathname) ||
+      waitlistLegalPaths.includes(pathname) ||
+      restockLegalPaths.includes(pathname) ||
       pathname.startsWith('/api/') ||
       pathname.startsWith('/uploads/') ||
       /\.(png|jpg|jpeg|gif|svg|webp|ico|css|js|json|xml|txt)$/i.test(pathname);
@@ -212,7 +217,22 @@ export default function App() {
 
   const currentPathname = window.location.pathname;
   const legalPaths = ['/privacy-policy', '/terms-of-service', '/shipping-policy', '/cookie-notice'];
-  if (legalPaths.includes(currentPathname)) {
+  const waitlistPolicy = currentPathname.match(/^\/waitlist\/(privacy-policy|terms-of-service|shipping-policy|cookie-notice)$/);
+  const restockPolicy = currentPathname.match(/^\/restock\/(privacy-policy|terms-of-service|shipping-policy|cookie-notice)$/);
+
+  if (waitlistPolicy) {
+    activeLayoutComponent = <ModePolicyPage mode="waitlist" policy={waitlistPolicy[1] as PolicyKey} />;
+    navigationKey = `waitlist-policy-${waitlistPolicy[1]}`;
+  } else if (restockPolicy) {
+    activeLayoutComponent = <ModePolicyPage mode="restock" policy={restockPolicy[1] as PolicyKey} />;
+    navigationKey = `restock-policy-${restockPolicy[1]}`;
+  } else if (legalPaths.includes(currentPathname) && siteSettings?.waitlistMode) {
+    activeLayoutComponent = <ModePolicyPage mode="waitlist" policy={currentPathname.slice(1) as PolicyKey} />;
+    navigationKey = `waitlist-policy-${currentPathname}`;
+  } else if (legalPaths.includes(currentPathname) && siteSettings?.restockingMode) {
+    activeLayoutComponent = <ModePolicyPage mode="restock" policy={currentPathname.slice(1) as PolicyKey} />;
+    navigationKey = `restock-policy-${currentPathname}`;
+  } else if (legalPaths.includes(currentPathname)) {
     activeLayoutComponent = <Storefront />;
     navigationKey = `legal-${currentPathname}`;
   } else if (currentPathname === '/waitlist') {

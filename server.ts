@@ -473,7 +473,15 @@ const baseSitemapUrls = [
   sitemapUrl('https://www.noxafterhours.com/refund-policy', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/privacy-policy', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/terms-of-service', 'monthly', '0.4'),
-  sitemapUrl('https://www.noxafterhours.com/cookie-notice', 'monthly', '0.4')
+  sitemapUrl('https://www.noxafterhours.com/cookie-notice', 'monthly', '0.4'),
+  sitemapUrl('https://www.noxafterhours.com/waitlist/privacy-policy', 'monthly', '0.3'),
+  sitemapUrl('https://www.noxafterhours.com/waitlist/terms-of-service', 'monthly', '0.3'),
+  sitemapUrl('https://www.noxafterhours.com/waitlist/shipping-policy', 'monthly', '0.3'),
+  sitemapUrl('https://www.noxafterhours.com/waitlist/cookie-notice', 'monthly', '0.3'),
+  sitemapUrl('https://www.noxafterhours.com/restock/privacy-policy', 'monthly', '0.3'),
+  sitemapUrl('https://www.noxafterhours.com/restock/terms-of-service', 'monthly', '0.3'),
+  sitemapUrl('https://www.noxafterhours.com/restock/shipping-policy', 'monthly', '0.3'),
+  sitemapUrl('https://www.noxafterhours.com/restock/cookie-notice', 'monthly', '0.3')
 ];
 
 const fallbackCategorySlugs = ['hoodies', 't-shirts', 'pants', 'activewear'];
