@@ -472,8 +472,7 @@ const baseSitemapUrls = [
   sitemapUrl('https://www.noxafterhours.com/return-policy', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/refund-policy', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/privacy-policy', 'monthly', '0.4'),
-  sitemapUrl('https://www.noxafterhours.com/terms-of-service', 'monthly', '0.4'),
-  sitemapUrl('https://www.noxafterhours.com/size-guide', 'monthly', '0.4')
+  sitemapUrl('https://www.noxafterhours.com/terms-of-service', 'monthly', '0.4')
 ];
 
 const fallbackCategorySlugs = ['hoodies', 't-shirts', 'pants', 'activewear'];

@@ -147,7 +147,6 @@ export default function Storefront() {
     if (first === 'order-confirmation') return 'order-confirmation';
     if (first === 'contact') return 'contact';
     if (first === 'faq') return 'faq';
-    if (first === 'size-guide') return 'size-guide';
     if (first === 'shipping-policy') return 'shipping-policy';
     if (first === 'return-policy') return 'return-policy';
     if (first === 'refund-policy') return 'refund-policy';
@@ -176,7 +175,6 @@ export default function Storefront() {
     else if (view === 'privacy-policy') navigateTo('/privacy-policy');
     else if (view === 'terms-of-service') navigateTo('/terms-of-service');
     else if (view === 'faq') navigateTo('/faq');
-    else if (view === 'size-guide') navigateTo('/size-guide');
     else if (view.startsWith('category-')) {
       navigateTo(`/category/${view.replace('category-', '')}`);
     } else if (view.startsWith('drop-')) {
@@ -591,8 +589,7 @@ export default function Storefront() {
             'return-policy': { title: 'Return Policy | NOX AFTERHOURS', description: 'Review the NOX AFTERHOURS return policy for defective items, approval requirements, and return timelines.', path: '/return-policy' },
             'refund-policy': { title: 'Refund Policy | NOX AFTERHOURS', description: 'NOX AFTERHOURS refund policy covering payment credits, refund eligibility, and post-purchase support.', path: '/refund-policy' },
             'privacy-policy': { title: 'Privacy Policy | NOX AFTERHOURS', description: 'Read how NOX AFTERHOURS handles customer account, order, checkout, and contact information.', path: '/privacy-policy' },
-            'terms-of-service': { title: 'Terms of Service | NOX AFTERHOURS', description: 'NOX AFTERHOURS terms of service for shopping, product availability, limited drops, accounts, and site use.', path: '/terms-of-service' },
-            'size-guide': { title: 'Size Guide | NOX AFTERHOURS', description: 'NOX AFTERHOURS clothing size guide for hoodies, t-shirts, pants, and activewear.', path: '/size-guide' }
+            'terms-of-service': { title: 'Terms of Service | NOX AFTERHOURS', description: 'NOX AFTERHOURS terms of service for shopping, product availability, limited drops, accounts, and site use.', path: '/terms-of-service' }
           };
 
           if (currentView === 'home') return <SEO title="NOX AFTERHOURS | Premium Streetwear & Activewear Calgary" description="NOX AFTERHOURS is a premium streetwear and activewear brand based in Calgary and Edmonton, Alberta. Shop limited drops, hoodies, tees, pants, and activewear." canonical={pageUrl('/')} image={pageUrl('/og-image.jpg')} structuredData={[brandStructuredData, websiteStructuredData]} />;
@@ -1369,7 +1366,7 @@ export default function Storefront() {
               </>
             )}
           </div>
-        ) : ['shipping-policy', 'return-policy', 'refund-policy', 'privacy-policy', 'terms-of-service', 'faq', 'size-guide'].includes(currentView) ? (
+        ) : ['shipping-policy', 'return-policy', 'refund-policy', 'privacy-policy', 'terms-of-service', 'faq'].includes(currentView) ? (
           /* DEDICATED INFO/POLICY INLINE ROUTE PAGES */
           <div className="max-w-7xl mx-auto px-6 py-12 text-left font-sans animate-fade-in">
             {/* Header section with brand watermark */}
@@ -1380,16 +1377,14 @@ export default function Storefront() {
                  currentView === 'return-policy' ? 'RETURN POLICY' :
                  currentView === 'refund-policy' ? 'REFUND POLICY' :
                  currentView === 'privacy-policy' ? 'PRIVACY POLICY' :
-                 currentView === 'terms-of-service' ? 'TERMS OF SERVICE' :
-                 currentView === 'faq' ? 'FAQ' : 'SIZE GUIDE'}
+                 currentView === 'terms-of-service' ? 'TERMS OF SERVICE' : 'FAQ'}
               </h1>
               <p className="text-[10px] uppercase tracking-wider text-white/40 block mt-2 font-mono">
                 {currentView === 'shipping-policy' ? 'Flat rate distribution logistics.' :
                  currentView === 'return-policy' ? 'Directives on defective elements and return approvals.' :
                  currentView === 'refund-policy' ? 'Financial credit and refund reconciliation.' :
                  currentView === 'privacy-policy' ? 'Standard user data security and storage protocols.' :
-                 currentView === 'terms-of-service' ? 'Legal compliance index and terms of operation.' :
-                 currentView === 'faq' ? 'Operational instructions and frequently asked questions.' : 'Garment dimensions and fit charts.'}
+                 currentView === 'terms-of-service' ? 'Legal compliance index and terms of operation.' : 'Operational instructions and frequently asked questions.'}
               </p>
             </div>
 
@@ -1406,7 +1401,6 @@ export default function Storefront() {
                     { label: 'PRIVACY POLICY', view: 'privacy-policy', desc: 'Data safeguarding guidelines' },
                     { label: 'TERMS OF SERVICE', view: 'terms-of-service', desc: 'Operational terms index' },
                     { label: 'FAQ', view: 'faq', desc: 'General queries & answers' },
-                    { label: 'SIZE GUIDE', view: 'size-guide', desc: 'Streetwear dimension specs' },
                   ].map((item) => {
                     const isActive = currentView === item.view;
                     return (
@@ -1808,51 +1802,6 @@ export default function Storefront() {
                   </div>
                 )}
 
-                {currentView === 'size-guide' && (
-                  <div className="space-y-6 text-[11px] tracking-wider text-white/50 leading-relaxed font-sans normal-case">
-                    <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
-                    <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase font-mono text-[10.5px] tracking-widest">STREETWEAR FIT INSTRUCTIONS</p>
-                    <p className="text-neutral-300">Our pieces feature a relaxed, slightly oversized drop-shoulder fit. We recommend ordering your true size for the intended fit, or sizing down once for a more tailored fit.</p>
-                    <div className="border border-white/10 rounded overflow-hidden mt-4">
-                      <table className="w-full text-left font-sans text-[10px] border-collapse bg-black/40">
-                        <thead>
-                          <tr className="border-b border-white/10 bg-white/5 text-white">
-                            <th className="p-3">SIZE</th>
-                            <th className="p-3">CHEST (IN)</th>
-                            <th className="p-3">LENGTH (IN)</th>
-                            <th className="p-3">FIT ESTIMATE</th>
-                          </tr>
-                        </thead>
-                        <tbody className="text-neutral-300">
-                          <tr className="border-b border-white/5">
-                            <td className="p-3 font-bold text-white">S</td>
-                            <td className="p-3">24.5</td>
-                            <td className="p-3">26.0</td>
-                            <td className="p-3">150 - 170LBS</td>
-                          </tr>
-                          <tr className="border-b border-white/5">
-                            <td className="p-3 font-bold text-white">M</td>
-                            <td className="p-3">25.5</td>
-                            <td className="p-3">27.0</td>
-                            <td className="p-3">170 - 190LBS</td>
-                          </tr>
-                          <tr className="border-b border-white/5">
-                            <td className="p-3 font-bold text-white">L</td>
-                            <td className="p-3">26.5</td>
-                            <td className="p-3">28.0</td>
-                            <td className="p-3">190 - 210LBS</td>
-                          </tr>
-                          <tr className="border-b border-white/5">
-                            <td className="p-3 font-bold text-white">XL</td>
-                            <td className="p-3">27.5</td>
-                            <td className="p-3">29.0</td>
-                            <td className="p-3">210LBS+</td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
               </div>
             </div>
             
@@ -2265,7 +2214,6 @@ export default function Storefront() {
             <h4 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Customer Care</h4>
             <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white/65 font-bold">
               <a href="/account" onClick={(e) => { e.preventDefault(); setView('account'); }} className="hover:text-white cursor-pointer text-left pl-0">Account</a>
-              <a href="/size-guide" onClick={(e) => { e.preventDefault(); setView('size-guide'); }} className="hover:text-white cursor-pointer text-left pl-0">Size Guide</a>
               <a href="/shipping-policy" onClick={(e) => { e.preventDefault(); setView('shipping-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Shipping Policy</a>
               <a href="/return-policy" onClick={(e) => { e.preventDefault(); setView('return-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Returns</a>
               <a href="/refund-policy" onClick={(e) => { e.preventDefault(); setView('refund-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Refunds</a>

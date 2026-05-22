@@ -157,56 +157,6 @@ export default function PolicyDialog({
         </div>
       )
     },
-    'size-guide': {
-      title: 'SIZE GUIDE',
-      subtitle: 'Sizing specifications and fit chart.',
-      body: (
-        <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
-          <p className="text-white font-semibold">STREETWEAR FIT INSTRUCTIONS</p>
-          <p>
-            Our pieces feature a relaxed, slightly oversized drop-shoulder fit. We recommend ordering your true size for the intended fit, or sizing down once for a more tailored fit.
-          </p>
-          <div className="border border-white/10 rounded overflow-hidden mt-3">
-            <table className="w-full text-left font-mono text-[9px] border-collapse bg-black/40">
-              <thead>
-                <tr className="border-b border-white/10 bg-white/5 text-white">
-                  <th className="p-2">SIZE</th>
-                  <th className="p-2">CHEST (IN)</th>
-                  <th className="p-2">LENGTH (IN)</th>
-                  <th className="p-2">FIT ESTIMATE</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr className="border-b border-white/5">
-                  <td className="p-2 font-bold text-white">S</td>
-                  <td className="p-2">24.5</td>
-                  <td className="p-2">26.0</td>
-                  <td className="p-2">150 - 170LBS</td>
-                </tr>
-                <tr className="border-b border-white/5">
-                  <td className="p-2 font-bold text-white">M</td>
-                  <td className="p-2">25.5</td>
-                  <td className="p-2">27.0</td>
-                  <td className="p-2">170 - 190LBS</td>
-                </tr>
-                <tr className="border-b border-white/5">
-                  <td className="p-2 font-bold text-white">L</td>
-                  <td className="p-2">26.5</td>
-                  <td className="p-2">28.0</td>
-                  <td className="p-2">190 - 210LBS</td>
-                </tr>
-                <tr className="border-b border-white/5">
-                  <td className="p-2 font-bold text-white">XL</td>
-                  <td className="p-2">27.5</td>
-                  <td className="p-2">29.0</td>
-                  <td className="p-2">210LBS+</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )
-    },
     'faq': {
       title: 'FAQ',
       subtitle: 'Frequently Asked Questions.',
