@@ -12,7 +12,7 @@
 
 @layer base {
   html {
-    font-size: 18px;
+    font-size: 16px;
   }
 
   body {
@@ -38,7 +38,6 @@
   #nox-ecom-platform :where(input, select, textarea),
   #admin-dashboard-layout :where(input, select, textarea),
   #admin-login-screen :where(input, select, textarea) {
-    min-height: 46px;
     max-width: 100%;
     text-overflow: ellipsis;
   }
@@ -46,7 +45,6 @@
   #nox-ecom-platform :where(button, a),
   #admin-dashboard-layout :where(button, a),
   #admin-login-screen :where(button, a) {
-    min-height: 34px;
     white-space: normal;
     overflow-wrap: anywhere;
     text-align: inherit;
@@ -85,42 +83,6 @@
   #admin-dashboard-layout :where(img, video, canvas, svg),
   #admin-login-screen :where(img, video, canvas, svg) {
     max-width: 100%;
-  }
-
-  #nox-ecom-platform [class*="text-[7"],
-  #admin-dashboard-layout [class*="text-[7"],
-  #admin-login-screen [class*="text-[7"] {
-    font-size: 0.58rem !important;
-  }
-
-  #nox-ecom-platform [class*="text-[8"],
-  #admin-dashboard-layout [class*="text-[8"],
-  #admin-login-screen [class*="text-[8"] {
-    font-size: 0.62rem !important;
-  }
-
-  #nox-ecom-platform [class*="text-[9"],
-  #admin-dashboard-layout [class*="text-[9"],
-  #admin-login-screen [class*="text-[9"] {
-    font-size: 0.68rem !important;
-  }
-
-  #nox-ecom-platform [class*="text-[10"],
-  #admin-dashboard-layout [class*="text-[10"],
-  #admin-login-screen [class*="text-[10"] {
-    font-size: 0.76rem !important;
-  }
-
-  #nox-ecom-platform [class*="text-[11"],
-  #admin-dashboard-layout [class*="text-[11"],
-  #admin-login-screen [class*="text-[11"] {
-    font-size: 0.82rem !important;
-  }
-
-  #nox-ecom-platform [class*="text-[12"],
-  #admin-dashboard-layout [class*="text-[12"],
-  #admin-login-screen [class*="text-[12"] {
-    font-size: 0.9rem !important;
   }
 
   @media (max-width: 520px) {
