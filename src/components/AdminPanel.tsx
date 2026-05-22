@@ -1085,8 +1085,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       </aside>
 
       {/* PRIMARY VIEWS CONTAINER */}
-      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-10 xl:p-12 overflow-y-auto md:h-screen">
-        <div className="max-w-[1500px] mx-auto space-y-10">
+      <main className="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-10 xl:p-12 overflow-y-auto md:h-screen">
+        <div className="w-full max-w-none space-y-10">
           
           {/* HEADER BAR */}
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b border-white/5 pb-6">
@@ -1262,7 +1262,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
           {/* TAB 2: EXCLUSIVE MODE SWITCH CONTROLS */}
           {activeTab === 'modes' && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8 max-w-xl">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8 w-full max-w-none">
               <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-6">
                 <div>
                   <h2 className="font-mono text-xs uppercase tracking-widest text-white/60 mb-2">Configure Target Main Domain View</h2>
@@ -2086,7 +2086,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
           {/* TAB 9: SETTINGS PANEL */}
           {activeTab === 'settings' && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8 max-w-xl">
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8 w-full max-w-none">
               
               {/* Database reset and utilities */}
               <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-6">

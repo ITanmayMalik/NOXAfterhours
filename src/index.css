@@ -96,12 +96,6 @@
     overscroll-behavior-x: contain;
   }
 
-  #admin-dashboard-layout :where(table) {
-    display: block;
-    overflow-x: auto;
-    white-space: normal;
-  }
-
   #nox-ecom-platform :where(img, video, canvas, svg),
   #admin-dashboard-layout :where(img, video, canvas, svg),
   #admin-login-screen :where(img, video, canvas, svg) {
