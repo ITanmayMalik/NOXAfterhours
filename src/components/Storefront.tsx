@@ -156,6 +156,7 @@ export default function Storefront() {
     if (first === 'refund-policy') return 'refund-policy';
     if (first === 'privacy-policy') return 'privacy-policy';
     if (first === 'terms-of-service') return 'terms-of-service';
+    if (first === 'cookie-notice') return 'cookie-notice';
     return 'home';
   };
 
@@ -178,6 +179,7 @@ export default function Storefront() {
     else if (view === 'refund-policy') navigateTo('/refund-policy');
     else if (view === 'privacy-policy') navigateTo('/privacy-policy');
     else if (view === 'terms-of-service') navigateTo('/terms-of-service');
+    else if (view === 'cookie-notice') navigateTo('/cookie-notice');
     else if (view === 'faq') navigateTo('/faq');
     else if (view.startsWith('category-')) {
       navigateTo(`/category/${view.replace('category-', '')}`);
@@ -612,11 +614,12 @@ export default function Storefront() {
           const base = siteBaseUrl;
           const shopItemUrls = activeProducts.map(p => pageUrl(`/product/${p.slug || p.id}`));
           const policyDescriptions: Record<string, { title: string; description: string; path: string }> = {
-            'shipping-policy': { title: 'Shipping Policy | NOX AFTERHOURS', description: 'NOX AFTERHOURS shipping policy with $25 CAD flat-rate shipping, fulfillment details, and delivery expectations.', path: '/shipping-policy' },
+            'shipping-policy': { title: 'Shipping & Returns Policy | NOX AFTERHOURS', description: 'NOX AFTERHOURS shipping and returns policy with $25 CAD flat-rate shipping, fulfillment details, delivery expectations, and clothing return conditions.', path: '/shipping-policy' },
             'return-policy': { title: 'Return Policy | NOX AFTERHOURS', description: 'Review the NOX AFTERHOURS return policy for defective items, approval requirements, and return timelines.', path: '/return-policy' },
             'refund-policy': { title: 'Refund Policy | NOX AFTERHOURS', description: 'NOX AFTERHOURS refund policy covering payment credits, refund eligibility, and post-purchase support.', path: '/refund-policy' },
             'privacy-policy': { title: 'Privacy Policy | NOX AFTERHOURS', description: 'Read how NOX AFTERHOURS handles customer account, order, checkout, and contact information.', path: '/privacy-policy' },
-            'terms-of-service': { title: 'Terms of Service | NOX AFTERHOURS', description: 'NOX AFTERHOURS terms of service for shopping, product availability, limited drops, accounts, and site use.', path: '/terms-of-service' }
+            'terms-of-service': { title: 'Terms of Service | NOX AFTERHOURS', description: 'NOX AFTERHOURS terms of service for shopping, product availability, limited drops, accounts, and site use.', path: '/terms-of-service' },
+            'cookie-notice': { title: 'Cookie Notice | NOX AFTERHOURS', description: 'NOX AFTERHOURS cookie notice covering functional checkout cookies, analytics, and advertising pixels.', path: '/cookie-notice' }
           };
 
           if (currentView === 'home') return <SEO title="NOX AFTERHOURS | Premium Streetwear & Activewear Calgary" description="NOX AFTERHOURS is a premium streetwear and activewear brand based in Calgary and Edmonton, Alberta. Shop limited drops, hoodies, tees, pants, and activewear." canonical={pageUrl('/')} image={pageUrl('/og-image.jpg')} structuredData={[brandStructuredData, websiteStructuredData]} />;
@@ -1438,25 +1441,27 @@ export default function Storefront() {
               </>
             )}
           </div>
-        ) : ['shipping-policy', 'return-policy', 'refund-policy', 'privacy-policy', 'terms-of-service', 'faq'].includes(currentView) ? (
+        ) : ['shipping-policy', 'return-policy', 'refund-policy', 'privacy-policy', 'terms-of-service', 'cookie-notice', 'faq'].includes(currentView) ? (
           /* DEDICATED INFO/POLICY INLINE ROUTE PAGES */
           <div className="max-w-7xl mx-auto px-6 py-12 text-left font-sans animate-fade-in">
             {/* Header section with brand watermark */}
             <div className="border-b border-white/5 pb-6 mb-10">
               <span className="text-[9px] tracking-[0.25em] text-[#d6cbbc]/60 uppercase block font-mono font-semibold">NOX AFTERHOURS OPERATIONS CENTRAL</span>
               <h1 className="font-display font-light text-3xl uppercase tracking-wider text-white mt-1">
-                {currentView === 'shipping-policy' ? 'SHIPPING POLICY' :
+                {currentView === 'shipping-policy' ? 'SHIPPING & RETURNS POLICY' :
                  currentView === 'return-policy' ? 'RETURN POLICY' :
                  currentView === 'refund-policy' ? 'REFUND POLICY' :
                  currentView === 'privacy-policy' ? 'PRIVACY POLICY' :
-                 currentView === 'terms-of-service' ? 'TERMS OF SERVICE' : 'FAQ'}
+                 currentView === 'terms-of-service' ? 'TERMS OF SERVICE' :
+                 currentView === 'cookie-notice' ? 'COOKIE NOTICE' : 'FAQ'}
               </h1>
               <p className="text-[10px] uppercase tracking-wider text-white/40 block mt-2 font-mono">
-                {currentView === 'shipping-policy' ? 'Flat rate distribution logistics.' :
+                {currentView === 'shipping-policy' ? 'Flat rate clothing fulfillment, returns, and consumer disclosures.' :
                  currentView === 'return-policy' ? 'Directives on defective elements and return approvals.' :
                  currentView === 'refund-policy' ? 'Financial credit and refund reconciliation.' :
                  currentView === 'privacy-policy' ? 'Standard user data security and storage protocols.' :
-                 currentView === 'terms-of-service' ? 'Legal compliance index and terms of operation.' : 'Operational instructions and frequently asked questions.'}
+                 currentView === 'terms-of-service' ? 'Legal compliance index and terms of operation.' :
+                 currentView === 'cookie-notice' ? 'Tracking pixel, analytics, and functional checkout cookie disclosures.' : 'Operational instructions and frequently asked questions.'}
               </p>
             </div>
 
@@ -1467,11 +1472,10 @@ export default function Storefront() {
                 <p className="text-white/20 font-mono text-[8.5px] uppercase tracking-widest pl-3 mb-3">SYSTEM SECTIONS</p>
                 <div className="flex flex-col gap-1">
                   {[
-                    { label: 'SHIPPING POLICY', view: 'shipping-policy', desc: 'Flat rate $25.00 distribution' },
-                    { label: 'RETURN POLICY', view: 'return-policy', desc: 'Defect approvals and window' },
-                    { label: 'REFUND POLICY', view: 'refund-policy', desc: 'Financial re-credit rules' },
-                    { label: 'PRIVACY POLICY', view: 'privacy-policy', desc: 'Data safeguarding guidelines' },
-                    { label: 'TERMS OF SERVICE', view: 'terms-of-service', desc: 'Operational terms index' },
+                    { label: 'PRIVACY POLICY', view: 'privacy-policy', desc: 'PIPEDA data and vendor sharing' },
+                    { label: 'TERMS OF SERVICE', view: 'terms-of-service', desc: 'Alberta governing law' },
+                    { label: 'SHIPPING & RETURNS', view: 'shipping-policy', desc: 'Clothing fulfillment and returns' },
+                    { label: 'COOKIE NOTICE', view: 'cookie-notice', desc: 'Pixels and checkout cookies' },
                     { label: 'FAQ', view: 'faq', desc: 'General queries & answers' },
                   ].map((item) => {
                     const isActive = currentView === item.view;
@@ -1555,6 +1559,20 @@ export default function Storefront() {
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">8. International Shipping</p>
                       <p className="mt-2 text-neutral-300">
                         International customers are responsible for any customs fees, import duties, taxes, or additional charges required by their country. NOX. Afterhours is not responsible for delays caused by customs processing.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">9. Returns for Clothing Orders</p>
+                      <p className="mt-2 text-neutral-300">
+                        Return requests must be submitted within <strong>14 days of delivery</strong>. Clothing must be unworn, unwashed, unaltered, free from stains, scents, cosmetics, pet hair, or customer-caused damage, and returned in original packaging where possible. Returns are accepted only for defective items, incorrect items, or an incorrect size sent by NOX. Afterhours. Change of mind, buyer's remorse, customer-selected wrong size or colour, sale items, promotional purchases, and final-sale items are not eligible unless required by law.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">10. Return Processing and Consumer Disclosures</p>
+                      <p className="mt-2 text-neutral-300">
+                        Approved returns are reviewed after the item is received and inspected. If approved, eligible refunds are issued to the original payment method within <strong>5 to 10 business days</strong>, subject to bank or payment processor timing. All prices are shown in Canadian Dollars before checkout, shipping is disclosed as a universal <strong>$25.00 CAD</strong> flat fee, and estimated processing and delivery windows are shown before purchase. Nothing in this policy limits non-waivable rights customers may have under applicable Canadian provincial consumer protection laws.
                       </p>
                     </div>
 
@@ -1762,6 +1780,20 @@ export default function Storefront() {
                     </div>
 
                     <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">4A. PIPEDA Notice and Service Providers</p>
+                      <p className="mt-2 text-neutral-300">
+                        The NOX Projects collects, uses, and discloses personal information for purposes a reasonable customer would expect when buying clothing, creating an account, requesting support, or interacting with NOX. Studio services. This includes names, emails, phone numbers, billing and shipping addresses, order history, device information, IP address, browser information, cookie identifiers, fraud-prevention signals, and communication records. We share only what is reasonably necessary with third-party service providers such as Stripe or other payment processors, Firebase and hosting/database providers, shipping carriers, email providers, analytics tools, advertising platforms, and Shopify if connected to a brand channel.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">4B. International Privacy Rights</p>
+                      <p className="mt-2 text-neutral-300">
+                        Depending on where you live, including Canada, the European Economic Area, the United Kingdom, California, or other privacy jurisdictions, you may have rights to access, correct, delete, port, restrict, object to, or withdraw consent for certain personal information. You may also opt out of marketing communications and certain advertising tracking where available. Submit privacy requests to <span className="text-white select-all">info@noxafterhours.com</span>. We may verify your identity before processing a request.
+                      </p>
+                    </div>
+
+                    <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">5. Cookies</p>
                       <p className="mt-2 text-neutral-300">
                         Our website implements cookies to track session states (e.g., keeping items in your cart) and analyze general traffic behaviors. Customers can tweak cookie authorizations through browser settings, though doing so might cause checkout or display issues.
@@ -1791,7 +1823,7 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">1. General Overview</p>
                       <p className="mt-2 text-neutral-300">
-                        This platform is operated by <strong>NOX. Afterhours</strong>. By accessing our web space or executing a purchase, you agree to these Terms of Service including our privacy, shipping, return, and refund policies.
+                        This platform is operated by <strong>The NOX Projects</strong>, an Alberta sole proprietorship operating the trade name <strong>NOX. Afterhours</strong> for clothing and the trade name <strong>NOX. Studio</strong> for graphic design services. By accessing our web space, creating an account, purchasing clothing, or entering a design service agreement, you agree to these Terms of Service including our privacy, shipping, return, and refund policies.
                       </p>
                     </div>
 
@@ -1847,7 +1879,48 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">9. Limitation of Liability</p>
                       <p className="mt-2 text-neutral-300">
-                        NOX. Afterhours is not liable for indirect, accidental, or consequential damages resulting from site downtime, product delivery delays, or general usage of purchased garments. Our total liability for any claim related to an order will not exceed the amount paid for that order.
+                        To the maximum extent permitted by law, The NOX Projects, its owner, contractors, and brand channels are not liable for indirect, incidental, special, punitive, or consequential damages resulting from site downtime, product delivery delays, service interruptions, design-service disputes, or use of purchased garments. Our total liability for any claim related to a clothing order or design service will not exceed the amount paid by the customer for that specific order or service engagement.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">10. NOX. Studio Design Services</p>
+                      <p className="mt-2 text-neutral-300">
+                        Any NOX. Studio quote, retainer, invoice, design package, or creative service agreement is contracted directly with The NOX Projects. Scope, revision limits, deadlines, deliverables, deposit terms, cancellation terms, and intellectual-property transfer conditions must be confirmed in writing. Unless a written agreement says otherwise, unpaid concepts, drafts, source files, and unused creative directions remain the property of The NOX Projects.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">11. Governing Law</p>
+                      <p className="mt-2 text-neutral-300">
+                        All contracts, online clothing sales, account activity, billing disputes, and NOX. Studio service engagements are governed by the laws of the Province of Alberta and the federal laws of Canada applicable in Alberta, without regard to conflict-of-law rules. Any dispute must be handled in Alberta unless applicable consumer law requires otherwise.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {currentView === 'cookie-notice' && (
+                  <div className="space-y-6 text-[11px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
+                    <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">1. Functional Cookies</p>
+                      <p className="mt-2 text-neutral-300">
+                        NOX. Afterhours uses functional cookies and similar technologies to keep the site working. These may remember cart contents, checkout session state, login status, fraud-prevention signals, and selected site preferences. Disabling functional cookies may prevent account, cart, or checkout features from working correctly.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">2. Analytics and Advertising Pixels</p>
+                      <p className="mt-2 text-neutral-300">
+                        We may use analytics tools and tracking pixels for streetwear advertising, campaign measurement, retargeting, audience analytics, conversion reporting, and performance testing. These tools may collect device data, browser data, IP address, cookie identifiers, page views, referral source, and purchase-event signals. Where required, non-essential advertising cookies are controlled by consent or opt-out tools.
+                      </p>
+                    </div>
+
+                    <div>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">3. Your Choices</p>
+                      <p className="mt-2 text-neutral-300">
+                        You can block or delete cookies through your browser settings. You may also opt out of marketing emails at any time. Some jurisdictions provide additional rights to opt out of sale, sharing, profiling, or targeted advertising. Send privacy or tracking requests to <span className="text-white select-all">info@noxafterhours.com</span>.
                       </p>
                     </div>
                   </div>
@@ -2273,11 +2346,10 @@ export default function Storefront() {
             <h4 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Customer Care</h4>
             <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white/65 font-bold">
               <a href="/account" onClick={(e) => { e.preventDefault(); setView('account'); }} className="hover:text-white cursor-pointer text-left pl-0">Account</a>
-              <a href="/shipping-policy" onClick={(e) => { e.preventDefault(); setView('shipping-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Shipping Policy</a>
-              <a href="/return-policy" onClick={(e) => { e.preventDefault(); setView('return-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Returns</a>
-              <a href="/refund-policy" onClick={(e) => { e.preventDefault(); setView('refund-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Refunds</a>
-              <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); setView('privacy-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Privacy</a>
-              <a href="/terms-of-service" onClick={(e) => { e.preventDefault(); setView('terms-of-service'); }} className="hover:text-white cursor-pointer text-left pl-0">Terms</a>
+              <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); setView('privacy-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Privacy Policy</a>
+              <a href="/terms-of-service" onClick={(e) => { e.preventDefault(); setView('terms-of-service'); }} className="hover:text-white cursor-pointer text-left pl-0">Terms of Service</a>
+              <a href="/shipping-policy" onClick={(e) => { e.preventDefault(); setView('shipping-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Shipping & Returns Policy</a>
+              <a href="/cookie-notice" onClick={(e) => { e.preventDefault(); setView('cookie-notice'); }} className="hover:text-white cursor-pointer text-left pl-0">Cookie Notice</a>
               <a href="/faq" onClick={(e) => { e.preventDefault(); setView('faq'); }} className="hover:text-white cursor-pointer text-left pl-0">FAQ</a>
             </div>
           </div>
@@ -2290,7 +2362,15 @@ export default function Storefront() {
               </p>
             </div>
             <div className="space-y-2">
-              <p className="text-[9px] uppercase tracking-[0.28em] text-white/35">NOX. Afterhours by The NOX Projects © 2026</p>
+              <p className="text-[9px] uppercase tracking-[0.28em] text-white/35">NOX. Afterhours by THE NOX PROJECTS © 2026</p>
+              <a
+                href="/terms-of-service"
+                onClick={(e) => { e.preventDefault(); setView('terms-of-service'); }}
+                title="NOX. Afterhours and NOX. Studio are registered trade names of The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects."
+                className="block text-[8px] leading-relaxed uppercase tracking-[0.2em] text-white/25 hover:text-white/50"
+              >
+                NOX. Afterhours and NOX. Studio are registered trade names of The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects.
+              </a>
             </div>
           </div>
         </div>

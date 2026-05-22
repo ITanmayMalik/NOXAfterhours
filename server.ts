@@ -472,7 +472,8 @@ const baseSitemapUrls = [
   sitemapUrl('https://www.noxafterhours.com/return-policy', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/refund-policy', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/privacy-policy', 'monthly', '0.4'),
-  sitemapUrl('https://www.noxafterhours.com/terms-of-service', 'monthly', '0.4')
+  sitemapUrl('https://www.noxafterhours.com/terms-of-service', 'monthly', '0.4'),
+  sitemapUrl('https://www.noxafterhours.com/cookie-notice', 'monthly', '0.4')
 ];
 
 const fallbackCategorySlugs = ['hoodies', 't-shirts', 'pants', 'activewear'];
@@ -580,6 +581,10 @@ app.post('/api/checkout/create-session', rateLimit('checkout-create-session', 15
 
     customerInfo.email = String(decodedToken.email).toLowerCase().trim();
 
+    if (customerInfo.legalAccepted !== true) {
+      return res.status(400).json({ error: 'Checkout requires agreement to the Terms of Service and Privacy Policy of The NOX Projects.' });
+    }
+
     if (!items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ error: 'Cart is empty. Checkout requires items.' });
     }
@@ -651,9 +656,39 @@ app.post('/api/checkout/create-session', rateLimit('checkout-create-session', 15
       return { rate: 0.10, label: 'VAT / Sales Tax (10%)' };
     };
 
+    const getCanadianClothingTaxRateAndLabel = (stateStr: string, countryStr: string) => {
+      const normCountry = (countryStr || '').trim().toLowerCase();
+      const normState = (stateStr || '').trim().toUpperCase();
+      const isCanada = normCountry === 'canada' || normCountry === 'ca' || normCountry === '';
+
+      if (!isCanada) {
+        return { rate: 0, label: 'Export zero-rated (0%)' };
+      }
+
+      switch (normState) {
+        case 'ON': case 'ONTARIO':
+          return { rate: 0.13, label: 'HST (13%)' };
+        case 'NB': case 'NEW BRUNSWICK':
+        case 'NL': case 'NEWFOUNDLAND': case 'NEWFOUNDLAND AND LABRADOR':
+        case 'NS': case 'NOVA SCOTIA':
+        case 'PE': case 'PEI': case 'PRINCE EDWARD ISLAND':
+          return { rate: 0.15, label: 'HST (15%)' };
+        case 'AB': case 'ALBERTA':
+        case 'BC': case 'BRITISH COLUMBIA':
+        case 'SK': case 'SASKATCHEWAN':
+        case 'MB': case 'MANITOBA':
+        case 'QC': case 'QUEBEC': case 'QUÉBEC':
+        case 'YT': case 'YUKON':
+        case 'NT': case 'NORTHWEST TERRITORIES':
+        case 'NU': case 'NUNAVUT':
+        default:
+          return { rate: 0.05, label: 'GST (5%)' };
+      }
+    };
+
     // 3. Calculate full totals
     const shippingTotal = 25; // Flat shipping of $25
-    const taxInfo = getTaxRateAndLabel(customerInfo?.state, customerInfo?.country);
+    const taxInfo = getCanadianClothingTaxRateAndLabel(customerInfo?.state, customerInfo?.country);
     const taxableBase = Math.max(0, validation.subtotal - discountAmount + shippingTotal);
     const taxTotal = Math.round(taxableBase * taxInfo.rate * 100) / 100;
     const finalTotal = Math.round((taxableBase + taxTotal) * 100) / 100;

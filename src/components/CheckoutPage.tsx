@@ -6,6 +6,7 @@ import { getApiUrl } from '../lib/api';
 import { auth, db } from '../lib/firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
+import { navigateTo } from '../lib/navigation';
 
 interface CheckoutPageProps {
   cart: CartItem[];
@@ -36,6 +37,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
   // General checkout load states
   const [submittingCheckout, setSubmittingCheckout] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [acceptedLegalTerms, setAcceptedLegalTerms] = useState(false);
 
   const getSubtotal = () => {
     return cart.reduce((acc, item) => {
@@ -247,11 +249,41 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
     return { rate: 0.10, label: 'VAT / Sales Tax (10%)' }; // international
   };
 
+  const getCanadianClothingTaxRateAndLabel = (stateStr: string, countryStr: string) => {
+    const normCountry = (countryStr || '').trim().toLowerCase();
+    const normState = (stateStr || '').trim().toUpperCase();
+    const isCanada = normCountry === 'canada' || normCountry === 'ca' || normCountry === '';
+
+    if (!isCanada) {
+      return { rate: 0, label: 'Export zero-rated (0%)' };
+    }
+
+    switch (normState) {
+      case 'ON': case 'ONTARIO':
+        return { rate: 0.13, label: 'HST (13%)' };
+      case 'NB': case 'NEW BRUNSWICK':
+      case 'NL': case 'NEWFOUNDLAND': case 'NEWFOUNDLAND AND LABRADOR':
+      case 'NS': case 'NOVA SCOTIA':
+      case 'PE': case 'PEI': case 'PRINCE EDWARD ISLAND':
+        return { rate: 0.15, label: 'HST (15%)' };
+      case 'AB': case 'ALBERTA':
+      case 'BC': case 'BRITISH COLUMBIA':
+      case 'SK': case 'SASKATCHEWAN':
+      case 'MB': case 'MANITOBA':
+      case 'QC': case 'QUEBEC': case 'QUÉBEC':
+      case 'YT': case 'YUKON':
+      case 'NT': case 'NORTHWEST TERRITORIES':
+      case 'NU': case 'NUNAVUT':
+      default:
+        return { rate: 0.05, label: 'GST (5%)' };
+    }
+  };
+
   // Calculations
   const discountAmount = appliedPromo?.discount || 0;
   const shippingTotal = 25; // Flat shipping cost of $25
   const hasTaxAddress = !!state.trim() && !!country.trim();
-  const taxInfo = hasTaxAddress ? getTaxRateAndLabel(state, country) : null;
+  const taxInfo = hasTaxAddress ? getCanadianClothingTaxRateAndLabel(state, country) : null;
   const taxableBase = Math.max(0, subtotal - discountAmount + shippingTotal);
   const taxTotal = taxInfo ? Math.round(taxableBase * taxInfo.rate * 100) / 100 : 0;
   const finalTotal = Math.round((taxableBase + taxTotal) * 100) / 100;
@@ -266,6 +298,11 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
 
     if (cart.length === 0 || !email || !name || !street1 || !city || !state || !postal || !country) {
       setCheckoutError('Please populate all required shipping fields.');
+      return;
+    }
+
+    if (!acceptedLegalTerms) {
+      setCheckoutError('Please agree to the Terms of Service and Privacy Policy of The NOX Projects before checkout.');
       return;
     }
 
@@ -292,7 +329,8 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
           city,
           state,
           postalCode: postal,
-          country
+          country,
+          legalAccepted: acceptedLegalTerms
         }
       };
 
@@ -359,7 +397,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
           )}
 
           <form onSubmit={handleStripeCheckout} className="space-y-6">
-            
+            ~
             {/* Contact Group */}
             <div className="space-y-4">
               <h4 className="text-[10px] text-white/40 uppercase tracking-[0.25em] font-semibold border-b border-white/5 pb-1.5">1. CONTACT INFO</h4>
@@ -486,9 +524,37 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
 
             {/* Gateway redirect button */}
             <div className="pt-6 border-t border-white/5">
+              <label className="mb-4 flex items-start gap-3 rounded border border-white/10 bg-white/[0.03] p-4 text-[10px] leading-relaxed tracking-wider text-white/60">
+                <input
+                  type="checkbox"
+                  checked={acceptedLegalTerms}
+                  onChange={(e) => setAcceptedLegalTerms(e.target.checked)}
+                  required
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-white"
+                />
+                <span>
+                  I agree to the{' '}
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('/terms-of-service')}
+                    className="bg-transparent border-0 p-0 text-white underline underline-offset-4 hover:text-[#d6cbbc]"
+                  >
+                    Terms of Service
+                  </button>{' '}
+                  and{' '}
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('/privacy-policy')}
+                    className="bg-transparent border-0 p-0 text-white underline underline-offset-4 hover:text-[#d6cbbc]"
+                  >
+                    Privacy Policy
+                  </button>{' '}
+                  of The NOX Projects.
+                </span>
+              </label>
               <button
                 type="submit"
-                disabled={submittingCheckout}
+                disabled={submittingCheckout || !acceptedLegalTerms}
                 className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/10 text-black py-4 rounded font-mono text-[10.5px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 cursor-pointer font-bold transition duration-200"
               >
                 {submittingCheckout ? (

@@ -6,7 +6,7 @@ import {
   Plus, Search, Edit2, Trash2, CheckCircle, AlertCircle, 
   User, Mail, Phone, Calendar, ArrowUpRight, DollarSign,
   Briefcase, Star, Eye, Truck, Check, RefreshCw, X,
-  Layers, HelpCircle
+  Layers, HelpCircle, Menu, PanelLeftClose, PanelLeftOpen
 } from 'lucide-react';
 import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
 import { signOut } from 'firebase/auth';
@@ -29,7 +29,9 @@ interface AdminPanelProps {
 }
 
 export default function AdminPanel({ adminEmail }: AdminPanelProps) {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'modes' | 'products' | 'categories' | 'drops' | 'discounts' | 'orders' | 'revenue' | 'customers' | 'faq' | 'settings'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'modes' | 'products' | 'categories' | 'drops' | 'discounts' | 'orders' | 'revenue' | 'customers' | 'emails' | 'faq' | 'settings'>('dashboard');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   
   // Real time & CRUD states
   const [siteSettings, setSiteSettings] = useState<SiteSettings>({
@@ -824,9 +826,28 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   };
 
   const analytics = getRevenueAnalytics();
+  const navItems = [
+    { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
+    { id: 'modes', label: 'Site Modes', Icon: ToggleLeft },
+    { id: 'products', label: 'Products', Icon: Shirt },
+    { id: 'categories', label: 'Categories', Icon: FolderOpen },
+    { id: 'drops', label: 'Drops', Icon: Layers },
+    { id: 'discounts', label: 'Discounts', Icon: Tag },
+    { id: 'orders', label: 'Orders', Icon: ShoppingBag },
+    { id: 'revenue', label: 'Revenue', Icon: BarChart3 },
+    { id: 'customers', label: 'Customers', Icon: Users },
+    { id: 'emails', label: 'Email Lists', Icon: Mail },
+    { id: 'faq', label: 'FAQ Manager', Icon: HelpCircle },
+    { id: 'settings', label: 'Settings', Icon: Settings2 }
+  ] as const;
+
+  const handleAdminNav = (tabId: typeof activeTab) => {
+    setActiveTab(tabId);
+    setMobileSidebarOpen(false);
+  };
 
   return (
-    <div id="admin-dashboard-layout" className="min-h-screen bg-brand-black text-white flex flex-col md:flex-row relative font-sans">
+    <div id="admin-dashboard-layout" className="min-h-screen bg-brand-black text-white flex relative font-sans overflow-x-hidden">
       <div className="grain pointer-events-none" />
 
       {/* TOAST NOTIFIER */}
@@ -850,40 +871,64 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       </AnimatePresence>
 
       {/* SIDEBAR NAVIGATION */}
-      <aside className="w-full md:w-72 bg-brand-gray border-b md:border-b-0 md:border-r border-white/5 flex flex-col justify-between shrink-0 relative z-20">
+      <AnimatePresence>
+        {mobileSidebarOpen && (
+          <motion.button
+            type="button"
+            aria-label="Close admin navigation"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setMobileSidebarOpen(false)}
+            className="fixed inset-0 z-30 bg-black/75 backdrop-blur-sm md:hidden"
+          />
+        )}
+      </AnimatePresence>
+
+      <aside className={`fixed inset-y-0 left-0 z-40 bg-brand-gray border-r border-white/5 flex flex-col justify-between shrink-0 transition-all duration-300 md:sticky md:top-0 md:h-screen ${
+        mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
+      } ${sidebarCollapsed ? 'w-20' : 'w-72'}`}>
         <div>
           {/* Logo Identity */}
-          <div className="px-6 py-8 border-b border-white/5 flex flex-col gap-1.5">
-            <img src="/nox-logo.png" alt="NOX." className="h-6 w-auto invert brightness-200 object-contain self-start" />
-            <span className="font-mono text-[8px] uppercase tracking-[0.3em] text-white/30 block mt-2">ADMIN PANEL v1.2</span>
+          <div className={`px-4 py-5 border-b border-white/5 flex items-center gap-3 ${sidebarCollapsed ? 'justify-center' : 'justify-between'}`}>
+            <div className={`min-w-0 ${sidebarCollapsed ? 'hidden' : 'block'}`}>
+              <img src="/nox-logo.png" alt="NOX." className="h-6 w-auto invert brightness-200 object-contain" />
+              <span className="font-mono text-[8px] uppercase tracking-[0.3em] text-white/30 block mt-2">ADMIN PANEL v1.2</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed(prev => !prev)}
+              aria-label={sidebarCollapsed ? 'Expand admin sidebar' : 'Collapse admin sidebar'}
+              className="h-10 w-10 rounded border border-white/10 bg-black/30 text-white/50 hover:text-white hover:border-white/30 flex items-center justify-center transition"
+            >
+              {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(false)}
+              aria-label="Close admin sidebar"
+              className="h-10 w-10 rounded border border-white/10 bg-black/30 text-white/50 hover:text-white hover:border-white/30 flex items-center justify-center transition md:hidden"
+            >
+              <X className="h-4 w-4" />
+            </button>
           </div>
 
           {/* Links list */}
-          <nav className="p-4 space-y-1">
-            {[
-              { id: 'dashboard', label: 'Dashboard', Icon: LayoutDashboard },
-              { id: 'modes', label: 'Site Modes', Icon: ToggleLeft },
-              { id: 'products', label: 'Products', Icon: Shirt },
-              { id: 'categories', label: 'Categories', Icon: FolderOpen },
-              { id: 'drops', label: 'Drops', Icon: Layers },
-              { id: 'discounts', label: 'Discounts', Icon: Tag },
-              { id: 'orders', label: 'Orders', Icon: ShoppingBag },
-              { id: 'revenue', label: 'Revenue', Icon: BarChart3 },
-              { id: 'customers', label: 'Customers', Icon: Users },
-              { id: 'emails', label: 'Email Lists', Icon: Mail },
-              { id: 'faq', label: 'FAQ Manager', Icon: HelpCircle },
-              { id: 'settings', label: 'Settings', Icon: Settings2 }
-            ].map(nav => {
+          <nav className={`p-3 space-y-1 ${sidebarCollapsed ? 'px-2' : 'px-4'}`}>
+            {navItems.map(nav => {
               const ActiveIcon = nav.Icon;
               return (
                 <button
                   id={`nav-tab-${nav.id}`}
                   key={nav.id}
-                  onClick={() => setActiveTab(nav.id as any)}
-                  className={`w-full flex items-center gap-3.5 px-4 py-3 rounded text-xs font-mono uppercase tracking-widest transition cursor-pointer ${activeTab === nav.id ? 'bg-white text-black font-semibold' : 'text-white/40 hover:text-white/80 hover:bg-white/5'}`}
+                  onClick={() => handleAdminNav(nav.id)}
+                  title={nav.label}
+                  className={`w-full flex items-center rounded text-xs font-mono uppercase tracking-widest transition cursor-pointer ${
+                    sidebarCollapsed ? 'justify-center px-0 py-3.5' : 'gap-3.5 px-4 py-3'
+                  } ${activeTab === nav.id ? 'bg-white text-black font-semibold' : 'text-white/40 hover:text-white/80 hover:bg-white/5'}`}
                 >
-                  <ActiveIcon className="h-4 w-4" />
-                  {nav.label}
+                  <ActiveIcon className="h-4 w-4 shrink-0" />
+                  <span className={sidebarCollapsed ? 'sr-only' : 'truncate'}>{nav.label}</span>
                 </button>
               );
             })}
@@ -892,11 +937,11 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
         {/* User Badge / Logout */}
         <div className="p-4 border-t border-white/5 space-y-3">
-          <div className="flex items-center gap-3 px-2">
+          <div className={`flex items-center gap-3 px-2 ${sidebarCollapsed ? 'justify-center' : ''}`}>
             <div className="h-8 w-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
               <User className="h-4 w-4 text-white/60" />
             </div>
-            <div className="overflow-hidden">
+            <div className={`overflow-hidden ${sidebarCollapsed ? 'hidden' : 'block'}`}>
               <span className="font-mono text-[9px] uppercase tracking-wider text-white/40 block">Authenticated</span>
               <span className="font-mono text-[10px] text-white/80 truncate block">{adminEmail}</span>
             </div>
@@ -905,27 +950,38 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
           <button
             id="admin-logout-btn"
             onClick={handleLogout}
+            title="Sign out"
             className="w-full bg-brand-black hover:bg-neutral-900 border border-white/10 hover:border-white/30 text-white/50 hover:text-white py-2.5 rounded text-[10px] font-mono uppercase tracking-[0.15em] flex items-center justify-center gap-2 transition cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
-            SIGN OUT
+            <span className={sidebarCollapsed ? 'sr-only' : ''}>SIGN OUT</span>
           </button>
         </div>
       </aside>
 
       {/* PRIMARY VIEWS CONTAINER */}
-      <main className="flex-1 p-6 sm:p-12 overflow-y-auto max-h-screen">
+      <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-12 overflow-y-auto md:max-h-screen">
         <div className="max-w-[1500px] mx-auto space-y-10">
           
           {/* HEADER BAR */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/5 pb-6">
-            <div>
-              <h1 className="font-display font-light text-4xl uppercase tracking-[0.15em] text-white">
+            <div className="flex items-start gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileSidebarOpen(true)}
+                aria-label="Open admin navigation"
+                className="mt-1 h-11 w-11 shrink-0 rounded border border-white/10 bg-brand-gray text-white/70 hover:text-white hover:border-white/30 flex items-center justify-center transition md:hidden"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              <div className="min-w-0">
+              <h1 className="font-display font-light text-2xl sm:text-4xl uppercase tracking-[0.12em] sm:tracking-[0.15em] text-white break-words">
                 {activeTab.toUpperCase()}
               </h1>
               <p className="font-mono text-[9.5px] uppercase tracking-widest text-white/30 mt-1">
                 Real-time admin control interface / {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
               </p>
+              </div>
             </div>
 
             {/* QUICK INDICATOR OF ACTIVE MODE */}
@@ -1190,7 +1246,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
               {/* PRODUCTS CATALOG TABLE */}
               <div className="bg-brand-gray border border-white/5 rounded overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs font-mono text-white/50" id="products-crud-table">
+                  <table className="w-full min-w-[920px] text-left border-collapse text-xs font-mono text-white/50" id="products-crud-table">
                     <thead>
                       <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
                         <th className="py-4 px-6 font-semibold">SKU / Item Details</th>
@@ -1282,8 +1338,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
               </div>
 
               {/* TABLE LIST */}
-              <div className="bg-brand-gray border border-white/5 rounded overflow-hidden">
-                <table className="w-full text-left font-mono text-xs text-white/50" id="category-crud-table">
+              <div className="bg-brand-gray border border-white/5 rounded overflow-x-auto">
+                <table className="w-full min-w-[760px] text-left font-mono text-xs text-white/50" id="category-crud-table">
                   <thead>
                     <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
                       <th className="py-4 px-6 font-semibold">Crest Image / Category Title</th>
@@ -1360,7 +1416,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
               <div className="bg-brand-gray border border-white/5 rounded overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse text-xs font-mono text-white/50" id="drops-crud-table">
+                  <table className="w-full min-w-[780px] text-left border-collapse text-xs font-mono text-white/50" id="drops-crud-table">
                     <thead>
                       <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
                         <th className="py-4 px-6 font-semibold">Drop Name</th>
@@ -1440,8 +1496,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
               </div>
 
               {/* COU PON CODES TABLE */}
-              <div className="bg-brand-gray border border-white/5 rounded overflow-hidden">
-                <table className="w-full text-left font-mono text-xs text-white/50" id="discount-crud-table">
+              <div className="bg-brand-gray border border-white/5 rounded overflow-x-auto">
+                <table className="w-full min-w-[760px] text-left font-mono text-xs text-white/50" id="discount-crud-table">
                   <thead>
                     <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
                       <th className="py-4 px-6 font-semibold">Promo Code</th>
@@ -1530,8 +1586,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
               </div>
 
               {/* ORDERS TABLE */}
-              <div className="bg-brand-gray border border-white/5 rounded overflow-hidden" id="orders-list-table">
-                <table className="w-full text-left font-mono text-xs text-white/50 border-collapse">
+              <div className="bg-brand-gray border border-white/5 rounded overflow-x-auto" id="orders-list-table">
+                <table className="w-full min-w-[900px] text-left font-mono text-xs text-white/50 border-collapse">
                   <thead>
                     <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
                       <th className="py-4 px-6 font-semibold">Order Token</th>
@@ -1684,8 +1740,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
               </div>
 
               {/* CUSTOMERS TABLE */}
-              <div className="bg-brand-gray border border-white/5 rounded overflow-hidden">
-                <table className="w-full text-left font-mono text-xs text-white/50 border-collapse">
+              <div className="bg-brand-gray border border-white/5 rounded overflow-x-auto">
+                <table className="w-full min-w-[860px] text-left font-mono text-xs text-white/50 border-collapse">
                   <thead>
                     <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
                       <th className="py-4 px-6 font-semibold">User shopper</th>
@@ -2192,7 +2248,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Display Priority Order</label>
                     <input
@@ -2301,7 +2357,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Coupon Formula Type</label>
                     <select
@@ -2328,7 +2384,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Active Status</label>
                     <select
@@ -2564,7 +2620,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Launch Date</label>
                     <input

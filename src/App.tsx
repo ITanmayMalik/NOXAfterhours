@@ -140,11 +140,13 @@ export default function App() {
     if (isAdminRoute) return;
 
     const pathname = window.location.pathname;
+    const legalPaths = ['/privacy-policy', '/terms-of-service', '/shipping-policy', '/cookie-notice'];
 
     // Do not redirect important search engine files, APIs, dynamic sitemaps, or static resource assets
     const isExcluded = 
       pathname === '/sitemap.xml' ||
       pathname === '/robots.txt' ||
+      legalPaths.includes(pathname) ||
       pathname.startsWith('/api/') ||
       pathname.startsWith('/uploads/') ||
       /\.(png|jpg|jpeg|gif|svg|webp|ico|css|js|json|xml|txt)$/i.test(pathname);
@@ -209,7 +211,11 @@ export default function App() {
   let navigationKey = 'wait';
 
   const currentPathname = window.location.pathname;
-  if (currentPathname === '/waitlist') {
+  const legalPaths = ['/privacy-policy', '/terms-of-service', '/shipping-policy', '/cookie-notice'];
+  if (legalPaths.includes(currentPathname)) {
+    activeLayoutComponent = <Storefront />;
+    navigationKey = `legal-${currentPathname}`;
+  } else if (currentPathname === '/waitlist') {
     activeLayoutComponent = <Waitlist />;
     navigationKey = 'waitlist-page';
   } else if (currentPathname === '/restock') {
