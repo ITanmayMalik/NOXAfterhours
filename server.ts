@@ -138,8 +138,12 @@ app.use((req, res, next) => {
   next();
 });
 
-// Express raw body parser for Stripe webhook signature verification
-app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+// Express raw body parser for Stripe webhook signature verification.
+// Keep both endpoints active so either dashboard URL can finalize orders.
+app.post('/api/webhook', express.raw({ type: 'application/json' }), handleStripeWebhook);
+app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), handleStripeWebhook);
+
+async function handleStripeWebhook(req: express.Request, res: express.Response) {
   const sig = req.headers['stripe-signature'];
   const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
 
@@ -168,7 +172,7 @@ app.post('/api/webhook', express.raw({ type: 'application/json' }), async (req, 
     console.error('Webhook signature verification failed:', err.message);
     res.status(400).send(`Webhook Signature Error: ${err.message}`);
   }
-});
+}
 
 // JSON body parser with high limit for normal API endpoints and base64 image uploads
 app.use(express.json({ limit: '50mb' }));
@@ -793,6 +797,129 @@ async function validateDiscountCode(code: string, subtotal: number) {
   };
 }
 
+function escapeHtml(value: any) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
+
+function formatMoney(value: any) {
+  const amount = Number(value || 0);
+  return `$${amount.toFixed(2)} CAD`;
+}
+
+function formatAddress(address: any) {
+  const parts = [
+    address?.addressLine1,
+    address?.addressLine2,
+    address?.city,
+    address?.state,
+    address?.postalCode,
+    address?.country
+  ].filter(Boolean);
+
+  return parts.join(', ');
+}
+
+async function sendOrderConfirmationEmail(orderData: any) {
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASS;
+
+  if (!smtpUser || !smtpPass) {
+    throw new Error('SMTP is not configured. Add SMTP_USER and SMTP_PASS in Hostinger environment variables.');
+  }
+
+  const nodemailer = await import('nodemailer');
+  const transporter = nodemailer.createTransport({
+    host: process.env.SMTP_HOST || 'smtp.gmail.com',
+    port: Number(process.env.SMTP_PORT || 587),
+    secure: process.env.SMTP_SECURE === 'true',
+    auth: {
+      user: smtpUser,
+      pass: smtpPass,
+    },
+  });
+
+  const itemRows = (orderData.items || []).map((item: any) => {
+    const unitPrice = Number(item.price || 0);
+    const lineTotal = unitPrice * Number(item.quantity || 1);
+    return `
+      <tr>
+        <td style="padding: 12px 0; border-bottom: 1px solid #222;">
+          <strong style="color: #fff;">${escapeHtml(item.name)}</strong>
+          <div style="color: #777; font-size: 11px; margin-top: 4px;">Size: ${escapeHtml(item.size)} / Color: ${escapeHtml(item.color)} / Qty: ${escapeHtml(item.quantity)}</div>
+        </td>
+        <td style="padding: 12px 0; border-bottom: 1px solid #222; color: #ddd; text-align: right;">${formatMoney(lineTotal)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const discountLine = Number(orderData.discountTotal || 0) > 0
+    ? `<tr><td style="padding: 4px 0; color: #888;">Discount${orderData.discountCode ? ` (${escapeHtml(orderData.discountCode)})` : ''}</td><td style="padding: 4px 0; text-align: right; color: #ddd;">-${formatMoney(orderData.discountTotal)}</td></tr>`
+    : '';
+
+  const shippingAddress = formatAddress(orderData.shippingAddress);
+  const subject = `Order ${orderData.orderNumber} confirmed - NOX. Afterhours`;
+  const text = [
+    `NOX. Afterhours by The NOX Projects`,
+    ``,
+    `Order confirmed: ${orderData.orderNumber}`,
+    `Customer: ${orderData.customerName}`,
+    `Email: ${orderData.customerEmail}`,
+    ``,
+    `Items:`,
+    ...(orderData.items || []).map((item: any) => `- ${item.name} | Size: ${item.size} | Color: ${item.color} | Qty: ${item.quantity} | ${formatMoney(Number(item.price || 0) * Number(item.quantity || 1))}`),
+    ``,
+    `Subtotal: ${formatMoney(orderData.subtotal)}`,
+    Number(orderData.discountTotal || 0) > 0 ? `Discount: -${formatMoney(orderData.discountTotal)}` : '',
+    `Shipping: ${formatMoney(orderData.shippingTotal)}`,
+    `Tax: ${formatMoney(orderData.taxTotal)}`,
+    `Total: ${formatMoney(orderData.total)}`,
+    ``,
+    `Ship to: ${shippingAddress}`,
+    ``,
+    `We will package and ship your order within 2-4 business days.`
+  ].filter(Boolean).join('\n');
+
+  const html = `
+    <div style="font-family: Arial, sans-serif; background: #000; color: #fff; padding: 32px; border: 1px solid #222;">
+      <div style="font-size: 10px; letter-spacing: 0.28em; color: #888; text-transform: uppercase;">NOX. Afterhours by The NOX Projects</div>
+      <h1 style="font-size: 24px; margin: 16px 0 6px; font-weight: 700;">Order Confirmed</h1>
+      <p style="color: #aaa; margin: 0 0 24px;">Order <strong style="color: #fff;">${escapeHtml(orderData.orderNumber)}</strong> has been paid successfully.</p>
+
+      <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
+        ${itemRows}
+      </table>
+
+      <table style="width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 13px;">
+        <tr><td style="padding: 4px 0; color: #888;">Subtotal</td><td style="padding: 4px 0; text-align: right; color: #ddd;">${formatMoney(orderData.subtotal)}</td></tr>
+        ${discountLine}
+        <tr><td style="padding: 4px 0; color: #888;">Shipping</td><td style="padding: 4px 0; text-align: right; color: #ddd;">${formatMoney(orderData.shippingTotal)}</td></tr>
+        <tr><td style="padding: 4px 0; color: #888;">Tax</td><td style="padding: 4px 0; text-align: right; color: #ddd;">${formatMoney(orderData.taxTotal)}</td></tr>
+        <tr><td style="padding: 12px 0 0; color: #fff; font-weight: 700; border-top: 1px solid #222;">Total</td><td style="padding: 12px 0 0; text-align: right; color: #fff; font-weight: 700; border-top: 1px solid #222;">${formatMoney(orderData.total)}</td></tr>
+      </table>
+
+      <div style="border-top: 1px solid #222; padding-top: 18px; margin-top: 22px;">
+        <div style="font-size: 11px; letter-spacing: 0.2em; color: #888; text-transform: uppercase; margin-bottom: 8px;">Shipping Address</div>
+        <div style="color: #ddd; line-height: 1.6;">${escapeHtml(orderData.customerName)}<br />${escapeHtml(shippingAddress)}</div>
+      </div>
+
+      <p style="color: #777; font-size: 12px; line-height: 1.6; margin-top: 24px;">We will package and ship your order within 2-4 business days. A tracking number will be emailed when your order ships.</p>
+    </div>
+  `;
+
+  await transporter.sendMail({
+    from: process.env.SMTP_FROM || `"NOX. Afterhours" <${smtpUser}>`,
+    to: orderData.customerEmail,
+    subject,
+    text,
+    html
+  });
+}
+
 // Finalizes a successful transactions, creates order in Firebase securely
 async function finalizePaidOrder(session: Stripe.Checkout.Session) {
   const meta = session.metadata;
@@ -805,7 +932,30 @@ async function finalizePaidOrder(session: Stripe.Checkout.Session) {
   const oQuery = await db.collection('orders').where('stripeSessionId', '==', session.id).get();
   if (!oQuery.empty) {
     console.log('Order already written for Stripe session:', session.id);
-    return oQuery.docs[0].data();
+    const existingRef = oQuery.docs[0].ref;
+    const existingOrder = { id: existingRef.id, ...oQuery.docs[0].data() };
+
+    if (!(existingOrder as any).confirmationEmailSent) {
+      try {
+        await sendOrderConfirmationEmail(existingOrder);
+        await existingRef.update({
+          confirmationEmailSent: true,
+          confirmationEmailSentAt: admin.firestore.FieldValue.serverTimestamp(),
+          confirmationEmailError: admin.firestore.FieldValue.delete(),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+        console.log(`Order confirmation email sent for existing order ${(existingOrder as any).orderNumber}.`);
+      } catch (err: any) {
+        await existingRef.update({
+          confirmationEmailSent: false,
+          confirmationEmailError: err.message || String(err),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+        console.error('Order confirmation email failed for existing order:', err);
+      }
+    }
+
+    return existingOrder;
   }
 
   const items = JSON.parse(meta.cartItemsJson || '[]');
@@ -823,7 +973,7 @@ async function finalizePaidOrder(session: Stripe.Checkout.Session) {
   };
 
   const customerName = stripeShipping?.name || meta.customerName || 'Nox Shopper';
-  const customerEmail = (session as any).customer_details?.email || meta.customerEmail || 'unknown@noxafterhours.com';
+  const customerEmail = ((session as any).customer_details?.email || meta.customerEmail || 'unknown@noxafterhours.com').toLowerCase().trim();
   const customerPhone = (session as any).customer_details?.phone || meta.customerPhone || '';
 
   const subtotal = parseFloat(meta.subtotal);
@@ -850,6 +1000,8 @@ async function finalizePaidOrder(session: Stripe.Checkout.Session) {
     currency: 'CAD',
     paymentStatus: 'paid',
     fulfillmentStatus: 'unfulfilled',
+    confirmationEmailSent: false,
+    confirmationEmailError: '',
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
     updatedAt: admin.firestore.FieldValue.serverTimestamp()
   };
@@ -909,6 +1061,24 @@ async function finalizePaidOrder(session: Stripe.Checkout.Session) {
     console.log(`Customer profile synced for: ${customerEmail}`);
   } catch (err) {
     console.error('Customer profile synchronization failed:', err);
+  }
+
+  try {
+    await sendOrderConfirmationEmail(orderData);
+    await orderRef.update({
+      confirmationEmailSent: true,
+      confirmationEmailSentAt: admin.firestore.FieldValue.serverTimestamp(),
+      confirmationEmailError: admin.firestore.FieldValue.delete(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    console.log(`Order confirmation email sent to ${customerEmail} for ${orderNumber}.`);
+  } catch (err: any) {
+    await orderRef.update({
+      confirmationEmailSent: false,
+      confirmationEmailError: err.message || String(err),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    console.error('Order confirmation email failed:', err);
   }
 
   // Return generated order representation
