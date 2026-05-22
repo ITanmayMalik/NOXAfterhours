@@ -253,7 +253,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-brand-black relative">
+    <div className="min-h-screen bg-brand-black relative overflow-x-clip max-w-full">
       <AnimatePresence mode="wait">
         <motion.div
           key={navigationKey}

@@ -397,7 +397,6 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
           )}
 
           <form onSubmit={handleStripeCheckout} className="space-y-6">
-            ~
             {/* Contact Group */}
             <div className="space-y-4">
               <h4 className="text-[10px] text-white/40 uppercase tracking-[0.25em] font-semibold border-b border-white/5 pb-1.5">1. CONTACT INFO</h4>

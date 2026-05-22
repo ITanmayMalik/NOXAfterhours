@@ -109,13 +109,13 @@ export default function CartDrawer({
             className="absolute inset-0 bg-black/80"
           />
 
-          <div className="absolute inset-y-0 right-0 max-w-full flex">
+          <div className="absolute inset-y-0 right-0 max-w-full flex overflow-hidden">
             <motion.div
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 26, stiffness: 220 }}
-              className="w-screen max-w-md bg-brand-gray border-l border-white/10 backdrop-blur-xl flex flex-col justify-between h-full shadow-2xl relative text-white"
+              className="w-[100dvw] max-w-md bg-brand-gray border-l border-white/10 backdrop-blur-xl flex flex-col justify-between h-full shadow-2xl relative text-white"
             >
               {/* Header */}
               <div className="px-6 py-5 border-b border-white/5 flex items-center justify-between">

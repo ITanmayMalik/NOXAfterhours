@@ -19,9 +19,93 @@ import ProductReviews from './ProductReviews';
 import SEO from './SEO';
 
 // Default dynamic categories when database is empty
-const BOOTSTRAP_CATEGORIES: Category[] = [];
+const BOOTSTRAP_CATEGORIES: Category[] = [
+  {
+    id: 'hoodies',
+    name: 'Hoodies',
+    slug: 'hoodies',
+    description: 'Premium NOX Afterhours hoodies and heavyweight layers.',
+    image: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80',
+    status: 'active',
+    sortOrder: 1,
+    createdAt: null,
+    updatedAt: null
+  },
+  {
+    id: 't-shirts',
+    name: 'T-Shirts',
+    slug: 't-shirts',
+    description: 'Everyday NOX Afterhours graphic and essential tees.',
+    image: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=600&auto=format&fit=crop&q=80',
+    status: 'active',
+    sortOrder: 2,
+    createdAt: null,
+    updatedAt: null
+  },
+  {
+    id: 'pants',
+    name: 'Pants',
+    slug: 'pants',
+    description: 'Streetwear pants, sweats, and bottoms.',
+    image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=600&auto=format&fit=crop&q=80',
+    status: 'active',
+    sortOrder: 3,
+    createdAt: null,
+    updatedAt: null
+  },
+  {
+    id: 'activewear',
+    name: 'Activewear',
+    slug: 'activewear',
+    description: 'Performance-inspired activewear and training pieces.',
+    image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=600&auto=format&fit=crop&q=80',
+    status: 'active',
+    sortOrder: 4,
+    createdAt: null,
+    updatedAt: null
+  },
+  {
+    id: 'accessories',
+    name: 'Accessories',
+    slug: 'accessories',
+    description: 'Finishing pieces, hats, bags, and NOX Afterhours essentials.',
+    image: 'https://images.unsplash.com/photo-1523779105320-d1cd346ff52b?w=600&auto=format&fit=crop&q=80',
+    status: 'active',
+    sortOrder: 5,
+    createdAt: null,
+    updatedAt: null
+  }
+];
 
 const BOOTSTRAP_COLLECTIONS: Collection[] = [];
+
+const CATEGORY_SEO_COPY: Record<string, { title: string; description: string; keywords: string }> = {
+  hoodies: {
+    title: 'Hoodies | NOX AFTERHOURS',
+    description: 'Shop NOX AFTERHOURS hoodies: heavyweight fleece, limited-run streetwear layers, and premium afterhours essentials designed in Alberta.',
+    keywords: 'NOX hoodies, premium hoodies Canada, Calgary streetwear hoodies, heavyweight hoodie, NOX Afterhours'
+  },
+  't-shirts': {
+    title: 'T-Shirts | NOX AFTERHOURS',
+    description: 'Shop NOX AFTERHOURS T-shirts: limited graphic tees, clean everyday silhouettes, and premium streetwear basics from Alberta.',
+    keywords: 'NOX t-shirts, graphic tees Canada, Calgary streetwear tees, premium t-shirts, NOX Afterhours'
+  },
+  pants: {
+    title: 'Pants | NOX AFTERHOURS',
+    description: 'Shop NOX AFTERHOURS pants: streetwear bottoms, sweats, cargos, and relaxed silhouettes built for late nights and daily rotation.',
+    keywords: 'NOX pants, streetwear pants Canada, Calgary streetwear bottoms, cargo pants, NOX Afterhours'
+  },
+  activewear: {
+    title: 'Activewear | NOX AFTERHOURS',
+    description: 'Shop NOX AFTERHOURS activewear: performance-inspired clothing, training layers, and clean athletic silhouettes for everyday movement.',
+    keywords: 'NOX activewear, activewear Canada, Calgary activewear, streetwear activewear, NOX Afterhours'
+  },
+  accessories: {
+    title: 'Accessories | NOX AFTERHOURS',
+    description: 'Shop NOX AFTERHOURS accessories: finishing pieces, hats, bags, and limited essentials made to complete the afterhours uniform.',
+    keywords: 'NOX accessories, streetwear accessories Canada, hats, bags, Calgary streetwear, NOX Afterhours'
+  }
+};
 
 const DEFAULT_FAQS = [
   { id: 'faq-1', question: "Are pieces produced repeatedly?", answer: "No. All designs are strictly released in finite limited drops. Once collections sell out, they will not be restocked." },
@@ -512,6 +596,33 @@ export default function Storefront() {
   const activeCollections = collections.filter(c => c.status === 'active');
   const activeProducts = products.filter(p => p.status === 'active');
   const pageUrl = (path: string) => `${siteBaseUrl}${path}`;
+  const clampDescription = (value: string) => value.replace(/\s+/g, ' ').trim().slice(0, 158);
+  const getCategorySeo = (category: Category) => {
+    const known = CATEGORY_SEO_COPY[category.slug];
+    if (known) return known;
+    const name = category.name || 'Streetwear';
+    return {
+      title: `${name} | NOX AFTERHOURS`,
+      description: clampDescription(`Shop NOX AFTERHOURS ${name}. ${category.description || 'Limited-run premium streetwear and activewear designed in Alberta with $25 CAD flat-rate shipping.'}`),
+      keywords: `NOX ${name}, ${name} Canada, Calgary streetwear, Alberta clothing brand, NOX Afterhours`
+    };
+  };
+  const getProductSeoDescription = (product: Product) => clampDescription(
+    product.description ||
+    product.shortDescription ||
+    `Shop ${product.name} by NOX AFTERHOURS. ${product.categoryName || 'Premium streetwear'} designed in Alberta with secure checkout and $25 CAD flat-rate shipping.`
+  );
+  const itemListStructuredData = (name: string, url: string, itemUrls: string[]) => ({
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name,
+    url,
+    itemListElement: itemUrls.slice(0, 50).map((itemUrl, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      url: itemUrl
+    }))
+  });
   const brandStructuredData = {
     '@context': 'https://schema.org',
     '@type': 'ClothingStore',
@@ -611,7 +722,6 @@ export default function Storefront() {
 
         {/* ── SEO: dynamically updates <title> and <meta> for every page ── */}
         {(() => {
-          const base = siteBaseUrl;
           const shopItemUrls = activeProducts.map(p => pageUrl(`/product/${p.slug || p.id}`));
           const policyDescriptions: Record<string, { title: string; description: string; path: string }> = {
             'shipping-policy': { title: 'Shipping & Returns Policy | NOX AFTERHOURS', description: 'NOX AFTERHOURS shipping and returns policy with $25 CAD flat-rate shipping, fulfillment details, delivery expectations, and clothing return conditions.', path: '/shipping-policy' },
@@ -622,61 +732,44 @@ export default function Storefront() {
             'cookie-notice': { title: 'Cookie Notice | NOX AFTERHOURS', description: 'NOX AFTERHOURS cookie notice covering functional checkout cookies, analytics, and advertising pixels.', path: '/cookie-notice' }
           };
 
-          if (currentView === 'home') return <SEO title="NOX AFTERHOURS | Premium Streetwear & Activewear Calgary" description="NOX AFTERHOURS is a premium streetwear and activewear brand based in Calgary and Edmonton, Alberta. Shop limited drops, hoodies, tees, pants, and activewear." canonical={pageUrl('/')} image={pageUrl('/og-image.jpg')} structuredData={[brandStructuredData, websiteStructuredData]} />;
-          if (currentView === 'shop') return <SEO title="Shop All Clothing | NOX AFTERHOURS" description="Browse the full NOX AFTERHOURS apparel catalog: hoodies, tees, pants, activewear, accessories, and limited drops with $25 CAD flat-rate shipping." canonical={pageUrl('/shop')} image={pageUrl('/og-image.jpg')} structuredData={[collectionPageStructuredData('Shop NOX AFTERHOURS Clothing', pageUrl('/shop'), shopItemUrls), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Shop', url: pageUrl('/shop') }])]} />;
-          if (currentView === 'cart') return <SEO title="Cart | NOX AFTERHOURS" description="Review your NOX AFTERHOURS cart, saved wishlist items, shipping details, and checkout options." canonical={pageUrl('/cart')} structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Cart', url: pageUrl('/cart') }])} />;
-          if (currentView === 'checkout') return <SEO title="Checkout | NOX AFTERHOURS" description="Secure NOX AFTERHOURS checkout with Stripe payments, saved account addresses, and flat-rate shipping." canonical={pageUrl('/checkout')} structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Checkout', url: pageUrl('/checkout') }])} />;
-          if (currentView === 'account') return <SEO title="Customer Account | NOX AFTERHOURS" description="Access your NOX AFTERHOURS customer account, saved address, order history, and checkout profile." canonical={pageUrl('/account')} structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Account', url: pageUrl('/account') }])} />;
-          if (currentView === 'contact') return <SEO title="Contact Us | NOX AFTERHOURS" description="Contact NOX AFTERHOURS for order help, product questions, clothing drop information, and customer support at info@noxafterhours.com." canonical={pageUrl('/contact')} structuredData={[brandStructuredData, breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Contact', url: pageUrl('/contact') }])]} />;
-          if (currentView === 'faq') return <SEO title="FAQ | NOX AFTERHOURS" description="Frequently asked questions about NOX AFTERHOURS shipping, sizing, limited drops, returns, refunds, and secure checkout." canonical={pageUrl('/faq')} structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'FAQ', url: pageUrl('/faq') }])} />;
-          if (currentView === 'collections') return <SEO title="Collections & Drops | NOX AFTERHOURS" description="Explore NOX AFTERHOURS drop collections. Each collection is a limited release featuring exclusive streetwear and activewear pieces." canonical={pageUrl('/collections')} image={pageUrl('/og-image.jpg')} structuredData={[collectionPageStructuredData('NOX AFTERHOURS Collections', pageUrl('/collections'), activeCollections.map(c => pageUrl(`/collections/${c.slug || c.id}`))), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Collections', url: pageUrl('/collections') }])]} />;
-          if (currentView === 'shop-sale') return <SEO title="Sale Clothing | NOX AFTERHOURS" description="Shop discounted NOX AFTERHOURS pieces. Limited stock sale items from hoodies, tees, pants, and activewear." canonical={pageUrl('/sale')} structuredData={[collectionPageStructuredData('NOX AFTERHOURS Sale', pageUrl('/sale'), activeProducts.filter(p => p.isSale || (p.salePrice > 0 && p.salePrice < p.price)).map(p => pageUrl(`/product/${p.slug || p.id}`))), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Sale', url: pageUrl('/sale') }])]} />;
-          if (currentView === 'wishlist') return <SEO title="Wishlist | NOX AFTERHOURS" description="Review saved NOX AFTERHOURS clothing pieces and move favorites into your cart before checkout." canonical={pageUrl('/wishlist')} structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Wishlist', url: pageUrl('/wishlist') }])} />;
-          if (currentView === 'order-confirmation') return <SEO title="Order Confirmation | NOX AFTERHOURS" description="NOX AFTERHOURS order confirmation page with purchase status and next steps." canonical={pageUrl('/order-confirmation')} structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Order Confirmation', url: pageUrl('/order-confirmation') }])} />;
+          if (currentView === 'home') return <SEO title="NOX AFTERHOURS | Premium Streetwear & Activewear Calgary" description="NOX AFTERHOURS is a premium streetwear and activewear brand based in Calgary and Edmonton, Alberta. Shop limited drops, hoodies, tees, pants, activewear, and accessories." canonical={pageUrl('/')} image={pageUrl('/og-image.jpg')} keywords="NOX Afterhours, Calgary streetwear, Alberta clothing brand, premium hoodies, activewear Canada" structuredData={[brandStructuredData, websiteStructuredData]} />;
+          if (currentView === 'shop') return <SEO title="Shop All Clothing | NOX AFTERHOURS" description="Browse the full NOX AFTERHOURS apparel catalog: hoodies, tees, pants, activewear, accessories, sale pieces, and limited drops with $25 CAD flat-rate shipping." canonical={pageUrl('/shop')} image={pageUrl('/og-image.jpg')} keywords="shop NOX Afterhours, premium streetwear Canada, Calgary clothing, hoodies, t-shirts, pants, activewear, accessories" structuredData={[collectionPageStructuredData('Shop NOX AFTERHOURS Clothing', pageUrl('/shop'), shopItemUrls), itemListStructuredData('NOX AFTERHOURS Product Catalog', pageUrl('/shop'), shopItemUrls), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Shop', url: pageUrl('/shop') }])]} />;
+          if (currentView === 'cart') return <SEO title="Cart | NOX AFTERHOURS" description="Review your NOX AFTERHOURS cart, saved wishlist items, shipping details, and checkout options before completing your clothing order." canonical={pageUrl('/cart')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Cart', url: pageUrl('/cart') }])} />;
+          if (currentView === 'checkout') return <SEO title="Checkout | NOX AFTERHOURS" description="Secure NOX AFTERHOURS checkout with Stripe payments, saved account addresses, customer account verification, and $25 CAD flat-rate shipping." canonical={pageUrl('/checkout')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Checkout', url: pageUrl('/checkout') }])} />;
+          if (currentView === 'account') return <SEO title="Customer Account | NOX AFTERHOURS" description="Access your NOX AFTERHOURS customer account, saved address, order history, product images, and checkout profile." canonical={pageUrl('/account')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Account', url: pageUrl('/account') }])} />;
+          if (currentView === 'contact') return <SEO title="Contact NOX AFTERHOURS | Order Help & Product Questions" description="Contact NOX AFTERHOURS for order help, product questions, clothing drop information, customer support, and brand inquiries at info@noxafterhours.com." canonical={pageUrl('/contact')} keywords="contact NOX Afterhours, Calgary clothing support, NOX order help" structuredData={[brandStructuredData, breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Contact', url: pageUrl('/contact') }])]} />;
+          if (currentView === 'faq') return <SEO title="FAQ | NOX AFTERHOURS Shipping, Drops & Checkout" description="Find answers about NOX AFTERHOURS shipping, sizing, limited clothing drops, returns, refunds, customer accounts, and secure checkout." canonical={pageUrl('/faq')} keywords="NOX Afterhours FAQ, shipping policy, clothing drops, Calgary streetwear questions" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'FAQ', url: pageUrl('/faq') }])} />;
+          if (currentView === 'collections') return <SEO title="Collections & Limited Drops | NOX AFTERHOURS" description="Explore NOX AFTERHOURS clothing collections and limited drops featuring exclusive streetwear, activewear, hoodies, tees, pants, and accessories." canonical={pageUrl('/collections')} image={pageUrl('/og-image.jpg')} keywords="NOX Afterhours collections, limited clothing drops, Calgary streetwear drops" structuredData={[collectionPageStructuredData('NOX AFTERHOURS Collections', pageUrl('/collections'), activeCollections.map(c => pageUrl(`/collections/${c.slug || c.id}`))), itemListStructuredData('NOX AFTERHOURS Collections', pageUrl('/collections'), activeCollections.map(c => pageUrl(`/collections/${c.slug || c.id}`))), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Collections', url: pageUrl('/collections') }])]} />;
+          if (currentView === 'shop-sale') return <SEO title="Sale Clothing | NOX AFTERHOURS" description="Shop discounted NOX AFTERHOURS clothing, limited stock sale items, hoodies, tees, pants, activewear, and accessories before they sell out." canonical={pageUrl('/sale')} keywords="NOX Afterhours sale, streetwear sale Canada, discounted hoodies, clothing sale Calgary" structuredData={[collectionPageStructuredData('NOX AFTERHOURS Sale', pageUrl('/sale'), activeProducts.filter(p => p.isSale || (p.salePrice > 0 && p.salePrice < p.price)).map(p => pageUrl(`/product/${p.slug || p.id}`))), itemListStructuredData('NOX AFTERHOURS Sale Products', pageUrl('/sale'), activeProducts.filter(p => p.isSale || (p.salePrice > 0 && p.salePrice < p.price)).map(p => pageUrl(`/product/${p.slug || p.id}`))), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Sale', url: pageUrl('/sale') }])]} />;
+          if (currentView === 'wishlist') return <SEO title="Wishlist | NOX AFTERHOURS" description="Review saved NOX AFTERHOURS clothing pieces and move your favorite hoodies, tees, pants, activewear, or accessories into your cart before checkout." canonical={pageUrl('/wishlist')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Wishlist', url: pageUrl('/wishlist') }])} />;
+          if (currentView === 'order-confirmation') return <SEO title="Order Confirmation | NOX AFTERHOURS" description="NOX AFTERHOURS order confirmation page with purchase status, order details, and next steps after secure checkout." canonical={pageUrl('/order-confirmation')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Order Confirmation', url: pageUrl('/order-confirmation') }])} />;
           if (policyDescriptions[currentView]) {
             const page = policyDescriptions[currentView];
             return <SEO title={page.title} description={page.description} canonical={pageUrl(page.path)} structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: page.title.replace(' | NOX AFTERHOURS', ''), url: pageUrl(page.path) }])} />;
           }
-          if (currentView === 'home') return <SEO title="NOX AFTERHOURS | Premium Streetwear & Activewear – Calgary" description="NOX AFTERHOURS is a premium streetwear and activewear brand based in Calgary & Edmonton, Alberta. Shop limited drops, hoodies, tees, pants and activewear." canonical={`${base}/`} />;
-          if (currentView === 'shop') return <SEO title="Shop All | NOX AFTERHOURS" description="Browse the full NOX AFTERHOURS apparel catalog – hoodies, tees, activewear and limited drops with $25 CAD flat-rate shipping." canonical={`${base}/shop`} />;
-          if (currentView === 'contact') return <SEO title="Contact Us | NOX AFTERHOURS" description="Get in touch with the NOX AFTERHOURS team. Email us at info@noxafterhours.com. We respond within 48-72 hours." canonical={`${base}/contact`} />;
-          if (currentView === 'faq') return <SEO title="FAQ | NOX AFTERHOURS" description="Frequently asked questions about NOX AFTERHOURS – shipping, sizing, limited drops, returns, and more." canonical={`${base}/faq`} />;
-          if (currentView === 'collections') return <SEO title="Collections | NOX AFTERHOURS" description="Explore all NOX AFTERHOURS drop collections. Each collection is a limited release featuring exclusive streetwear and activewear pieces." canonical={`${base}/collections`} />;
-          if (currentView === 'shop-sale') return <SEO title="Sale | NOX AFTERHOURS" description="Shop discounted NOX AFTERHOURS pieces. Limited stock available on sale items – grab them before they're gone." canonical={`${base}/sale`} />;
-          if (currentView === 'wishlist') return <SEO title="Wishlist | NOX AFTERHOURS" description="Review your saved NOX AFTERHOURS pieces before checkout." canonical={`${base}/wishlist`} />;
           if (currentView === 'product-detail') {
             const pathParts = currentPath.split('/').filter(Boolean);
             const productId = pathParts[1] || '';
             const p = products.find(x => x.slug === productId || x.id === productId);
-            if (p) return <SEO title={`${p.name} | NOX AFTERHOURS`} description={p.description || `Shop ${p.name} by NOX AFTERHOURS. ${p.categoryName || 'Premium streetwear'} from Calgary's clothing brand.`} canonical={pageUrl(`/product/${p.slug || p.id}`)} image={p.images?.[0]} type="product" structuredData={[productStructuredData(p), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Shop', url: pageUrl('/shop') }, { name: p.categoryName || 'Category', url: pageUrl(`/category/${categories.find(c => c.id === p.categoryId)?.slug || p.categoryId}`) }, { name: p.name, url: pageUrl(`/product/${p.slug || p.id}`) }])]} />;
+            if (p) return <SEO title={`${p.name} | NOX AFTERHOURS`} description={getProductSeoDescription(p)} canonical={pageUrl(`/product/${p.slug || p.id}`)} image={p.images?.[0]} type="product" keywords={`${p.name}, NOX Afterhours, ${p.categoryName || 'streetwear'}, Calgary clothing brand`} structuredData={[productStructuredData(p), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Shop', url: pageUrl('/shop') }, { name: p.categoryName || 'Category', url: pageUrl(`/category/${categories.find(c => c.id === p.categoryId)?.slug || p.categoryId}`) }, { name: p.name, url: pageUrl(`/product/${p.slug || p.id}`) }])]} />;
           }
           if (currentView.startsWith('category-')) {
             const slug = currentView.replace('category-', '');
             const cat = categories.find(c => c.slug === slug);
-            if (cat) return <SEO title={`${cat.name} | NOX AFTERHOURS`} description={`Shop NOX AFTERHOURS ${cat.name}. ${cat.description || 'Premium limited streetwear from Calgary, Alberta.'}`} canonical={pageUrl(`/category/${slug}`)} image={cat.image || pageUrl('/og-image.jpg')} structuredData={[collectionPageStructuredData(`NOX AFTERHOURS ${cat.name}`, pageUrl(`/category/${slug}`), activeProducts.filter(p => p.categoryId === cat.id).map(p => pageUrl(`/product/${p.slug || p.id}`))), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Shop', url: pageUrl('/shop') }, { name: cat.name, url: pageUrl(`/category/${slug}`) }])]} />;
+            if (cat) {
+              const seo = getCategorySeo(cat);
+              const categoryProductUrls = activeProducts.filter(p => p.categoryId === cat.id).map(p => pageUrl(`/product/${p.slug || p.id}`));
+              return <SEO title={seo.title} description={seo.description} canonical={pageUrl(`/category/${slug}`)} image={cat.image || pageUrl('/og-image.jpg')} keywords={seo.keywords} structuredData={[collectionPageStructuredData(`NOX AFTERHOURS ${cat.name}`, pageUrl(`/category/${slug}`), categoryProductUrls), itemListStructuredData(`NOX AFTERHOURS ${cat.name}`, pageUrl(`/category/${slug}`), categoryProductUrls), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Shop', url: pageUrl('/shop') }, { name: cat.name, url: pageUrl(`/category/${slug}`) }])]} />;
+            }
           }
           if (currentView.startsWith('drop-')) {
             const slug = currentView.replace('drop-', '');
             const drop = collections.find(c => c.slug === slug);
             const dropName = drop?.name || `${slug.toUpperCase()} Collection`;
-            return <SEO title={`${dropName} | NOX AFTERHOURS`} description={drop?.description || `Shop the ${slug} drop collection from NOX AFTERHOURS. Limited release streetwear from Calgary.`} canonical={pageUrl(`/collections/${slug}`)} image={drop?.image || pageUrl('/og-image.jpg')} structuredData={[collectionPageStructuredData(dropName, pageUrl(`/collections/${slug}`), activeProducts.filter(p => p.dropSlug === slug || p.dropId === drop?.id).map(p => pageUrl(`/product/${p.slug || p.id}`))), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Collections', url: pageUrl('/collections') }, { name: dropName, url: pageUrl(`/collections/${slug}`) }])]} />;
+            const dropProductUrls = activeProducts.filter(p => p.dropSlug === slug || p.dropId === drop?.id).map(p => pageUrl(`/product/${p.slug || p.id}`));
+            return <SEO title={`${dropName} | NOX AFTERHOURS`} description={clampDescription(drop?.description || `Shop the ${dropName} drop from NOX AFTERHOURS. Limited-release streetwear, activewear, and accessories designed in Alberta.`)} canonical={pageUrl(`/collections/${slug}`)} image={drop?.image || pageUrl('/og-image.jpg')} keywords={`${dropName}, NOX Afterhours drop, limited streetwear, Calgary clothing`} structuredData={[collectionPageStructuredData(dropName, pageUrl(`/collections/${slug}`), dropProductUrls), itemListStructuredData(dropName, pageUrl(`/collections/${slug}`), dropProductUrls), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Collections', url: pageUrl('/collections') }, { name: dropName, url: pageUrl(`/collections/${slug}`) }])]} />;
           }
-          if (currentView === 'product-detail') {
-            const pathParts = currentPath.split('/').filter(Boolean);
-            const productId = pathParts[1] || '';
-            const p = products.find(x => x.slug === productId || x.id === productId);
-            if (p) return <SEO title={`${p.name} | NOX AFTERHOURS`} description={p.description || `Shop ${p.name} by NOX AFTERHOURS. ${p.categoryName || 'Premium streetwear'} from Calgary's top clothing brand.`} canonical={`${base}/product/${p.id}`} image={p.images?.[0]} />;
-          }
-          if (currentView.startsWith('category-')) {
-            const slug = currentView.replace('category-', '');
-            const cat = categories.find(c => c.slug === slug);
-            if (cat) return <SEO title={`${cat.name} | NOX AFTERHOURS`} description={`Shop NOX AFTERHOURS ${cat.name}. ${cat.description || 'Premium limited streetwear from Calgary, Alberta.'}`} canonical={`${base}/category/${slug}`} />;
-          }
-          if (currentView.startsWith('drop-')) {
-            const slug = currentView.replace('drop-', '');
-            return <SEO title={`${slug.toUpperCase()} Collection | NOX AFTERHOURS`} description={`Shop the ${slug} drop collection from NOX AFTERHOURS. Limited release streetwear from Calgary.`} canonical={`${base}/collections/${slug}`} />;
-          }
-          return <SEO title="NOX AFTERHOURS | Premium Streetwear Calgary" description="Premium clothing brand from Calgary, Alberta." canonical={base} />;
+          return <SEO title="NOX AFTERHOURS | Premium Streetwear Calgary" description="NOX AFTERHOURS is a Calgary and Edmonton streetwear brand creating limited-run apparel, activewear, and accessories." canonical={pageUrl('/')} image={pageUrl('/og-image.jpg')} structuredData={[brandStructuredData, websiteStructuredData]} />;
         })()}
         
         {loading ? (

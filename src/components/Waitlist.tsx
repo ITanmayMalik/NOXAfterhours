@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Instagram, Mail, ArrowRight, ChevronDown } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import SEO from './SEO';
 
 interface TimeLeft {
   days: number;
@@ -124,6 +125,13 @@ export default function Waitlist() {
 
   return (
     <main className="relative overflow-x-hidden selection:bg-white selection:text-black min-h-screen bg-brand-black text-white">
+      <SEO
+        title="Join the Waitlist | NOX AFTERHOURS"
+        description="Join the NOX AFTERHOURS waitlist for limited streetwear drops, early launch updates, restock alerts, and premium clothing releases from Alberta."
+        canonical="https://www.noxafterhours.com/waitlist"
+        image="https://www.noxafterhours.com/og-image.jpg"
+        keywords="NOX Afterhours waitlist, clothing drop waitlist, Calgary streetwear, limited streetwear Canada"
+      />
       <div className="grain" />
       
       <div className="fixed inset-0 pointer-events-none">

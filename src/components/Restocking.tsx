@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Instagram, Mail, ArrowRight, Sparkles } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import SEO from './SEO';
 
 export default function Restocking() {
   const [email, setEmail] = useState('');
@@ -54,6 +55,13 @@ export default function Restocking() {
 
   return (
     <main className="relative overflow-x-hidden selection:bg-white selection:text-black min-h-screen bg-brand-black text-white">
+      <SEO
+        title="Restock Alerts | NOX AFTERHOURS"
+        description="Sign up for NOX AFTERHOURS restock alerts and get notified when limited clothing pieces, streetwear essentials, and accessories return."
+        canonical="https://www.noxafterhours.com/restock"
+        image="https://www.noxafterhours.com/og-image.jpg"
+        keywords="NOX Afterhours restock, streetwear restock alerts, Calgary clothing restock, limited clothing Canada"
+      />
       <div className="grain" />
       
       <div className="fixed inset-0 pointer-events-none">

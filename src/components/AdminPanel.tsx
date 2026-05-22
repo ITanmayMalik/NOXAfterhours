@@ -6,7 +6,7 @@ import {
   Plus, Search, Edit2, Trash2, CheckCircle, AlertCircle, 
   User, Mail, Phone, Calendar, ArrowUpRight, DollarSign,
   Briefcase, Star, Eye, Truck, Check, RefreshCw, X,
-  Layers, HelpCircle, Menu, PanelLeftClose, PanelLeftOpen
+  Layers, HelpCircle, Menu, PanelLeftClose, PanelLeftOpen, Download
 } from 'lucide-react';
 import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
 import { signOut } from 'firebase/auth';
@@ -61,6 +61,10 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('');
   const [custSearch, setCustSearch] = useState('');
+  const [revenueStartDate, setRevenueStartDate] = useState('');
+  const [revenueEndDate, setRevenueEndDate] = useState('');
+  const [orderExportStartDate, setOrderExportStartDate] = useState('');
+  const [orderExportEndDate, setOrderExportEndDate] = useState('');
 
   // Modals & form submissions
   const [productFormOpen, setProductFormOpen] = useState(false);
@@ -721,10 +725,119 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     );
   };
 
+  const getOrderDate = (order: Order) => {
+    const raw = order.createdAt;
+    const date = raw?.seconds ? new Date(raw.seconds * 1000) : new Date(raw);
+    return Number.isNaN(date.getTime()) ? null : date;
+  };
+
+  const getDateRangeBounds = (startDate: string, endDate: string) => {
+    const start = startDate ? new Date(`${startDate}T00:00:00`) : null;
+    const end = endDate ? new Date(`${endDate}T23:59:59.999`) : null;
+    return { start, end };
+  };
+
+  const isOrderInDateRange = (order: Order, startDate: string, endDate: string) => {
+    const orderDate = getOrderDate(order);
+    if (!orderDate) return false;
+    const { start, end } = getDateRangeBounds(startDate, endDate);
+    if (start && orderDate < start) return false;
+    if (end && orderDate > end) return false;
+    return true;
+  };
+
+  const escapeCsvValue = (value: unknown) => {
+    const normalized = value === null || value === undefined ? '' : String(value);
+    return `"${normalized.replace(/"/g, '""')}"`;
+  };
+
+  const exportOrdersCsv = () => {
+    const ordersToExport = orders
+      .filter(order => isOrderInDateRange(order, orderExportStartDate, orderExportEndDate))
+      .sort((a, b) => {
+        const aTime = getOrderDate(a)?.getTime() || 0;
+        const bTime = getOrderDate(b)?.getTime() || 0;
+        return bTime - aTime;
+      });
+
+    if (ordersToExport.length === 0) {
+      triggerToast('No orders found in the selected export window.', 'error');
+      return;
+    }
+
+    const headers = [
+      'Order Number',
+      'Order Date',
+      'Customer Name',
+      'Customer Email',
+      'Payment Status',
+      'Fulfillment Status',
+      'Subtotal CAD',
+      'Discount CAD',
+      'Shipping CAD',
+      'Tax CAD',
+      'Total CAD',
+      'Shipping Address',
+      'Items',
+      'Tracking Number',
+      'Carrier'
+    ];
+
+    const rows = ordersToExport.map(order => {
+      const address = order.shippingAddress
+        ? [
+            order.shippingAddress.addressLine1,
+            order.shippingAddress.addressLine2,
+            order.shippingAddress.city,
+            order.shippingAddress.state,
+            order.shippingAddress.postalCode,
+            order.shippingAddress.country
+          ].filter(Boolean).join(', ')
+        : '';
+      const items = (order.items || [])
+        .map(item => `${item.quantity}x ${item.name} (${item.size || 'N/A'} / ${item.color || 'N/A'}) @ $${item.price}`)
+        .join(' | ');
+      const orderDate = getOrderDate(order);
+
+      return [
+        order.orderNumber,
+        orderDate ? orderDate.toISOString() : '',
+        order.customerName,
+        order.customerEmail,
+        order.paymentStatus,
+        order.fulfillmentStatus,
+        (order.subtotal || 0).toFixed(2),
+        (order.discountTotal || 0).toFixed(2),
+        (order.shippingTotal || 0).toFixed(2),
+        (order.taxTotal || 0).toFixed(2),
+        (order.total || 0).toFixed(2),
+        address,
+        items,
+        order.trackingNumber || '',
+        order.carrier || ''
+      ];
+    });
+
+    const csv = [headers, ...rows]
+      .map(row => row.map(escapeCsvValue).join(','))
+      .join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    const startLabel = orderExportStartDate || 'all-start';
+    const endLabel = orderExportEndDate || 'all-end';
+    anchor.href = url;
+    anchor.download = `nox-afterhours-orders-${startLabel}-to-${endLabel}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    triggerToast(`Exported ${ordersToExport.length} orders as CSV.`);
+  };
+
   // --- ANALYTICS CALCULATIONS ---
   const getRevenueAnalytics = () => {
-    const totalRev = orders.reduce((sum, o) => sum + (o.total || 0), 0);
-    const totalOrdersCount = orders.length;
+    const rangedOrders = orders.filter(order => isOrderInDateRange(order, revenueStartDate, revenueEndDate));
+    const totalRev = rangedOrders.reduce((sum, o) => sum + (o.total || 0), 0);
+    const totalOrdersCount = rangedOrders.length;
     const avgOrderVal = totalOrdersCount > 0 ? (totalRev / totalOrdersCount) : 0;
     
     // Revenue categories
@@ -744,9 +857,9 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     let ordersWeek = 0;
     let ordersMonth = 0;
 
-    orders.forEach(o => {
-      const oDate = o.createdAt?.seconds ? new Date(o.createdAt.seconds * 1000) : new Date(o.createdAt);
-      if (isNaN(oDate.getTime())) return;
+    rangedOrders.forEach(o => {
+      const oDate = getOrderDate(o);
+      if (!oDate) return;
 
       if (oDate >= today) {
         revToday += o.total;
@@ -762,18 +875,29 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       }
     });
 
-    // Chart datasets aggregation (last 7 days split)
+    // Chart datasets aggregation for selected range or last 7 days.
     const dailyMap: { [key: string]: { date: string; revenue: number; orders: number } } = {};
-    for (let i = 6; i >= 0; i--) {
+    const { start, end } = getDateRangeBounds(revenueStartDate, revenueEndDate);
+    const chartStart = start || (() => {
       const d = new Date();
-      d.setDate(d.getDate() - i);
+      d.setDate(d.getDate() - 6);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    })();
+    const chartEnd = end || (() => {
+      const d = new Date();
+      d.setHours(23, 59, 59, 999);
+      return d;
+    })();
+
+    for (let d = new Date(chartStart); d <= chartEnd; d.setDate(d.getDate() + 1)) {
       const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       dailyMap[label] = { date: label, revenue: 0, orders: 0 };
     }
 
-    orders.forEach(o => {
-      const oDate = o.createdAt?.seconds ? new Date(o.createdAt.seconds * 1000) : new Date(o.createdAt);
-      if (isNaN(oDate.getTime())) return;
+    rangedOrders.forEach(o => {
+      const oDate = getOrderDate(o);
+      if (!oDate) return;
       
       const label = oDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       if (dailyMap[label]) {
@@ -795,11 +919,11 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       { date: 'May 19', revenue: 2150, orders: 12 },
     ];
 
-    const chartToRender = totalOrdersCount > 0 ? chartData : fallbackChartData;
+    const chartToRender = totalOrdersCount > 0 || revenueStartDate || revenueEndDate ? chartData : fallbackChartData;
 
     // Hot Selling products
     const prodCounts: { [name: string]: { name: string; sold: number; revenue: number } } = {};
-    orders.forEach(o => {
+    rangedOrders.forEach(o => {
       o.items.forEach(it => {
         if (!prodCounts[it.name]) {
           prodCounts[it.name] = { name: it.name, sold: 0, revenue: 0 };
@@ -820,6 +944,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       ordersToday,
       ordersWeek,
       ordersMonth,
+      ordersInRange: totalOrdersCount,
       chartToRender,
       topSelling
     };
@@ -1246,7 +1371,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
               {/* PRODUCTS CATALOG TABLE */}
               <div className="bg-brand-gray border border-white/5 rounded overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[920px] text-left border-collapse text-xs font-mono text-white/50" id="products-crud-table">
+                  <table className="w-full min-w-[920px] lg:min-w-full table-fixed text-left border-collapse text-xs font-mono text-white/50" id="products-crud-table">
                     <thead>
                       <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
                         <th className="py-4 px-6 font-semibold">SKU / Item Details</th>
@@ -1339,7 +1464,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
               {/* TABLE LIST */}
               <div className="bg-brand-gray border border-white/5 rounded overflow-x-auto">
-                <table className="w-full min-w-[760px] text-left font-mono text-xs text-white/50" id="category-crud-table">
+                <table className="w-full min-w-[760px] lg:min-w-full table-fixed text-left font-mono text-xs text-white/50" id="category-crud-table">
                   <thead>
                     <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
                       <th className="py-4 px-6 font-semibold">Crest Image / Category Title</th>
@@ -1416,7 +1541,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
               <div className="bg-brand-gray border border-white/5 rounded overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[780px] text-left border-collapse text-xs font-mono text-white/50" id="drops-crud-table">
+                  <table className="w-full min-w-[780px] lg:min-w-full table-fixed text-left border-collapse text-xs font-mono text-white/50" id="drops-crud-table">
                     <thead>
                       <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
                         <th className="py-4 px-6 font-semibold">Drop Name</th>
@@ -1497,7 +1622,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
               {/* COU PON CODES TABLE */}
               <div className="bg-brand-gray border border-white/5 rounded overflow-x-auto">
-                <table className="w-full min-w-[760px] text-left font-mono text-xs text-white/50" id="discount-crud-table">
+                <table className="w-full min-w-[760px] lg:min-w-full table-fixed text-left font-mono text-xs text-white/50" id="discount-crud-table">
                   <thead>
                     <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
                       <th className="py-4 px-6 font-semibold">Promo Code</th>
@@ -1556,10 +1681,11 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
           {/* TAB 6: ORDER TRACKING LOGS */}
           {activeTab === 'orders' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-              <div className="flex flex-col sm:flex-row items-center gap-3 w-full">
+              <div className="flex flex-col xl:flex-row xl:items-end gap-3 w-full">
                 {/* Search orders */}
-                <div className="relative w-full sm:w-80">
-                  <Search className="absolute left-3 top-3.5 h-3.5 w-3.5 text-white/30" />
+                <div className="relative w-full xl:w-80">
+                  <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">Search Orders</label>
+                  <Search className="absolute left-3 top-[35px] h-3.5 w-3.5 text-white/30" />
                   <input
                     id="order-search-input"
                     type="text"
@@ -1570,24 +1696,56 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   />
                 </div>
 
-                <select
-                  id="order-status-filter"
-                  value={orderStatusFilter}
-                  onChange={(e) => setOrderStatusFilter(e.target.value)}
-                  className="w-full sm:w-48 bg-brand-gray border border-white/5 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none"
-                >
-                  <option value="">ALL FULFILLMENT STATUS</option>
-                  <option value="unfulfilled">Unfulfilled</option>
-                  <option value="processing">Processing</option>
-                  <option value="shipped">Shipped</option>
-                  <option value="delivered">Delivered</option>
-                  <option value="cancelled">Cancelled</option>
-                </select>
+                <div className="w-full xl:w-56">
+                  <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">Fulfillment</label>
+                  <select
+                    id="order-status-filter"
+                    value={orderStatusFilter}
+                    onChange={(e) => setOrderStatusFilter(e.target.value)}
+                    className="w-full bg-brand-gray border border-white/5 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none"
+                  >
+                    <option value="">ALL FULFILLMENT STATUS</option>
+                    <option value="unfulfilled">Unfulfilled</option>
+                    <option value="processing">Processing</option>
+                    <option value="shipped">Shipped</option>
+                    <option value="delivered">Delivered</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[180px_180px_auto] gap-3 w-full xl:flex-1">
+                  <div>
+                    <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">Export Start</label>
+                    <input
+                      type="date"
+                      value={orderExportStartDate}
+                      onChange={(e) => setOrderExportStartDate(e.target.value)}
+                      className="w-full bg-brand-gray border border-white/5 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none focus:border-white/20"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">Export End</label>
+                    <input
+                      type="date"
+                      value={orderExportEndDate}
+                      onChange={(e) => setOrderExportEndDate(e.target.value)}
+                      className="w-full bg-brand-gray border border-white/5 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none focus:border-white/20"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={exportOrdersCsv}
+                    className="w-full bg-white hover:bg-neutral-200 text-black px-4 py-3 rounded text-xs font-mono uppercase tracking-[0.18em] font-semibold flex items-center justify-center gap-2 cursor-pointer transition self-end"
+                  >
+                    <Download className="h-4 w-4" />
+                    Export CSV
+                  </button>
+                </div>
               </div>
 
               {/* ORDERS TABLE */}
               <div className="bg-brand-gray border border-white/5 rounded overflow-x-auto" id="orders-list-table">
-                <table className="w-full min-w-[900px] text-left font-mono text-xs text-white/50 border-collapse">
+                <table className="w-full min-w-[900px] lg:min-w-full table-fixed text-left font-mono text-xs text-white/50 border-collapse">
                   <thead>
                     <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
                       <th className="py-4 px-6 font-semibold">Order Token</th>
@@ -1645,6 +1803,47 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
           {/* TAB 7: REVENUE ANALYTICS CHARTS */}
           {activeTab === 'revenue' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8">
+              <div className="bg-brand-gray border border-white/5 rounded p-4">
+                <div className="flex flex-col lg:flex-row lg:items-end gap-3">
+                  <div className="flex-1">
+                    <p className="font-mono text-xs uppercase tracking-widest text-white/80">Revenue Time Frame</p>
+                    <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest mt-1">
+                      Filter graph and summary cards by order date.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[180px_180px_auto] gap-3 w-full lg:w-auto">
+                    <div>
+                      <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">Start Date</label>
+                      <input
+                        type="date"
+                        value={revenueStartDate}
+                        onChange={(e) => setRevenueStartDate(e.target.value)}
+                        className="w-full bg-black/40 border border-white/5 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none focus:border-white/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">End Date</label>
+                      <input
+                        type="date"
+                        value={revenueEndDate}
+                        onChange={(e) => setRevenueEndDate(e.target.value)}
+                        className="w-full bg-black/40 border border-white/5 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none focus:border-white/20"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRevenueStartDate('');
+                        setRevenueEndDate('');
+                      }}
+                      className="w-full bg-black/40 hover:bg-white/10 border border-white/5 hover:border-white/20 text-white/60 hover:text-white px-4 py-3 rounded text-xs font-mono uppercase tracking-[0.18em] font-semibold cursor-pointer transition self-end"
+                    >
+                      Reset
+                    </button>
+                  </div>
+                </div>
+              </div>
+
               {/* Analytics headers */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 
@@ -1654,7 +1853,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <DollarSign className="h-4 w-4 text-white/30" />
                   </header>
                   <p className="font-display font-light text-3xl tracking-wide">${analytics.totalRev.toLocaleString()}</p>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">Aggregated active checkout orders</span>
+                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">{analytics.ordersInRange} orders in selected range</span>
                 </div>
 
                 <div className="bg-brand-gray border border-white/5 p-6 rounded relative">
@@ -1663,7 +1862,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <ArrowUpRight className="h-4 w-4 text-white/30" />
                   </header>
                   <p className="font-display font-light text-3xl tracking-wide">${analytics.avgOrderVal.toFixed(2)}</p>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">Calculated order ticket value</span>
+                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">Calculated from selected range</span>
                 </div>
 
                 <div className="bg-brand-gray border border-white/5 p-6 rounded relative">
@@ -1671,8 +1870,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">Sales Active This Week</span>
                     <Calendar className="h-4 w-4 text-white/30" />
                   </header>
-                  <p className="font-display font-light text-3xl tracking-wide">${analytics.revWeek.toLocaleString()}</p>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/25 block mt-2">{analytics.ordersWeek} total orders placed</span>
+                  <p className="font-display font-light text-3xl tracking-wide">${analytics.revToday.toLocaleString()}</p>
+                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/25 block mt-2">{analytics.ordersToday} orders today</span>
                 </div>
 
               </div>
@@ -1681,7 +1880,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
               <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
                 <div>
                   <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">REVENUE TRANSITION GRAPH (CAD $)</h3>
-                  <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest">Aggregate totals representing last 7 days of shop checkout signals</p>
+                  <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest">Aggregate totals representing selected order date range</p>
                 </div>
 
                 <div className="h-80 w-full pt-4">
@@ -1741,7 +1940,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
               {/* CUSTOMERS TABLE */}
               <div className="bg-brand-gray border border-white/5 rounded overflow-x-auto">
-                <table className="w-full min-w-[860px] text-left font-mono text-xs text-white/50 border-collapse">
+                <table className="w-full min-w-[860px] lg:min-w-full table-fixed text-left font-mono text-xs text-white/50 border-collapse">
                   <thead>
                     <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
                       <th className="py-4 px-6 font-semibold">User shopper</th>

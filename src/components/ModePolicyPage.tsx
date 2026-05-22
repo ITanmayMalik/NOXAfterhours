@@ -1,4 +1,5 @@
 import React from 'react';
+import SEO from './SEO';
 
 type ModeName = 'waitlist' | 'restock';
 export type PolicyKey = 'privacy-policy' | 'terms-of-service' | 'shipping-policy' | 'cookie-notice';
@@ -48,6 +49,13 @@ export default function ModePolicyPage({ mode, policy }: ModePolicyPageProps) {
 
   return (
     <main className="min-h-screen bg-black text-white px-6 py-10 sm:px-10 lg:px-16 font-sans">
+      <SEO
+        title={`${modeCopy.label} ${meta.title} | NOX AFTERHOURS`}
+        description={`${meta.subtitle} Read the NOX AFTERHOURS ${modeCopy.label.toLowerCase()} mode ${meta.title.toLowerCase()} for customer notices and legal disclosures.`}
+        canonical={`https://www.noxafterhours.com${modeCopy.basePath}/${policy}`}
+        image="https://www.noxafterhours.com/og-image.jpg"
+        keywords={`NOX Afterhours ${modeCopy.label.toLowerCase()} ${meta.title.toLowerCase()}, Calgary streetwear, The NOX Projects`}
+      />
       <div className="mx-auto max-w-5xl space-y-10">
         <header className="border-b border-white/10 pb-8">
           <a href={modeCopy.backHref} className="font-mono text-[9px] uppercase tracking-[0.24em] text-white/40 hover:text-white">

@@ -460,6 +460,8 @@ const sitemapUrl = (loc: string, changefreq: string, priority: string, lastmod?:
 
 const baseSitemapUrls = [
   sitemapUrl('https://www.noxafterhours.com/', 'daily', '1.0'),
+  sitemapUrl('https://www.noxafterhours.com/waitlist', 'weekly', '0.7'),
+  sitemapUrl('https://www.noxafterhours.com/restock', 'weekly', '0.7'),
   sitemapUrl('https://www.noxafterhours.com/shop', 'daily', '0.9'),
   sitemapUrl('https://www.noxafterhours.com/collections', 'weekly', '0.8'),
   sitemapUrl('https://www.noxafterhours.com/sale', 'daily', '0.8'),
@@ -484,7 +486,7 @@ const baseSitemapUrls = [
   sitemapUrl('https://www.noxafterhours.com/restock/cookie-notice', 'monthly', '0.3')
 ];
 
-const fallbackCategorySlugs = ['hoodies', 't-shirts', 'pants', 'activewear'];
+const fallbackCategorySlugs = ['hoodies', 't-shirts', 'pants', 'activewear', 'accessories'];
 
 async function buildSitemapXml() {
   const categorySlugs = new Set(fallbackCategorySlugs);
@@ -1285,48 +1287,56 @@ async function bootstrapDatabase() {
       }
     }
 
-    // 2. See default core categories if they do not exist
+    // 2. Seed any missing default core categories without overwriting existing category edits.
     const categoryCollection = db.collection('categories');
     const categoriesSnapshot = await categoryCollection.get();
-    
-    if (categoriesSnapshot.empty) {
-      console.log('Categories snapshot is empty. Seeding default storefront categories...');
-      const defaultCats = [
-        {
-          id: 'hoodies',
-          name: 'Hoodies',
-          slug: 'hoodies',
-          description: 'Premium NOX Afterhours hoodies and heavyweight layers.',
-          image: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80',
-          sortOrder: 1
-        },
-        {
-          id: 't-shirts',
-          name: 'T-Shirts',
-          slug: 't-shirts',
-          description: 'Everyday NOX Afterhours graphic and essential tees.',
-          image: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=600&auto=format&fit=crop&q=80',
-          sortOrder: 2
-        },
-        {
-          id: 'pants',
-          name: 'Pants',
-          slug: 'pants',
-          description: 'Streetwear pants, sweats, and bottoms.',
-          image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=600&auto=format&fit=crop&q=80',
-          sortOrder: 3
-        },
-        {
-          id: 'activewear',
-          name: 'Activewear',
-          slug: 'activewear',
-          description: 'Performance-inspired activewear and training pieces.',
-          image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=600&auto=format&fit=crop&q=80',
-          sortOrder: 4
-        }
-      ];
+    const existingCategoryIds = new Set(categoriesSnapshot.docs.map(docSnap => docSnap.id));
+    const existingCategorySlugs = new Set(categoriesSnapshot.docs.map(docSnap => String(docSnap.data().slug || '').toLowerCase()).filter(Boolean));
+    const defaultCats = [
+      {
+        id: 'hoodies',
+        name: 'Hoodies',
+        slug: 'hoodies',
+        description: 'Premium NOX Afterhours hoodies and heavyweight layers.',
+        image: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80',
+        sortOrder: 1
+      },
+      {
+        id: 't-shirts',
+        name: 'T-Shirts',
+        slug: 't-shirts',
+        description: 'Everyday NOX Afterhours graphic and essential tees.',
+        image: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=600&auto=format&fit=crop&q=80',
+        sortOrder: 2
+      },
+      {
+        id: 'pants',
+        name: 'Pants',
+        slug: 'pants',
+        description: 'Streetwear pants, sweats, and bottoms.',
+        image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=600&auto=format&fit=crop&q=80',
+        sortOrder: 3
+      },
+      {
+        id: 'activewear',
+        name: 'Activewear',
+        slug: 'activewear',
+        description: 'Performance-inspired activewear and training pieces.',
+        image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=600&auto=format&fit=crop&q=80',
+        sortOrder: 4
+      },
+      {
+        id: 'accessories',
+        name: 'Accessories',
+        slug: 'accessories',
+        description: 'Finishing pieces, hats, bags, and NOX Afterhours essentials.',
+        image: 'https://images.unsplash.com/photo-1523779105320-d1cd346ff52b?w=600&auto=format&fit=crop&q=80',
+        sortOrder: 5
+      }
+    ];
 
-      for (const cat of defaultCats) {
+    for (const cat of defaultCats) {
+      if (!existingCategoryIds.has(cat.id) && !existingCategorySlugs.has(cat.slug)) {
         await categoryCollection.doc(cat.id).set({
           name: cat.name,
           slug: cat.slug,
@@ -1339,8 +1349,6 @@ async function bootstrapDatabase() {
         });
         console.log(`Successfully seeded category: ${cat.name}`);
       }
-    } else {
-      console.log('Categories already exist in Firestore, bypassing seeding.');
     }
   } catch (err) {
     console.error('Database pre-flight bootstrap failed:', err);

@@ -8,9 +8,10 @@ interface SEOProps {
   type?: 'website' | 'product' | 'article';
   robots?: string;
   structuredData?: Record<string, unknown> | Record<string, unknown>[];
+  keywords?: string;
 }
 
-export default function SEO({ title, description, canonical, image, type = 'website', robots = 'index, follow', structuredData }: SEOProps) {
+export default function SEO({ title, description, canonical, image, type = 'website', robots = 'index, follow', structuredData, keywords }: SEOProps) {
   useEffect(() => {
     // 1. Update standard tags
     document.title = title;
@@ -29,6 +30,7 @@ export default function SEO({ title, description, canonical, image, type = 'webs
     setMetaTag('title', title);
     setMetaTag('description', description);
     setMetaTag('robots', robots);
+    if (keywords) setMetaTag('keywords', keywords);
     
     // 2. Open Graph tags
     setMetaTag('og:type', type, true);
@@ -37,13 +39,14 @@ export default function SEO({ title, description, canonical, image, type = 'webs
     if (canonical) setMetaTag('og:url', canonical, true);
     if (image) setMetaTag('og:image', image, true);
     setMetaTag('og:site_name', 'NOX AFTERHOURS', true);
+    setMetaTag('og:locale', 'en_CA', true);
 
     // 3. Twitter tags
-    setMetaTag('twitter:card', image ? 'summary_large_image' : 'summary', true);
-    setMetaTag('twitter:title', title, true);
-    setMetaTag('twitter:description', description, true);
-    if (canonical) setMetaTag('twitter:url', canonical, true);
-    if (image) setMetaTag('twitter:image', image, true);
+    setMetaTag('twitter:card', image ? 'summary_large_image' : 'summary');
+    setMetaTag('twitter:title', title);
+    setMetaTag('twitter:description', description);
+    if (canonical) setMetaTag('twitter:url', canonical);
+    if (image) setMetaTag('twitter:image', image);
 
     // 4. Canonical URL
     if (canonical) {
@@ -67,7 +70,7 @@ export default function SEO({ title, description, canonical, image, type = 'webs
         document.head.appendChild(script);
       });
     }
-  }, [title, description, canonical, image, type, robots, structuredData]);
+  }, [title, description, canonical, image, type, robots, structuredData, keywords]);
 
   return null;
 }
