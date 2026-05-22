@@ -401,7 +401,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
             <div className="space-y-4">
               <h4 className="text-[10px] text-white/40 uppercase tracking-[0.25em] font-semibold border-b border-white/5 pb-1.5">1. CONTACT INFO</h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
+                <div> 
                   <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Contact Email *</label>
                   <input
                     type="email"

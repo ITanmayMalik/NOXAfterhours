@@ -1746,6 +1746,14 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
               {/* ORDERS TABLE */}
               <div className="bg-brand-gray border border-white/5 rounded overflow-x-auto" id="orders-list-table">
                 <table className="w-full min-w-[900px] lg:min-w-full table-fixed text-left font-mono text-xs text-white/50 border-collapse">
+                  <colgroup>
+                    <col className="w-[16%]" />
+                    <col className="w-[26%]" />
+                    <col className="w-[13%]" />
+                    <col className="w-[15%]" />
+                    <col className="w-[18%]" />
+                    <col className="w-[12%]" />
+                  </colgroup>
                   <thead>
                     <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
                       <th className="py-4 px-6 font-semibold">Order Token</th>
@@ -1766,8 +1774,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                             <span className="text-white font-bold block">{o.orderNumber}</span>
                           </td>
                           <td className="py-4 px-6">
-                            <span className="text-white font-medium block uppercase text-[12px]">{o.customerName}</span>
-                            <span className="text-white/30 text-[9px] block uppercase mt-0.5">{o.customerEmail}</span>
+                            <span className="text-white font-medium block uppercase text-[12px] truncate">{o.customerName}</span>
+                            <span className="text-white/30 text-[9px] block uppercase mt-0.5 truncate">{o.customerEmail}</span>
                           </td>
                           <td className="py-4 px-6 font-medium text-white text-right">${o.total} CAD</td>
                           <td className="py-4 px-6 text-center">
