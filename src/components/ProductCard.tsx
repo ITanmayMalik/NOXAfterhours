@@ -37,7 +37,7 @@ export default function ProductCard({ product, onClick, isWishlisted = false, on
   }
 
   // Use canonical /product/:id URL so Googlebot can crawl every product page
-  const productUrl = `/product/${product.id}`;
+  const productUrl = `/product/${product.slug || product.id}`;
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
@@ -65,9 +65,9 @@ export default function ProductCard({ product, onClick, isWishlisted = false, on
         />
 
         {/* Float tags */}
-        <div className="absolute top-3 left-3 flex flex-col gap-1.5 items-start">
+        <div className="absolute top-3 left-3 right-14 flex flex-col gap-1.5 items-start">
           {product.dropName && (
-            <span className="bg-black/80 font-sans text-[10px] uppercase tracking-wider py-1.5 px-3 rounded border border-white/5 text-white/90">
+            <span className="max-w-full bg-black/80 font-sans text-[10px] uppercase tracking-wider py-1.5 px-3 rounded border border-white/5 text-white/90 break-words">
               DROP: {product.dropName}
             </span>
           )}
@@ -93,11 +93,11 @@ export default function ProductCard({ product, onClick, isWishlisted = false, on
         )}
 
         {/* Float badges */}
-        <div className="absolute top-3 right-3 flex flex-col gap-1.5 items-end">
+        <div className="absolute top-3 right-3 left-3 flex flex-col gap-1.5 items-end pointer-events-none">
           {badges.map((badge, idx) => (
             <span
               key={idx}
-            className={`font-sans text-[9px] font-semibold uppercase tracking-[0.15em] py-1.5 px-2.5 rounded ${badge.bg} ${badge.textCol}`}
+            className={`max-w-[62%] text-right font-sans text-[9px] font-semibold uppercase tracking-[0.15em] py-1.5 px-2.5 rounded break-words ${badge.bg} ${badge.textCol}`}
             >
               {badge.text}
             </span>
@@ -108,22 +108,22 @@ export default function ProductCard({ product, onClick, isWishlisted = false, on
 
       {/* Narrative block */}
       <div className="flex flex-col gap-2 px-1">
-        <div className="flex items-center justify-between">
-          <span className="text-[12px] font-sans tracking-widest text-white/35 uppercase">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <span className="min-w-0 text-[12px] font-sans tracking-widest text-white/35 uppercase break-words">
             {product.categoryName}
           </span>
           {product.sku && (
-            <span className="font-sans text-[10px] text-white/30">
+            <span className="min-w-0 font-sans text-[10px] text-white/30 break-words">
               Ref: {product.sku}
             </span>
           )}
         </div>
 
-        <div className="flex justify-between items-start gap-4 mt-0.5">
-          <span className="font-display font-medium text-lg uppercase tracking-wider group-hover:underline text-white/90 leading-tight">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2 sm:gap-4 mt-0.5">
+          <span className="min-w-0 font-display font-medium text-lg uppercase tracking-wider group-hover:underline text-white/90 leading-tight break-words">
             {product.name}
           </span>
-          <div className="flex flex-col items-end shrink-0 font-sans text-lg text-white">
+          <div className="flex flex-row sm:flex-col items-baseline sm:items-end gap-2 sm:gap-0 shrink-0 font-sans text-lg text-white">
             {hasSalePrice ? (
               <>
                 <span className="text-red-400 font-semibold">${product.salePrice}</span>

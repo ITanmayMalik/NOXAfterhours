@@ -31,18 +31,60 @@
   #admin-dashboard-layout :where(p, li, td, th, label, input, select, textarea, button, a, span),
   #admin-login-screen :where(p, li, td, th, label, input, select, textarea, button, a, span) {
     line-height: 1.55;
+    overflow-wrap: anywhere;
+    word-break: normal;
   }
 
   #nox-ecom-platform :where(input, select, textarea),
   #admin-dashboard-layout :where(input, select, textarea),
   #admin-login-screen :where(input, select, textarea) {
     min-height: 46px;
+    max-width: 100%;
+    text-overflow: ellipsis;
   }
 
   #nox-ecom-platform :where(button, a),
   #admin-dashboard-layout :where(button, a),
   #admin-login-screen :where(button, a) {
     min-height: 34px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: inherit;
+  }
+
+  #nox-ecom-platform :where(.flex, .grid),
+  #admin-dashboard-layout :where(.flex, .grid),
+  #admin-login-screen :where(.flex, .grid) {
+    min-width: 0;
+  }
+
+  #nox-ecom-platform :where(.flex > *, .grid > *),
+  #admin-dashboard-layout :where(.flex > *, .grid > *),
+  #admin-login-screen :where(.flex > *, .grid > *) {
+    min-width: 0;
+  }
+
+  #nox-ecom-platform :where(table),
+  #admin-dashboard-layout :where(table) {
+    table-layout: auto;
+    max-width: 100%;
+  }
+
+  #nox-ecom-platform :where(.overflow-x-auto),
+  #admin-dashboard-layout :where(.overflow-x-auto) {
+    max-width: 100%;
+  }
+
+  #admin-dashboard-layout :where(table) {
+    display: block;
+    overflow-x: auto;
+    white-space: normal;
+  }
+
+  #nox-ecom-platform :where(img, video, canvas, svg),
+  #admin-dashboard-layout :where(img, video, canvas, svg),
+  #admin-login-screen :where(img, video, canvas, svg) {
+    max-width: 100%;
   }
 
   #nox-ecom-platform [class*="text-[7"],
@@ -79,6 +121,23 @@
   #admin-dashboard-layout [class*="text-[12"],
   #admin-login-screen [class*="text-[12"] {
     font-size: 0.9rem !important;
+  }
+
+  @media (max-width: 520px) {
+    #nox-ecom-platform [class*="grid-cols-2"],
+    #nox-ecom-platform [class*="grid-cols-3"],
+    #admin-dashboard-layout [class*="grid-cols-2"],
+    #admin-dashboard-layout [class*="grid-cols-3"],
+    #admin-login-screen [class*="grid-cols-2"],
+    #admin-login-screen [class*="grid-cols-3"] {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    #nox-ecom-platform [class*="whitespace-nowrap"],
+    #admin-dashboard-layout [class*="whitespace-nowrap"],
+    #admin-login-screen [class*="whitespace-nowrap"] {
+      white-space: normal !important;
+    }
   }
 }
 

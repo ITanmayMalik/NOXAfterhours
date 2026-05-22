@@ -575,18 +575,18 @@ export default function CustomerAccount() {
                   <div key={order.id} className="border border-white/10 bg-[#090909]/60 rounded p-7 space-y-5">
                     
                     {/* Order summary header */}
-                    <div className="flex flex-col sm:flex-row justify-between border-b border-white/5 pb-4 text-xs uppercase tracking-wider text-white/45 gap-3">
-                      <div className="space-y-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-b border-white/5 pb-4 text-xs uppercase tracking-wider text-white/45">
+                      <div className="space-y-1 min-w-0">
                         <span>ORDER NO: </span>
-                        <span className="text-white font-bold">{order.orderNumber}</span>
+                        <span className="text-white font-bold break-words">{order.orderNumber}</span>
                       </div>
-                      <div className="space-y-1 sm:text-right">
+                      <div className="space-y-1 sm:text-right min-w-0">
                         <span>DATE PLACED: </span>
-                        <span className="text-white font-bold">{dateStr}</span>
+                        <span className="text-white font-bold break-words">{dateStr}</span>
                       </div>
-                      <div className="space-y-1 sm:text-right">
+                      <div className="space-y-1 sm:text-right min-w-0">
                         <span>TOTAL AMOUNT: </span>
-                        <span className="text-[#d6cbbc] font-bold">${order.total?.toFixed(2)} CAD</span>
+                        <span className="text-[#d6cbbc] font-bold break-words">${order.total?.toFixed(2)} CAD</span>
                       </div>
                     </div>
 
@@ -597,7 +597,7 @@ export default function CustomerAccount() {
                         const itemPrice = Number(item.price || (order.subtotal / (order.items?.length || 1)) || 0);
 
                         return (
-                        <div key={itemIdx} className="flex justify-between items-center gap-5 text-sm">
+                        <div key={itemIdx} className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-5 text-sm">
                           <div className="flex items-center gap-4 min-w-0">
                             <div className="h-20 w-16 sm:h-24 sm:w-20 shrink-0 overflow-hidden rounded border border-white/10 bg-transparent flex items-center justify-center">
                               {itemImage ? (
@@ -613,13 +613,13 @@ export default function CustomerAccount() {
                               )}
                             </div>
                             <div className="space-y-0.5 min-w-0">
-                              <span className="text-white uppercase font-medium block truncate">{item.name}</span>
-                              <span className="block text-[11px] text-white/45 uppercase">
+                              <span className="text-white uppercase font-medium block break-words">{item.name}</span>
+                              <span className="block text-[11px] text-white/45 uppercase break-words">
                                 SIZE: {item.size || 'OS'} | COLOR: {item.color || 'Default'} | QTY: {item.quantity || 1}
                               </span>
                             </div>
                           </div>
-                          <span className="text-white/65 text-sm font-mono shrink-0">
+                          <span className="text-white/65 text-sm font-mono shrink-0 sm:text-right">
                             ${itemPrice.toFixed(2)}
                           </span>
                         </div>
@@ -628,7 +628,7 @@ export default function CustomerAccount() {
                     </div>
 
                     {/* Order statuses */}
-                    <div className="flex justify-between pt-4 border-t border-white/5 text-xs uppercase tracking-widest text-white/35">
+                    <div className="flex flex-col sm:flex-row sm:justify-between gap-2 pt-4 border-t border-white/5 text-xs uppercase tracking-widest text-white/35">
                       <div>
                         STATUS: <span className="text-green-400 font-bold">{order.paymentStatus}</span>
                       </div>

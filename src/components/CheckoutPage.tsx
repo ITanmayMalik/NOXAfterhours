@@ -381,8 +381,8 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
 
             {/* Address Group */}
             <div className="space-y-4">
-              <div className="flex items-center justify-between gap-3 border-b border-white/5 pb-1.5">
-                <h4 className="text-[10px] text-white/40 uppercase tracking-[0.25em] font-semibold">2. SHIPPING ADDRESS</h4>
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-white/5 pb-1.5">
+                <h4 className="text-[10px] text-white/40 uppercase tracking-[0.25em] font-semibold break-words">2. SHIPPING ADDRESS</h4>
                 {savedAddress && (
                   <button
                     type="button"
@@ -519,12 +519,12 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
                   <div className="h-16 w-12 bg-transparent shrink-0 overflow-hidden rounded border border-white/10">
                     <img src={item.product.images?.[0]} alt={item.product.name} className="h-full w-full object-contain p-1" />
                   </div>
-                  <div className="flex-1 flex flex-col justify-between py-0.5 text-xs">
+                  <div className="flex-1 min-w-0 flex flex-col justify-between gap-2 py-0.5 text-xs">
                     <div>
-                      <h4 className="font-medium uppercase text-white/90 line-clamp-1">{item.product.name}</h4>
-                      <p className="text-[9px] text-white/40 tracking-wider uppercase mt-0.5">SIZE: {item.size} | COLOR: {item.color}</p>
+                      <h4 className="font-medium uppercase text-white/90 break-words">{item.product.name}</h4>
+                      <p className="text-[9px] text-white/40 tracking-wider uppercase mt-0.5 break-words">SIZE: {item.size} | COLOR: {item.color}</p>
                     </div>
-                    <div className="flex items-center justify-between font-mono text-[10px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
                       <span className="text-white/40">QTY: {item.quantity}</span>
                       <span className="text-white font-medium">${price * item.quantity}</span>
                     </div>
@@ -539,8 +539,8 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
             <span className="block text-[8.5px] uppercase tracking-wider text-white/40 font-semibold">APPLY PROMO CODE</span>
             
             {appliedPromo ? (
-              <div className="bg-green-950/20 border border-green-500/20 p-3 rounded flex items-center justify-between">
-                <div className="flex items-center gap-2 text-[10px] text-green-400 font-bold uppercase tracking-wider">
+              <div className="bg-green-950/20 border border-green-500/20 p-3 rounded flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2 text-[10px] text-green-400 font-bold uppercase tracking-wider min-w-0">
                   <CheckCircle2 className="h-4 w-4" />
                   <span>{appliedPromo.code} RECEIVED (-${discountAmount})</span>
                 </div>
@@ -553,19 +553,19 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
                 </button>
               </div>
             ) : (
-              <div className="flex gap-2">
+              <div className="flex flex-col sm:flex-row gap-2">
                 <input
                   type="text"
                   value={promoCode}
                   onChange={(e) => setPromoCode(e.target.value)}
                   placeholder="Promo code"
-                  className="flex-1 bg-black/60 border border-white/10 rounded px-3 py-2 text-[10px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
+                  className="flex-1 min-w-0 bg-black/60 border border-white/10 rounded px-3 py-2 text-[10px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
                 />
                 <button
                   type="button"
                   onClick={handleValidatePromo}
                   disabled={validatingPromo}
-                  className="bg-white/5 hover:bg-white/10 text-white px-4 py-2 border border-white/10 text-[9px] uppercase tracking-widest font-bold rounded flex items-center gap-1 cursor-pointer transition"
+                  className="bg-white/5 hover:bg-white/10 text-white px-4 py-2 border border-white/10 text-[9px] uppercase tracking-widest font-bold rounded flex items-center justify-center gap-1 cursor-pointer transition"
                 >
                   {validatingPromo ? <Loader2 className="h-3 w-3 animate-spin" /> : <Ticket className="h-3.5 w-3.5" />}
                   APPLY
@@ -583,36 +583,36 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
 
           {/* Totals Summary */}
           <div className="pt-4 border-t border-white/5 space-y-2.5 font-mono text-[9.5px] uppercase tracking-widest text-white/40">
-            <div className="flex justify-between">
+            <div className="flex flex-wrap justify-between gap-2">
               <span>SUBTOTAL</span>
               <span className="text-white/95">${subtotal.toFixed(2)}</span>
             </div>
             
             {discountAmount > 0 && (
-              <div className="flex justify-between text-green-400">
+              <div className="flex flex-wrap justify-between gap-2 text-green-400">
                 <span>DISCOUNT</span>
                 <span>-${discountAmount.toFixed(2)}</span>
               </div>
             )}
 
-            <div className="flex justify-between">
+            <div className="flex flex-wrap justify-between gap-2">
               <span>SHIPPING (FLAT RATE)</span>
               <span className="text-white/95">${shippingTotal.toFixed(2)}</span>
             </div>
 
             {taxInfo ? (
-              <div className="flex justify-between">
+              <div className="flex flex-wrap justify-between gap-2">
                 <span>{taxInfo.label.toUpperCase()}</span>
                 <span className="text-white/95">${taxTotal.toFixed(2)}</span>
               </div>
             ) : (
-              <div className="flex justify-between text-white/25">
+              <div className="flex flex-wrap justify-between gap-2 text-white/25">
                 <span>TAX</span>
                 <span>ENTER ADDRESS</span>
               </div>
             )}
 
-            <div className="flex justify-between text-xs text-white border-t border-white/5 pt-3 font-semibold tracking-widest">
+            <div className="flex flex-wrap justify-between gap-2 text-xs text-white border-t border-white/5 pt-3 font-semibold tracking-widest">
               <span>TOTAL</span>
               <span className="font-display font-bold text-sm text-white">${finalTotal.toFixed(2)} CAD</span>
             </div>

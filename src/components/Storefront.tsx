@@ -1170,7 +1170,7 @@ export default function Storefront() {
                   {cart.map((item, idx) => (
                     <div 
                       key={`${item.product.id}-${item.size}-${item.color}-${idx}`} 
-                      className="flex gap-4 p-4 border border-white/5 bg-[#080808]/60 rounded-md relative text-left"
+                      className="flex flex-col sm:flex-row gap-4 p-4 border border-white/5 bg-[#080808]/60 rounded-md relative text-left"
                     >
                       <div className="h-24 w-24 rounded bg-transparent border border-white/5 overflow-hidden flex-shrink-0">
                         <img 
@@ -1180,7 +1180,7 @@ export default function Storefront() {
                         />
                       </div>
                       <div className="flex-grow space-y-1 min-w-0">
-                        <h3 className="text-[10px] font-bold text-white uppercase truncate">{item.product.name}</h3>
+                        <h3 className="text-[10px] font-bold text-white uppercase break-words">{item.product.name}</h3>
                         <div className="flex flex-wrap items-center gap-2.5 text-[8.5px] text-white/40 uppercase font-medium">
                           <span>Size: <span className="text-white">{item.size}</span></span>
                           <span>•</span>
@@ -1191,7 +1191,7 @@ export default function Storefront() {
                         </div>
                       </div>
 
-                      <div className="flex flex-col items-end justify-between min-h-[80px]">
+                      <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between gap-3 min-h-0 sm:min-h-[80px]">
                         <button 
                           onClick={() => {
                             const nextCart = cart.filter((_, i) => i !== idx);
@@ -1240,18 +1240,18 @@ export default function Storefront() {
                   <h3 className="text-[10px] font-bold text-white uppercase tracking-widest border-b border-white/5 pb-2">ORDER LEDGER</h3>
                   
                   <div className="space-y-3 text-[9.5px] uppercase tracking-wider text-white/40">
-                    <div className="flex justify-between font-sans">
+                    <div className="flex flex-wrap justify-between gap-2 font-sans">
                       <span>Subtotal</span>
                       <span className="text-white font-semibold">${cart.reduce((total, i) => {
                         const price = i.product.salePrice > 0 && i.product.salePrice < i.product.price ? i.product.salePrice : i.product.price;
                         return total + (price * i.quantity);
                       }, 0).toFixed(2)} CAD</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex flex-wrap justify-between gap-2">
                       <span>Flat Rate Shipping</span>
                       <span className="text-white font-semibold">$25.00 CAD</span>
                     </div>
-                    <div className="flex justify-between border-t border-white/5 pt-3 text-white font-bold text-[10.5px]">
+                    <div className="flex flex-wrap justify-between gap-2 border-t border-white/5 pt-3 text-white font-bold text-[10.5px]">
                       <span>TOTAL DUE</span>
                       <span>${(cart.reduce((total, i) => {
                         const price = i.product.salePrice > 0 && i.product.salePrice < i.product.price ? i.product.salePrice : i.product.price;
@@ -1270,7 +1270,7 @@ export default function Storefront() {
 
                 {wishlistProducts.length > 0 && (
                   <div className="lg:col-span-3 border-t border-white/5 pt-8 space-y-4">
-                    <div className="flex items-end justify-between">
+                    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
                       <div>
                         <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Wishlist</span>
                         <h2 className="font-display font-light text-lg uppercase tracking-widest text-white/90 mt-1">Saved Items</h2>
@@ -1290,7 +1290,7 @@ export default function Storefront() {
                             <img src={product.images?.[0]} alt={product.name} className="h-full w-full object-contain p-1" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <span className="block text-[9px] uppercase text-white/80 truncate font-bold">{product.name}</span>
+                            <span className="block text-[9px] uppercase text-white/80 break-words font-bold">{product.name}</span>
                             <span className="block text-[8px] text-white/35 mt-0.5">${product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price} CAD</span>
                             <button
                               type="button"

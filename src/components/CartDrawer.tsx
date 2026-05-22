@@ -184,15 +184,15 @@ export default function CartDrawer({
                         </div>
 
                         {/* Text controls */}
-                        <div className="flex-1 flex flex-col justify-between py-0.5 text-left">
+                        <div className="flex-1 min-w-0 flex flex-col justify-between gap-3 py-0.5 text-left">
                           <div className="space-y-1">
-                            <h4 className="font-display font-light text-xs tracking-wide uppercase line-clamp-1">{item.product.name}</h4>
-                            <p className="font-mono text-[9.5px] text-white/40 tracking-wider">
+                            <h4 className="font-display font-light text-xs tracking-wide uppercase break-words">{item.product.name}</h4>
+                            <p className="font-mono text-[9.5px] text-white/40 tracking-wider break-words">
                               SIZE: <span className="text-white/80">{item.size}</span> &nbsp;|&nbsp; COLOR: <span className="text-white/80">{item.color}</span>
                             </p>
                           </div>
 
-                          <div className="flex items-center justify-between">
+                          <div className="flex flex-wrap items-center justify-between gap-3">
                             {/* Quantity buttons */}
                             <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded px-2 py-0.5 scale-90 origin-left">
                               <button 
@@ -211,14 +211,14 @@ export default function CartDrawer({
                               </button>
                             </div>
 
-                            <div className="flex gap-2.5 items-center">
+                            <div className="flex gap-2.5 items-center min-w-0">
                               <button 
                                 onClick={() => removeItem(idx)} 
                                 className="text-white/30 hover:text-red-500 cursor-pointer duration-150"
                               >
                                 <Trash className="h-3.5 w-3.5" />
                               </button>
-                              <span className="font-mono text-[11px] text-white/90 font-medium">
+                              <span className="font-mono text-[11px] text-white/90 font-medium break-words">
                                 ${currentPrice * item.quantity}
                               </span>
                             </div>
@@ -251,7 +251,7 @@ export default function CartDrawer({
                             type="button"
                             disabled={product.isOutOfStock || product.inventory <= 0}
                             onClick={() => onAddWishlistItem?.(product)}
-                            className="px-3 py-2 rounded bg-white/5 hover:bg-white/10 disabled:opacity-30 border border-white/10 text-white font-mono text-[8px] uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed"
+                            className="shrink-0 px-3 py-2 rounded bg-white/5 hover:bg-white/10 disabled:opacity-30 border border-white/10 text-white font-mono text-[8px] uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed"
                           >
                             Select
                           </button>
@@ -266,15 +266,15 @@ export default function CartDrawer({
               {cart.length > 0 && (
                 <div className="bg-black/60 border-t border-white/10 p-6 space-y-4">
                   <div className="space-y-2 font-mono text-[9.5px] uppercase tracking-widest text-white/40">
-                    <div className="flex justify-between">
+                    <div className="flex flex-wrap justify-between gap-2">
                       <span>SUBTOTAL (CAD)</span>
                       <span className="text-white/90 font-semibold">${subtotal}</span>
                     </div>
-                    <div className="flex justify-between">
+                    <div className="flex flex-wrap justify-between gap-2">
                       <span>ESTIMATED SHIPPING</span>
                       <span className="text-white/90">$25.00</span>
                     </div>
-                    <div className="flex justify-between text-xs text-white tracking-[0.15em] pt-2 border-t border-white/5">
+                    <div className="flex flex-wrap justify-between gap-2 text-xs text-white tracking-[0.15em] pt-2 border-t border-white/5">
                       <span>ESTIMATED TOTAL</span>
                       <span className="font-display font-semibold text-sm text-white">
                         ${subtotal + 25} CAD
