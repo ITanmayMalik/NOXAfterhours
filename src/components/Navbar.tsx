@@ -70,15 +70,15 @@ export default function Navbar({
   };
 
   return (
-    <header className="sticky top-0 bg-brand-black/90 backdrop-blur-md border-b border-white/5 z-40 px-6 sm:px-12 py-7 transition-all duration-300">
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
+    <header className="sticky top-0 bg-brand-black/90 backdrop-blur-md border-b border-white/5 z-40 px-6 sm:px-12 py-8 transition-all duration-300">
+      <div className="max-w-[1500px] mx-auto flex items-center justify-between">
         
         {/* Brand Logo */}
         <button 
           onClick={() => handleLinkClick('home')} 
           className="flex items-center gap-1 cursor-pointer bg-transparent border-0 animate-fade-in"
         >
-          <img src="/nox-logo.png" alt="NOX AFTERHOURS." className="h-7 sm:h-[34px] w-auto invert brightness-200" />
+          <img src="/nox-logo.png" alt="NOX AFTERHOURS." className="h-8 sm:h-10 w-auto invert brightness-200" />
         </button>
 
         {/* Desktop Nav Items */}
@@ -100,7 +100,7 @@ export default function Navbar({
                 >
                   <button
                     onClick={() => handleLinkClick(link.view)}
-                    className={`font-mono text-[12px] lg:text-[13px] uppercase tracking-[0.2em] flex items-center gap-1.5 cursor-pointer bg-transparent border-0 ${
+                    className={`font-mono text-sm uppercase tracking-[0.18em] flex items-center gap-1.5 cursor-pointer bg-transparent border-0 ${
                       isShopDropdownActive || isDropsDropdownActive ? 'text-white font-medium' : 'text-white/40 group-hover:text-white/80'
                     }`}
                   >
@@ -174,7 +174,7 @@ export default function Navbar({
               <button
                 key={link.label}
                 onClick={() => handleLinkClick(link.view)}
-                className={`font-mono text-[12px] lg:text-[13px] uppercase tracking-[0.2em] transition-colors relative cursor-pointer pt-1 pb-1 bg-transparent border-0 ${
+              className={`font-mono text-sm uppercase tracking-[0.18em] transition-colors relative cursor-pointer pt-1 pb-1 bg-transparent border-0 ${
                   isActive 
                     ? 'text-white border-b-2 border-white font-semibold' 
                     : link.isSale 
@@ -193,7 +193,7 @@ export default function Navbar({
           {/* LOGIN / SIGNUP Option inside navbar */}
           <button
             onClick={() => handleLinkClick('account')}
-            className={`hidden sm:flex items-center gap-2 border rounded-full px-5 py-2.5 transition cursor-pointer bg-transparent uppercase font-mono text-[10.5px] lg:text-[11px] tracking-wider font-semibold ${
+            className={`hidden sm:flex items-center gap-2 border rounded-full px-6 py-3 transition cursor-pointer bg-transparent uppercase font-mono text-xs tracking-wider font-semibold ${
               currentView === 'account'
                 ? 'border-white bg-white/15 text-white'
                 : 'border-white/10 hover:border-white/30 hover:bg-white/5 text-white/45 hover:text-white'
@@ -206,17 +206,17 @@ export default function Navbar({
           {/* Cart button */}
           <button
             onClick={() => handleLinkClick('cart')}
-            className="group relative flex items-center gap-2 border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full px-5 py-2.5 transition cursor-pointer bg-transparent text-white"
+            className="group relative flex items-center gap-2 border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full px-6 py-3 transition cursor-pointer bg-transparent text-white"
           >
-            <ShoppingBag className="h-4 w-4 group-hover:scale-110 duration-200" />
-            <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-wider text-white/45">Cart</span>
-            <span className="font-mono text-[11px] lg:text-[11.5px] tracking-wider font-medium">{cartCount}</span>
+            <ShoppingBag className="h-5 w-5 group-hover:scale-110 duration-200" />
+            <span className="hidden sm:inline font-mono text-xs uppercase tracking-wider text-white/50">Cart</span>
+            <span className="font-mono text-sm tracking-wider font-medium">{cartCount}</span>
           </button>
 
           {/* Mobile Hamburguer Toggle */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden h-10 w-10 border border-white/10 rounded-full flex items-center justify-center cursor-pointer hover:bg-white/5 text-white/80"
+            className="lg:hidden h-12 w-12 border border-white/10 rounded-full flex items-center justify-center cursor-pointer hover:bg-white/5 text-white/80"
           >
             {mobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
           </button>

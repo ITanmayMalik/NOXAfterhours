@@ -36,6 +36,13 @@ async function readJsonResponse(resp: Response) {
   }
 }
 
+function getOrderItemImage(item: any) {
+  if (typeof item?.image === 'string' && item.image.trim()) return item.image;
+  if (Array.isArray(item?.images) && item.images[0]) return item.images[0];
+  if (typeof item?.imageUrl === 'string' && item.imageUrl.trim()) return item.imageUrl;
+  return '';
+}
+
 export default function CustomerAccount() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -506,15 +513,15 @@ export default function CustomerAccount() {
 
   // --- LOGGED IN ACCOUNT DASHBOARD ---
   return (
-    <div className="max-w-6xl mx-auto px-6 py-12 text-white font-mono text-left">
+    <div className="max-w-[1500px] mx-auto px-6 sm:px-12 py-16 text-white font-mono text-left">
       {/* Header Profile Dashboard */}
       <div className="border-b border-white/5 pb-6 mb-10 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
           <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">CUSTOMER OPERATIONS CENTRE</span>
-          <h1 className="font-display font-light text-2xl uppercase tracking-widest text-white mt-1">
+          <h1 className="font-display font-light text-4xl uppercase tracking-widest text-white mt-1">
             ACCOUNT HUB
           </h1>
-          <p className="text-[9px] text-[#d6cbbc] uppercase tracking-wider mt-1 flex items-center gap-1.5">
+          <p className="text-xs text-[#d6cbbc] uppercase tracking-wider mt-2 flex items-center gap-1.5">
             <UserIcon className="h-3 w-3" />
             Active Session: <span className="text-white font-bold">{user.email}</span>
           </p>
@@ -532,7 +539,7 @@ export default function CustomerAccount() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         
         {/* Left Side: Order history list - 8 Cols */}
-        <div className="lg:col-span-8 space-y-6">
+        <div className="lg:col-span-8 space-y-7">
           <div className="border-b border-white/5 pb-2">
             <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">ORDER HISTORY</h3>
           </div>
@@ -565,10 +572,10 @@ export default function CustomerAccount() {
                   : 'Processing';
 
                 return (
-                  <div key={order.id} className="border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4">
+                  <div key={order.id} className="border border-white/10 bg-[#090909]/60 rounded p-7 space-y-5">
                     
                     {/* Order summary header */}
-                    <div className="flex flex-col sm:flex-row justify-between border-b border-white/5 pb-3 text-[9.5px] uppercase tracking-wider text-white/40 gap-2">
+                    <div className="flex flex-col sm:flex-row justify-between border-b border-white/5 pb-4 text-xs uppercase tracking-wider text-white/45 gap-3">
                       <div className="space-y-1">
                         <span>ORDER NO: </span>
                         <span className="text-white font-bold">{order.orderNumber}</span>
@@ -585,23 +592,43 @@ export default function CustomerAccount() {
 
                     {/* Order items */}
                     <div className="space-y-3">
-                      {order.items?.map((item: any, itemIdx: number) => (
-                        <div key={itemIdx} className="flex justify-between items-center text-xs">
-                          <div className="space-y-0.5">
-                            <span className="text-white uppercase font-medium">{item.name}</span>
-                            <span className="block text-[8.5px] text-white/40 uppercase">
-                              SIZE: {item.size} | COLOR: {item.color} | QTY: {item.quantity}
-                            </span>
+                      {order.items?.map((item: any, itemIdx: number) => {
+                        const itemImage = getOrderItemImage(item);
+                        const itemPrice = Number(item.price || (order.subtotal / (order.items?.length || 1)) || 0);
+
+                        return (
+                        <div key={itemIdx} className="flex justify-between items-center gap-5 text-sm">
+                          <div className="flex items-center gap-4 min-w-0">
+                            <div className="h-20 w-16 sm:h-24 sm:w-20 shrink-0 overflow-hidden rounded border border-white/10 bg-transparent flex items-center justify-center">
+                              {itemImage ? (
+                                <img
+                                  src={itemImage}
+                                  alt={item.name || 'Ordered product'}
+                                  className="h-full w-full object-contain p-1.5"
+                                  referrerPolicy="no-referrer"
+                                  loading="lazy"
+                                />
+                              ) : (
+                                <ShoppingBag className="h-5 w-5 text-white/20" />
+                              )}
+                            </div>
+                            <div className="space-y-0.5 min-w-0">
+                              <span className="text-white uppercase font-medium block truncate">{item.name}</span>
+                              <span className="block text-[11px] text-white/45 uppercase">
+                                SIZE: {item.size || 'OS'} | COLOR: {item.color || 'Default'} | QTY: {item.quantity || 1}
+                              </span>
+                            </div>
                           </div>
-                          <span className="text-white/60 text-[10.5px] font-mono">
-                            ${(item.price || (order.subtotal / (order.items?.length || 1))).toFixed(2)}
+                          <span className="text-white/65 text-sm font-mono shrink-0">
+                            ${itemPrice.toFixed(2)}
                           </span>
                         </div>
-                      ))}
+                        );
+                      })}
                     </div>
 
                     {/* Order statuses */}
-                    <div className="flex justify-between pt-3 border-t border-white/5 text-[9px] uppercase tracking-widest text-white/30">
+                    <div className="flex justify-between pt-4 border-t border-white/5 text-xs uppercase tracking-widest text-white/35">
                       <div>
                         STATUS: <span className="text-green-400 font-bold">{order.paymentStatus}</span>
                       </div>

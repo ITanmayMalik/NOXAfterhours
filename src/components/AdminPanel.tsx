@@ -850,7 +850,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       </AnimatePresence>
 
       {/* SIDEBAR NAVIGATION */}
-      <aside className="w-full md:w-64 bg-brand-gray border-b md:border-b-0 md:border-r border-white/5 flex flex-col justify-between shrink-0 relative z-20">
+      <aside className="w-full md:w-72 bg-brand-gray border-b md:border-b-0 md:border-r border-white/5 flex flex-col justify-between shrink-0 relative z-20">
         <div>
           {/* Logo Identity */}
           <div className="px-6 py-8 border-b border-white/5 flex flex-col gap-1.5">
@@ -914,13 +914,13 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       </aside>
 
       {/* PRIMARY VIEWS CONTAINER */}
-      <main className="flex-1 p-6 sm:p-10 overflow-y-auto max-h-screen">
-        <div className="max-w-7xl mx-auto space-y-10">
+      <main className="flex-1 p-6 sm:p-12 overflow-y-auto max-h-screen">
+        <div className="max-w-[1500px] mx-auto space-y-10">
           
           {/* HEADER BAR */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/5 pb-6">
             <div>
-              <h1 className="font-display font-light text-2xl uppercase tracking-[0.15em] text-white">
+              <h1 className="font-display font-light text-4xl uppercase tracking-[0.15em] text-white">
                 {activeTab.toUpperCase()}
               </h1>
               <p className="font-mono text-[9.5px] uppercase tracking-widest text-white/30 mt-1">

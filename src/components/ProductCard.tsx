@@ -52,7 +52,7 @@ export default function ProductCard({ product, onClick, isWishlisted = false, on
       initial={{ opacity: 0, y: 15 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
-      className="group relative flex flex-col gap-4 cursor-pointer text-left no-underline"
+      className="group relative flex flex-col gap-5 cursor-pointer text-left no-underline"
       aria-label={`View ${product.name}`}
     >
       {/* Visual Canvas Wrapper */}
@@ -67,7 +67,7 @@ export default function ProductCard({ product, onClick, isWishlisted = false, on
         {/* Float tags */}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5 items-start">
           {product.dropName && (
-            <span className="bg-black/80 font-sans text-[8px] uppercase tracking-wider py-1 px-2.5 rounded border border-white/5 text-white/90">
+            <span className="bg-black/80 font-sans text-[10px] uppercase tracking-wider py-1.5 px-3 rounded border border-white/5 text-white/90">
               DROP: {product.dropName}
             </span>
           )}
@@ -97,7 +97,7 @@ export default function ProductCard({ product, onClick, isWishlisted = false, on
           {badges.map((badge, idx) => (
             <span
               key={idx}
-              className={`font-sans text-[7.5px] font-semibold uppercase tracking-[0.15em] py-1 px-2 rounded ${badge.bg} ${badge.textCol}`}
+            className={`font-sans text-[9px] font-semibold uppercase tracking-[0.15em] py-1.5 px-2.5 rounded ${badge.bg} ${badge.textCol}`}
             >
               {badge.text}
             </span>
@@ -107,27 +107,27 @@ export default function ProductCard({ product, onClick, isWishlisted = false, on
       </div>
 
       {/* Narrative block */}
-      <div className="flex flex-col gap-1.5 px-1">
+      <div className="flex flex-col gap-2 px-1">
         <div className="flex items-center justify-between">
-          <span className="text-[10px] font-sans tracking-widest text-white/30 uppercase">
+          <span className="text-[12px] font-sans tracking-widest text-white/35 uppercase">
             {product.categoryName}
           </span>
           {product.sku && (
-            <span className="font-sans text-[8.5px] text-white/25">
+            <span className="font-sans text-[10px] text-white/30">
               Ref: {product.sku}
             </span>
           )}
         </div>
 
         <div className="flex justify-between items-start gap-4 mt-0.5">
-          <span className="font-display font-medium text-sm uppercase tracking-wider group-hover:underline text-white/90 leading-tight">
+          <span className="font-display font-medium text-lg uppercase tracking-wider group-hover:underline text-white/90 leading-tight">
             {product.name}
           </span>
-          <div className="flex flex-col items-end shrink-0 font-sans text-sm text-white">
+          <div className="flex flex-col items-end shrink-0 font-sans text-lg text-white">
             {hasSalePrice ? (
               <>
                 <span className="text-red-400 font-semibold">${product.salePrice}</span>
-                <span className="text-[9.5px] text-white/30 line-through">${product.price}</span>
+                <span className="text-[12px] text-white/35 line-through">${product.price}</span>
               </>
             ) : (
               <span>${product.price}</span>

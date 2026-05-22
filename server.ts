@@ -444,8 +444,16 @@ app.post('/api/auth/verify-code', rateLimit('auth-verify-code', 10, 15 * 60 * 10
   }
 });
 
-const sitemapUrl = (loc: string, changefreq: string, priority: string) => `  <url>
-    <loc>${loc}</loc>
+const xmlEscape = (value: string) => value
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&apos;');
+
+const sitemapUrl = (loc: string, changefreq: string, priority: string, lastmod?: string) => `  <url>
+    <loc>${xmlEscape(loc)}</loc>
+    ${lastmod ? `<lastmod>${xmlEscape(lastmod)}</lastmod>` : ''}
     <changefreq>${changefreq}</changefreq>
     <priority>${priority}</priority>
   </url>`;
@@ -472,6 +480,8 @@ const fallbackCategorySlugs = ['hoodies', 't-shirts', 'pants', 'activewear'];
 
 async function buildSitemapXml() {
   const categorySlugs = new Set(fallbackCategorySlugs);
+  const collectionUrls: string[] = [];
+  const productUrls: string[] = [];
 
   try {
     const snap = await db.collection('categories').where('status', '==', 'active').get();
@@ -483,13 +493,36 @@ async function buildSitemapXml() {
     console.warn('Could not load categories for sitemap; using fallback categories.', error);
   }
 
+  try {
+    const snap = await db.collection('collections').where('status', '==', 'active').get();
+    snap.forEach(doc => {
+      const collection = doc.data();
+      const slug = String(collection.slug || doc.id);
+      collectionUrls.push(sitemapUrl(`https://www.noxafterhours.com/collections/${slug}`, 'weekly', '0.75'));
+    });
+  } catch (error) {
+    console.warn('Could not load collections for sitemap.', error);
+  }
+
+  try {
+    const snap = await db.collection('products').where('status', '==', 'active').get();
+    snap.forEach(doc => {
+      const product = doc.data();
+      const slug = String(product.slug || doc.id);
+      const updatedAt = product.updatedAt?.toDate?.()?.toISOString?.();
+      productUrls.push(sitemapUrl(`https://www.noxafterhours.com/product/${slug}`, 'weekly', '0.85', updatedAt));
+    });
+  } catch (error) {
+    console.warn('Could not load products for sitemap.', error);
+  }
+
   const categoryUrls = Array.from(categorySlugs)
     .sort()
     .map(slug => sitemapUrl(`https://www.noxafterhours.com/category/${slug}`, 'weekly', '0.7'));
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[...baseSitemapUrls, ...categoryUrls].join('\n')}
+${[...baseSitemapUrls, ...categoryUrls, ...collectionUrls.sort(), ...productUrls.sort()].join('\n')}
 </urlset>`;
 }
 

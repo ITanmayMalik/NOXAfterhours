@@ -482,6 +482,84 @@ export default function Storefront() {
   };
 
   const finalDisplayCatalog = getFilteredProducts();
+  const siteBaseUrl = 'https://www.noxafterhours.com';
+  const activeCategories = categories.filter(c => c.status === 'active');
+  const activeCollections = collections.filter(c => c.status === 'active');
+  const activeProducts = products.filter(p => p.status === 'active');
+  const pageUrl = (path: string) => `${siteBaseUrl}${path}`;
+  const brandStructuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'ClothingStore',
+    name: 'NOX AFTERHOURS',
+    alternateName: ['NOX. Afterhours', 'NOX Afterhours', 'The NOX Projects'],
+    url: pageUrl('/'),
+    logo: pageUrl('/favicon-192.png'),
+    image: pageUrl('/og-image.jpg'),
+    description: 'NOX AFTERHOURS is a limited-run streetwear and activewear brand based in Calgary and Edmonton, Alberta.',
+    email: 'info@noxafterhours.com',
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Calgary',
+      addressRegion: 'Alberta',
+      addressCountry: 'CA'
+    },
+    sameAs: ['https://www.instagram.com/noxafterhour/']
+  };
+  const websiteStructuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'NOX AFTERHOURS',
+    url: pageUrl('/'),
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: `${pageUrl('/shop')}?search={search_term_string}`,
+      'query-input': 'required name=search_term_string'
+    }
+  };
+  const breadcrumbStructuredData = (items: { name: string; url: string }[]) => ({
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: item.name,
+      item: item.url
+    }))
+  });
+  const collectionPageStructuredData = (name: string, url: string, itemUrls: string[]) => ({
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name,
+    url,
+    hasPart: itemUrls.slice(0, 24).map((itemUrl) => ({
+      '@type': 'WebPage',
+      url: itemUrl
+    }))
+  });
+  const productStructuredData = (product: Product) => {
+    const price = product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price;
+    const productPath = `/product/${product.slug || product.id}`;
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      description: product.description || product.shortDescription || `Shop ${product.name} from NOX AFTERHOURS.`,
+      image: product.images || [],
+      sku: product.sku || product.id,
+      brand: { '@type': 'Brand', name: 'NOX AFTERHOURS' },
+      category: product.categoryName || 'Streetwear',
+      url: pageUrl(productPath),
+      offers: {
+        '@type': 'Offer',
+        url: pageUrl(productPath),
+        priceCurrency: 'CAD',
+        price,
+        availability: product.isOutOfStock || product.inventory <= 0 ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+        itemCondition: 'https://schema.org/NewCondition',
+        seller: { '@type': 'Organization', name: 'NOX AFTERHOURS' }
+      }
+    };
+  };
 
   return (
     <div id="nox-ecom-platform" className="min-h-screen bg-brand-black text-white font-sans selection:bg-white selection:text-black relative">
@@ -506,7 +584,32 @@ export default function Storefront() {
 
         {/* ── SEO: dynamically updates <title> and <meta> for every page ── */}
         {(() => {
-          const base = 'https://www.noxafterhours.com';
+          const base = siteBaseUrl;
+          const shopItemUrls = activeProducts.map(p => pageUrl(`/product/${p.slug || p.id}`));
+          const policyDescriptions: Record<string, { title: string; description: string; path: string }> = {
+            'shipping-policy': { title: 'Shipping Policy | NOX AFTERHOURS', description: 'NOX AFTERHOURS shipping policy with $25 CAD flat-rate shipping, fulfillment details, and delivery expectations.', path: '/shipping-policy' },
+            'return-policy': { title: 'Return Policy | NOX AFTERHOURS', description: 'Review the NOX AFTERHOURS return policy for defective items, approval requirements, and return timelines.', path: '/return-policy' },
+            'refund-policy': { title: 'Refund Policy | NOX AFTERHOURS', description: 'NOX AFTERHOURS refund policy covering payment credits, refund eligibility, and post-purchase support.', path: '/refund-policy' },
+            'privacy-policy': { title: 'Privacy Policy | NOX AFTERHOURS', description: 'Read how NOX AFTERHOURS handles customer account, order, checkout, and contact information.', path: '/privacy-policy' },
+            'terms-of-service': { title: 'Terms of Service | NOX AFTERHOURS', description: 'NOX AFTERHOURS terms of service for shopping, product availability, limited drops, accounts, and site use.', path: '/terms-of-service' },
+            'size-guide': { title: 'Size Guide | NOX AFTERHOURS', description: 'NOX AFTERHOURS clothing size guide for hoodies, t-shirts, pants, and activewear.', path: '/size-guide' }
+          };
+
+          if (currentView === 'home') return <SEO title="NOX AFTERHOURS | Premium Streetwear & Activewear Calgary" description="NOX AFTERHOURS is a premium streetwear and activewear brand based in Calgary and Edmonton, Alberta. Shop limited drops, hoodies, tees, pants, and activewear." canonical={pageUrl('/')} image={pageUrl('/og-image.jpg')} structuredData={[brandStructuredData, websiteStructuredData]} />;
+          if (currentView === 'shop') return <SEO title="Shop All Clothing | NOX AFTERHOURS" description="Browse the full NOX AFTERHOURS apparel catalog: hoodies, tees, pants, activewear, accessories, and limited drops with $25 CAD flat-rate shipping." canonical={pageUrl('/shop')} image={pageUrl('/og-image.jpg')} structuredData={[collectionPageStructuredData('Shop NOX AFTERHOURS Clothing', pageUrl('/shop'), shopItemUrls), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Shop', url: pageUrl('/shop') }])]} />;
+          if (currentView === 'cart') return <SEO title="Cart | NOX AFTERHOURS" description="Review your NOX AFTERHOURS cart, saved wishlist items, shipping details, and checkout options." canonical={pageUrl('/cart')} structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Cart', url: pageUrl('/cart') }])} />;
+          if (currentView === 'checkout') return <SEO title="Checkout | NOX AFTERHOURS" description="Secure NOX AFTERHOURS checkout with Stripe payments, saved account addresses, and flat-rate shipping." canonical={pageUrl('/checkout')} structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Checkout', url: pageUrl('/checkout') }])} />;
+          if (currentView === 'account') return <SEO title="Customer Account | NOX AFTERHOURS" description="Access your NOX AFTERHOURS customer account, saved address, order history, and checkout profile." canonical={pageUrl('/account')} structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Account', url: pageUrl('/account') }])} />;
+          if (currentView === 'contact') return <SEO title="Contact Us | NOX AFTERHOURS" description="Contact NOX AFTERHOURS for order help, product questions, clothing drop information, and customer support at info@noxafterhours.com." canonical={pageUrl('/contact')} structuredData={[brandStructuredData, breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Contact', url: pageUrl('/contact') }])]} />;
+          if (currentView === 'faq') return <SEO title="FAQ | NOX AFTERHOURS" description="Frequently asked questions about NOX AFTERHOURS shipping, sizing, limited drops, returns, refunds, and secure checkout." canonical={pageUrl('/faq')} structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'FAQ', url: pageUrl('/faq') }])} />;
+          if (currentView === 'collections') return <SEO title="Collections & Drops | NOX AFTERHOURS" description="Explore NOX AFTERHOURS drop collections. Each collection is a limited release featuring exclusive streetwear and activewear pieces." canonical={pageUrl('/collections')} image={pageUrl('/og-image.jpg')} structuredData={[collectionPageStructuredData('NOX AFTERHOURS Collections', pageUrl('/collections'), activeCollections.map(c => pageUrl(`/collections/${c.slug || c.id}`))), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Collections', url: pageUrl('/collections') }])]} />;
+          if (currentView === 'shop-sale') return <SEO title="Sale Clothing | NOX AFTERHOURS" description="Shop discounted NOX AFTERHOURS pieces. Limited stock sale items from hoodies, tees, pants, and activewear." canonical={pageUrl('/sale')} structuredData={[collectionPageStructuredData('NOX AFTERHOURS Sale', pageUrl('/sale'), activeProducts.filter(p => p.isSale || (p.salePrice > 0 && p.salePrice < p.price)).map(p => pageUrl(`/product/${p.slug || p.id}`))), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Sale', url: pageUrl('/sale') }])]} />;
+          if (currentView === 'wishlist') return <SEO title="Wishlist | NOX AFTERHOURS" description="Review saved NOX AFTERHOURS clothing pieces and move favorites into your cart before checkout." canonical={pageUrl('/wishlist')} structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Wishlist', url: pageUrl('/wishlist') }])} />;
+          if (currentView === 'order-confirmation') return <SEO title="Order Confirmation | NOX AFTERHOURS" description="NOX AFTERHOURS order confirmation page with purchase status and next steps." canonical={pageUrl('/order-confirmation')} structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Order Confirmation', url: pageUrl('/order-confirmation') }])} />;
+          if (policyDescriptions[currentView]) {
+            const page = policyDescriptions[currentView];
+            return <SEO title={page.title} description={page.description} canonical={pageUrl(page.path)} structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: page.title.replace(' | NOX AFTERHOURS', ''), url: pageUrl(page.path) }])} />;
+          }
           if (currentView === 'home') return <SEO title="NOX AFTERHOURS | Premium Streetwear & Activewear – Calgary" description="NOX AFTERHOURS is a premium streetwear and activewear brand based in Calgary & Edmonton, Alberta. Shop limited drops, hoodies, tees, pants and activewear." canonical={`${base}/`} />;
           if (currentView === 'shop') return <SEO title="Shop All | NOX AFTERHOURS" description="Browse the full NOX AFTERHOURS apparel catalog – hoodies, tees, activewear and limited drops with $25 CAD flat-rate shipping." canonical={`${base}/shop`} />;
           if (currentView === 'contact') return <SEO title="Contact Us | NOX AFTERHOURS" description="Get in touch with the NOX AFTERHOURS team. Email us at info@noxafterhours.com. We respond within 48-72 hours." canonical={`${base}/contact`} />;
@@ -514,6 +617,23 @@ export default function Storefront() {
           if (currentView === 'collections') return <SEO title="Collections | NOX AFTERHOURS" description="Explore all NOX AFTERHOURS drop collections. Each collection is a limited release featuring exclusive streetwear and activewear pieces." canonical={`${base}/collections`} />;
           if (currentView === 'shop-sale') return <SEO title="Sale | NOX AFTERHOURS" description="Shop discounted NOX AFTERHOURS pieces. Limited stock available on sale items – grab them before they're gone." canonical={`${base}/sale`} />;
           if (currentView === 'wishlist') return <SEO title="Wishlist | NOX AFTERHOURS" description="Review your saved NOX AFTERHOURS pieces before checkout." canonical={`${base}/wishlist`} />;
+          if (currentView === 'product-detail') {
+            const pathParts = currentPath.split('/').filter(Boolean);
+            const productId = pathParts[1] || '';
+            const p = products.find(x => x.slug === productId || x.id === productId);
+            if (p) return <SEO title={`${p.name} | NOX AFTERHOURS`} description={p.description || `Shop ${p.name} by NOX AFTERHOURS. ${p.categoryName || 'Premium streetwear'} from Calgary's clothing brand.`} canonical={pageUrl(`/product/${p.slug || p.id}`)} image={p.images?.[0]} type="product" structuredData={[productStructuredData(p), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Shop', url: pageUrl('/shop') }, { name: p.categoryName || 'Category', url: pageUrl(`/category/${categories.find(c => c.id === p.categoryId)?.slug || p.categoryId}`) }, { name: p.name, url: pageUrl(`/product/${p.slug || p.id}`) }])]} />;
+          }
+          if (currentView.startsWith('category-')) {
+            const slug = currentView.replace('category-', '');
+            const cat = categories.find(c => c.slug === slug);
+            if (cat) return <SEO title={`${cat.name} | NOX AFTERHOURS`} description={`Shop NOX AFTERHOURS ${cat.name}. ${cat.description || 'Premium limited streetwear from Calgary, Alberta.'}`} canonical={pageUrl(`/category/${slug}`)} image={cat.image || pageUrl('/og-image.jpg')} structuredData={[collectionPageStructuredData(`NOX AFTERHOURS ${cat.name}`, pageUrl(`/category/${slug}`), activeProducts.filter(p => p.categoryId === cat.id).map(p => pageUrl(`/product/${p.slug || p.id}`))), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Shop', url: pageUrl('/shop') }, { name: cat.name, url: pageUrl(`/category/${slug}`) }])]} />;
+          }
+          if (currentView.startsWith('drop-')) {
+            const slug = currentView.replace('drop-', '');
+            const drop = collections.find(c => c.slug === slug);
+            const dropName = drop?.name || `${slug.toUpperCase()} Collection`;
+            return <SEO title={`${dropName} | NOX AFTERHOURS`} description={drop?.description || `Shop the ${slug} drop collection from NOX AFTERHOURS. Limited release streetwear from Calgary.`} canonical={pageUrl(`/collections/${slug}`)} image={drop?.image || pageUrl('/og-image.jpg')} structuredData={[collectionPageStructuredData(dropName, pageUrl(`/collections/${slug}`), activeProducts.filter(p => p.dropSlug === slug || p.dropId === drop?.id).map(p => pageUrl(`/product/${p.slug || p.id}`))), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Collections', url: pageUrl('/collections') }, { name: dropName, url: pageUrl(`/collections/${slug}`) }])]} />;
+          }
           if (currentView === 'product-detail') {
             const pathParts = currentPath.split('/').filter(Boolean);
             const productId = pathParts[1] || '';
@@ -609,7 +729,7 @@ export default function Storefront() {
             </section>
 
             {/* FEATURED / NEW ARRIVALS GRID */}
-            <section className="max-w-7xl mx-auto px-6 sm:px-12 space-y-12">
+            <section className="max-w-[1500px] mx-auto px-6 sm:px-12 space-y-12">
               <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between border-b border-white/5 pb-4 text-left">
                 <div>
                   <span className="font-sans text-[8.5px] tracking-[0.25em] text-white/30 uppercase block font-semibold">New Releases</span>
@@ -629,7 +749,7 @@ export default function Storefront() {
                   <p className="text-[10px] uppercase text-white/30 tracking-widest font-sans">No products available yet.</p>
                 </div>
               ) : (
-                <div id="featured-items-grid" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-10 gap-y-14">
+                <div id="featured-items-grid" className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-12 gap-y-16">
                   {products
                     .filter(p => p.status === 'active' && (p.isFeatured || p.isNewArrival))
                     .slice(0, 3)
@@ -650,7 +770,7 @@ export default function Storefront() {
             </section>
 
             {/* EXPLORE CATEGORIES SECTIONS */}
-            <section className="max-w-7xl mx-auto px-6 sm:px-12 space-y-12">
+            <section className="max-w-[1500px] mx-auto px-6 sm:px-12 space-y-12">
               <div className="border-b border-white/5 pb-4 text-left">
                 <span className="font-sans text-[9px] tracking-[0.25em] text-white/30 uppercase block">Shop By Category</span>
                 <h2 className="font-display font-light text-2xl uppercase tracking-wider text-white/95 mt-1">Categories</h2>
@@ -730,7 +850,7 @@ export default function Storefront() {
           </div>
         ) : currentView === 'product-detail' ? (
           /* DEDICATED PRODUCT ACCORD SCREEN */
-          <div className="max-w-[1400px] mx-auto px-6 sm:px-12 py-20 text-left font-sans">
+          <div className="max-w-[1650px] mx-auto px-6 sm:px-14 py-24 text-left font-sans">
             {(() => {
               // Extract slug from URL path, standard: /product/:slug
               const pathParts = currentPath.split('/').filter(Boolean);
@@ -772,7 +892,7 @@ export default function Storefront() {
 
               return (
                 <>
-                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.25fr)_minmax(360px,0.75fr)] gap-12 sm:gap-16 pt-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(420px,0.75fr)] gap-14 sm:gap-20 pt-6">
                   
                   {/* Images and back path links */}
                   <div className="space-y-4">
@@ -834,24 +954,24 @@ export default function Storefront() {
                   <div className="flex flex-col justify-start space-y-6 text-left">
                     <div className="border-b border-white/5 pb-5 space-y-2">
                       <span className="text-[9px] font-sans tracking-[0.25em] text-[#d6cbbc] uppercase">{productToRender.categoryName || 'GENERAL APPAREL'}</span>
-                      <h1 className="font-display font-light text-3xl sm:text-4xl tracking-normal uppercase text-white leading-tight font-sans">{productToRender.name}</h1>
+                      <h1 className="font-display font-light text-4xl sm:text-5xl tracking-normal uppercase text-white leading-tight font-sans">{productToRender.name}</h1>
                       {productToRender.dropName && (
                         <span className="text-[9.5px] uppercase tracking-wider text-white/30 block">Series Launch: {productToRender.dropName}</span>
                       )}
                     </div>
 
-                    <div className="text-xl font-bold tracking-tight text-white border-b border-white/5 pb-4">
+                    <div className="text-2xl font-bold tracking-tight text-white border-b border-white/5 pb-4">
                       {productToRender.salePrice > 0 && productToRender.salePrice < productToRender.price ? (
                         <div className="flex items-baseline gap-2.5">
-                          <span className="text-red-400 font-bold text-lg">${productToRender.salePrice} CAD</span>
+                          <span className="text-red-400 font-bold text-2xl">${productToRender.salePrice} CAD</span>
                           <span className="text-xs text-white/30 line-through">${productToRender.price} CAD</span>
                         </div>
                       ) : (
-                        <span className="font-bold text-lg">${productToRender.price} CAD</span>
+                        <span className="font-bold text-2xl">${productToRender.price} CAD</span>
                       )}
                     </div>
 
-                    <p className="text-sm text-white/55 leading-relaxed tracking-wide">
+                    <p className="text-base text-white/60 leading-relaxed tracking-wide">
                       {productToRender.description}
                     </p>
 
@@ -935,12 +1055,57 @@ export default function Storefront() {
                   </div>
                 </div>
                 <ProductReviews productId={productToRender.id} productToRender={productToRender} />
+                <nav className="mt-14 border-t border-white/5 pt-8 text-left" aria-label="Related NOX Afterhours pages">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-xs uppercase tracking-wider">
+                    <div className="space-y-3">
+                      <h2 className="text-[9px] tracking-[0.3em] text-white/35 font-bold">Shop Paths</h2>
+                      <a href="/shop" onClick={(e) => { e.preventDefault(); setView('shop'); }} className="block text-white/65 hover:text-white">All Clothing</a>
+                      {productToRender.categoryName && (
+                        <a
+                          href={`/category/${categories.find(c => c.id === productToRender.categoryId)?.slug || productToRender.categoryId}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            const categorySlug = categories.find(c => c.id === productToRender.categoryId)?.slug || productToRender.categoryId;
+                            setView(`category-${categorySlug}`);
+                          }}
+                          className="block text-white/65 hover:text-white"
+                        >
+                          More {productToRender.categoryName}
+                        </a>
+                      )}
+                      {productToRender.dropSlug && (
+                        <a href={`/collections/${productToRender.dropSlug}`} onClick={(e) => { e.preventDefault(); setView(`drop-${productToRender.dropSlug}`); }} className="block text-white/65 hover:text-white">
+                          {productToRender.dropName || 'Drop Collection'}
+                        </a>
+                      )}
+                    </div>
+                    <div className="space-y-3">
+                      <h2 className="text-[9px] tracking-[0.3em] text-white/35 font-bold">Categories</h2>
+                      {activeCategories.slice(0, 6).map(cat => (
+                        <a key={cat.id} href={`/category/${cat.slug}`} onClick={(e) => { e.preventDefault(); setView(`category-${cat.slug}`); }} className="block text-white/65 hover:text-white">
+                          {cat.name}
+                        </a>
+                      ))}
+                    </div>
+                    <div className="space-y-3">
+                      <h2 className="text-[9px] tracking-[0.3em] text-white/35 font-bold">Related Pieces</h2>
+                      {activeProducts
+                        .filter(p => p.id !== productToRender.id && p.categoryId === productToRender.categoryId)
+                        .slice(0, 6)
+                        .map(product => (
+                          <a key={product.id} href={`/product/${product.slug || product.id}`} onClick={(e) => { e.preventDefault(); openProduct(product); navigateTo(`/product/${product.slug || product.id}`); }} className="block text-white/65 hover:text-white">
+                            {product.name}
+                          </a>
+                        ))}
+                    </div>
+                  </div>
+                </nav>
               </>
               );
             })()}
           </div>
         ) : currentView === 'wishlist' ? (
-          <div className="max-w-7xl mx-auto px-6 sm:px-10 py-20 text-left font-sans">
+          <div className="max-w-[1500px] mx-auto px-6 sm:px-12 py-24 text-left font-sans">
             <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between">
               <div>
                 <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Saved Pieces</span>
@@ -1838,7 +2003,7 @@ export default function Storefront() {
           </div>
         ) : (
           /* GENERAL SHOP VIEW FOR APPAREL CATALOGS */
-          <div className="max-w-[1500px] mx-auto px-6 sm:px-12 py-14 font-sans">
+          <div className="max-w-[1700px] mx-auto px-6 sm:px-14 py-16 font-sans">
             
             {/* Sector Title header */}
             <div className="flex flex-col gap-1 text-left mb-10 pb-4 border-b border-white/5">
@@ -1992,7 +2157,7 @@ export default function Storefront() {
               </div>
             ) : (
               /* PRODUCTS MAIN GRID */
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-x-10 gap-y-14">
+              <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-x-12 gap-y-16">
                 {finalDisplayCatalog.map(product => (
                   <ProductCard
                     key={product.id}
@@ -2071,26 +2236,26 @@ export default function Storefront() {
           <div className="px-6 sm:px-10 lg:px-14 py-8 border-b md:border-r xl:border-b-0 border-white/10 space-y-4">
             <h4 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Sitemap</h4>
             <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white font-bold">
-              <button onClick={() => setView('home')} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Home</button>
-              <button onClick={() => setView('shop')} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Shop</button>
-              <button onClick={() => setView('collections')} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Collections</button>
-              <button onClick={() => setView('wishlist')} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Wishlist</button>
-              <button onClick={() => setView('cart')} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Cart</button>
-              <button onClick={() => setView('contact')} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Contact</button>
+              <a href="/" onClick={(e) => { e.preventDefault(); setView('home'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Home</a>
+              <a href="/shop" onClick={(e) => { e.preventDefault(); setView('shop'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Shop</a>
+              <a href="/collections" onClick={(e) => { e.preventDefault(); setView('collections'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Collections</a>
+              <a href="/wishlist" onClick={(e) => { e.preventDefault(); setView('wishlist'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Wishlist</a>
+              <a href="/cart" onClick={(e) => { e.preventDefault(); setView('cart'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Cart</a>
+              <a href="/contact" onClick={(e) => { e.preventDefault(); setView('contact'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Contact</a>
             </div>
           </div>
 
           <div className="px-6 sm:px-10 py-8 border-b xl:border-b-0 xl:border-r border-white/10 space-y-4">
             <h4 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Shop By Category</h4>
             <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white/65 font-bold">
-              <button onClick={() => setView('shop-sale')} className="hover:text-white cursor-pointer text-left pl-0">Sale</button>
-              {categories.filter(c => c.status === 'active').length === 0 ? (
-                <button onClick={() => setView('shop')} className="hover:text-white cursor-pointer text-left pl-0">All Categories</button>
+              <a href="/sale" onClick={(e) => { e.preventDefault(); setView('shop-sale'); }} className="hover:text-white cursor-pointer text-left pl-0">Sale</a>
+              {activeCategories.length === 0 ? (
+                <a href="/shop" onClick={(e) => { e.preventDefault(); setView('shop'); }} className="hover:text-white cursor-pointer text-left pl-0">All Categories</a>
               ) : (
-                categories.filter(c => c.status === 'active').map(cat => (
-                  <button key={cat.id} onClick={() => setView(`category-${cat.slug}`)} className="hover:text-white cursor-pointer text-left pl-0">
+                activeCategories.map(cat => (
+                  <a key={cat.id} href={`/category/${cat.slug}`} onClick={(e) => { e.preventDefault(); setView(`category-${cat.slug}`); }} className="hover:text-white cursor-pointer text-left pl-0">
                     {cat.name}
-                  </button>
+                  </a>
                 ))
               )}
             </div>
@@ -2099,14 +2264,14 @@ export default function Storefront() {
           <div className="px-6 sm:px-10 py-8 border-b md:border-r xl:border-b-0 border-white/10 space-y-4">
             <h4 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Customer Care</h4>
             <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white/65 font-bold">
-              <button onClick={() => setView('account')} className="hover:text-white cursor-pointer text-left pl-0">Account</button>
-              <button onClick={() => setView('size-guide')} className="hover:text-white cursor-pointer text-left pl-0">Size Guide</button>
-              <button onClick={() => setView('shipping-policy')} className="hover:text-white cursor-pointer text-left pl-0">Shipping Policy</button>
-              <button onClick={() => setView('return-policy')} className="hover:text-white cursor-pointer text-left pl-0">Returns</button>
-              <button onClick={() => setView('refund-policy')} className="hover:text-white cursor-pointer text-left pl-0">Refunds</button>
-              <button onClick={() => setView('privacy-policy')} className="hover:text-white cursor-pointer text-left pl-0">Privacy</button>
-              <button onClick={() => setView('terms-of-service')} className="hover:text-white cursor-pointer text-left pl-0">Terms</button>
-              <button onClick={() => setView('faq')} className="hover:text-white cursor-pointer text-left pl-0">FAQ</button>
+              <a href="/account" onClick={(e) => { e.preventDefault(); setView('account'); }} className="hover:text-white cursor-pointer text-left pl-0">Account</a>
+              <a href="/size-guide" onClick={(e) => { e.preventDefault(); setView('size-guide'); }} className="hover:text-white cursor-pointer text-left pl-0">Size Guide</a>
+              <a href="/shipping-policy" onClick={(e) => { e.preventDefault(); setView('shipping-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Shipping Policy</a>
+              <a href="/return-policy" onClick={(e) => { e.preventDefault(); setView('return-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Returns</a>
+              <a href="/refund-policy" onClick={(e) => { e.preventDefault(); setView('refund-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Refunds</a>
+              <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); setView('privacy-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Privacy</a>
+              <a href="/terms-of-service" onClick={(e) => { e.preventDefault(); setView('terms-of-service'); }} className="hover:text-white cursor-pointer text-left pl-0">Terms</a>
+              <a href="/faq" onClick={(e) => { e.preventDefault(); setView('faq'); }} className="hover:text-white cursor-pointer text-left pl-0">FAQ</a>
             </div>
           </div>
 
