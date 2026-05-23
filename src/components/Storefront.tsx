@@ -989,7 +989,7 @@ export default function Storefront() {
             <section className="max-w-5xl mx-auto px-6 text-center py-12 space-y-6">
               <span className="font-sans text-[9px] tracking-[0.3em] text-white/30 uppercase block">OUR STORY</span>
               <p className="font-sans font-extralight text-xl sm:text-2xl lg:text-3xl uppercase tracking-wider leading-relaxed text-[#eae5db]/90">
-                "NOX Afterhours is an independent clothing label for the afterhours rhythm: clean silhouettes, heavier everyday pieces, and small drops built with care."
+                "Rooted in Alberta, NOX Afterhours crafts timeless, heavier-weight wardrobe essentials for the late-night rhythm, clean silhouettes, purpose-built materials, and small-batch drops made with care."
               </p>
               <div className="h-px w-20 bg-white/20 mx-auto" />
               <span className="font-sans text-[8.5px] tracking-widest text-white/20 uppercase block">Designed in Alberta. Released in small runs.</span>
