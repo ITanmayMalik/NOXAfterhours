@@ -104,11 +104,14 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
       const hasLiveRate = currency === 'CAD' || (Number.isFinite(rates[currency]) && rates[currency] > 0);
       const activeCurrency = hasLiveRate ? currency : 'CAD';
       const amount = Number(cadAmount || 0) * (rates[activeCurrency] || 1);
-      const maximumFractionDigits = options?.maximumFractionDigits ?? (activeCurrency === 'JPY' ? 0 : 2);
+      const minimumFractionDigits = activeCurrency === 'JPY' ? 0 : 2;
+      let maximumFractionDigits = options?.maximumFractionDigits ?? (activeCurrency === 'JPY' ? 0 : 2);
+      // Clamp to valid range [0, 20] and ensure >= minimumFractionDigits
+      maximumFractionDigits = Math.max(minimumFractionDigits, Math.min(20, Math.max(0, maximumFractionDigits)));
       const formatted = new Intl.NumberFormat('en', {
         style: 'currency',
         currency: activeCurrency,
-        minimumFractionDigits: activeCurrency === 'JPY' ? 0 : 2,
+        minimumFractionDigits,
         maximumFractionDigits
       }).format(amount);
       return options?.showCadNote && activeCurrency !== 'CAD' ? `${formatted} est.` : formatted;
