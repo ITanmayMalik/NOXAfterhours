@@ -4,6 +4,10 @@ import { auth, db } from '../lib/firebase';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
+  updatePassword,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
   signOut,
   onAuthStateChanged,
   User,
@@ -56,7 +60,9 @@ export default function CustomerAccount() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [name, setName] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
+  const [authSuccess, setAuthSuccess] = useState<string | null>(null);
   const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
 
   // Email verification passcode registry states
   const [registrationStep, setRegistrationStep] = useState<'form' | 'verify'>('form');
@@ -85,12 +91,20 @@ export default function CustomerAccount() {
   const [deleteAccountStep, setDeleteAccountStep] = useState<'idle' | 'code-sent'>('idle');
   const [deleteAccountCode, setDeleteAccountCode] = useState('');
   const [deleteAccountSubmitting, setDeleteAccountSubmitting] = useState(false);
+  const [emailPreferences, setEmailPreferences] = useState({ newsletter: false, waitlist: false, restock: false });
+  const [emailPreferencesLoading, setEmailPreferencesLoading] = useState(false);
+  const [emailPreferenceUpdating, setEmailPreferenceUpdating] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [newPasswordConfirm, setNewPasswordConfirm] = useState('');
+  const [passwordSubmitting, setPasswordSubmitting] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       setLoading(false);
       setAuthError(null);
+      setAuthSuccess(null);
 
       if (currentUser) {
         // Fetch order history
@@ -98,10 +112,12 @@ export default function CustomerAccount() {
         fetchReviews(currentUser.uid, currentUser.email || '');
         // Fetch profile/saved address
         fetchAddress(currentUser.uid);
+        fetchEmailPreferences(currentUser);
       } else {
         setOrders([]);
         setReviews([]);
         setSavedAddress(null);
+        setEmailPreferences({ newsletter: false, waitlist: false, restock: false });
       }
     });
     return () => unsubscribe();
@@ -170,9 +186,104 @@ export default function CustomerAccount() {
     }
   };
 
+  const fetchEmailPreferences = async (currentUser: User) => {
+    setEmailPreferencesLoading(true);
+    try {
+      const idToken = await currentUser.getIdToken();
+      const resp = await fetch(getApiUrl('/account/email-preferences'), {
+        headers: { Authorization: `Bearer ${idToken}` }
+      });
+      const result = await readJsonResponse(resp);
+      if (!resp.ok) throw new Error(result.error || 'Failed to load email preferences.');
+      setEmailPreferences({
+        newsletter: Boolean(result.newsletter),
+        waitlist: Boolean(result.waitlist),
+        restock: Boolean(result.restock)
+      });
+    } catch (err) {
+      console.error('Failed to load email preferences:', err);
+    } finally {
+      setEmailPreferencesLoading(false);
+    }
+  };
+
+  const updateEmailPreference = async (list: 'newsletter' | 'waitlist' | 'restock', subscribed: boolean) => {
+    if (!user) return;
+    setEmailPreferenceUpdating(list);
+    setAuthError(null);
+    try {
+      const idToken = await user.getIdToken();
+      const resp = await fetch(getApiUrl('/account/email-preferences'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ list, subscribed })
+      });
+      const result = await readJsonResponse(resp);
+      if (!resp.ok) throw new Error(result.error || 'Failed to update email preferences.');
+      setEmailPreferences((current) => ({ ...current, [list]: subscribed }));
+    } catch (err: any) {
+      setAuthError(err.message || 'Failed to update email preferences.');
+    } finally {
+      setEmailPreferenceUpdating(null);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !user.email) return;
+    setAuthError(null);
+    setAuthSuccess(null);
+
+    if (newPassword.length < 6) {
+      setAuthError('New password must be at least 6 characters.');
+      return;
+    }
+    if (newPassword !== newPasswordConfirm) {
+      setAuthError('New password confirmation does not match.');
+      return;
+    }
+
+    setPasswordSubmitting(true);
+    try {
+      const credential = EmailAuthProvider.credential(user.email, currentPassword);
+      await reauthenticateWithCredential(user, credential);
+      await updatePassword(user, newPassword);
+
+      const idToken = await user.getIdToken(true);
+      const resp = await fetch(getApiUrl('/account/password-changed'), {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${idToken}` }
+      });
+      const result = await readJsonResponse(resp);
+      if (!resp.ok) throw new Error(result.error || 'Password changed, but confirmation email failed.');
+
+      setCurrentPassword('');
+      setNewPassword('');
+      setNewPasswordConfirm('');
+      setAuthSuccess('Password changed successfully. A confirmation email has been sent.');
+    } catch (err: any) {
+      console.error('Password change error:', err);
+      let errMsg = err.message || 'Failed to change password.';
+      if (errMsg.includes('auth/invalid-credential') || errMsg.includes('auth/wrong-password')) {
+        errMsg = 'Current password is incorrect.';
+      } else if (errMsg.includes('auth/requires-recent-login')) {
+        errMsg = 'Please sign out, sign back in, then try changing your password again.';
+      } else if (errMsg.includes('auth/weak-password')) {
+        errMsg = 'New password must be at least 6 characters.';
+      }
+      setAuthError(errMsg);
+    } finally {
+      setPasswordSubmitting(false);
+    }
+  };
+
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
+    setAuthSuccess(null);
     setAuthSubmitting(true);
 
     const cleanEmail = email.toLowerCase().trim();
@@ -346,6 +457,38 @@ export default function CustomerAccount() {
     }
   };
 
+  const handleForgotPassword = async () => {
+    const cleanEmail = email.toLowerCase().trim();
+    setAuthError(null);
+    setAuthSuccess(null);
+
+    if (!cleanEmail) {
+      setAuthError('Enter your email address first, then request a reset link.');
+      return;
+    }
+
+    setAuthSubmitting(true);
+    try {
+      await sendPasswordResetEmail(auth, cleanEmail, {
+        url: `${window.location.origin}/account`,
+        handleCodeInApp: false
+      });
+      setAuthSuccess('Password reset link sent. Check your inbox for the temporary reset link.');
+      setForgotPasswordOpen(false);
+    } catch (err: any) {
+      console.error('Password reset error:', err);
+      let errMsg = err.message || 'Failed to send password reset link.';
+      if (errMsg.includes('auth/user-not-found')) {
+        errMsg = 'No customer account exists for that email address.';
+      } else if (errMsg.includes('auth/invalid-email')) {
+        errMsg = 'Enter a valid email address before requesting a reset link.';
+      }
+      setAuthError(errMsg);
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
   const handleEditReview = (review: any) => {
     setEditingReviewId(review.id);
     setEditReviewRating(Number(review.rating || 5));
@@ -450,6 +593,13 @@ export default function CustomerAccount() {
             <div className="bg-red-950/20 border border-red-500/20 p-4 rounded flex items-start gap-2.5 text-xs text-red-400">
               <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
               <span>{authError}</span>
+            </div>
+          )}
+
+          {authSuccess && (
+            <div className="bg-green-950/20 border border-green-500/20 p-4 rounded flex items-start gap-2.5 text-xs text-green-300">
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>{authSuccess}</span>
             </div>
           )}
 
@@ -584,6 +734,41 @@ export default function CustomerAccount() {
                   mode === 'login' ? 'SIGN IN' : 'SEND CODE'
                 )}
               </button>
+
+              {mode === 'login' && (
+                <div className="pt-1 text-center space-y-3">
+                  <button
+                    type="button"
+                    onClick={() => setForgotPasswordOpen(!forgotPasswordOpen)}
+                    className="text-[8.5px] uppercase tracking-widest text-white/45 hover:text-[#d6cbbc] cursor-pointer bg-transparent border-0 underline"
+                  >
+                    Forgot password?
+                  </button>
+
+                  <AnimatePresence>
+                    {forgotPasswordOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -4 }}
+                        className="border border-white/10 bg-black/30 rounded p-4 space-y-3 text-left"
+                      >
+                        <p className="text-[9px] uppercase tracking-wider text-white/40 leading-relaxed">
+                          Enter your account email above and we will send a temporary password reset link.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={handleForgotPassword}
+                          disabled={authSubmitting}
+                          className="w-full bg-white/5 hover:bg-white/10 border border-white/10 text-white py-2.5 rounded font-mono text-[8.5px] uppercase tracking-widest font-bold cursor-pointer transition disabled:opacity-50"
+                        >
+                          {authSubmitting ? 'Sending...' : 'Send Reset Link'}
+                        </button>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
             </form>
           )}
 
@@ -594,6 +779,8 @@ export default function CustomerAccount() {
                 setMode(mode === 'login' ? 'register' : 'login');
                 setRegistrationStep('form');
                 setAuthError(null);
+                setAuthSuccess(null);
+                setForgotPasswordOpen(false);
                 setServerDevCode(null);
               }}
               className="text-[9px] uppercase tracking-widest text-[#d6cbbc] hover:text-white underline cursor-pointer bg-transparent border-0"
@@ -636,6 +823,13 @@ export default function CustomerAccount() {
         <div className="mb-8 bg-red-950/20 border border-red-500/20 p-4 rounded flex items-start gap-2.5 text-xs text-red-400">
           <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
           <span>{authError}</span>
+        </div>
+      )}
+
+      {authSuccess && (
+        <div className="mb-8 bg-green-950/20 border border-green-500/20 p-4 rounded flex items-start gap-2.5 text-xs text-green-300">
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+          <span>{authSuccess}</span>
         </div>
       )}
 
@@ -802,10 +996,14 @@ export default function CustomerAccount() {
           </div>
         </div>
 
-        {/* Right Side: Shipping default settings - 4 Cols */}
+        {/* Right Side: Account settings - 4 Cols */}
         <div className="lg:col-span-4 space-y-6">
-          <div className="border-b border-white/5 pb-2">
-            <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">DEFAULT SHIPPING INFO</h3>
+          <div className="border border-white/10 bg-[#090909]/70 rounded p-6 space-y-1">
+            <span className="text-[9px] uppercase tracking-[0.28em] text-[#d6cbbc] font-bold">Account Settings</span>
+            <h2 className="font-display text-2xl uppercase tracking-widest text-white">Profile Controls</h2>
+            <p className="text-[10px] uppercase tracking-wider text-white/40 leading-relaxed">
+              Manage delivery details, email preferences, password security, and account deletion.
+            </p>
           </div>
 
           <AnimatePresence mode="wait">
@@ -942,6 +1140,92 @@ export default function CustomerAccount() {
               </motion.div>
             )}
           </AnimatePresence>
+
+          <form onSubmit={handleChangePassword} className="border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4">
+            <div>
+              <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">Password & Security</h3>
+              <p className="text-[10px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
+                Change your password with your current password. We will email you when the change is complete.
+              </p>
+            </div>
+            <div className="space-y-3">
+              <input
+                type="password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                placeholder="Current password"
+                required
+                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+              />
+              <input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="New password"
+                required
+                minLength={6}
+                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+              />
+              <input
+                type="password"
+                value={newPasswordConfirm}
+                onChange={(e) => setNewPasswordConfirm(e.target.value)}
+                placeholder="Confirm new password"
+                required
+                minLength={6}
+                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={passwordSubmitting}
+              className="w-full py-2.5 bg-white hover:bg-neutral-200 text-black rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition border-0 disabled:opacity-50"
+            >
+              {passwordSubmitting ? 'Changing password...' : 'Change Password'}
+            </button>
+          </form>
+
+          <div className="border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4">
+            <div>
+              <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">Email Preferences</h3>
+              <p className="text-[10px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
+                Choose which NOX. Afterhours updates arrive in your inbox. You can join or remove yourself anytime.
+              </p>
+            </div>
+            {emailPreferencesLoading ? (
+              <div className="py-4 flex items-center gap-2 text-white/35 text-[10px] uppercase tracking-widest">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Loading preferences...
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {([
+                  ['newsletter', 'Newsletter', 'Drop notes, shop updates, and brand announcements.'],
+                  ['waitlist', 'Waitlist', 'Early notices tied to waitlist mode and upcoming access.'],
+                  ['restock', 'Restock Alerts', 'Back-in-stock style alerts and restock reminders.']
+                ] as const).map(([key, label, description]) => (
+                  <div key={key} className="flex items-center justify-between gap-4 border border-white/5 rounded p-3 bg-black/30">
+                    <div>
+                      <p className="text-[10px] uppercase tracking-widest text-white font-bold">{label}</p>
+                      <p className="text-[9px] uppercase tracking-wider text-white/35 mt-1 leading-relaxed">{description}</p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={emailPreferenceUpdating === key}
+                      onClick={() => updateEmailPreference(key, !emailPreferences[key])}
+                      className={`shrink-0 px-3 py-2 rounded border font-mono text-[8.5px] uppercase tracking-widest font-bold cursor-pointer transition disabled:opacity-50 ${
+                        emailPreferences[key]
+                          ? 'border-red-500/30 text-red-300 hover:bg-red-950/20'
+                          : 'border-white/20 text-white hover:bg-white/10'
+                      }`}
+                    >
+                      {emailPreferenceUpdating === key ? 'Saving...' : emailPreferences[key] ? 'Remove' : 'Join'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           <div className="border border-red-500/20 bg-red-950/10 rounded p-6 space-y-4">
             <div>

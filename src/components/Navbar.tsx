@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Menu, X, ShoppingBag, ChevronDown, User, Search } from 'lucide-react';
+import { Menu, X, ShoppingBag, ChevronDown, User, Search, Heart } from 'lucide-react';
 import { Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
 
@@ -59,10 +59,7 @@ export default function Navbar({
     { label: 'Shop', view: 'shop', hasDropdown: true, dropdownType: 'shop' },
     { label: 'Drops', view: 'collections', hasDropdown: true, dropdownType: 'drops' },
     { label: 'Sale', view: 'shop-sale', isSale: true },
-    { label: 'Wishlist', view: 'wishlist' },
-    { label: 'FAQ', view: 'faq' },
-    { label: 'Contact', view: 'contact' },
-    { label: 'Account', view: 'account' }
+    { label: 'Contact', view: 'contact' }
   ];
 
   const handleLinkClick = (view: string) => {
@@ -253,10 +250,24 @@ export default function Navbar({
             )}
           </div>
 
-          {/* LOGIN / SIGNUP Option inside navbar */}
+          {/* Wishlist button */}
+          <button
+            onClick={() => handleLinkClick('wishlist')}
+            className={`h-12 w-12 items-center justify-center border rounded-full transition cursor-pointer bg-transparent flex ${
+              currentView === 'wishlist'
+                ? 'border-white bg-white/15 text-white'
+                : 'border-white/10 hover:border-white/30 hover:bg-white/5 text-white/45 hover:text-white'
+            }`}
+            aria-label="Wishlist"
+            title="Wishlist"
+          >
+            <Heart className={`h-4 w-4 ${currentView === 'wishlist' ? 'fill-current' : ''}`} />
+          </button>
+
+          {/* Account button */}
           <button
             onClick={() => handleLinkClick('account')}
-            className={`hidden sm:flex h-12 w-12 items-center justify-center border rounded-full transition cursor-pointer bg-transparent ${
+            className={`h-12 w-12 items-center justify-center border rounded-full transition cursor-pointer bg-transparent flex ${
               currentView === 'account'
                 ? 'border-white bg-white/15 text-white'
                 : 'border-white/10 hover:border-white/30 hover:bg-white/5 text-white/45 hover:text-white'

@@ -258,6 +258,25 @@ function getEmailLogoUrl() {
   return `${siteUrl}/nox-logo-email.png`;
 }
 
+function getAccountUrl() {
+  const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
+  return `${siteUrl}/account`;
+}
+
+function getSitePageUrl(pathname: string) {
+  const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
+  return `${siteUrl}${pathname.startsWith('/') ? pathname : `/${pathname}`}`;
+}
+
+function emailPreferencesButtonHtml() {
+  const accountUrl = getAccountUrl();
+  return `
+    <div style="border-top:1px solid #222;margin-top:28px;padding-top:22px;text-align:center;">
+      <a href="${accountUrl}" style="display:inline-block;background:#fff;color:#000;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">Manage Email Preferences</a>
+    </div>
+  `;
+}
+
 async function createMailTransporter() {
   const smtpUser = process.env.SMTP_USER;
   const smtpPass = process.env.SMTP_PASS;
@@ -278,8 +297,10 @@ async function createMailTransporter() {
   });
 }
 
-function noxEmailShell(title: string, bodyHtml: string) {
+function noxEmailShell(title: string, bodyHtml: string, reason = 'you have a NOX. Afterhours customer account or requested an action on noxafterhours.com') {
   const logoUrl = getEmailLogoUrl();
+  const termsUrl = getSitePageUrl('/terms-of-service');
+  const privacyUrl = getSitePageUrl('/privacy-policy');
   return `
     <div style="margin:0;padding:0;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;">
       <div style="max-width:680px;margin:0 auto;padding:34px 22px;">
@@ -291,6 +312,14 @@ function noxEmailShell(title: string, bodyHtml: string) {
         ${bodyHtml}
         <div style="border-top:1px solid #222;margin-top:30px;padding-top:18px;color:#777;font-size:12px;line-height:1.6;">
           Questions? Reply to this email or contact <a href="mailto:info@noxafterhours.com" style="color:#fff;">info@noxafterhours.com</a>.
+        </div>
+        <div style="border-top:1px solid #222;margin-top:18px;padding-top:18px;color:#777;font-size:12px;line-height:1.7;">
+          <p style="margin:0 0 10px;">You&apos;ve received this email because ${escapeHtml(reason)}.</p>
+          <p style="margin:0;">
+            <a href="${termsUrl}" style="color:#fff;text-decoration:underline;">Terms &amp; Conditions</a>
+            <span style="color:#555;"> | </span>
+            <a href="${privacyUrl}" style="color:#fff;text-decoration:underline;">Privacy Policy</a>
+          </p>
         </div>
       </div>
     </div>
@@ -417,12 +446,12 @@ app.post('/api/auth/send-code', rateLimit('auth-send-code', 5, 15 * 60 * 1000), 
         await sendNoxEmail(
           cleanEmail,
           `${code} is your NOX verification code`,
-          `NOX. Afterhours by The NOX Projects\n\nYour one-time verification code is ${code}.\n\nThis code expires in 15 minutes. If you did not request it, you can ignore this email.`,
+          `NOX. Afterhours by The NOX Projects\n\nYour one-time verification code is ${code}.\n\nThis code expires in 15 minutes. If you did not request it, you can ignore this email.\n\nYou've received this email because you requested a verification code to create or access a NOX. Afterhours customer account.\nTerms & Conditions: ${getSitePageUrl('/terms-of-service')}\nPrivacy Policy: ${getSitePageUrl('/privacy-policy')}`,
           noxEmailShell('Your verification code', `
             <p style="color:#cfcfcf;font-size:14px;line-height:1.7;margin:0 0 18px;">Use this one-time code to finish creating your NOX. Afterhours customer account.</p>
             <div style="background:#0b0b0b;border:1px solid #252525;text-align:center;padding:24px;margin:24px 0;font-size:34px;font-weight:700;letter-spacing:.28em;color:#fff;">${code}</div>
             <p style="color:#888;font-size:13px;line-height:1.7;margin:0;">This code expires in 15 minutes. If you did not request it, you can safely ignore this email.</p>
-          `)
+          `, 'you requested a verification code to create or access a NOX. Afterhours customer account')
         );
         emailSent = true;
         console.log(`[AUTH] Real email successfully delivered to ${cleanEmail}`);
@@ -920,12 +949,12 @@ app.post('/api/account/send-delete-code', rateLimit('account-delete-code', 3, 15
     await sendNoxEmail(
       email,
       `${code} is your NOX account deletion code`,
-      `NOX. Afterhours by The NOX Projects\n\nYour account deletion verification code is ${code}.\n\nThis code expires in 15 minutes. If you did not request account deletion, contact info@noxafterhours.com immediately.`,
+      `NOX. Afterhours by The NOX Projects\n\nYour account deletion verification code is ${code}.\n\nThis code expires in 15 minutes. If you did not request account deletion, contact info@noxafterhours.com immediately.\n\nYou've received this email because you requested to delete your NOX. Afterhours customer account.\nTerms & Conditions: ${getSitePageUrl('/terms-of-service')}\nPrivacy Policy: ${getSitePageUrl('/privacy-policy')}`,
       noxEmailShell('Confirm account deletion', `
         <p style="color:#cfcfcf;font-size:14px;line-height:1.7;margin:0 0 18px;">We received a request to delete your NOX. Afterhours customer account. Enter this code on the account page to confirm the deletion.</p>
         <div style="background:#0b0b0b;border:1px solid #3b1111;text-align:center;padding:24px;margin:24px 0;font-size:34px;font-weight:700;letter-spacing:.28em;color:#fff;">${code}</div>
         <p style="color:#d99;font-size:13px;line-height:1.7;margin:0;">This action deletes your customer profile and login account. Order records may be retained where required for tax, fraud prevention, chargeback, or legal reasons.</p>
-      `)
+      `, 'you requested to delete your NOX. Afterhours customer account')
     );
 
     res.json({ success: true });
@@ -967,6 +996,35 @@ app.post('/api/account/delete', rateLimit('account-delete', 5, 15 * 60 * 1000), 
   } catch (err: any) {
     console.error('Account deletion error:', err);
     res.status(500).json({ error: err.message || 'Failed to delete account.' });
+  }
+});
+
+app.post('/api/account/password-changed', rateLimit('account-password-changed', 5, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+  try {
+    const decoded = (req as any).firebaseUser;
+    const email = String(decoded.email || '').toLowerCase().trim();
+    if (!email) {
+      return res.status(400).json({ error: 'A signed-in customer account is required.' });
+    }
+
+    await sendNoxEmail(
+      email,
+      'Your NOX. Afterhours password was changed',
+      `NOX. Afterhours by The NOX Projects\n\nYour customer account password was changed successfully.\n\nIf you made this change, no action is needed. If this was not you, contact info@noxafterhours.com immediately.\n\nYou've received this email because the password on your NOX. Afterhours customer account was changed.\nTerms & Conditions: ${getSitePageUrl('/terms-of-service')}\nPrivacy Policy: ${getSitePageUrl('/privacy-policy')}`,
+      noxEmailShell('Password changed', `
+        <p style="color:#cfcfcf;font-size:14px;line-height:1.7;margin:0 0 18px;">Your NOX. Afterhours customer account password was changed successfully.</p>
+        <div style="background:#0b0b0b;border:1px solid #252525;padding:18px;margin:20px 0;">
+          <div style="color:#888;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px;">Account</div>
+          <div style="color:#fff;font-weight:700;word-break:break-word;">${escapeHtml(email)}</div>
+        </div>
+        <p style="color:#888;font-size:13px;line-height:1.7;margin:0;">If you made this change, no action is needed. If this was not you, reply to this email or contact info@noxafterhours.com immediately.</p>
+      `, 'the password on your NOX. Afterhours customer account was changed')
+    );
+
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('Password changed email error:', err);
+    res.status(500).json({ error: err.message || 'Failed to send password change confirmation.' });
   }
 });
 
@@ -1043,9 +1101,16 @@ app.post('/api/admin/email-lists/send', rateLimit('admin-mass-email', 10, 60 * 6
 
     const htmlBody = `
       <div style="color:#d7d7d7;font-size:14px;line-height:1.75;white-space:pre-wrap;">${escapeHtml(body).replace(/\n/g, '<br />')}</div>
+      ${emailPreferencesButtonHtml()}
     `;
-    const html = noxEmailShell(subject, htmlBody);
-    const text = `NOX. Afterhours by The NOX Projects\n\n${body}\n\ninfo@noxafterhours.com`;
+    const listReasons: Record<string, string> = {
+      newsletter: 'you are signed up to receive NOX. Afterhours newsletter emails',
+      waitlist: 'you joined the NOX. Afterhours waitlist email list',
+      restock: 'you signed up to receive NOX. Afterhours restock alert emails'
+    };
+    const reason = listReasons[list] || 'you are signed up to receive NOX. Afterhours email updates';
+    const html = noxEmailShell(subject, htmlBody, reason);
+    const text = `NOX. Afterhours by The NOX Projects\n\n${body}\n\nManage email preferences: ${getAccountUrl()}\n\nYou've received this email because ${reason}.\nTerms & Conditions: ${getSitePageUrl('/terms-of-service')}\nPrivacy Policy: ${getSitePageUrl('/privacy-policy')}\n\ninfo@noxafterhours.com`;
 
     let sent = 0;
     const failures: string[] = [];
@@ -1114,6 +1179,69 @@ app.post('/api/admin/emails/send-manual', rateLimit('admin-manual-email', 30, 60
   } catch (err: any) {
     console.error('Manual email error:', err);
     res.status(500).json({ error: err.message || 'Failed to send manual email.' });
+  }
+});
+
+app.get('/api/account/email-preferences', rateLimit('account-email-preferences-get', 60, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+  try {
+    const decoded = (req as any).firebaseUser;
+    const email = String(decoded.email || '').toLowerCase().trim();
+    if (!email) {
+      return res.status(400).json({ error: 'Account email is required.' });
+    }
+
+    const [newsletterSnap, waitlistSnap, restockSnap] = await Promise.all([
+      db.collection('Newsletter').doc(email).get(),
+      db.collection('WaitlistUsers').doc(email).get(),
+      db.collection('RestockUsers').doc(email).get()
+    ]);
+
+    res.json({
+      newsletter: newsletterSnap.exists,
+      waitlist: waitlistSnap.exists,
+      restock: restockSnap.exists
+    });
+  } catch (err: any) {
+    console.error('Email preferences get error:', err);
+    res.status(500).json({ error: err.message || 'Failed to load email preferences.' });
+  }
+});
+
+app.post('/api/account/email-preferences', rateLimit('account-email-preferences-update', 30, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+  try {
+    const decoded = (req as any).firebaseUser;
+    const email = String(decoded.email || '').toLowerCase().trim();
+    const list = String(req.body?.list || '').toLowerCase().trim();
+    const subscribed = Boolean(req.body?.subscribed);
+    const collections: Record<string, string> = {
+      newsletter: 'Newsletter',
+      waitlist: 'WaitlistUsers',
+      restock: 'RestockUsers'
+    };
+
+    if (!email) {
+      return res.status(400).json({ error: 'Account email is required.' });
+    }
+    if (!collections[list]) {
+      return res.status(400).json({ error: 'Choose newsletter, waitlist, or restock.' });
+    }
+
+    const ref = db.collection(collections[list]).doc(email);
+    if (subscribed) {
+      await ref.set({
+        email,
+        source: 'account-preferences',
+        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+    } else {
+      await ref.delete();
+    }
+
+    res.json({ success: true, list, subscribed });
+  } catch (err: any) {
+    console.error('Email preferences update error:', err);
+    res.status(500).json({ error: err.message || 'Failed to update email preferences.' });
   }
 });
 
@@ -1407,12 +1535,23 @@ function buildManualEmailContent(template: string, subjectOverride: string, body
   };
 
   const preset = presets[template] || presets.custom;
+  const manualReasons: Record<string, string> = {
+    custom: 'NOX. Afterhours sent you a direct customer communication',
+    'auth-code': 'you requested a verification code for a NOX. Afterhours customer account',
+    'order-confirmation': 'you placed an order with NOX. Afterhours',
+    'tracking-update': 'tracking information was added to your NOX. Afterhours order',
+    waitlist: 'you joined the NOX. Afterhours waitlist email list',
+    restock: 'you signed up to receive NOX. Afterhours restock alert emails',
+    newsletter: 'you are signed up to receive NOX. Afterhours newsletter emails'
+  };
+  const reason = manualReasons[template] || manualReasons.custom;
   const renderedBody = replaceManualEmailTokens(body || preset.body, tokenValues);
   const renderedSubject = replaceManualEmailTokens(subjectOverride || preset.subject, tokenValues);
   const html = noxEmailShell(preset.title, `
     <div style="color:#d7d7d7;font-size:14px;line-height:1.75;">${renderManualEmailBody(renderedBody)}</div>
-  `);
-  const text = `NOX. Afterhours by The NOX Projects\n\n${stripManualEmailMarkup(renderedBody)}\n\ninfo@noxafterhours.com`;
+    ${['waitlist', 'restock', 'newsletter'].includes(template) ? emailPreferencesButtonHtml() : ''}
+  `, reason);
+  const text = `NOX. Afterhours by The NOX Projects\n\n${stripManualEmailMarkup(renderedBody)}${['waitlist', 'restock', 'newsletter'].includes(template) ? `\n\nManage email preferences: ${getAccountUrl()}` : ''}\n\nYou've received this email because ${reason}.\nTerms & Conditions: ${getSitePageUrl('/terms-of-service')}\nPrivacy Policy: ${getSitePageUrl('/privacy-policy')}\n\ninfo@noxafterhours.com`;
 
   return {
     subject: renderedSubject,
@@ -1514,7 +1653,11 @@ async function sendOrderConfirmationEmail(orderData: any) {
     ``,
     `Ship to: ${shippingAddress}`,
     ``,
-    `We will package and ship your order within 2-4 business days.`
+    `We will package and ship your order within 2-4 business days.`,
+    ``,
+    `You've received this email because you placed an order with NOX. Afterhours.`,
+    `Terms & Conditions: ${getSitePageUrl('/terms-of-service')}`,
+    `Privacy Policy: ${getSitePageUrl('/privacy-policy')}`
   ].filter(Boolean).join('\n');
 
   const html = `
@@ -1539,7 +1682,7 @@ async function sendOrderConfirmationEmail(orderData: any) {
       </div>
 
       <p style="color: #777; font-size: 12px; line-height: 1.6; margin-top: 24px;">We will package and ship your order within 2-4 business days. A tracking number will be emailed when your order ships.</p>
-    `)}
+    `, 'you placed an order with NOX. Afterhours')}
   `;
 
   await sendNoxEmail(orderData.customerEmail, subject, text, html);
@@ -1557,7 +1700,11 @@ async function sendTrackingEmail(orderData: any, carrier: string, trackingNumber
     '',
     `Ship to: ${shippingAddress}`,
     '',
-    'Tracking updates may take time to appear after the carrier receives the package.'
+    'Tracking updates may take time to appear after the carrier receives the package.',
+    '',
+    `You've received this email because tracking information was added to your NOX. Afterhours order.`,
+    `Terms & Conditions: ${getSitePageUrl('/terms-of-service')}`,
+    `Privacy Policy: ${getSitePageUrl('/privacy-policy')}`
   ].join('\n');
   const html = noxEmailShell('Your order tracking is ready', `
     <p style="color:#cfcfcf;font-size:14px;line-height:1.7;margin:0 0 18px;">Tracking information has been added to your NOX. Afterhours order.</p>
@@ -1570,7 +1717,7 @@ async function sendTrackingEmail(orderData: any, carrier: string, trackingNumber
       <div style="color:#fff;font-weight:700;word-break:break-word;">${escapeHtml(trackingNumber)}</div>
     </div>
     <p style="color:#888;font-size:13px;line-height:1.7;margin:0;">Tracking updates may take time to appear after the carrier receives the package.</p>
-  `);
+  `, 'tracking information was added to your NOX. Afterhours order');
 
   await sendNoxEmail(orderData.customerEmail, subject, text, html);
 }
