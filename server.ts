@@ -248,6 +248,90 @@ app.use(express.urlencoded({ limit: '1mb', extended: true }));
 app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')));
 app.use('/uploads', express.static(path.join(process.cwd(), 'dist', 'uploads')));
 
+function getLogoUrl() {
+  const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
+  return `${siteUrl}/nox-logo.png`;
+}
+
+async function createMailTransporter() {
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASS;
+
+  if (!smtpUser || !smtpPass) {
+    throw new Error('SMTP is not configured. Add SMTP_USER and SMTP_PASS in Hostinger environment variables.');
+  }
+
+  const nodemailer = await import('nodemailer');
+  return nodemailer.createTransport({
+    host: process.env.SMTP_HOST || 'smtp.gmail.com',
+    port: Number(process.env.SMTP_PORT || 587),
+    secure: process.env.SMTP_SECURE === 'true',
+    auth: {
+      user: smtpUser,
+      pass: smtpPass,
+    },
+  });
+}
+
+function noxEmailShell(title: string, bodyHtml: string) {
+  const logoUrl = getLogoUrl();
+  return `
+    <div style="margin:0;padding:0;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;">
+      <div style="max-width:680px;margin:0 auto;padding:34px 22px;">
+        <div style="text-align:center;border-bottom:1px solid #222;padding-bottom:24px;margin-bottom:26px;">
+          <img src="${logoUrl}" alt="NOX. Afterhours" style="height:46px;width:auto;display:block;margin:0 auto 12px;" />
+          <div style="font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#9a9a9a;">NOX. Afterhours by The NOX Projects © 2026</div>
+        </div>
+        <h1 style="font-size:24px;line-height:1.2;margin:0 0 18px;color:#fff;letter-spacing:.04em;">${escapeHtml(title)}</h1>
+        ${bodyHtml}
+        <div style="border-top:1px solid #222;margin-top:30px;padding-top:18px;color:#777;font-size:12px;line-height:1.6;">
+          Questions? Reply to this email or contact <a href="mailto:info@noxafterhours.com" style="color:#fff;">info@noxafterhours.com</a>.
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+async function sendNoxEmail(to: string, subject: string, text: string, html: string) {
+  const smtpUser = process.env.SMTP_USER;
+  const transporter = await createMailTransporter();
+  await transporter.sendMail({
+    from: process.env.SMTP_FROM || `"NOX. Afterhours" <${smtpUser}>`,
+    to,
+    subject,
+    text,
+    html
+  });
+}
+
+async function requireFirebaseUser(req: express.Request, res: express.Response, next: express.NextFunction) {
+  try {
+    const authHeader = String(req.headers.authorization || '');
+    const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+    if (!idToken) {
+      return res.status(401).json({ error: 'Authentication is required.' });
+    }
+    (req as any).firebaseUser = await admin.auth().verifyIdToken(idToken);
+    next();
+  } catch (err) {
+    return res.status(401).json({ error: 'Invalid or expired authentication.' });
+  }
+}
+
+async function requireAdminUser(req: express.Request, res: express.Response, next: express.NextFunction) {
+  await requireFirebaseUser(req, res, async () => {
+    const decoded = (req as any).firebaseUser;
+    const email = String(decoded.email || '').toLowerCase().trim();
+    const uid = String(decoded.uid || '');
+    const adminByUid = uid ? await db.collection('adminUsers').doc(uid).get() : null;
+    const adminByEmail = email ? await db.collection('adminUsers').where('email', '==', email).limit(1).get() : null;
+    if (adminByUid?.exists || (adminByEmail && !adminByEmail.empty)) {
+      return next();
+    }
+    return res.status(403).json({ error: 'Admin access is required.' });
+  });
+}
+
 // API: Health Checker
 app.get('/api/health', (req, res) => {
   res.json({ status: 'healthy', stripeConfigured: !!process.env.STRIPE_SECRET_KEY });
@@ -325,36 +409,16 @@ app.post('/api/auth/send-code', rateLimit('auth-send-code', 5, 15 * 60 * 1000), 
 
     if (smtpUser && smtpPass) {
       try {
-        const nodemailer = await import('nodemailer');
-        const transporter = nodemailer.createTransport({
-          host: process.env.SMTP_HOST || 'smtp.gmail.com',
-          port: Number(process.env.SMTP_PORT || 587),
-          secure: process.env.SMTP_SECURE === 'true',
-          auth: {
-            user: smtpUser,
-            pass: smtpPass,
-          },
-        });
-
-        await transporter.sendMail({
-          from: process.env.SMTP_FROM || `"NOX AFTERHOURS" <${smtpUser}>`,
-          to: cleanEmail,
-          subject: `${code} is your NOX verification code`,
-          text: `NOX AFTERHOURS OPERATIONS CENTRAL\n\nYour one-time authorization code is: ${code}\n\nThis code will expire in 15 minutes. Please use it to complete setting up your account.`,
-          html: `
-            <div style="font-family: monospace, sans-serif; background-color: #000; color: #fff; padding: 40px; text-align: left; border: 1px solid #222;">
-              <span style="font-size: 9px; color: #666; letter-spacing: 0.25em; display: block; margin-bottom: 5px;">NOX AFTERHOURS OPERATIONS CENTRAL</span>
-              <h1 style="font-size: 20px; font-weight: normal; border-bottom: 1px solid #111; padding-bottom: 15px; margin: 0 0 20px 0; letter-spacing: 0.15em;">ONE-TIME SECURITY PASSCODE</h1>
-              <p style="font-size: 11px; color: #aaa; line-height: 1.6;">A request was generated to initialize a customer account under your email credential. Enter the authorization token below to proceed with setting up your profile:</p>
-              <div style="background-color: #111; border: 1px solid #222; text-align: center; padding: 20px; margin: 25px 0; font-size: 28px; font-weight: bold; letter-spacing: 0.3em; color: #fff;">
-                ${code}
-              </div>
-              <p style="font-size: 9px; color: #555; margin-top: 30px; border-top: 1px solid #111; padding-top: 15px;">
-                This transmission is confidential. If you did not trigger this request, please disregard. Code is active for 15 minutes.
-              </p>
-            </div>
-          `
-        });
+        await sendNoxEmail(
+          cleanEmail,
+          `${code} is your NOX verification code`,
+          `NOX. Afterhours by The NOX Projects\n\nYour one-time verification code is ${code}.\n\nThis code expires in 15 minutes. If you did not request it, you can ignore this email.`,
+          noxEmailShell('Your verification code', `
+            <p style="color:#cfcfcf;font-size:14px;line-height:1.7;margin:0 0 18px;">Use this one-time code to finish creating your NOX. Afterhours customer account.</p>
+            <div style="background:#0b0b0b;border:1px solid #252525;text-align:center;padding:24px;margin:24px 0;font-size:34px;font-weight:700;letter-spacing:.28em;color:#fff;">${code}</div>
+            <p style="color:#888;font-size:13px;line-height:1.7;margin:0;">This code expires in 15 minutes. If you did not request it, you can safely ignore this email.</p>
+          `)
+        );
         emailSent = true;
         console.log(`[AUTH] Real email successfully delivered to ${cleanEmail}`);
       } catch (err: any) {
@@ -829,6 +893,219 @@ app.post('/api/checkout/create-session', rateLimit('checkout-create-session', 15
   }
 });
 
+app.post('/api/account/send-delete-code', rateLimit('account-delete-code', 3, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+  try {
+    const decoded = (req as any).firebaseUser;
+    const email = String(decoded.email || '').toLowerCase().trim();
+    const uid = String(decoded.uid || '');
+    if (!email || !uid) {
+      return res.status(400).json({ error: 'A signed-in customer account is required.' });
+    }
+
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    await db.collection('account_delete_codes').doc(uid).set({
+      uid,
+      email,
+      code,
+      used: false,
+      expiresAt: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 15 * 60 * 1000)),
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    await sendNoxEmail(
+      email,
+      `${code} is your NOX account deletion code`,
+      `NOX. Afterhours by The NOX Projects\n\nYour account deletion verification code is ${code}.\n\nThis code expires in 15 minutes. If you did not request account deletion, contact info@noxafterhours.com immediately.`,
+      noxEmailShell('Confirm account deletion', `
+        <p style="color:#cfcfcf;font-size:14px;line-height:1.7;margin:0 0 18px;">We received a request to delete your NOX. Afterhours customer account. Enter this code on the account page to confirm the deletion.</p>
+        <div style="background:#0b0b0b;border:1px solid #3b1111;text-align:center;padding:24px;margin:24px 0;font-size:34px;font-weight:700;letter-spacing:.28em;color:#fff;">${code}</div>
+        <p style="color:#d99;font-size:13px;line-height:1.7;margin:0;">This action deletes your customer profile and login account. Order records may be retained where required for tax, fraud prevention, chargeback, or legal reasons.</p>
+      `)
+    );
+
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('Account deletion code error:', err);
+    res.status(500).json({ error: err.message || 'Failed to send account deletion code.' });
+  }
+});
+
+app.post('/api/account/delete', rateLimit('account-delete', 5, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+  try {
+    const decoded = (req as any).firebaseUser;
+    const uid = String(decoded.uid || '');
+    const email = String(decoded.email || '').toLowerCase().trim();
+    const code = String(req.body?.code || '').trim();
+    if (!uid || !email || !code) {
+      return res.status(400).json({ error: 'Verification code is required.' });
+    }
+
+    const codeRef = db.collection('account_delete_codes').doc(uid);
+    const codeSnap = await codeRef.get();
+    const data = codeSnap.data();
+    if (!codeSnap.exists || !data || data.used || data.code !== code) {
+      return res.status(400).json({ error: 'Invalid account deletion code.' });
+    }
+    if (data.expiresAt?.toDate && data.expiresAt.toDate().getTime() < Date.now()) {
+      return res.status(400).json({ error: 'This account deletion code is expired. Request a new one.' });
+    }
+
+    await codeRef.update({
+      used: true,
+      usedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    await db.collection('customers').doc(uid).delete().catch(() => {});
+    await db.collection('customers').doc(email).delete().catch(() => {});
+    await admin.auth().deleteUser(uid);
+
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('Account deletion error:', err);
+    res.status(500).json({ error: err.message || 'Failed to delete account.' });
+  }
+});
+
+app.post('/api/admin/customers/delete', requireAdminUser, async (req, res) => {
+  try {
+    const customerId = String(req.body?.customerId || '').trim();
+    const email = String(req.body?.email || '').toLowerCase().trim();
+    if (!customerId && !email) {
+      return res.status(400).json({ error: 'Customer id or email is required.' });
+    }
+
+    let uid = customerId;
+    if (email) {
+      try {
+        const userRecord = await admin.auth().getUserByEmail(email);
+        uid = userRecord.uid;
+      } catch {
+        // Firestore-only customer records may not have a matching Auth user.
+      }
+    }
+
+    if (uid) {
+      await db.collection('customers').doc(uid).delete().catch(() => {});
+      await admin.auth().deleteUser(uid).catch(() => {});
+    }
+    if (email) {
+      await db.collection('customers').doc(email).delete().catch(() => {});
+    }
+
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('Admin customer deletion error:', err);
+    res.status(500).json({ error: err.message || 'Failed to delete customer account.' });
+  }
+});
+
+app.post('/api/admin/reviews/delete', requireAdminUser, async (req, res) => {
+  try {
+    const reviewId = String(req.body?.reviewId || '').trim();
+    if (!reviewId) {
+      return res.status(400).json({ error: 'Review id is required.' });
+    }
+    await db.collection('reviews').doc(reviewId).delete();
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('Admin review deletion error:', err);
+    res.status(500).json({ error: err.message || 'Failed to delete review.' });
+  }
+});
+
+app.post('/api/admin/email-lists/send', rateLimit('admin-mass-email', 10, 60 * 60 * 1000), requireAdminUser, async (req, res) => {
+  try {
+    const list = String(req.body?.list || '').trim();
+    const subject = String(req.body?.subject || '').trim();
+    const body = String(req.body?.body || '').trim();
+    const allowedLists: Record<string, string> = {
+      waitlist: 'WaitlistUsers',
+      restock: 'RestockUsers',
+      newsletter: 'Newsletter'
+    };
+
+    if (!allowedLists[list]) {
+      return res.status(400).json({ error: 'Choose Waitlist, Restock, or Newsletter.' });
+    }
+    if (!subject || !body) {
+      return res.status(400).json({ error: 'Subject and body are required.' });
+    }
+
+    const snap = await db.collection(allowedLists[list]).get();
+    const recipients = Array.from(new Set(snap.docs.map(docSnap => String(docSnap.data().email || docSnap.id || '').toLowerCase().trim()).filter(Boolean)));
+    if (recipients.length === 0) {
+      return res.status(400).json({ error: 'Selected email list has no recipients.' });
+    }
+
+    const htmlBody = `
+      <div style="color:#d7d7d7;font-size:14px;line-height:1.75;white-space:pre-wrap;">${escapeHtml(body).replace(/\n/g, '<br />')}</div>
+    `;
+    const html = noxEmailShell(subject, htmlBody);
+    const text = `NOX. Afterhours by The NOX Projects\n\n${body}\n\ninfo@noxafterhours.com`;
+
+    let sent = 0;
+    const failures: string[] = [];
+    for (const recipient of recipients) {
+      try {
+        await sendNoxEmail(recipient, subject, text, html);
+        sent += 1;
+      } catch (err: any) {
+        failures.push(`${recipient}: ${err.message || 'failed'}`);
+      }
+    }
+
+    res.json({ success: true, sent, failed: failures.length, failures: failures.slice(0, 10) });
+  } catch (err: any) {
+    console.error('Mass email error:', err);
+    res.status(500).json({ error: err.message || 'Failed to send mass email.' });
+  }
+});
+
+app.post('/api/admin/orders/:orderId/tracking', requireAdminUser, async (req, res) => {
+  try {
+    const orderId = String(req.params.orderId || '').trim();
+    const carrier = String(req.body?.carrier || '').trim();
+    const trackingNumber = String(req.body?.trackingNumber || '').trim();
+    if (!orderId || !trackingNumber) {
+      return res.status(400).json({ error: 'Order id and tracking number are required.' });
+    }
+
+    const orderRef = db.collection('orders').doc(orderId);
+    const orderSnap = await orderRef.get();
+    if (!orderSnap.exists) {
+      return res.status(404).json({ error: 'Order not found.' });
+    }
+
+    const orderData = { id: orderSnap.id, ...orderSnap.data() };
+    await orderRef.update({
+      trackingNumber,
+      carrier,
+      fulfillmentStatus: 'shipped',
+      trackingEmailSent: false,
+      trackingEmailError: admin.firestore.FieldValue.delete(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    try {
+      await sendTrackingEmail(orderData, carrier, trackingNumber);
+      await orderRef.update({
+        trackingEmailSent: true,
+        trackingEmailSentAt: admin.firestore.FieldValue.serverTimestamp(),
+        trackingEmailError: admin.firestore.FieldValue.delete()
+      });
+      res.json({ success: true, emailSent: true });
+    } catch (emailErr: any) {
+      await orderRef.update({
+        trackingEmailSent: false,
+        trackingEmailError: emailErr.message || String(emailErr)
+      });
+      res.json({ success: true, emailSent: false, emailError: emailErr.message || String(emailErr) });
+    }
+  } catch (err: any) {
+    console.error('Tracking update error:', err);
+    res.status(500).json({ error: err.message || 'Failed to update tracking.' });
+  }
+});
+
 // API: Verify and process checkout session (Dual Webhook/Client protection)
 app.post('/api/checkout/verify-session', rateLimit('checkout-verify-session', 30, 15 * 60 * 1000), async (req, res) => {
   try {
@@ -990,24 +1267,6 @@ function formatAddress(address: any) {
 }
 
 async function sendOrderConfirmationEmail(orderData: any) {
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASS;
-
-  if (!smtpUser || !smtpPass) {
-    throw new Error('SMTP is not configured. Add SMTP_USER and SMTP_PASS in Hostinger environment variables.');
-  }
-
-  const nodemailer = await import('nodemailer');
-  const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST || 'smtp.gmail.com',
-    port: Number(process.env.SMTP_PORT || 587),
-    secure: process.env.SMTP_SECURE === 'true',
-    auth: {
-      user: smtpUser,
-      pass: smtpPass,
-    },
-  });
-
   const itemRows = (orderData.items || []).map((item: any) => {
     const unitPrice = Number(item.price || 0);
     const lineTotal = unitPrice * Number(item.quantity || 1);
@@ -1050,9 +1309,7 @@ async function sendOrderConfirmationEmail(orderData: any) {
   ].filter(Boolean).join('\n');
 
   const html = `
-    <div style="font-family: Arial, sans-serif; background: #000; color: #fff; padding: 32px; border: 1px solid #222;">
-      <div style="font-size: 10px; letter-spacing: 0.28em; color: #888; text-transform: uppercase;">NOX. Afterhours by The NOX Projects</div>
-      <h1 style="font-size: 24px; margin: 16px 0 6px; font-weight: 700;">Order Confirmed</h1>
+    ${noxEmailShell('Order Confirmed', `
       <p style="color: #aaa; margin: 0 0 24px;">Order <strong style="color: #fff;">${escapeHtml(orderData.orderNumber)}</strong> has been paid successfully.</p>
 
       <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
@@ -1073,16 +1330,40 @@ async function sendOrderConfirmationEmail(orderData: any) {
       </div>
 
       <p style="color: #777; font-size: 12px; line-height: 1.6; margin-top: 24px;">We will package and ship your order within 2-4 business days. A tracking number will be emailed when your order ships.</p>
-    </div>
+    `)}
   `;
 
-  await transporter.sendMail({
-    from: process.env.SMTP_FROM || `"NOX. Afterhours" <${smtpUser}>`,
-    to: orderData.customerEmail,
-    subject,
-    text,
-    html
-  });
+  await sendNoxEmail(orderData.customerEmail, subject, text, html);
+}
+
+async function sendTrackingEmail(orderData: any, carrier: string, trackingNumber: string) {
+  const shippingAddress = formatAddress(orderData.shippingAddress);
+  const subject = `Tracking added for order ${orderData.orderNumber} - NOX. Afterhours`;
+  const text = [
+    'NOX. Afterhours by The NOX Projects',
+    '',
+    `Tracking has been added to order ${orderData.orderNumber}.`,
+    `Carrier: ${carrier || 'Carrier not specified'}`,
+    `Tracking number: ${trackingNumber}`,
+    '',
+    `Ship to: ${shippingAddress}`,
+    '',
+    'Tracking updates may take time to appear after the carrier receives the package.'
+  ].join('\n');
+  const html = noxEmailShell('Your order tracking is ready', `
+    <p style="color:#cfcfcf;font-size:14px;line-height:1.7;margin:0 0 18px;">Tracking information has been added to your NOX. Afterhours order.</p>
+    <div style="background:#0b0b0b;border:1px solid #252525;padding:18px;margin:20px 0;">
+      <div style="color:#888;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px;">Order</div>
+      <div style="color:#fff;font-weight:700;margin-bottom:14px;">${escapeHtml(orderData.orderNumber)}</div>
+      <div style="color:#888;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px;">Carrier</div>
+      <div style="color:#fff;font-weight:700;margin-bottom:14px;">${escapeHtml(carrier || 'Carrier not specified')}</div>
+      <div style="color:#888;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px;">Tracking Number</div>
+      <div style="color:#fff;font-weight:700;word-break:break-word;">${escapeHtml(trackingNumber)}</div>
+    </div>
+    <p style="color:#888;font-size:13px;line-height:1.7;margin:0;">Tracking updates may take time to appear after the carrier receives the package.</p>
+  `);
+
+  await sendNoxEmail(orderData.customerEmail, subject, text, html);
 }
 
 async function generateUniqueOrderNumber() {

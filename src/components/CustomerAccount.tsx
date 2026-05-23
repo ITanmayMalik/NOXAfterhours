@@ -16,7 +16,9 @@ import {
   getDocs,
   doc,
   getDoc,
-  setDoc
+  setDoc,
+  updateDoc,
+  serverTimestamp
 } from 'firebase/firestore';
 import { Loader2, ShoppingBag, MapPin, User as UserIcon, LogOut, Package, AlertCircle } from 'lucide-react';
 import { navigateTo } from '../lib/navigation';
@@ -63,6 +65,7 @@ export default function CustomerAccount() {
 
   // User Profile / Orders State
   const [orders, setOrders] = useState<any[]>([]);
+  const [reviews, setReviews] = useState<any[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [savedAddress, setSavedAddress] = useState<any | null>(null);
   const [editingAddress, setEditingAddress] = useState(false);
@@ -76,6 +79,12 @@ export default function CustomerAccount() {
   const [addrPostal, setAddrPostal] = useState('');
   const [addrCountry, setAddrCountry] = useState('Canada');
   const [addrPhone, setAddrPhone] = useState('');
+  const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
+  const [editReviewRating, setEditReviewRating] = useState(5);
+  const [editReviewComment, setEditReviewComment] = useState('');
+  const [deleteAccountStep, setDeleteAccountStep] = useState<'idle' | 'code-sent'>('idle');
+  const [deleteAccountCode, setDeleteAccountCode] = useState('');
+  const [deleteAccountSubmitting, setDeleteAccountSubmitting] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -86,10 +95,12 @@ export default function CustomerAccount() {
       if (currentUser) {
         // Fetch order history
         fetchOrders(currentUser.email || '');
+        fetchReviews(currentUser.uid, currentUser.email || '');
         // Fetch profile/saved address
         fetchAddress(currentUser.uid);
       } else {
         setOrders([]);
+        setReviews([]);
         setSavedAddress(null);
       }
     });
@@ -120,6 +131,20 @@ export default function CustomerAccount() {
       console.error('Error fetching orders:', e);
     } finally {
       setOrdersLoading(false);
+    }
+  };
+
+  const fetchReviews = async (uid: string, userEmail: string) => {
+    try {
+      const byUid = query(collection(db, 'reviews'), where('userId', '==', uid));
+      const byEmail = query(collection(db, 'reviews'), where('userEmail', '==', userEmail));
+      const [uidSnap, emailSnap] = await Promise.all([getDocs(byUid), getDocs(byEmail)]);
+      const map = new Map<string, any>();
+      uidSnap.forEach(d => map.set(d.id, { id: d.id, ...d.data() }));
+      emailSnap.forEach(d => map.set(d.id, { id: d.id, ...d.data() }));
+      setReviews(Array.from(map.values()).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)));
+    } catch (err) {
+      console.error('Failed to fetch account reviews:', err);
     }
   };
 
@@ -318,6 +343,77 @@ export default function CustomerAccount() {
       navigateTo('/');
     } catch (e) {
       console.error('Logout error:', e);
+    }
+  };
+
+  const handleEditReview = (review: any) => {
+    setEditingReviewId(review.id);
+    setEditReviewRating(Number(review.rating || 5));
+    setEditReviewComment(review.comment || '');
+  };
+
+  const handleSaveReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingReviewId || !editReviewComment.trim()) return;
+    try {
+      await updateDoc(doc(db, 'reviews', editingReviewId), {
+        rating: editReviewRating,
+        comment: editReviewComment.trim(),
+        edited: true,
+        editedAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      setEditingReviewId(null);
+      setEditReviewComment('');
+      if (user?.email) await fetchReviews(user.uid, user.email);
+    } catch (err) {
+      console.error('Failed to edit review:', err);
+      setAuthError('Failed to update review. Please try again.');
+    }
+  };
+
+  const requestDeleteAccountCode = async () => {
+    if (!user) return;
+    setDeleteAccountSubmitting(true);
+    setAuthError(null);
+    try {
+      const idToken = await user.getIdToken();
+      const resp = await fetch(getApiUrl('/account/send-delete-code'), {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${idToken}` }
+      });
+      const result = await readJsonResponse(resp);
+      if (!resp.ok) throw new Error(result.error || 'Failed to send deletion code.');
+      setDeleteAccountStep('code-sent');
+    } catch (err: any) {
+      setAuthError(err.message || 'Failed to send deletion code.');
+    } finally {
+      setDeleteAccountSubmitting(false);
+    }
+  };
+
+  const confirmDeleteAccount = async () => {
+    if (!user || !deleteAccountCode.trim()) return;
+    setDeleteAccountSubmitting(true);
+    setAuthError(null);
+    try {
+      const idToken = await user.getIdToken();
+      const resp = await fetch(getApiUrl('/account/delete'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`
+        },
+        body: JSON.stringify({ code: deleteAccountCode })
+      });
+      const result = await readJsonResponse(resp);
+      if (!resp.ok) throw new Error(result.error || 'Failed to delete account.');
+      await signOut(auth);
+      window.location.href = '/';
+    } catch (err: any) {
+      setAuthError(err.message || 'Failed to delete account.');
+    } finally {
+      setDeleteAccountSubmitting(false);
     }
   };
 
@@ -536,6 +632,13 @@ export default function CustomerAccount() {
         </button>
       </div>
 
+      {authError && (
+        <div className="mb-8 bg-red-950/20 border border-red-500/20 p-4 rounded flex items-start gap-2.5 text-xs text-red-400">
+          <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+          <span>{authError}</span>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
         
         {/* Left Side: Order history list - 8 Cols */}
@@ -642,6 +745,61 @@ export default function CustomerAccount() {
               })}
             </div>
           )}
+
+          <div className="border-t border-white/5 pt-7 space-y-4">
+            <div className="border-b border-white/5 pb-2">
+              <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">YOUR REVIEWS</h3>
+            </div>
+            {reviews.length === 0 ? (
+              <div className="border border-dashed border-white/10 rounded p-6 text-center text-[10px] uppercase text-white/35 tracking-wider">
+                You have not reviewed any pieces yet.
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {reviews.map((review) => (
+                  <div key={review.id} className="border border-white/10 bg-[#090909]/60 rounded p-5 space-y-3">
+                    {editingReviewId === review.id ? (
+                      <form onSubmit={handleSaveReview} className="space-y-3">
+                        <div className="grid grid-cols-5 gap-2">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              onClick={() => setEditReviewRating(star)}
+                              className={`border rounded py-2 text-[10px] uppercase tracking-widest cursor-pointer ${editReviewRating === star ? 'bg-white text-black border-white' : 'bg-black/40 text-white/50 border-white/10'}`}
+                            >
+                              {star}
+                            </button>
+                          ))}
+                        </div>
+                        <textarea
+                          value={editReviewComment}
+                          onChange={(e) => setEditReviewComment(e.target.value)}
+                          rows={4}
+                          className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                        />
+                        <div className="flex gap-2">
+                          <button type="submit" className="flex-1 bg-white text-black rounded py-2.5 text-[9px] uppercase tracking-widest font-bold cursor-pointer">Save Review</button>
+                          <button type="button" onClick={() => setEditingReviewId(null)} className="px-4 bg-white/5 text-white rounded py-2.5 text-[9px] uppercase tracking-widest font-bold cursor-pointer border border-white/10">Cancel</button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                          <div>
+                            <p className="text-white font-bold uppercase tracking-wider text-xs">{review.productName || 'NOX. Afterhours Piece'}</p>
+                            <p className="text-[10px] uppercase tracking-widest text-white/40 mt-1">{Number(review.rating || 0)} / 5 stars {review.edited ? '/ Edited' : ''}</p>
+                          </div>
+                          <button onClick={() => handleEditReview(review)} className="text-[9px] uppercase tracking-widest text-[#d6cbbc] hover:text-white cursor-pointer">Edit</button>
+                        </div>
+                        <p className="text-white/65 text-xs leading-relaxed uppercase tracking-wider whitespace-pre-wrap">{review.comment}</p>
+                      </>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Right Side: Shipping default settings - 4 Cols */}
@@ -784,6 +942,31 @@ export default function CustomerAccount() {
               </motion.div>
             )}
           </AnimatePresence>
+
+          <div className="border border-red-500/20 bg-red-950/10 rounded p-6 space-y-4">
+            <div>
+              <h3 className="text-[11px] font-bold uppercase tracking-widest text-red-300">Delete Account</h3>
+              <p className="text-[10px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
+                This deletes your customer login and saved profile. We may keep order records where required for tax, chargeback, or legal reasons.
+              </p>
+            </div>
+            {deleteAccountStep === 'code-sent' && (
+              <input
+                value={deleteAccountCode}
+                onChange={(e) => setDeleteAccountCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                placeholder="6 digit code"
+                className="w-full bg-black/60 border border-red-500/20 rounded px-3 py-2.5 text-[12px] text-center tracking-[0.35em] font-bold focus:outline-none focus:border-red-400 text-white"
+              />
+            )}
+            <button
+              type="button"
+              disabled={deleteAccountSubmitting}
+              onClick={deleteAccountStep === 'code-sent' ? confirmDeleteAccount : requestDeleteAccountCode}
+              className="w-full py-2.5 border border-red-500/30 hover:border-red-500/60 hover:bg-red-950/30 text-red-300 rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition bg-transparent disabled:opacity-50"
+            >
+              {deleteAccountSubmitting ? 'Please wait...' : deleteAccountStep === 'code-sent' ? 'Confirm Delete Account' : 'Send Delete Code'}
+            </button>
+          </div>
         </div>
 
       </div>

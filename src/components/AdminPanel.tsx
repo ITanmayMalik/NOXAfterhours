@@ -23,13 +23,14 @@ import {
   Product, Category, Discount, Order, 
   Customer, SiteSettings, AdminUser, Collection, FAQ
 } from '../types';
+import { getApiUrl } from '../lib/api';
 
 interface AdminPanelProps {
   adminEmail: string;
 }
 
 export default function AdminPanel({ adminEmail }: AdminPanelProps) {
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'modes' | 'products' | 'categories' | 'drops' | 'discounts' | 'orders' | 'revenue' | 'customers' | 'emails' | 'faq' | 'settings'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'modes' | 'products' | 'categories' | 'drops' | 'discounts' | 'orders' | 'revenue' | 'customers' | 'reviews' | 'emails' | 'faq' | 'settings'>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   
@@ -46,6 +47,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [drops, setDrops] = useState<Collection[]>([]);
   const [faqs, setFaqs] = useState<FAQ[]>([]);
+  const [reviews, setReviews] = useState<any[]>([]);
   const [discounts, setDiscounts] = useState<Discount[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
@@ -61,6 +63,11 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('');
   const [custSearch, setCustSearch] = useState('');
+  const [reviewProductFilter, setReviewProductFilter] = useState('');
+  const [massEmailList, setMassEmailList] = useState<'waitlist' | 'restock' | 'newsletter'>('newsletter');
+  const [massEmailSubject, setMassEmailSubject] = useState('');
+  const [massEmailBody, setMassEmailBody] = useState('');
+  const [massEmailSending, setMassEmailSending] = useState(false);
   const [revenueStartDate, setRevenueStartDate] = useState('');
   const [revenueEndDate, setRevenueEndDate] = useState('');
   const [orderExportStartDate, setOrderExportStartDate] = useState('');
@@ -93,6 +100,29 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const triggerToast = (msg: string, type: 'success' | 'error' = 'success') => {
     setToast({ message: msg, type });
     setTimeout(() => setToast(null), 4000);
+  };
+
+  const getAdminIdToken = async () => {
+    const currentUser = auth.currentUser;
+    if (!currentUser) throw new Error('Admin session expired. Please sign in again.');
+    return currentUser.getIdToken();
+  };
+
+  const postAdminJson = async (path: string, payload: any) => {
+    const idToken = await getAdminIdToken();
+    const response = await fetch(getApiUrl(path), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || 'Admin request failed.');
+    }
+    return data;
   };
 
   // Confirmation Modal state
@@ -214,6 +244,13 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       setFaqs(items);
     }, (err) => handleFirestoreError(err, OperationType.LIST, faqPath));
 
+    const reviewPath = 'reviews';
+    const unsubReviews = onSnapshot(query(collection(db, reviewPath), orderBy('createdAt', 'desc')), (snap) => {
+      const items: any[] = [];
+      snap.forEach(d => items.push({ id: d.id, ...d.data() }));
+      setReviews(items);
+    }, (err) => handleFirestoreError(err, OperationType.LIST, reviewPath));
+
     // 10. Email Lists
     const unsubWait = onSnapshot(collection(db, 'WaitlistUsers'), (snap) => {
       const items: any[] = [];
@@ -243,6 +280,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       unsubAdmins();
       unsubCollections();
       unsubFaqs();
+      unsubReviews();
       unsubWait();
       unsubRestock();
       unsubNews();
@@ -677,19 +715,87 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const saveTrackingInfo = async (e: React.FormEvent, orderId: string) => {
     e.preventDefault();
     try {
-      await updateDoc(doc(db, 'orders', orderId), {
+      const result = await postAdminJson(`/admin/orders/${orderId}/tracking`, {
         trackingNumber: trackingNumberForm.number,
-        carrier: trackingNumberForm.carrier,
-        fulfillmentStatus: 'shipped',
-        updatedAt: serverTimestamp()
+        carrier: trackingNumberForm.carrier
       });
-      triggerToast('Tracking credentials filed. Transit status changed to SHIPPED.');
+      triggerToast(result.emailSent ? 'Tracking saved and customer email sent.' : 'Tracking saved, but email failed to send.');
       setTrackingNumberForm({ number: '', carrier: '' });
       if (viewingOrder && viewingOrder.id === orderId) {
         setViewingOrder(prev => prev ? { ...prev, trackingNumber: trackingNumberForm.number, carrier: trackingNumberForm.carrier, fulfillmentStatus: 'shipped' } : null);
       }
-    } catch (e) {
-      handleFirestoreError(e, OperationType.UPDATE, `orders/${orderId}`);
+    } catch (e: any) {
+      triggerToast(e.message || 'Failed to save tracking information.', 'error');
+    }
+  };
+
+  const deleteCustomerAccount = (customer: Customer) => {
+    showConfirm(
+      'Delete customer account',
+      `Delete the customer login/profile for ${customer.email}? Order records will remain for tax and support history.`,
+      async () => {
+        try {
+          await postAdminJson('/admin/customers/delete', {
+            customerId: customer.id,
+            email: customer.email
+          });
+          triggerToast('Customer account deleted.');
+        } catch (err: any) {
+          triggerToast(err.message || 'Failed to delete customer account.', 'error');
+        }
+      },
+      'Delete'
+    );
+  };
+
+  const deleteReview = (reviewId: string) => {
+    showConfirm(
+      'Delete review',
+      'Delete this customer review permanently?',
+      async () => {
+        try {
+          await postAdminJson('/admin/reviews/delete', { reviewId });
+          triggerToast('Review deleted.');
+        } catch (err: any) {
+          triggerToast(err.message || 'Failed to delete review.', 'error');
+        }
+      },
+      'Delete'
+    );
+  };
+
+  const removeEmailListUser = (collectionName: 'WaitlistUsers' | 'RestockUsers' | 'Newsletter', id: string, email: string) => {
+    showConfirm(
+      'Remove email',
+      `Remove ${email || id} from this email list?`,
+      async () => {
+        try {
+          await deleteDoc(doc(db, collectionName, id));
+          triggerToast('Email removed from list.');
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, `${collectionName}/${id}`);
+        }
+      },
+      'Remove'
+    );
+  };
+
+  const sendMassEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMassEmailSending(true);
+    try {
+      const result = await postAdminJson('/admin/email-lists/send', {
+        list: massEmailList,
+        subject: massEmailSubject,
+        body: massEmailBody
+      });
+      triggerToast(`Email sent to ${result.sent} recipients${result.failed ? ` (${result.failed} failed)` : ''}.`);
+      setMassEmailSubject('');
+      setMassEmailBody('');
+    } catch (err: any) {
+      triggerToast(err.message || 'Failed to send email.', 'error');
+    } finally {
+      setMassEmailSending(false);
     }
   };
 
@@ -890,19 +996,28 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       return d;
     })();
 
+    const crossesYear = chartStart.getFullYear() !== chartEnd.getFullYear();
+    const daySpan = Math.ceil((chartEnd.getTime() - chartStart.getTime()) / (1000 * 60 * 60 * 24));
+    const useYearLabels = crossesYear || daySpan > 330;
+    const makeDateKey = (date: Date) => date.toISOString().slice(0, 10);
+    const makeDateLabel = (date: Date) => date.toLocaleDateString('en-US', useYearLabels
+      ? { month: 'short', day: 'numeric', year: '2-digit' }
+      : { month: 'short', day: 'numeric' }
+    );
+
     for (let d = new Date(chartStart); d <= chartEnd; d.setDate(d.getDate() + 1)) {
-      const label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      dailyMap[label] = { date: label, revenue: 0, orders: 0 };
+      const key = makeDateKey(d);
+      dailyMap[key] = { date: makeDateLabel(d), revenue: 0, orders: 0 };
     }
 
     rangedOrders.forEach(o => {
       const oDate = getOrderDate(o);
       if (!oDate) return;
       
-      const label = oDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      if (dailyMap[label]) {
-        dailyMap[label].revenue += o.total;
-        dailyMap[label].orders += 1;
+      const key = makeDateKey(oDate);
+      if (dailyMap[key]) {
+        dailyMap[key].revenue += o.total;
+        dailyMap[key].orders += 1;
       }
     });
 
@@ -961,6 +1076,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     { id: 'orders', label: 'Orders', Icon: ShoppingBag },
     { id: 'revenue', label: 'Revenue', Icon: BarChart3 },
     { id: 'customers', label: 'Customers', Icon: Users },
+    { id: 'reviews', label: 'Reviews', Icon: Star },
     { id: 'emails', label: 'Email Lists', Icon: Mail },
     { id: 'faq', label: 'FAQ Manager', Icon: HelpCircle },
     { id: 'settings', label: 'Settings', Icon: Settings2 }
@@ -1948,7 +2064,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
               {/* CUSTOMERS TABLE */}
               <div className="bg-brand-gray border border-white/5 rounded overflow-x-auto">
-                <table className="w-full min-w-[860px] lg:min-w-full table-fixed text-left font-mono text-xs text-white/50 border-collapse">
+                <table className="w-full min-w-[960px] lg:min-w-full table-fixed text-left font-mono text-xs text-white/50 border-collapse">
                   <thead>
                     <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
                       <th className="py-4 px-6 font-semibold">User shopper</th>
@@ -1956,6 +2072,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       <th className="py-4 px-6 font-semibold text-center font-medium">Baskets Checked Out</th>
                       <th className="py-4 px-6 font-semibold text-right">Total Spent</th>
                       <th className="py-4 px-6 font-semibold text-right">Last Order</th>
+                      <th className="py-4 px-6 font-semibold text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5">
@@ -1972,6 +2089,15 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                           <td className="py-4 px-6 text-right text-white/30">
                             {c.lastOrderAt?.seconds ? new Date(c.lastOrderAt.seconds * 1000).toLocaleDateString() : 'Simulated Checkout'}
                           </td>
+                          <td className="py-4 px-6 text-right">
+                            <button
+                              onClick={() => deleteCustomerAccount(c)}
+                              className="inline-flex items-center gap-1.5 text-red-400 hover:text-red-300 uppercase tracking-widest text-[9px] cursor-pointer"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                              Delete
+                            </button>
+                          </td>
                         </tr>
                       ))}
                   </tbody>
@@ -1980,9 +2106,111 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
             </motion.div>
           )}
 
+          {/* TAB 8.25: REVIEWS */}
+          {activeTab === 'reviews' && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+                <div>
+                  <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Customer Reviews</h3>
+                  <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest mt-1">Sort by product and remove reviews when needed.</p>
+                </div>
+                <select
+                  value={reviewProductFilter}
+                  onChange={(e) => setReviewProductFilter(e.target.value)}
+                  className="w-full sm:w-72 bg-brand-gray border border-white/5 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none"
+                >
+                  <option value="">All Products</option>
+                  {products.map(product => (
+                    <option key={product.id} value={product.id}>{product.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="bg-brand-gray border border-white/5 rounded overflow-hidden">
+                <div className="divide-y divide-white/5">
+                  {reviews
+                    .filter(review => !reviewProductFilter || review.productId === reviewProductFilter)
+                    .map(review => {
+                      const product = products.find(p => p.id === review.productId);
+                      return (
+                        <div key={review.id} className="p-5 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+                          <div className="space-y-2 min-w-0">
+                            <div className="flex flex-wrap items-center gap-2 text-[9px] uppercase tracking-widest">
+                              <span className="text-[#d6cbbc]">{product?.name || review.productName || 'Unknown Product'}</span>
+                              <span className="text-white/25">/</span>
+                              <span className="text-white/45">{review.userName || review.customerName || review.customerEmail || 'Customer'}</span>
+                              {review.edited && <span className="rounded bg-white/10 px-2 py-0.5 text-white/60">Edited</span>}
+                            </div>
+                            <div className="text-white text-xs uppercase tracking-widest">{Number(review.rating || 0)} / 5 Stars</div>
+                            <p className="text-white/65 text-xs leading-relaxed max-w-3xl whitespace-pre-wrap">{review.comment}</p>
+                          </div>
+                          <button
+                            onClick={() => deleteReview(review.id)}
+                            className="inline-flex items-center gap-1.5 text-red-400 hover:text-red-300 uppercase tracking-widest text-[9px] cursor-pointer shrink-0"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            Delete Review
+                          </button>
+                        </div>
+                      );
+                    })}
+                  {reviews.filter(review => !reviewProductFilter || review.productId === reviewProductFilter).length === 0 && (
+                    <div className="p-8 text-center text-white/30 uppercase tracking-widest font-mono text-[10px]">No reviews found.</div>
+                  )}
+                </div>
+              </div>
+            </motion.div>
+          )}
+
           {/* TAB 8.5: EMAIL LISTS */}
           {activeTab === 'emails' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
+              <form onSubmit={sendMassEmail} className="bg-brand-gray border border-white/10 rounded p-6 space-y-5">
+                <div className="flex flex-col lg:flex-row lg:items-end gap-4">
+                  <div className="flex-1">
+                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Send To</label>
+                    <select
+                      value={massEmailList}
+                      onChange={(e) => setMassEmailList(e.target.value as any)}
+                      className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none"
+                    >
+                      <option value="newsletter">Newsletter</option>
+                      <option value="waitlist">Waitlist</option>
+                      <option value="restock">Restock</option>
+                    </select>
+                  </div>
+                  <div className="flex-[2]">
+                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Subject Line</label>
+                    <input
+                      value={massEmailSubject}
+                      onChange={(e) => setMassEmailSubject(e.target.value)}
+                      placeholder="Subject"
+                      className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Message Body</label>
+                  <textarea
+                    value={massEmailBody}
+                    onChange={(e) => setMassEmailBody(e.target.value)}
+                    rows={7}
+                    placeholder="Write the email message..."
+                    className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-xs leading-relaxed text-white focus:outline-none resize-y"
+                  />
+                </div>
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={massEmailSending}
+                    className="bg-white hover:bg-neutral-200 disabled:bg-white/40 text-black px-6 py-3 rounded text-xs font-mono uppercase tracking-[0.2em] font-semibold flex items-center justify-center gap-2 cursor-pointer transition"
+                  >
+                    <Mail className="h-4 w-4" />
+                    {massEmailSending ? 'Sending...' : 'Send Email'}
+                  </button>
+                </div>
+              </form>
+
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 
                 {/* WAITLIST */}
@@ -1990,8 +2218,11 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   <h3 className="font-mono text-xs uppercase tracking-widest text-white/80 mb-4 flex items-center gap-2"><Mail className="h-4 w-4"/> Waitlist Users ({waitlistUsers.length})</h3>
                   <div className="space-y-2 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
                     {waitlistUsers.map((u, i) => (
-                      <div key={i} className="text-[10px] font-mono text-white/60 bg-black/40 p-2 rounded border border-white/5 truncate">
-                        {u.email}
+                      <div key={u.id || i} className="text-[10px] font-mono text-white/60 bg-black/40 p-2 rounded border border-white/5 flex items-center justify-between gap-2">
+                        <span className="truncate">{u.email}</span>
+                        <button onClick={() => removeEmailListUser('WaitlistUsers', u.id, u.email)} className="text-red-400 hover:text-red-300 shrink-0 cursor-pointer" aria-label="Remove waitlist email">
+                          <X className="h-3 w-3" />
+                        </button>
                       </div>
                     ))}
                     {waitlistUsers.length === 0 && <div className="text-[9px] text-white/30 uppercase">No entries</div>}
@@ -2003,8 +2234,11 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   <h3 className="font-mono text-xs uppercase tracking-widest text-white/80 mb-4 flex items-center gap-2"><Mail className="h-4 w-4"/> Restock Alerts ({restockUsers.length})</h3>
                   <div className="space-y-2 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
                     {restockUsers.map((u, i) => (
-                      <div key={i} className="text-[10px] font-mono text-white/60 bg-black/40 p-2 rounded border border-white/5 truncate">
-                        {u.email}
+                      <div key={u.id || i} className="text-[10px] font-mono text-white/60 bg-black/40 p-2 rounded border border-white/5 flex items-center justify-between gap-2">
+                        <span className="truncate">{u.email}</span>
+                        <button onClick={() => removeEmailListUser('RestockUsers', u.id, u.email)} className="text-red-400 hover:text-red-300 shrink-0 cursor-pointer" aria-label="Remove restock email">
+                          <X className="h-3 w-3" />
+                        </button>
                       </div>
                     ))}
                     {restockUsers.length === 0 && <div className="text-[9px] text-white/30 uppercase">No entries</div>}
@@ -2016,8 +2250,11 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   <h3 className="font-mono text-xs uppercase tracking-widest text-white/80 mb-4 flex items-center gap-2"><Mail className="h-4 w-4"/> Newsletter ({newsletterUsers.length})</h3>
                   <div className="space-y-2 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
                     {newsletterUsers.map((u, i) => (
-                      <div key={i} className="text-[10px] font-mono text-white/60 bg-black/40 p-2 rounded border border-white/5 truncate">
-                        {u.email}
+                      <div key={u.id || i} className="text-[10px] font-mono text-white/60 bg-black/40 p-2 rounded border border-white/5 flex items-center justify-between gap-2">
+                        <span className="truncate">{u.email}</span>
+                        <button onClick={() => removeEmailListUser('Newsletter', u.id, u.email)} className="text-red-400 hover:text-red-300 shrink-0 cursor-pointer" aria-label="Remove newsletter email">
+                          <X className="h-3 w-3" />
+                        </button>
                       </div>
                     ))}
                     {newsletterUsers.length === 0 && <div className="text-[9px] text-white/30 uppercase">No entries</div>}

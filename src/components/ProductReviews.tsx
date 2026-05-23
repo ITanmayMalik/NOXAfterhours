@@ -8,8 +8,9 @@ import {
   where,
   getDocs,
   addDoc,
+  doc,
+  updateDoc,
   serverTimestamp,
-  orderBy
 } from 'firebase/firestore';
 import { Star, StarOff, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { navigateTo } from '../lib/navigation';
@@ -27,6 +28,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
   // Review Form state
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
+  const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -82,19 +84,32 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
     setSuccess(false);
 
     try {
-      await addDoc(collection(db, 'reviews'), {
-        productId,
-        userId: user.uid,
-        customerId: user.uid,
-        userName: user.displayName || user.email?.split('@')[0] || 'Nox Member',
-        userEmail: user.email,
-        rating,
-        comment: comment.trim(),
-        createdAt: serverTimestamp()
-      });
+      if (editingReviewId) {
+        await updateDoc(doc(db, 'reviews', editingReviewId), {
+          rating,
+          comment: comment.trim(),
+          edited: true,
+          editedAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      } else {
+        await addDoc(collection(db, 'reviews'), {
+          productId,
+          productName: productToRender.name,
+          userId: user.uid,
+          customerId: user.uid,
+          userName: user.displayName || user.email?.split('@')[0] || 'Nox Member',
+          userEmail: user.email,
+          rating,
+          comment: comment.trim(),
+          edited: false,
+          createdAt: serverTimestamp()
+        });
+      }
 
       setComment('');
       setRating(5);
+      setEditingReviewId(null);
       setSuccess(true);
       await fetchReviews();
     } catch (err: any) {
@@ -103,6 +118,14 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const startEditReview = (review: any) => {
+    setEditingReviewId(review.id);
+    setRating(Number(review.rating || 5));
+    setComment(review.comment || '');
+    setSuccess(false);
+    setError(null);
   };
 
   // Calculate stats
@@ -162,7 +185,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
           <div className="border-t border-white/5 pt-6 space-y-4">
             {user ? (
               <form onSubmit={handleSubmitReview} className="space-y-4">
-                <span className="block text-[9.5px] uppercase tracking-widest text-[#d6cbbc] font-bold">WRITE A REVIEW</span>
+                <span className="block text-[9.5px] uppercase tracking-widest text-[#d6cbbc] font-bold">{editingReviewId ? 'EDIT YOUR REVIEW' : 'WRITE A REVIEW'}</span>
                 
                 {success && (
                   <div className="bg-green-950/20 border border-green-500/20 p-4 rounded flex items-start gap-2.5 text-xs text-green-400">
@@ -200,8 +223,21 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
                   disabled={submitting}
                   className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-[9px] uppercase tracking-[0.2em] font-bold cursor-pointer transition border-0"
                 >
-                  {submitting ? 'SENDING REVIEW...' : 'SUBMIT REVIEW'}
+                  {submitting ? 'SENDING REVIEW...' : editingReviewId ? 'SAVE REVIEW' : 'SUBMIT REVIEW'}
                 </button>
+                {editingReviewId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingReviewId(null);
+                      setComment('');
+                      setRating(5);
+                    }}
+                    className="w-full bg-white/5 hover:bg-white/10 text-white py-2.5 rounded font-mono text-[9px] uppercase tracking-[0.2em] font-bold cursor-pointer transition border border-white/10"
+                  >
+                    Cancel Edit
+                  </button>
+                )}
               </form>
             ) : (
               <div className="border border-white/5 bg-[#090909]/40 rounded p-6 text-center space-y-4">
@@ -252,9 +288,18 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
                         <span className="text-white font-bold text-xs uppercase">{rev.userName}</span>
                         <div className="flex items-center gap-2">
                           {renderStars(rev.rating)}
-                          <span className="text-[8px] text-white/30 uppercase tracking-widest">{dateStr}</span>
+                          <span className="text-[8px] text-white/30 uppercase tracking-widest">{dateStr}{rev.edited ? ' / Edited' : ''}</span>
                         </div>
                       </div>
+                      {user?.uid === rev.userId && (
+                        <button
+                          type="button"
+                          onClick={() => startEditReview(rev)}
+                          className="text-[8px] uppercase tracking-widest text-[#d6cbbc] hover:text-white cursor-pointer"
+                        >
+                          Edit
+                        </button>
+                      )}
                     </div>
                     <p className="text-[10px] text-white/60 leading-relaxed uppercase tracking-wider whitespace-pre-wrap">
                       {rev.comment}
