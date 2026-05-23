@@ -79,7 +79,7 @@ export default function PolicyDialog({
             <li>Worn, washed, altered, or customer-damaged items</li>
           </ul>
           <p className="text-white font-semibold uppercase mt-3">3. Customer Responsibility for Return Shipping</p>
-          <p>All approved returns must be shipped back at the <strong>customer’s expense</strong>. NOX. Afterhours does not cover return shipping costs unless otherwise agreed in writing. Original shipping fees are non-refundable.</p>
+          <p>All approved returns must be shipped back at the <strong>customer's expense</strong>. NOX. Afterhours does not cover return shipping costs unless otherwise agreed in writing. Original shipping fees are non-refundable unless otherwise required by law.</p>
           <p className="text-white font-semibold uppercase">4. Item Condition</p>
           <p>To qualify for a return, the item must be unworn, unwashed, unaltered, free from stains, odors, deodorant marks, pet hair, or customer-caused damage, and returned in original condition and packaging where possible.</p>
           <p className="text-white font-semibold uppercase">5. Proof Required</p>

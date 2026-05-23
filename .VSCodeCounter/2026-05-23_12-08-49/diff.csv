@@ -1,0 +1,17 @@
+"filename", "language", "PostCSS", "TypeScript JSX", "TypeScript", "JSON", "comment", "blank", "total"
+"c:\Users\Tanma\Documents\Codex\2026-05-20\itanmaymalik-noxafterhours-https-github-com-itanmaymalik\package-lock.json", "JSON", 0, 0, 0, 44, 0, 0, 44
+"c:\Users\Tanma\Documents\Codex\2026-05-20\itanmaymalik-noxafterhours-https-github-com-itanmaymalik\package.json", "JSON", 0, 0, 0, 1, 0, 0, 1
+"c:\Users\Tanma\Documents\Codex\2026-05-20\itanmaymalik-noxafterhours-https-github-com-itanmaymalik\server.ts", "TypeScript", 0, 0, 333, 0, 0, 23, 356
+"c:\Users\Tanma\Documents\Codex\2026-05-20\itanmaymalik-noxafterhours-https-github-com-itanmaymalik\src\App.tsx", "TypeScript JSX", 0, 3, 0, 0, 0, 0, 3
+"c:\Users\Tanma\Documents\Codex\2026-05-20\itanmaymalik-noxafterhours-https-github-com-itanmaymalik\src\components\AdminPanel.tsx", "TypeScript JSX", 0, 43, 0, 0, 0, 2, 45
+"c:\Users\Tanma\Documents\Codex\2026-05-20\itanmaymalik-noxafterhours-https-github-com-itanmaymalik\src\components\CartDrawer.tsx", "TypeScript JSX", 0, 7, 0, 0, 0, 0, 7
+"c:\Users\Tanma\Documents\Codex\2026-05-20\itanmaymalik-noxafterhours-https-github-com-itanmaymalik\src\components\CheckoutPage.tsx", "TypeScript JSX", 0, 144, 0, 0, -1, 12, 155
+"c:\Users\Tanma\Documents\Codex\2026-05-20\itanmaymalik-noxafterhours-https-github-com-itanmaymalik\src\components\CustomerAccount.tsx", "TypeScript JSX", 0, -4, 0, 0, 0, 3, -1
+"c:\Users\Tanma\Documents\Codex\2026-05-20\itanmaymalik-noxafterhours-https-github-com-itanmaymalik\src\components\Navbar.tsx", "TypeScript JSX", 0, 71, 0, 0, 0, 1, 72
+"c:\Users\Tanma\Documents\Codex\2026-05-20\itanmaymalik-noxafterhours-https-github-com-itanmaymalik\src\components\ProductCard.tsx", "TypeScript JSX", 0, 2, 0, 0, 0, 0, 2
+"c:\Users\Tanma\Documents\Codex\2026-05-20\itanmaymalik-noxafterhours-https-github-com-itanmaymalik\src\components\Restocking.tsx", "TypeScript JSX", 0, -13, 0, 0, 0, -1, -14
+"c:\Users\Tanma\Documents\Codex\2026-05-20\itanmaymalik-noxafterhours-https-github-com-itanmaymalik\src\components\Storefront.tsx", "TypeScript JSX", 0, 44, 0, 0, 0, 3, 47
+"c:\Users\Tanma\Documents\Codex\2026-05-20\itanmaymalik-noxafterhours-https-github-com-itanmaymalik\src\components\Waitlist.tsx", "TypeScript JSX", 0, -13, 0, 0, 0, -1, -14
+"c:\Users\Tanma\Documents\Codex\2026-05-20\itanmaymalik-noxafterhours-https-github-com-itanmaymalik\src\index.css", "PostCSS", 25, 0, 0, 0, 0, 4, 29
+"c:\Users\Tanma\Documents\Codex\2026-05-20\itanmaymalik-noxafterhours-https-github-com-itanmaymalik\src\lib\currency.tsx", "TypeScript JSX", 0, 87, 0, 0, 0, 11, 98
+"Total", "-", 25, 371, 333, 45, -1, 57, 830

@@ -7,6 +7,7 @@ import { collection, getDocs, onSnapshot, doc, setDoc, getDoc, serverTimestamp }
 import { Product, Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
 import { getApiUrl } from '../lib/api';
+import { useCurrency } from '../lib/currency';
 
 // Import our custom modular sub-components
 import Navbar from './Navbar';
@@ -121,6 +122,7 @@ const DEFAULT_FAQS = [
 ];
 
 export default function Storefront() {
+  const { currency, formatCurrency } = useCurrency();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
@@ -332,6 +334,7 @@ export default function Storefront() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const sessionId = params.get('session_id');
+    const paymentIntentId = params.get('payment_intent');
     const path = window.location.pathname;
 
     if ((path === '/order-confirmation' || path.startsWith('/order-confirmation/')) && sessionId) {
@@ -367,7 +370,46 @@ export default function Storefront() {
         setVerifyingSession(false);
       });
     }
-  }, [currentPath]);
+
+    if ((path === '/order-confirmation' || path.startsWith('/order-confirmation/')) && paymentIntentId && !sessionId) {
+      if (!checkoutAuthReady) return;
+      if (!checkoutCustomer) {
+        setVerificationError('Sign in to verify this payment and attach it to your order history.');
+        return;
+      }
+
+      setVerifyingSession(true);
+      setVerificationError(null);
+
+      checkoutCustomer.getIdToken()
+        .then((idToken) => fetch(getApiUrl('/api/checkout/verify-payment-intent'), {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`
+          },
+          body: JSON.stringify({ paymentIntentId })
+        }))
+        .then(async (res) => {
+          const text = await res.text();
+          const data = JSON.parse(text);
+          if (!res.ok) {
+            throw new Error(data.error || 'Failed to verify embedded payment.');
+          }
+          setStripeSuccessOrderNum(data.order?.orderNumber || 'NX-CONFIRMED');
+          setCart([]);
+          localStorage.removeItem('nox_cart_list');
+          window.history.replaceState({}, document.title, window.location.pathname);
+        })
+        .catch((err) => {
+          console.error('PaymentIntent verification failed:', err);
+          setVerificationError(err.message || 'Payment verification failed.');
+        })
+        .finally(() => {
+          setVerifyingSession(false);
+        });
+    }
+  }, [currentPath, checkoutAuthReady, checkoutCustomer]);
 
   // Load cart from localStorage
   useEffect(() => {
@@ -1147,11 +1189,11 @@ export default function Storefront() {
                     <div className="text-2xl font-bold tracking-tight text-white border-b border-white/5 pb-4">
                       {productToRender.salePrice > 0 && productToRender.salePrice < productToRender.price ? (
                         <div className="flex items-baseline gap-2.5">
-                          <span className="text-red-400 font-bold text-2xl">${productToRender.salePrice} CAD</span>
-                          <span className="text-xs text-white/30 line-through">${productToRender.price} CAD</span>
+                          <span className="text-red-400 font-bold text-2xl">{formatCurrency(productToRender.salePrice, { showCadNote: true })}</span>
+                          <span className="text-xs text-white/30 line-through">{formatCurrency(productToRender.price)}</span>
                         </div>
                       ) : (
-                        <span className="font-bold text-2xl">${productToRender.price} CAD</span>
+                        <span className="font-bold text-2xl">{formatCurrency(productToRender.price, { showCadNote: true })}</span>
                       )}
                     </div>
 
@@ -1371,7 +1413,7 @@ export default function Storefront() {
                           <span>Color: <span className="text-white">{item.color}</span></span>
                         </div>
                         <div className="text-[9px] font-semibold text-white/85 pt-1">
-                          ${((item.product.salePrice > 0 && item.product.salePrice < item.product.price) ? item.product.salePrice : item.product.price)} CAD
+                          {formatCurrency(((item.product.salePrice > 0 && item.product.salePrice < item.product.price) ? item.product.salePrice : item.product.price), { showCadNote: true })}
                         </div>
                       </div>
 
@@ -1426,22 +1468,27 @@ export default function Storefront() {
                   <div className="space-y-3 text-[9.5px] uppercase tracking-wider text-white/40">
                     <div className="flex flex-wrap justify-between gap-2 font-sans">
                       <span>Subtotal</span>
-                      <span className="text-white font-semibold">${cart.reduce((total, i) => {
+                      <span className="text-white font-semibold">{formatCurrency(cart.reduce((total, i) => {
                         const price = i.product.salePrice > 0 && i.product.salePrice < i.product.price ? i.product.salePrice : i.product.price;
                         return total + (price * i.quantity);
-                      }, 0).toFixed(2)} CAD</span>
+                      }, 0), { showCadNote: true })}</span>
                     </div>
                     <div className="flex flex-wrap justify-between gap-2">
                       <span>Flat Rate Shipping</span>
-                      <span className="text-white font-semibold">$25.00 CAD</span>
+                      <span className="text-white font-semibold">{formatCurrency(25, { showCadNote: true })}</span>
                     </div>
                     <div className="flex flex-wrap justify-between gap-2 border-t border-white/5 pt-3 text-white font-bold text-[10.5px]">
                       <span>TOTAL DUE</span>
-                      <span>${(cart.reduce((total, i) => {
+                      <span>{formatCurrency((cart.reduce((total, i) => {
                         const price = i.product.salePrice > 0 && i.product.salePrice < i.product.price ? i.product.salePrice : i.product.price;
                         return total + (price * i.quantity);
-                      }, 0) + 25).toFixed(2)} CAD</span>
+                      }, 0) + 25), { showCadNote: true })}</span>
                     </div>
+                    {currency !== 'CAD' && (
+                      <p className="text-[8px] leading-relaxed text-white/25 normal-case">
+                        Display prices are estimates. Checkout is charged in CAD.
+                      </p>
+                    )}
                   </div>
 
                   <button
@@ -1475,7 +1522,7 @@ export default function Storefront() {
                           </div>
                           <div className="flex-1 min-w-0">
                             <span className="block text-[9px] uppercase text-white/80 break-words font-bold">{product.name}</span>
-                            <span className="block text-[8px] text-white/35 mt-0.5">${product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price} CAD</span>
+                            <span className="block text-[8px] text-white/35 mt-0.5">{formatCurrency(product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price, { showCadNote: true })}</span>
                             <button
                               type="button"
                               disabled={product.isOutOfStock || product.inventory <= 0}
@@ -1718,7 +1765,7 @@ export default function Storefront() {
                       </ul>
                       <p className="text-red-400 font-bold font-mono text-[9.5px] uppercase tracking-wider mt-5">We do not accept returns for:</p>
                       <ul className="list-disc pl-5 mt-1.5 space-y-1 text-red-300/80">
-                        <li>Change of mind, buyer’s remorse, or personal styling preference.</li>
+                        <li>Change of mind, buyer's remorse, or personal styling preference.</li>
                         <li>Customer ordering the wrong size or wrong item at checkout.</li>
                         <li>Carrier shipping delays or missed logistics events.</li>
                         <li>Items purchased on sale, with promotional discount codes, or marked as final sale.</li>
@@ -1730,7 +1777,7 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">3. Customer Responsibility for Return Shipping</p>
                       <p className="mt-2 text-neutral-300">
-                        All approved returns must be shipped back at the <strong>customer’s expense</strong>. NOX. Afterhours does not cover return shipping costs or provide complimentary return address labels. Original shipping fees are completely non-refundable.
+                        All approved returns must be shipped back at the <strong>customer's expense</strong>. NOX. Afterhours does not cover return shipping costs or provide complimentary return address labels. Original shipping fees are completely non-refundable unless otherwise required by law.
                       </p>
                     </div>
 
@@ -1791,7 +1838,7 @@ export default function Storefront() {
                       </ul>
                       <p className="text-red-400 font-bold font-mono text-[9.5px] uppercase tracking-wider mt-5">Refunds are not provided for:</p>
                       <ul className="list-disc pl-5 mt-1.5 space-y-1 text-red-300/80">
-                        <li>Change of mind, buyer’s remorse, or personal styling preference.</li>
+                        <li>Change of mind, buyer's remorse, or personal styling preference.</li>
                         <li>Customer ordering the wrong size or wrong item at checkout.</li>
                         <li>Carrier shipping delays or customs processing delays.</li>
                         <li>Items purchased on sale, with promotional discount codes, or final sale.</li>
@@ -1956,7 +2003,7 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">4. Order Placement & Rules</p>
                       <p className="mt-2 text-neutral-300">
-                        We reserve the absolute right to limit, decline, or systematically cancel orders generated on suspicions of fraud, reseller activity, system exploits, incorrect customer addresses, or inventory failures. In case of cancellation post-charge, a complete financial credit will be returned to the sourcing card.
+                        We may limit, decline, or cancel orders where reasonably necessary because of suspected fraud, reseller activity, system abuse, incorrect customer addresses, inventory errors, payment issues, or legal restrictions. If an order is cancelled after payment is captured, any eligible refund will be returned to the original payment method.
                       </p>
                     </div>
 
@@ -1970,28 +2017,28 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">6. Shipping & Handover</p>
                       <p className="mt-2 text-neutral-300">
-                        Orders require <strong>3 to 5 business days</strong> to process before logistics handover. Delivery takes approximately <strong>7 to 14 business days</strong> for standard destinations. NOX. Afterhours is not responsible for postal carrier delays, customs delays, stolen drops, or lost tracking once the parcel leaves our containment facility.
+                        Orders require <strong>3 to 5 business days</strong> to process before carrier handoff. Delivery takes approximately <strong>7 to 14 business days</strong> for standard destinations. NOX. Afterhours is not responsible for carrier delays, customs delays, theft after delivery, or tracking delays once the parcel is handed to the carrier, except where applicable law requires otherwise.
                       </p>
                     </div>
 
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">7. User Accounts</p>
                       <p className="mt-2 text-neutral-300">
-                        Registered customers assume absolute accountability to safeguard their password and login credentials. NOX. Afterhours declines any liability for files or actions compromised by negligent credential storage.
+                        Registered customers are responsible for keeping their passwords and login credentials secure. Contact us immediately if you believe your account has been accessed without permission.
                       </p>
                     </div>
 
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">8. Intellectual Property & Prohibited Activities</p>
                       <p className="mt-2 text-neutral-300">
-                        All elements on this site—including graphic vectors, brand names, product photographs, layout styling, typographies, code blocks, and drop themes—belong exclusively to NOX. Afterhours. Any duplication, redistribution, reverse engineering, scraping, or utilization of assets without written permission is strictly prohibited.
+                        Site content, brand names, product photographs, graphics, layouts, and drop concepts belong to NOX. Afterhours, The NOX Projects, or their licensors. Copying, redistribution, scraping, reverse engineering, or commercial use of site assets without written permission is prohibited.
                       </p>
                     </div>
 
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">9. Limitation of Liability</p>
                       <p className="mt-2 text-neutral-300">
-                        To the maximum extent permitted by law, The NOX Projects, its owner, contractors, and NOX. Afterhours are not liable for indirect, incidental, special, punitive, or consequential damages resulting from site downtime, product delivery delays, service interruptions, or use of purchased garments. Our total liability for any claim related to a clothing order will not exceed the amount paid by the customer for that specific order.
+                        To the maximum extent permitted by law, The NOX Projects, its owner, contractors, and NOX. Afterhours are not liable for indirect, incidental, special, punitive, or consequential damages resulting from site downtime, carrier delays, service interruptions, or use of purchased garments. Our total liability for any claim related to a clothing order will not exceed the amount paid by the customer for that specific order, except where applicable consumer law provides a non-waivable remedy.
                       </p>
                     </div>
 
@@ -2264,7 +2311,7 @@ export default function Storefront() {
               <div className="space-y-2">
                 <div className="flex justify-between items-center text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold">
                   <span>Max Price</span>
-                  <span className="text-white font-bold">${filterPriceRange} CAD</span>
+                  <span className="text-white font-bold">{formatCurrency(filterPriceRange, { showCadNote: true, maximumFractionDigits: 0 })}</span>
                 </div>
                 <input
                   type="range"

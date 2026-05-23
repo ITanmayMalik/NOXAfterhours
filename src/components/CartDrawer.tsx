@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ShoppingBag, X, Plus, Minus, Trash, AlertCircle } from 'lucide-react';
 import { Product } from '../types';
+import { useCurrency } from '../lib/currency';
 
 export interface CartItem {
   product: Product;
@@ -31,6 +32,7 @@ export default function CartDrawer({
   wishlistProducts = [],
   onAddWishlistItem
 }: CartDrawerProps) {
+  const { currency, formatCurrency } = useCurrency();
   
   // Persist cart locally for guest users
   useEffect(() => {
@@ -219,7 +221,7 @@ export default function CartDrawer({
                                 <Trash className="h-3.5 w-3.5" />
                               </button>
                               <span className="font-mono text-[11px] text-white/90 font-medium break-words">
-                                ${currentPrice * item.quantity}
+                                {formatCurrency(currentPrice * item.quantity, { showCadNote: true })}
                               </span>
                             </div>
                           </div>
@@ -245,7 +247,7 @@ export default function CartDrawer({
                           </div>
                           <div className="flex-1 min-w-0">
                             <span className="font-display text-[10px] uppercase text-white/80 truncate block">{product.name}</span>
-                            <span className="font-mono text-[8.5px] text-white/35">${product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price} CAD</span>
+                            <span className="font-mono text-[8.5px] text-white/35">{formatCurrency(product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price, { showCadNote: true })}</span>
                           </div>
                           <button
                             type="button"
@@ -267,19 +269,24 @@ export default function CartDrawer({
                 <div className="bg-black/60 border-t border-white/10 p-6 space-y-4">
                   <div className="space-y-2 font-mono text-[9.5px] uppercase tracking-widest text-white/40">
                     <div className="flex flex-wrap justify-between gap-2">
-                      <span>SUBTOTAL (CAD)</span>
-                      <span className="text-white/90 font-semibold">${subtotal}</span>
+                      <span>SUBTOTAL ({currency})</span>
+                      <span className="text-white/90 font-semibold">{formatCurrency(subtotal, { showCadNote: true })}</span>
                     </div>
                     <div className="flex flex-wrap justify-between gap-2">
                       <span>ESTIMATED SHIPPING</span>
-                      <span className="text-white/90">$25.00</span>
+                      <span className="text-white/90">{formatCurrency(25, { showCadNote: true })}</span>
                     </div>
                     <div className="flex flex-wrap justify-between gap-2 text-xs text-white tracking-[0.15em] pt-2 border-t border-white/5">
                       <span>ESTIMATED TOTAL</span>
                       <span className="font-display font-semibold text-sm text-white">
-                        ${subtotal + 25} CAD
+                        {formatCurrency(subtotal + 25, { showCadNote: true })}
                       </span>
                     </div>
+                    {currency !== 'CAD' && (
+                      <p className="text-[8px] text-white/25 leading-relaxed">
+                        Display prices are estimates. Checkout is charged in CAD.
+                      </p>
+                    )}
                   </div>
 
                   <button

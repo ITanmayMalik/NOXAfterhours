@@ -1,19 +1,101 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft, CreditCard, ChevronRight, CheckCircle2, Ticket, Loader2, AlertCircle } from 'lucide-react';
+import { loadStripe, type StripePaymentElementOptions } from '@stripe/stripe-js';
+import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { CartItem } from './CartDrawer';
 import { getApiUrl } from '../lib/api';
 import { auth, db } from '../lib/firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { navigateTo } from '../lib/navigation';
+import { useCurrency } from '../lib/currency';
 
 interface CheckoutPageProps {
   cart: CartItem[];
   onBack: () => void;
 }
 
+const stripePublishableKey = ((import.meta as any).env || {}).VITE_STRIPE_PUBLISHABLE_KEY || '';
+const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
+
+function EmbeddedPaymentForm({
+  paymentIntentId,
+  onPaid,
+  onError
+}: {
+  paymentIntentId: string;
+  onPaid: (paymentIntentId: string) => Promise<void>;
+  onError: (message: string) => void;
+}) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [paying, setPaying] = useState(false);
+  const paymentElementOptions: StripePaymentElementOptions = {
+    layout: 'tabs'
+  };
+
+  const handlePaymentSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!stripe || !elements) return;
+
+    setPaying(true);
+    onError('');
+
+    const result = await stripe.confirmPayment({
+      elements,
+      redirect: 'if_required',
+      confirmParams: {
+        return_url: `${window.location.origin}/order-confirmation`
+      }
+    });
+
+    if (result.error) {
+      onError(result.error.message || 'Payment could not be completed.');
+      setPaying(false);
+      return;
+    }
+
+    const paidIntentId = result.paymentIntent?.id || paymentIntentId;
+    if (result.paymentIntent?.status === 'succeeded') {
+      try {
+        await onPaid(paidIntentId);
+      } catch (err: any) {
+        onError(err.message || 'Payment succeeded, but order verification failed. Contact support with your payment reference.');
+        setPaying(false);
+      }
+    } else {
+      onError(`Payment status: ${result.paymentIntent?.status || 'pending'}.`);
+      setPaying(false);
+    }
+  };
+
+  return (
+    <form onSubmit={handlePaymentSubmit} className="space-y-5">
+      <PaymentElement options={paymentElementOptions} />
+      <button
+        type="submit"
+        disabled={!stripe || !elements || paying}
+        className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/10 text-black disabled:text-white/30 py-4 rounded font-mono text-[10.5px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed font-bold transition duration-200"
+      >
+        {paying ? (
+          <>
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            PROCESSING PAYMENT...
+          </>
+        ) : (
+          <>
+            <CreditCard className="h-4 w-4" />
+            PAY SECURELY
+          </>
+        )}
+      </button>
+    </form>
+  );
+}
+
 export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
+  const { currency, formatCurrency } = useCurrency();
   // Customer shipping info
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -38,6 +120,8 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
   const [submittingCheckout, setSubmittingCheckout] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [acceptedLegalTerms, setAcceptedLegalTerms] = useState(false);
+  const [clientSecret, setClientSecret] = useState('');
+  const [paymentIntentId, setPaymentIntentId] = useState('');
 
   const getSubtotal = () => {
     return cart.reduce((acc, item) => {
@@ -288,9 +372,21 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
   const taxTotal = taxInfo ? Math.round(taxableBase * taxInfo.rate * 100) / 100 : 0;
   const finalTotal = Math.round((taxableBase + taxTotal) * 100) / 100;
 
-  // Submit checkout calls stripe checkout
+  useEffect(() => {
+    if (clientSecret) {
+      setClientSecret('');
+      setPaymentIntentId('');
+    }
+  }, [name, email, phone, street1, city, state, postal, country, acceptedLegalTerms, appliedPromo, cart.length]);
+
+  // Submit checkout creates a Stripe PaymentIntent and renders the secure Payment Element on this page.
   const handleStripeCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!stripePromise) {
+      setCheckoutError('Stripe publishable key is missing. Add VITE_STRIPE_PUBLISHABLE_KEY in your hosting environment.');
+      return;
+    }
+
     if (!currentUser) {
       setCheckoutError('Please create an account or sign in before checkout.');
       return;
@@ -335,7 +431,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
       };
 
       const idToken = await currentUser.getIdToken();
-      const targetUrl = getApiUrl('/api/checkout/create-session');
+      const targetUrl = getApiUrl('/api/checkout/create-payment-intent');
       const res = await fetch(targetUrl, {
         method: 'POST',
         headers: {
@@ -351,20 +447,40 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
 
       const data = JSON.parse(text);
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to initialize checkout session.');
+        throw new Error(data.error || 'Failed to initialize embedded checkout.');
       }
 
-      // Redirect to Stripe checkout
-      if (data.url) {
-        window.location.href = data.url;
+      if (data.clientSecret && data.paymentIntentId) {
+        setClientSecret(data.clientSecret);
+        setPaymentIntentId(data.paymentIntentId);
+        setSubmittingCheckout(false);
       } else {
-        throw new Error('No checkout URL received from server.');
+        throw new Error('No embedded payment details received from server.');
       }
     } catch (err: any) {
       console.error('Stripe request failure:', err);
       setCheckoutError(err.message);
       setSubmittingCheckout(false);
     }
+  };
+
+  const verifyEmbeddedPayment = async (paidPaymentIntentId: string) => {
+    if (!currentUser) throw new Error('Customer session expired. Sign in again to verify the order.');
+    const idToken = await currentUser.getIdToken();
+    const res = await fetch(getApiUrl('/api/checkout/verify-payment-intent'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${idToken}`
+      },
+      body: JSON.stringify({ paymentIntentId: paidPaymentIntentId })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Payment succeeded, but order verification failed.');
+    }
+    const orderNumber = data.order?.orderNumber || paidPaymentIntentId;
+    window.location.href = `/order-confirmation?payment_success=true&order_id=${encodeURIComponent(orderNumber)}`;
   };
 
   return (
@@ -559,19 +675,53 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
                 {submittingCheckout ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    OPENING CHECKOUT...
+                    PREPARING PAYMENT...
                   </>
                 ) : (
                   <>
                     <CreditCard className="h-4 w-4" />
-                    PROCEED TO CHECKOUT
+                    {clientSecret ? 'UPDATE SECURE PAYMENT' : 'CONTINUE TO SECURE PAYMENT'}
                   </>
                 )}
               </button>
-              <span className="block text-[8px] text-white/20 uppercase tracking-widest text-center mt-3">Secure payments processed by Stripe.</span>
+              <span className="block text-[8px] text-white/20 uppercase tracking-widest text-center mt-3">Secure payment fields load below and are processed by Stripe.</span>
             </div>
 
           </form>
+
+          {clientSecret && stripePromise && (
+            <div className="border border-white/10 bg-[#090909] rounded p-5 sm:p-6 space-y-4">
+              <div>
+                <h4 className="font-display font-light text-lg tracking-wide uppercase text-white/95">PAYMENT DETAILS</h4>
+                <p className="text-[9px] text-white/35 tracking-widest uppercase mt-1">
+                  Enter payment details here. Card information is sent directly to Stripe, not stored by NOX.
+                </p>
+              </div>
+              <Elements
+                stripe={stripePromise}
+                options={{
+                  clientSecret,
+                  appearance: {
+                    theme: 'night',
+                    variables: {
+                      colorPrimary: '#ffffff',
+                      colorBackground: '#090909',
+                      colorText: '#ffffff',
+                      colorDanger: '#f87171',
+                      borderRadius: '6px',
+                      fontFamily: 'Inter, system-ui, sans-serif'
+                    }
+                  }
+                }}
+              >
+                <EmbeddedPaymentForm
+                  paymentIntentId={paymentIntentId}
+                  onPaid={verifyEmbeddedPayment}
+                  onError={(message) => setCheckoutError(message || null)}
+                />
+              </Elements>
+            </div>
+          )}
 
         </div>
 
@@ -600,7 +750,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
                       <span className="text-white/40">QTY: {item.quantity}</span>
-                      <span className="text-white font-medium">${price * item.quantity}</span>
+                      <span className="text-white font-medium">{formatCurrency(price * item.quantity, { showCadNote: true })}</span>
                     </div>
                   </div>
                 </div>
@@ -616,7 +766,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
               <div className="bg-green-950/20 border border-green-500/20 p-3 rounded flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-[10px] text-green-400 font-bold uppercase tracking-wider min-w-0">
                   <CheckCircle2 className="h-4 w-4" />
-                  <span>{appliedPromo.code} RECEIVED (-${discountAmount})</span>
+                  <span>{appliedPromo.code} RECEIVED (-{formatCurrency(discountAmount, { showCadNote: true })})</span>
                 </div>
                 <button
                   type="button"
@@ -659,25 +809,25 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
           <div className="pt-4 border-t border-white/5 space-y-2.5 font-mono text-[9.5px] uppercase tracking-widest text-white/40">
             <div className="flex flex-wrap justify-between gap-2">
               <span>SUBTOTAL</span>
-              <span className="text-white/95">${subtotal.toFixed(2)}</span>
+              <span className="text-white/95">{formatCurrency(subtotal, { showCadNote: true })}</span>
             </div>
             
             {discountAmount > 0 && (
               <div className="flex flex-wrap justify-between gap-2 text-green-400">
                 <span>DISCOUNT</span>
-                <span>-${discountAmount.toFixed(2)}</span>
+                <span>-{formatCurrency(discountAmount, { showCadNote: true })}</span>
               </div>
             )}
 
             <div className="flex flex-wrap justify-between gap-2">
               <span>SHIPPING (FLAT RATE)</span>
-              <span className="text-white/95">${shippingTotal.toFixed(2)}</span>
+              <span className="text-white/95">{formatCurrency(shippingTotal, { showCadNote: true })}</span>
             </div>
 
             {taxInfo ? (
               <div className="flex flex-wrap justify-between gap-2">
                 <span>{taxInfo.label.toUpperCase()}</span>
-                <span className="text-white/95">${taxTotal.toFixed(2)}</span>
+                <span className="text-white/95">{formatCurrency(taxTotal, { showCadNote: true })}</span>
               </div>
             ) : (
               <div className="flex flex-wrap justify-between gap-2 text-white/25">
@@ -688,8 +838,13 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
 
             <div className="flex flex-wrap justify-between gap-2 text-xs text-white border-t border-white/5 pt-3 font-semibold tracking-widest">
               <span>TOTAL</span>
-              <span className="font-display font-bold text-sm text-white">${finalTotal.toFixed(2)} CAD</span>
+              <span className="font-display font-bold text-sm text-white">{formatCurrency(finalTotal, { showCadNote: true })}</span>
             </div>
+            {currency !== 'CAD' && (
+              <p className="text-[8px] leading-relaxed text-white/25">
+                Display currency is estimated. Your card is charged in CAD by Stripe.
+              </p>
+            )}
           </div>
 
         </div>

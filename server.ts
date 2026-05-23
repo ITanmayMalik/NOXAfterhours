@@ -233,6 +233,11 @@ async function handleStripeWebhook(req: express.Request, res: express.Response) 
       await finalizePaidOrder(session);
     }
 
+    if (event.type === 'payment_intent.succeeded') {
+      const paymentIntent = event.data.object as Stripe.PaymentIntent;
+      await finalizePaidPaymentIntent(paymentIntent);
+    }
+
     res.json({ received: true, verified: true });
   } catch (err: any) {
     console.error('Webhook signature verification failed:', err.message);
@@ -369,6 +374,54 @@ async function requireAdminUser(req: express.Request, res: express.Response, nex
 // API: Health Checker
 app.get('/api/health', (req, res) => {
   res.json({ status: 'healthy', stripeConfigured: !!process.env.STRIPE_SECRET_KEY });
+});
+
+const displayCurrencyCodes = ['USD', 'EUR', 'GBP', 'AUD', 'JPY', 'INR', 'MXN', 'BRL'];
+let currencyRateCache: { expiresAt: number; payload: any } | null = null;
+
+app.get('/api/currency/rates', rateLimit('currency-rates', 120, 15 * 60 * 1000), async (_req, res) => {
+  try {
+    const now = Date.now();
+    if (currencyRateCache && currencyRateCache.expiresAt > now) {
+      return res.json(currencyRateCache.payload);
+    }
+
+    const response = await fetch(`https://api.frankfurter.app/latest?from=CAD&to=${displayCurrencyCodes.join(',')}`, {
+      headers: { Accept: 'application/json' }
+    });
+
+    if (!response.ok) {
+      throw new Error(`Currency rate provider returned ${response.status}`);
+    }
+
+    const data = await response.json();
+    const rates = displayCurrencyCodes.reduce<Record<string, number>>((acc, code) => {
+      const rate = Number(data?.rates?.[code]);
+      if (!Number.isFinite(rate) || rate <= 0) {
+        throw new Error(`Missing ${code} exchange rate`);
+      }
+      acc[code] = rate;
+      return acc;
+    }, { CAD: 1 });
+
+    const payload = {
+      base: 'CAD',
+      rates,
+      date: data?.date || new Date().toISOString().slice(0, 10),
+      provider: 'Frankfurter',
+      cachedForSeconds: 600
+    };
+
+    currencyRateCache = {
+      expiresAt: now + 10 * 60 * 1000,
+      payload
+    };
+
+    res.json(payload);
+  } catch (error: any) {
+    console.error('Currency rates error:', error);
+    res.status(503).json({ error: error.message || 'Live currency rates are unavailable.' });
+  }
 });
 
 app.post('/api/contact', rateLimit('contact', 5, 15 * 60 * 1000), async (req, res) => {
@@ -907,7 +960,23 @@ app.post('/api/checkout/create-session', rateLimit('checkout-create-session', 15
       line_items: stripeLineItems,
       mode: 'payment',
       shipping_address_collection: {
-        allowed_countries: ['CA', 'US', 'GB', 'FR', 'DE'], // Canada-centric billing/shipping
+        allowed_countries: [
+          'AC', 'AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AO', 'AQ', 'AR', 'AT', 'AU', 'AW', 'AX', 'AZ',
+          'BA', 'BB', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BJ', 'BL', 'BM', 'BN', 'BO', 'BQ', 'BR', 'BS',
+          'BT', 'BV', 'BW', 'BY', 'BZ', 'CA', 'CD', 'CF', 'CG', 'CH', 'CI', 'CK', 'CL', 'CM', 'CN', 'CO',
+          'CR', 'CV', 'CW', 'CY', 'CZ', 'DE', 'DJ', 'DK', 'DM', 'DO', 'DZ', 'EC', 'EE', 'EG', 'EH', 'ER',
+          'ES', 'ET', 'FI', 'FJ', 'FK', 'FO', 'FR', 'GA', 'GB', 'GD', 'GE', 'GF', 'GG', 'GH', 'GI', 'GL',
+          'GM', 'GN', 'GP', 'GQ', 'GR', 'GS', 'GT', 'GU', 'GW', 'GY', 'HK', 'HN', 'HR', 'HT', 'HU', 'ID',
+          'IE', 'IL', 'IM', 'IN', 'IO', 'IQ', 'IS', 'IT', 'JE', 'JM', 'JO', 'JP', 'KE', 'KG', 'KH', 'KI',
+          'KM', 'KN', 'KR', 'KW', 'KY', 'KZ', 'LA', 'LB', 'LC', 'LI', 'LK', 'LR', 'LS', 'LT', 'LU', 'LV',
+          'LY', 'MA', 'MC', 'MD', 'ME', 'MF', 'MG', 'MK', 'ML', 'MM', 'MN', 'MO', 'MQ', 'MR', 'MS', 'MT',
+          'MU', 'MV', 'MW', 'MX', 'MY', 'MZ', 'NA', 'NC', 'NE', 'NG', 'NI', 'NL', 'NO', 'NP', 'NR', 'NU',
+          'NZ', 'OM', 'PA', 'PE', 'PF', 'PG', 'PH', 'PK', 'PL', 'PM', 'PN', 'PR', 'PS', 'PT', 'PY', 'QA',
+          'RE', 'RO', 'RS', 'RU', 'RW', 'SA', 'SB', 'SC', 'SD', 'SE', 'SG', 'SH', 'SI', 'SJ', 'SK', 'SL',
+          'SM', 'SN', 'SO', 'SR', 'SS', 'ST', 'SV', 'SX', 'SZ', 'TA', 'TC', 'TD', 'TF', 'TG', 'TH', 'TJ',
+          'TK', 'TL', 'TM', 'TN', 'TO', 'TR', 'TT', 'TV', 'TW', 'TZ', 'UA', 'UG', 'US', 'UY', 'UZ', 'VA',
+          'VC', 'VE', 'VG', 'VN', 'VU', 'WF', 'WS', 'XK', 'YE', 'YT', 'ZA', 'ZM', 'ZW', 'ZZ'
+        ],
       },
       metadata: sessionMetadata,
       success_url: `${hostUrl}/order-confirmation?session_id={CHECKOUT_SESSION_ID}`,
@@ -996,6 +1065,129 @@ app.post('/api/account/delete', rateLimit('account-delete', 5, 15 * 60 * 1000), 
   } catch (err: any) {
     console.error('Account deletion error:', err);
     res.status(500).json({ error: err.message || 'Failed to delete account.' });
+  }
+});
+
+app.post('/api/checkout/create-payment-intent', rateLimit('checkout-create-payment-intent', 15, 15 * 60 * 1000), async (req, res) => {
+  try {
+    const { items, discountCode } = req.body;
+    const customerInfo = { ...(req.body.customerInfo || {}) };
+    const authHeader = String(req.headers.authorization || '');
+    const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+
+    if (!idToken) {
+      return res.status(401).json({ error: 'Please create an account or sign in before checkout.' });
+    }
+
+    const decodedToken = await admin.auth().verifyIdToken(idToken);
+    if (!decodedToken.uid || !decodedToken.email) {
+      return res.status(401).json({ error: 'A verified customer account is required before checkout.' });
+    }
+
+    customerInfo.email = String(decodedToken.email).toLowerCase().trim();
+
+    if (customerInfo.legalAccepted !== true) {
+      return res.status(400).json({ error: 'Checkout requires agreement to the Terms of Service and Privacy Policy of The NOX Projects.' });
+    }
+
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'Cart is empty. Checkout requires items.' });
+    }
+
+    const validation = await validateCartItems(items);
+    if (!validation.valid) {
+      return res.status(400).json({ error: validation.reason });
+    }
+
+    let discountAmount = 0;
+    if (discountCode) {
+      const discountVal = await validateDiscountCode(discountCode, validation.subtotal);
+      if (discountVal.valid && discountVal.discount) {
+        discountAmount = discountVal.discount;
+      }
+    }
+
+    const shippingTotal = 25;
+    const taxInfo = getCanadianClothingTaxRateAndLabel(customerInfo?.state, customerInfo?.country);
+    const taxableBase = Math.max(0, validation.subtotal - discountAmount + shippingTotal);
+    const taxTotal = Math.round(taxableBase * taxInfo.rate * 100) / 100;
+    const finalTotal = Math.round((taxableBase + taxTotal) * 100) / 100;
+
+    const stripe = getStripe();
+    const shippingAddress = {
+      addressLine1: customerInfo?.addressLine1 || '',
+      addressLine2: customerInfo?.addressLine2 || '',
+      city: customerInfo?.city || '',
+      state: customerInfo?.state || '',
+      postalCode: customerInfo?.postalCode || '',
+      country: customerInfo?.country || 'Canada'
+    };
+
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: Math.round(finalTotal * 100),
+      currency: 'cad',
+      automatic_payment_methods: { enabled: true },
+      receipt_email: customerInfo.email,
+      description: 'NOX. Afterhours clothing order',
+      metadata: {
+        noxCheckoutType: 'payment_element',
+        customerEmail: customerInfo.email,
+        subtotal: validation.subtotal.toString(),
+        discountTotal: discountAmount.toString(),
+        shippingTotal: shippingTotal.toString(),
+        taxTotal: taxTotal.toString(),
+        total: finalTotal.toString()
+      },
+      shipping: {
+        name: customerInfo?.name || 'NOX Customer',
+        phone: customerInfo?.phone || undefined,
+        address: {
+          line1: shippingAddress.addressLine1,
+          line2: shippingAddress.addressLine2 || undefined,
+          city: shippingAddress.city,
+          state: shippingAddress.state,
+          postal_code: shippingAddress.postalCode,
+          country: normalizeStripeCountryCode(shippingAddress.country)
+        }
+      }
+    });
+
+    await db.collection('pendingCheckouts').doc(paymentIntent.id).set({
+      paymentIntentId: paymentIntent.id,
+      customerName: customerInfo?.name || 'NOX Customer',
+      customerEmail: customerInfo.email,
+      customerPhone: customerInfo?.phone || '',
+      shippingAddress,
+      billingAddress: shippingAddress,
+      items: validation.items,
+      subtotal: validation.subtotal,
+      discountCode: discountCode || '',
+      discountTotal: discountAmount,
+      shippingTotal,
+      taxTotal,
+      taxLabel: taxInfo.label,
+      total: finalTotal,
+      currency: 'CAD',
+      status: 'pending',
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    res.json({
+      clientSecret: paymentIntent.client_secret,
+      paymentIntentId: paymentIntent.id,
+      totals: {
+        subtotal: validation.subtotal,
+        discountTotal: discountAmount,
+        shippingTotal,
+        taxTotal,
+        taxLabel: taxInfo.label,
+        total: finalTotal
+      }
+    });
+  } catch (error: any) {
+    console.error('PaymentIntent creation error:', error);
+    res.status(500).json({ error: error.message || 'Failed to initialize embedded payment.' });
   }
 });
 
@@ -1319,6 +1511,32 @@ app.post('/api/checkout/verify-session', rateLimit('checkout-verify-session', 30
   }
 });
 
+app.post('/api/checkout/verify-payment-intent', rateLimit('checkout-verify-payment-intent', 30, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+  try {
+    const paymentIntentId = String(req.body?.paymentIntentId || '').trim();
+    if (!paymentIntentId) {
+      return res.status(400).json({ error: 'PaymentIntent ID is required.' });
+    }
+
+    const stripe = getStripe();
+    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+    if (paymentIntent.status !== 'succeeded') {
+      return res.status(400).json({ error: `Payment is not completed. Payment status: ${paymentIntent.status}` });
+    }
+
+    const orderRecord = await finalizePaidPaymentIntent(paymentIntent);
+    res.json({
+      success: true,
+      order: {
+        orderNumber: (orderRecord as any).orderNumber
+      }
+    });
+  } catch (error: any) {
+    console.error('Verify PaymentIntent error:', error);
+    res.status(500).json({ error: error.message || 'Failed to verify embedded payment.' });
+  }
+});
+
 // --- HELPER DATABASE UTILITIES ---
 
 interface CartValidation {
@@ -1326,6 +1544,55 @@ interface CartValidation {
   reason?: string;
   subtotal: number;
   items: any[];
+}
+
+function getCanadianClothingTaxRateAndLabel(stateStr: string, countryStr: string) {
+  const normCountry = (countryStr || '').trim().toLowerCase();
+  const normState = (stateStr || '').trim().toUpperCase();
+  const isCanada = normCountry === 'canada' || normCountry === 'ca' || normCountry === '';
+
+  if (!isCanada) {
+    return { rate: 0, label: 'Export zero-rated (0%)' };
+  }
+
+  switch (normState) {
+    case 'ON': case 'ONTARIO':
+      return { rate: 0.13, label: 'HST (13%)' };
+    case 'NB': case 'NEW BRUNSWICK':
+    case 'NL': case 'NEWFOUNDLAND': case 'NEWFOUNDLAND AND LABRADOR':
+    case 'NS': case 'NOVA SCOTIA':
+    case 'PE': case 'PEI': case 'PRINCE EDWARD ISLAND':
+      return { rate: 0.15, label: 'HST (15%)' };
+    case 'AB': case 'ALBERTA':
+    case 'BC': case 'BRITISH COLUMBIA':
+    case 'SK': case 'SASKATCHEWAN':
+    case 'MB': case 'MANITOBA':
+    case 'QC': case 'QUEBEC': case 'QUÉBEC':
+    case 'YT': case 'YUKON':
+    case 'NT': case 'NORTHWEST TERRITORIES':
+    case 'NU': case 'NUNAVUT':
+    default:
+      return { rate: 0.05, label: 'GST (5%)' };
+  }
+}
+
+function normalizeStripeCountryCode(country: string) {
+  const normalized = (country || '').trim().toLowerCase();
+  const countryMap: Record<string, string> = {
+    canada: 'CA',
+    ca: 'CA',
+    'united states': 'US',
+    usa: 'US',
+    us: 'US',
+    'united kingdom': 'GB',
+    uk: 'GB',
+    gb: 'GB',
+    france: 'FR',
+    fr: 'FR',
+    germany: 'DE',
+    de: 'DE'
+  };
+  return countryMap[normalized] || (normalized.length === 2 ? normalized.toUpperCase() : undefined);
 }
 
 async function validateCartItems(items: any[]): Promise<CartValidation> {
@@ -1901,6 +2168,159 @@ async function finalizePaidOrder(session: Stripe.Checkout.Session) {
   }
 
   // Return generated order representation
+  return { id: orderRef.id, ...orderData };
+}
+
+async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
+  const existing = await db.collection('orders').where('stripePaymentIntentId', '==', paymentIntent.id).get();
+  if (!existing.empty) {
+    console.log('Order already written for PaymentIntent:', paymentIntent.id);
+    const existingRef = existing.docs[0].ref;
+    const existingOrder = { id: existingRef.id, ...existing.docs[0].data() };
+
+    if (!(existingOrder as any).confirmationEmailSent) {
+      try {
+        await sendOrderConfirmationEmail(existingOrder);
+        await existingRef.update({
+          confirmationEmailSent: true,
+          confirmationEmailSentAt: admin.firestore.FieldValue.serverTimestamp(),
+          confirmationEmailError: admin.firestore.FieldValue.delete(),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+      } catch (err: any) {
+        await existingRef.update({
+          confirmationEmailSent: false,
+          confirmationEmailError: err.message || String(err),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+      }
+    }
+
+    return existingOrder;
+  }
+
+  const pendingRef = db.collection('pendingCheckouts').doc(paymentIntent.id);
+  const pendingSnap = await pendingRef.get();
+  if (!pendingSnap.exists) {
+    console.error('PaymentIntent lacks pending checkout payload:', paymentIntent.id);
+    throw new Error('Missing pending checkout payload.');
+  }
+
+  const pending = pendingSnap.data() || {};
+  const items = Array.isArray(pending.items) ? pending.items : [];
+  if (items.length === 0) {
+    throw new Error('Pending checkout is missing order items.');
+  }
+
+  const orderNumber = await generateUniqueOrderNumber();
+  const orderData = {
+    orderNumber,
+    stripeSessionId: '',
+    stripePaymentIntentId: paymentIntent.id,
+    customerName: pending.customerName || paymentIntent.shipping?.name || 'NOX Customer',
+    customerEmail: String(pending.customerEmail || paymentIntent.receipt_email || '').toLowerCase().trim(),
+    customerPhone: pending.customerPhone || paymentIntent.shipping?.phone || '',
+    shippingAddress: pending.shippingAddress || {
+      addressLine1: paymentIntent.shipping?.address?.line1 || '',
+      addressLine2: paymentIntent.shipping?.address?.line2 || '',
+      city: paymentIntent.shipping?.address?.city || '',
+      state: paymentIntent.shipping?.address?.state || '',
+      postalCode: paymentIntent.shipping?.address?.postal_code || '',
+      country: paymentIntent.shipping?.address?.country || ''
+    },
+    billingAddress: pending.billingAddress || pending.shippingAddress || {},
+    items,
+    subtotal: Number(pending.subtotal || 0),
+    discountCode: pending.discountCode || '',
+    discountTotal: Number(pending.discountTotal || 0),
+    shippingTotal: Number(pending.shippingTotal || 0),
+    taxTotal: Number(pending.taxTotal || 0),
+    total: Number(pending.total || (paymentIntent.amount_received / 100)),
+    currency: 'CAD',
+    paymentStatus: 'paid',
+    fulfillmentStatus: 'unfulfilled',
+    confirmationEmailSent: false,
+    confirmationEmailError: '',
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  };
+
+  if (!orderData.customerEmail) {
+    throw new Error('Paid checkout is missing customer email.');
+  }
+
+  const batch = db.batch();
+  const orderRef = db.collection('orders').doc();
+  batch.set(orderRef, orderData);
+
+  for (const item of items) {
+    const productRef = db.collection('products').doc(item.productId);
+    batch.update(productRef, {
+      inventory: admin.firestore.FieldValue.increment(-item.quantity),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+  }
+
+  if (pending.discountCode) {
+    const discountRef = db.collection('discounts').doc(String(pending.discountCode).toUpperCase().trim());
+    batch.update(discountRef, {
+      usageCount: admin.firestore.FieldValue.increment(1),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+  }
+
+  batch.update(pendingRef, {
+    status: 'paid',
+    orderNumber,
+    orderId: orderRef.id,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+
+  await batch.commit();
+  console.log(`Embedded payment order ${orderNumber} securely persisted inside Firebase DB.`);
+
+  try {
+    const customerRef = db.collection('customers').doc(orderData.customerEmail);
+    const cSnap = await customerRef.get();
+    if (!cSnap.exists) {
+      await customerRef.set({
+        name: orderData.customerName,
+        email: orderData.customerEmail,
+        phone: orderData.customerPhone,
+        orderCount: 1,
+        totalSpent: orderData.total,
+        lastOrderAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+    } else {
+      await customerRef.update({
+        orderCount: admin.firestore.FieldValue.increment(1),
+        totalSpent: admin.firestore.FieldValue.increment(orderData.total),
+        lastOrderAt: admin.firestore.FieldValue.serverTimestamp(),
+        phone: orderData.customerPhone || cSnap.data()?.phone || ''
+      });
+    }
+  } catch (err) {
+    console.error('Customer profile synchronization failed:', err);
+  }
+
+  try {
+    await sendOrderConfirmationEmail(orderData);
+    await orderRef.update({
+      confirmationEmailSent: true,
+      confirmationEmailSentAt: admin.firestore.FieldValue.serverTimestamp(),
+      confirmationEmailError: admin.firestore.FieldValue.delete(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+  } catch (err: any) {
+    await orderRef.update({
+      confirmationEmailSent: false,
+      confirmationEmailError: err.message || String(err),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    console.error('Order confirmation email failed:', err);
+  }
+
   return { id: orderRef.id, ...orderData };
 }
 

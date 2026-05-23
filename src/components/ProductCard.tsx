@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Product } from '../types';
 import { navigateTo } from '../lib/navigation';
 import { Heart } from 'lucide-react';
+import { useCurrency } from '../lib/currency';
 
 interface ProductCardProps {
   product: Product;
@@ -15,6 +16,7 @@ interface ProductCardProps {
 export default function ProductCard({ product, onClick, isWishlisted = false, onToggleWishlist }: ProductCardProps) {
   const mainImage = product.images?.[0] || 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80';
   const hasSalePrice = product.salePrice > 0 && product.salePrice < product.price;
+  const { formatCurrency } = useCurrency();
 
   // Determine badges to display
   const badges: { text: string; bg: string; textCol: string }[] = [];
@@ -126,11 +128,11 @@ export default function ProductCard({ product, onClick, isWishlisted = false, on
           <div className="flex flex-row sm:flex-col items-baseline sm:items-end gap-2 sm:gap-0 shrink-0 font-sans text-sm sm:text-lg text-white">
             {hasSalePrice ? (
               <>
-                <span className="text-red-400 font-semibold">${product.salePrice}</span>
-                <span className="text-[12px] text-white/35 line-through">${product.price}</span>
+                <span className="text-red-400 font-semibold">{formatCurrency(product.salePrice, { showCadNote: true })}</span>
+                <span className="text-[12px] text-white/35 line-through">{formatCurrency(product.price)}</span>
               </>
             ) : (
-              <span>${product.price}</span>
+              <span>{formatCurrency(product.price, { showCadNote: true })}</span>
             )}
           </div>
         </div>

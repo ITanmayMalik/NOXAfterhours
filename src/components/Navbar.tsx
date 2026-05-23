@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Menu, X, ShoppingBag, ChevronDown, User, Search, Heart } from 'lucide-react';
 import { Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
+import { SUPPORTED_CURRENCIES, useCurrency, type DisplayCurrency } from '../lib/currency';
 
 interface NavbarProps {
   currentView: string;
@@ -30,6 +31,7 @@ export default function Navbar({
   const [mobileDropsOpen, setMobileDropsOpen] = useState(false);
   const [hoveredMenu, setHoveredMenu] = useState<'shop' | 'drops' | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const { currency, setCurrency, rates, ratesLoading } = useCurrency();
 
   const getPrioritySortValue = (item: { sortOrder?: number; priority?: number; displayOrder?: number; createdAt?: any }) => {
     const value = item.sortOrder ?? item.priority ?? item.displayOrder;
@@ -211,6 +213,18 @@ export default function Navbar({
 
         {/* Action Controls */}
         <div className="flex items-center gap-3 sm:gap-4">
+          <select
+            value={currency}
+            onChange={(e) => setCurrency(e.target.value as DisplayCurrency)}
+            className="hidden lg:block h-12 rounded-full bg-black/50 border border-white/10 px-3 text-[10px] font-mono uppercase tracking-[0.16em] text-white/75 cursor-pointer focus:outline-none focus:border-white/30"
+            aria-label="Display currency"
+            title={ratesLoading ? 'Loading live currency rates' : 'Display currency'}
+          >
+            {SUPPORTED_CURRENCIES.map((code) => (
+              <option key={code} value={code} disabled={code !== 'CAD' && !rates[code]}>{code}</option>
+            ))}
+          </select>
+
           <div className={`relative flex items-center transition-all ${searchOpen ? 'w-[170px] sm:w-[240px]' : 'w-12 sm:w-auto'}`}>
             {searchOpen ? (
               <div className="relative w-full">
@@ -417,7 +431,18 @@ export default function Navbar({
                 </button>
               );
             })}
-            <div className="mt-3 pt-4 border-t border-white/10 grid grid-cols-4 gap-3">
+            <div className="mt-3 pt-4 border-t border-white/10 space-y-3">
+              <select
+                value={currency}
+                onChange={(e) => setCurrency(e.target.value as DisplayCurrency)}
+                className="w-full rounded border border-white/10 bg-white/5 px-3 py-3 text-xs font-mono uppercase tracking-[0.18em] text-white"
+                aria-label="Display currency"
+              >
+                {SUPPORTED_CURRENCIES.map((code) => (
+                  <option key={code} value={code} disabled={code !== 'CAD' && !rates[code]}>{code}</option>
+                ))}
+              </select>
+              <div className="grid grid-cols-4 gap-3">
               <button
                 type="button"
                 onClick={() => {
@@ -462,6 +487,7 @@ export default function Navbar({
                   </span>
                 )}
               </button>
+              </div>
             </div>
           </motion.div>
         )}

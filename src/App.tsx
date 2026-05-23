@@ -13,6 +13,7 @@ import ModePolicyPage, { type PolicyKey } from './components/ModePolicyPage';
 import AdminLogin from './components/AdminLogin';
 import AdminPanel from './components/AdminPanel';
 import { Shield, Eye } from 'lucide-react';
+import { CurrencyProvider } from './lib/currency';
 
 export default function App() {
   const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(null);
@@ -262,7 +263,9 @@ export default function App() {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.5 }}
         >
-          {activeLayoutComponent}
+          <CurrencyProvider>
+            {activeLayoutComponent}
+          </CurrencyProvider>
         </motion.div>
       </AnimatePresence>
     </div>
