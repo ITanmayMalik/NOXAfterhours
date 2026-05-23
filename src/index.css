@@ -1,6 +1,15 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
 
+@font-face {
+  font-family: "MoonTime";
+  src: url("https://db.onlinewebfonts.com/t/657bc16f9d9e1138aedc238e69ff1983.woff2") format("woff2"),
+       url("https://db.onlinewebfonts.com/t/657bc16f9d9e1138aedc238e69ff1983.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Outfit", sans-serif;
@@ -104,6 +113,12 @@
 
   .nox-logo-on-dark {
     filter: invert(1) brightness(2);
+  }
+
+  .font-moontime {
+    font-family: "MoonTime", "Brush Script MT", cursive;
+    text-transform: none;
+    letter-spacing: 0;
   }
 
   @media (max-width: 520px) {

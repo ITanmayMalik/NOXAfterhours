@@ -866,7 +866,7 @@ export default function Storefront() {
                   transition={{ duration: 0.7, delay: 0.2 }}
                   className="font-display font-light text-4xl sm:text-6xl md:text-7xl uppercase tracking-[0.1em] text-white leading-none font-sans"
                 >
-                  AFTERHOURS <br/>
+                  <span className="font-moontime block normal-case tracking-normal text-[1.35em] leading-[0.82] text-white">afterhours</span>
                   <span className="font-medium text-neutral-300">CORE SERIES</span>
                 </motion.h1>
 

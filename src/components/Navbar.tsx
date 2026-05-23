@@ -99,7 +99,7 @@ export default function Navbar({
           onClick={() => handleLinkClick('home')} 
           className="flex items-center gap-1 cursor-pointer bg-transparent border-0 animate-fade-in"
         >
-          <img src="/nox-logo.png" alt="NOX AFTERHOURS." className="h-8 sm:h-10 w-auto nox-logo-on-dark" />
+          <img src="/nox-logo.png" alt="NOX AFTERHOURS." className="h-12 lg:h-14 w-auto nox-logo-on-dark" />
         </button>
 
         {/* Desktop Nav Items */}
@@ -241,7 +241,7 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="h-12 w-12 border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full flex items-center justify-center cursor-pointer bg-transparent text-white/75 hover:text-white transition"
+                className="h-12 w-12 border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full hidden lg:flex items-center justify-center cursor-pointer bg-transparent text-white/75 hover:text-white transition"
                 aria-label="Open product search"
                 title="Search"
               >
@@ -253,7 +253,7 @@ export default function Navbar({
           {/* Wishlist button */}
           <button
             onClick={() => handleLinkClick('wishlist')}
-            className={`h-12 w-12 items-center justify-center border rounded-full transition cursor-pointer bg-transparent flex ${
+            className={`h-12 w-12 items-center justify-center border rounded-full transition cursor-pointer bg-transparent hidden lg:flex ${
               currentView === 'wishlist'
                 ? 'border-white bg-white/15 text-white'
                 : 'border-white/10 hover:border-white/30 hover:bg-white/5 text-white/45 hover:text-white'
@@ -267,7 +267,7 @@ export default function Navbar({
           {/* Account button */}
           <button
             onClick={() => handleLinkClick('account')}
-            className={`h-12 w-12 items-center justify-center border rounded-full transition cursor-pointer bg-transparent flex ${
+            className={`h-12 w-12 items-center justify-center border rounded-full transition cursor-pointer bg-transparent hidden lg:flex ${
               currentView === 'account'
                 ? 'border-white bg-white/15 text-white'
                 : 'border-white/10 hover:border-white/30 hover:bg-white/5 text-white/45 hover:text-white'
@@ -281,7 +281,7 @@ export default function Navbar({
           {/* Cart button */}
           <button
             onClick={() => handleLinkClick('cart')}
-            className="group relative h-12 w-12 flex items-center justify-center border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full transition cursor-pointer bg-transparent text-white"
+            className="group relative h-12 w-12 hidden lg:flex items-center justify-center border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full transition cursor-pointer bg-transparent text-white"
             aria-label={`Cart with ${cartCount} item${cartCount === 1 ? '' : 's'}`}
             title="Cart"
           >
@@ -417,6 +417,52 @@ export default function Navbar({
                 </button>
               );
             })}
+            <div className="mt-3 pt-4 border-t border-white/10 grid grid-cols-4 gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchOpen(true);
+                  setMobileMenuOpen(false);
+                }}
+                className="h-12 rounded border border-white/10 hover:border-white/30 hover:bg-white/5 flex items-center justify-center text-white/70 hover:text-white cursor-pointer bg-transparent"
+                aria-label="Open product search"
+              >
+                <Search className="h-4.5 w-4.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLinkClick('wishlist')}
+                className={`h-12 rounded border flex items-center justify-center cursor-pointer bg-transparent ${
+                  currentView === 'wishlist' ? 'border-white bg-white/15 text-white' : 'border-white/10 text-white/70 hover:border-white/30 hover:bg-white/5 hover:text-white'
+                }`}
+                aria-label="Wishlist"
+              >
+                <Heart className={`h-4.5 w-4.5 ${currentView === 'wishlist' ? 'fill-current' : ''}`} />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLinkClick('account')}
+                className={`h-12 rounded border flex items-center justify-center cursor-pointer bg-transparent ${
+                  currentView === 'account' ? 'border-white bg-white/15 text-white' : 'border-white/10 text-white/70 hover:border-white/30 hover:bg-white/5 hover:text-white'
+                }`}
+                aria-label="Account"
+              >
+                <User className="h-4.5 w-4.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleLinkClick('cart')}
+                className="relative h-12 rounded border border-white/10 hover:border-white/30 hover:bg-white/5 flex items-center justify-center text-white/80 hover:text-white cursor-pointer bg-transparent"
+                aria-label={`Cart with ${cartCount} item${cartCount === 1 ? '' : 's'}`}
+              >
+                <ShoppingBag className="h-5 w-5" />
+                {cartCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-white text-black font-mono text-[10px] leading-5 text-center font-bold">
+                    {cartCount}
+                  </span>
+                )}
+              </button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
