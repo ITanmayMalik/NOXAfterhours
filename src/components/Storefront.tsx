@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Star, HelpCircle, Mail, Instagram, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon } from 'lucide-react';
 import { auth, db } from '../lib/firebase';
@@ -296,6 +296,92 @@ export default function Storefront() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
+  const customerCartLoadedRef = useRef(false);
+
+  const parseSavedCart = (value: string | null): CartItem[] => {
+    if (!value) return [];
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+      console.error('Failed to parse saved cart data:', e);
+      return [];
+    }
+  };
+
+  const parseSavedWishlist = (value: string | null): string[] => {
+    if (!value) return [];
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed.filter(item => typeof item === 'string') : [];
+    } catch (e) {
+      console.error('Failed to parse saved wishlist data:', e);
+      return [];
+    }
+  };
+
+  const mergeCartItems = (base: CartItem[], extra: CartItem[]): CartItem[] => {
+    const map = new Map<string, CartItem>();
+    const keyForItem = (item: CartItem) => `${item.product?.id || 'unknown'}::${item.size}::${item.color}`;
+
+    const addItem = (item: CartItem) => {
+      if (!item.product?.id) return;
+      const key = keyForItem(item);
+      const existing = map.get(key);
+      if (!existing) {
+        map.set(key, { ...item });
+        return;
+      }
+      const maxInv = item.product.inventory ?? existing.product.inventory ?? 99;
+      existing.quantity = Math.min(existing.quantity + item.quantity, maxInv);
+    };
+
+    base.forEach(addItem);
+    extra.forEach(addItem);
+    return Array.from(map.values());
+  };
+
+  const saveCustomerCartAndWishlist = async (customerId: string, nextCart: CartItem[], nextWishlistIds: string[]) => {
+    if (!customerId) return;
+    try {
+      await setDoc(doc(db, 'customers', customerId), {
+        savedCart: nextCart,
+        wishlistIds: nextWishlistIds,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+    } catch (error) {
+      console.error('Failed to save customer cart/wishlist:', error);
+    }
+  };
+
+  const loadCustomerCartAndWishlist = async (customerId: string) => {
+    const savedLocalCart = parseSavedCart(localStorage.getItem('nox_cart_list'));
+    const savedLocalWishlist = parseSavedWishlist(localStorage.getItem('nox_wishlist_ids'));
+
+    try {
+      const customerDoc = await getDoc(doc(db, 'customers', customerId));
+      const remoteData = customerDoc.exists() ? customerDoc.data() : {};
+      const remoteCart = Array.isArray(remoteData?.savedCart) ? remoteData.savedCart as CartItem[] : [];
+      const remoteWishlist = Array.isArray(remoteData?.wishlistIds) ? remoteData.wishlistIds as string[] : [];
+
+      const mergedCart = mergeCartItems(remoteCart, savedLocalCart);
+      const mergedWishlist = Array.from(new Set([...remoteWishlist, ...savedLocalWishlist]));
+
+      setCart(mergedCart);
+      setWishlistIds(mergedWishlist);
+
+      localStorage.setItem('nox_cart_list', JSON.stringify(mergedCart));
+      localStorage.setItem('nox_wishlist_ids', JSON.stringify(mergedWishlist));
+
+      if (mergedCart.length !== remoteCart.length || mergedWishlist.length !== remoteWishlist.length) {
+        await saveCustomerCartAndWishlist(customerId, mergedCart, mergedWishlist);
+      }
+    } catch (error) {
+      console.error('Failed to load customer cart/wishlist from Firestore:', error);
+    } finally {
+      customerCartLoadedRef.current = true;
+    }
+  };
 
   // Product selection state
   const [chosenSize, setChosenSize] = useState('');
@@ -439,6 +525,20 @@ export default function Storefront() {
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }, []);
+
+  useEffect(() => {
+    if (!checkoutAuthReady) return;
+    if (checkoutCustomer) {
+      loadCustomerCartAndWishlist(checkoutCustomer.uid);
+    } else {
+      customerCartLoadedRef.current = false;
+    }
+  }, [checkoutAuthReady, checkoutCustomer]);
+
+  useEffect(() => {
+    if (!checkoutCustomer || !customerCartLoadedRef.current) return;
+    saveCustomerCartAndWishlist(checkoutCustomer.uid, cart, wishlistIds);
+  }, [checkoutCustomer, cart, wishlistIds]);
 
   // Real-time catalog subscription from database
   useEffect(() => {

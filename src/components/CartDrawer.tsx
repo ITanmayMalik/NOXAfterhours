@@ -33,18 +33,6 @@ export default function CartDrawer({
   onAddWishlistItem
 }: CartDrawerProps) {
   const { currency, formatCurrency } = useCurrency();
-  
-  // Persist cart locally for guest users
-  useEffect(() => {
-    const local = localStorage.getItem('nox_cart_list');
-    if (local) {
-      try {
-        setCart(JSON.parse(local));
-      } catch (e) {
-        console.error('Failed to restore local cart archive:', e);
-      }
-    }
-  }, [setCart]);
 
   const saveCart = (newCart: CartItem[]) => {
     setCart(newCart);
