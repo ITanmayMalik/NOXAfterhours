@@ -232,11 +232,11 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="h-12 w-12 sm:w-auto sm:px-5 border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full flex items-center justify-center gap-2 cursor-pointer bg-transparent text-white/75 hover:text-white transition"
+                className="h-12 w-12 border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full flex items-center justify-center cursor-pointer bg-transparent text-white/75 hover:text-white transition"
                 aria-label="Open product search"
+                title="Search"
               >
                 <Search className="h-4.5 w-4.5" />
-                <span className="hidden sm:inline font-mono text-xs uppercase tracking-wider">Search</span>
               </button>
             )}
           </div>
@@ -244,24 +244,30 @@ export default function Navbar({
           {/* LOGIN / SIGNUP Option inside navbar */}
           <button
             onClick={() => handleLinkClick('account')}
-            className={`hidden sm:flex items-center gap-2 border rounded-full px-6 py-3 transition cursor-pointer bg-transparent uppercase font-mono text-xs tracking-wider font-semibold ${
+            className={`hidden sm:flex h-12 w-12 items-center justify-center border rounded-full transition cursor-pointer bg-transparent ${
               currentView === 'account'
                 ? 'border-white bg-white/15 text-white'
                 : 'border-white/10 hover:border-white/30 hover:bg-white/5 text-white/45 hover:text-white'
             }`}
+            aria-label="Account"
+            title="Account"
           >
             <User className="h-4 w-4" />
-            <span>ACCOUNT</span>
           </button>
 
           {/* Cart button */}
           <button
             onClick={() => handleLinkClick('cart')}
-            className="group relative flex items-center gap-2 border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full px-6 py-3 transition cursor-pointer bg-transparent text-white"
+            className="group relative h-12 w-12 flex items-center justify-center border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full transition cursor-pointer bg-transparent text-white"
+            aria-label={`Cart with ${cartCount} item${cartCount === 1 ? '' : 's'}`}
+            title="Cart"
           >
             <ShoppingBag className="h-5 w-5 group-hover:scale-110 duration-200" />
-            <span className="hidden sm:inline font-mono text-xs uppercase tracking-wider text-white/50">Cart</span>
-            <span className="font-mono text-sm tracking-wider font-medium">{cartCount}</span>
+            {cartCount > 0 && (
+              <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-white text-black font-mono text-[10px] leading-5 text-center font-bold">
+                {cartCount}
+              </span>
+            )}
           </button>
 
           {/* Mobile Hamburguer Toggle */}

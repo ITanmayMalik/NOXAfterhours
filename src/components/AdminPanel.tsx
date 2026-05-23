@@ -68,6 +68,14 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [massEmailSubject, setMassEmailSubject] = useState('');
   const [massEmailBody, setMassEmailBody] = useState('');
   const [massEmailSending, setMassEmailSending] = useState(false);
+  const [manualEmailTemplate, setManualEmailTemplate] = useState<'custom' | 'auth-code' | 'order-confirmation' | 'tracking-update' | 'waitlist' | 'restock' | 'newsletter'>('custom');
+  const [manualEmailRecipients, setManualEmailRecipients] = useState('');
+  const [manualEmailSubject, setManualEmailSubject] = useState('A note from NOX. Afterhours');
+  const [manualEmailBody, setManualEmailBody] = useState('Thanks for being part of NOX. Afterhours.');
+  const [manualEmailOrderLookup, setManualEmailOrderLookup] = useState('');
+  const [manualEmailCarrier, setManualEmailCarrier] = useState('');
+  const [manualEmailTrackingNumber, setManualEmailTrackingNumber] = useState('');
+  const [manualEmailSending, setManualEmailSending] = useState(false);
   const [revenueStartDate, setRevenueStartDate] = useState('');
   const [revenueEndDate, setRevenueEndDate] = useState('');
   const [orderExportStartDate, setOrderExportStartDate] = useState('');
@@ -123,6 +131,51 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       throw new Error(data.error || 'Admin request failed.');
     }
     return data;
+  };
+
+  const manualEmailTemplates = {
+    custom: {
+      label: 'Custom Email',
+      subject: 'A note from NOX. Afterhours',
+      body: 'Thanks for being part of NOX. Afterhours.'
+    },
+    'auth-code': {
+      label: 'Auth Code',
+      subject: 'Your NOX. Afterhours verification code',
+      body: 'Here is your one-time verification code. It expires shortly, so enter it in the account screen before requesting another code.'
+    },
+    'order-confirmation': {
+      label: 'Order Confirmation',
+      subject: 'Order confirmation - NOX. Afterhours',
+      body: 'This will use the saved order details from the order number below. You can add a short note here if needed.'
+    },
+    'tracking-update': {
+      label: 'Tracking Update',
+      subject: 'Tracking added to your NOX. Afterhours order',
+      body: 'This will use the saved order details plus the carrier and tracking number below.'
+    },
+    waitlist: {
+      label: 'Waitlist Update',
+      subject: 'NOX. Afterhours waitlist update',
+      body: 'A new NOX. Afterhours update is ready. Thanks for waiting with us.'
+    },
+    restock: {
+      label: 'Restock Alert',
+      subject: 'NOX. Afterhours restock alert',
+      body: 'A piece you were watching has new stock available. Quantities may be limited.'
+    },
+    newsletter: {
+      label: 'Newsletter',
+      subject: 'NOX. Afterhours update',
+      body: 'Here is the latest from NOX. Afterhours.'
+    }
+  };
+
+  const handleManualEmailTemplateChange = (template: keyof typeof manualEmailTemplates) => {
+    const preset = manualEmailTemplates[template];
+    setManualEmailTemplate(template);
+    setManualEmailSubject(preset.subject);
+    setManualEmailBody(preset.body);
   };
 
   // Confirmation Modal state
@@ -796,6 +849,28 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       triggerToast(err.message || 'Failed to send email.', 'error');
     } finally {
       setMassEmailSending(false);
+    }
+  };
+
+  const sendManualEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setManualEmailSending(true);
+    try {
+      const result = await postAdminJson('/admin/emails/send-manual', {
+        template: manualEmailTemplate,
+        recipients: manualEmailRecipients,
+        subject: manualEmailSubject,
+        body: manualEmailBody,
+        orderLookup: manualEmailOrderLookup,
+        carrier: manualEmailCarrier,
+        trackingNumber: manualEmailTrackingNumber
+      });
+      triggerToast(`Manual email sent to ${result.sent} recipient${result.sent === 1 ? '' : 's'}.`);
+      setManualEmailRecipients('');
+    } catch (err: any) {
+      triggerToast(err.message || 'Failed to send manual email.', 'error');
+    } finally {
+      setManualEmailSending(false);
     }
   };
 
@@ -2207,6 +2282,99 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   >
                     <Mail className="h-4 w-4" />
                     {massEmailSending ? 'Sending...' : 'Send Email'}
+                  </button>
+                </div>
+              </form>
+
+              <form onSubmit={sendManualEmail} className="bg-brand-gray border border-white/10 rounded p-6 space-y-5">
+                <div>
+                  <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Manual Template Email</h3>
+                  <p className="text-xs text-white/45 mt-1">Send a premade NOX email to exact addresses. Order templates can reuse saved order details.</p>
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Template</label>
+                    <select
+                      value={manualEmailTemplate}
+                      onChange={(e) => handleManualEmailTemplateChange(e.target.value as keyof typeof manualEmailTemplates)}
+                      className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none"
+                    >
+                      {Object.entries(manualEmailTemplates).map(([value, preset]) => (
+                        <option key={value} value={value}>{preset.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Order Number / Doc ID</label>
+                    <input
+                      value={manualEmailOrderLookup}
+                      onChange={(e) => setManualEmailOrderLookup(e.target.value)}
+                      placeholder="NOX-030121"
+                      className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Subject</label>
+                    <input
+                      value={manualEmailSubject}
+                      onChange={(e) => setManualEmailSubject(e.target.value)}
+                      placeholder="Subject"
+                      className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Recipients</label>
+                    <textarea
+                      value={manualEmailRecipients}
+                      onChange={(e) => setManualEmailRecipients(e.target.value)}
+                      rows={5}
+                      placeholder="customer@email.com, second@email.com"
+                      className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-xs leading-relaxed text-white focus:outline-none resize-y"
+                    />
+                  </div>
+                  <div>
+                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Message Body</label>
+                    <textarea
+                      value={manualEmailBody}
+                      onChange={(e) => setManualEmailBody(e.target.value)}
+                      rows={5}
+                      placeholder="Write the email message..."
+                      className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-xs leading-relaxed text-white focus:outline-none resize-y"
+                    />
+                  </div>
+                </div>
+                {manualEmailTemplate === 'tracking-update' && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Carrier</label>
+                      <input
+                        value={manualEmailCarrier}
+                        onChange={(e) => setManualEmailCarrier(e.target.value)}
+                        placeholder="Canada Post"
+                        className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Tracking Number</label>
+                      <input
+                        value={manualEmailTrackingNumber}
+                        onChange={(e) => setManualEmailTrackingNumber(e.target.value)}
+                        placeholder="Tracking number"
+                        className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                )}
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    disabled={manualEmailSending}
+                    className="bg-white hover:bg-neutral-200 disabled:bg-white/40 text-black px-6 py-3 rounded text-xs font-mono uppercase tracking-[0.2em] font-semibold flex items-center justify-center gap-2 cursor-pointer transition"
+                  >
+                    <Mail className="h-4 w-4" />
+                    {manualEmailSending ? 'Sending...' : 'Send Manual Email'}
                   </button>
                 </div>
               </form>

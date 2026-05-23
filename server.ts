@@ -253,6 +253,11 @@ function getLogoUrl() {
   return `${siteUrl}/nox-logo.png`;
 }
 
+function getEmailLogoUrl() {
+  const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
+  return `${siteUrl}/nox-logo-email.png`;
+}
+
 async function createMailTransporter() {
   const smtpUser = process.env.SMTP_USER;
   const smtpPass = process.env.SMTP_PASS;
@@ -274,13 +279,13 @@ async function createMailTransporter() {
 }
 
 function noxEmailShell(title: string, bodyHtml: string) {
-  const logoUrl = getLogoUrl();
+  const logoUrl = getEmailLogoUrl();
   return `
     <div style="margin:0;padding:0;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;">
       <div style="max-width:680px;margin:0 auto;padding:34px 22px;">
         <div style="text-align:center;border-bottom:1px solid #222;padding-bottom:24px;margin-bottom:26px;">
-          <img src="${logoUrl}" alt="NOX. Afterhours" style="height:46px;width:auto;display:block;margin:0 auto 12px;filter:invert(1) brightness(2);" />
-          <div style="font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#9a9a9a;">NOX. Afterhours by The NOX Projects © 2026</div>
+          <img src="${logoUrl}" alt="NOX. Afterhours" style="height:46px;width:auto;display:block;margin:0 auto 12px;" />
+          <div style="font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#9a9a9a;">NOX. Afterhours by The NOX Projects &copy; 2026</div>
         </div>
         <h1 style="font-size:24px;line-height:1.2;margin:0 0 18px;color:#fff;letter-spacing:.04em;">${escapeHtml(title)}</h1>
         ${bodyHtml}
@@ -1060,6 +1065,58 @@ app.post('/api/admin/email-lists/send', rateLimit('admin-mass-email', 10, 60 * 6
   }
 });
 
+app.post('/api/admin/emails/send-manual', rateLimit('admin-manual-email', 30, 60 * 60 * 1000), requireAdminUser, async (req, res) => {
+  try {
+    const recipients = parseEmailRecipients(req.body?.recipients);
+    const template = String(req.body?.template || 'custom').trim();
+    const subjectOverride = String(req.body?.subject || '').trim();
+    const body = String(req.body?.body || '').trim();
+    const orderLookup = String(req.body?.orderLookup || '').trim();
+    const carrier = String(req.body?.carrier || '').trim();
+    const trackingNumber = String(req.body?.trackingNumber || '').trim();
+
+    if (recipients.length === 0) {
+      return res.status(400).json({ error: 'Enter at least one recipient email.' });
+    }
+
+    const orderData = orderLookup ? await findOrderForManualEmail(orderLookup) : null;
+    if ((template === 'order-confirmation' || template === 'tracking-update') && !orderData) {
+      return res.status(400).json({ error: 'Enter a valid order number or order document id for this template.' });
+    }
+    if (template === 'tracking-update' && !trackingNumber) {
+      return res.status(400).json({ error: 'Tracking number is required for tracking update emails.' });
+    }
+
+    let sent = 0;
+    const failures: string[] = [];
+
+    for (const recipient of recipients) {
+      try {
+        if (template === 'order-confirmation' && orderData) {
+          await sendOrderConfirmationEmail({ ...orderData, customerEmail: recipient });
+        } else if (template === 'tracking-update' && orderData) {
+          await sendTrackingEmail({ ...orderData, customerEmail: recipient }, carrier, trackingNumber);
+        } else {
+          const content = buildManualEmailContent(template, subjectOverride, body, {
+            orderData,
+            carrier,
+            trackingNumber
+          });
+          await sendNoxEmail(recipient, content.subject, content.text, content.html);
+        }
+        sent += 1;
+      } catch (err: any) {
+        failures.push(`${recipient}: ${err.message || 'failed'}`);
+      }
+    }
+
+    res.json({ success: true, sent, failed: failures.length, failures: failures.slice(0, 10) });
+  } catch (err: any) {
+    console.error('Manual email error:', err);
+    res.status(500).json({ error: err.message || 'Failed to send manual email.' });
+  }
+});
+
 app.post('/api/admin/orders/:orderId/tracking', requireAdminUser, async (req, res) => {
   try {
     const orderId = String(req.params.orderId || '').trim();
@@ -1264,6 +1321,89 @@ function formatAddress(address: any) {
   ].filter(Boolean);
 
   return parts.join(', ');
+}
+
+function parseEmailRecipients(value: any) {
+  return Array.from(new Set(String(value || '')
+    .split(/[\s,;]+/)
+    .map(email => email.toLowerCase().trim())
+    .filter(email => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))));
+}
+
+async function findOrderForManualEmail(orderLookup: string) {
+  const cleanLookup = orderLookup.trim();
+  if (!cleanLookup) return null;
+
+  const directSnap = await db.collection('orders').doc(cleanLookup).get();
+  if (directSnap.exists) {
+    return { id: directSnap.id, ...directSnap.data() };
+  }
+
+  const orderSnap = await db.collection('orders')
+    .where('orderNumber', '==', cleanLookup.toUpperCase())
+    .limit(1)
+    .get();
+
+  if (orderSnap.empty) return null;
+  return { id: orderSnap.docs[0].id, ...orderSnap.docs[0].data() };
+}
+
+function buildManualEmailContent(template: string, subjectOverride: string, body: string, context: any) {
+  const orderData = context?.orderData;
+  const orderNumber = orderData?.orderNumber || 'your order';
+  const trackingNumber = context?.trackingNumber || orderData?.trackingNumber || '';
+  const carrier = context?.carrier || orderData?.carrier || 'the carrier';
+
+  const presets: Record<string, { title: string; subject: string; body: string }> = {
+    custom: {
+      title: subjectOverride || 'A note from NOX. Afterhours',
+      subject: subjectOverride || 'A note from NOX. Afterhours',
+      body: body || 'Thanks for being part of NOX. Afterhours.'
+    },
+    'auth-code': {
+      title: 'Your verification code',
+      subject: subjectOverride || 'Your NOX. Afterhours verification code',
+      body: body || 'Here is your one-time verification code. It expires shortly, so enter it in the account screen before requesting another code.'
+    },
+    'order-confirmation': {
+      title: 'Order Confirmed',
+      subject: subjectOverride || `Order ${orderNumber} confirmed - NOX. Afterhours`,
+      body: body || `Your order ${orderNumber} has been confirmed. We will email tracking as soon as the package is ready.`
+    },
+    'tracking-update': {
+      title: 'Your order tracking is ready',
+      subject: subjectOverride || `Tracking added for order ${orderNumber} - NOX. Afterhours`,
+      body: body || `Tracking information has been added to order ${orderNumber}.\n\nCarrier: ${carrier}\nTracking number: ${trackingNumber}\n\nTracking updates can take a little time to appear after the carrier receives the package.`
+    },
+    waitlist: {
+      title: 'Waitlist Update',
+      subject: subjectOverride || 'NOX. Afterhours waitlist update',
+      body: body || 'A new NOX. Afterhours update is ready. Thanks for waiting with us.'
+    },
+    restock: {
+      title: 'Restock Alert',
+      subject: subjectOverride || 'NOX. Afterhours restock alert',
+      body: body || 'A piece you were watching has new stock available. Quantities may be limited.'
+    },
+    newsletter: {
+      title: 'NOX. Afterhours Update',
+      subject: subjectOverride || 'NOX. Afterhours update',
+      body: body || 'Here is the latest from NOX. Afterhours.'
+    }
+  };
+
+  const preset = presets[template] || presets.custom;
+  const safeBody = escapeHtml(body || preset.body).replace(/\n/g, '<br />');
+  const html = noxEmailShell(preset.title, `
+    <div style="color:#d7d7d7;font-size:14px;line-height:1.75;">${safeBody}</div>
+  `);
+  const text = `NOX. Afterhours by The NOX Projects\n\n${body || preset.body}\n\ninfo@noxafterhours.com`;
+
+  return {
+    subject: subjectOverride || preset.subject,
+    text,
+    html
+  };
 }
 
 async function sendOrderConfirmationEmail(orderData: any) {
@@ -1770,3 +1910,4 @@ export const api = onRequest({
 if (!process.env.FUNCTION_NAME && !process.env.FUNCTION_TARGET && !process.env.K_SERVICE) {
   startServer();
 }
+
