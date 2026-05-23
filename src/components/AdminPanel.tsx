@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   LayoutDashboard, ToggleLeft, Shirt, FolderOpen, Tag, 
@@ -101,6 +101,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
   const [viewingOrder, setViewingOrder] = useState<Order | null>(null);
   const [trackingNumberForm, setTrackingNumberForm] = useState({ number: '', carrier: '' });
+  const manualEmailBodyRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Notifications
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -137,37 +138,37 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     custom: {
       label: 'Custom Email',
       subject: 'A note from NOX. Afterhours',
-      body: 'Thanks for being part of NOX. Afterhours.'
+      body: 'Hi {customerName},\n\nThanks for being part of NOX. Afterhours.\n\n{supportEmail}'
     },
     'auth-code': {
       label: 'Auth Code',
       subject: 'Your NOX. Afterhours verification code',
-      body: 'Here is your one-time verification code. It expires shortly, so enter it in the account screen before requesting another code.'
+      body: 'Hi {customerName},\n\nYour one-time verification code is:\n\n# {verificationCode}\n\nThis code expires shortly. If you did not request it, you can ignore this email.'
     },
     'order-confirmation': {
       label: 'Order Confirmation',
       subject: 'Order confirmation - NOX. Afterhours',
-      body: 'This will use the saved order details from the order number below. You can add a short note here if needed.'
+      body: 'Hi {customerName},\n\n# Order {orderNumber} is confirmed\n\nYour total was **{total}**.\n\nShipping to: {shippingAddress}\n\nWe will email tracking as soon as the package is ready.'
     },
     'tracking-update': {
       label: 'Tracking Update',
       subject: 'Tracking added to your NOX. Afterhours order',
-      body: 'This will use the saved order details plus the carrier and tracking number below.'
+      body: 'Hi {customerName},\n\n# Tracking is ready for {orderNumber}\n\nCarrier: **{carrier}**\nTracking number: **{trackingNumber}**\n\nTracking updates can take a little time to appear after the carrier receives the package.'
     },
     waitlist: {
       label: 'Waitlist Update',
       subject: 'NOX. Afterhours waitlist update',
-      body: 'A new NOX. Afterhours update is ready. Thanks for waiting with us.'
+      body: '# Waitlist update\n\nA new NOX. Afterhours update is ready. Thanks for waiting with us.\n\n[button:Shop NOX. Afterhours|{siteUrl}/shop]'
     },
     restock: {
       label: 'Restock Alert',
       subject: 'NOX. Afterhours restock alert',
-      body: 'A piece you were watching has new stock available. Quantities may be limited.'
+      body: '# Restock alert\n\nA piece you were watching has new stock available. Quantities may be limited.\n\n[button:View the shop|{siteUrl}/shop]'
     },
     newsletter: {
       label: 'Newsletter',
       subject: 'NOX. Afterhours update',
-      body: 'Here is the latest from NOX. Afterhours.'
+      body: '# NOX. Afterhours update\n\nHere is the latest from NOX. Afterhours.'
     }
   };
 
@@ -176,6 +177,44 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     setManualEmailTemplate(template);
     setManualEmailSubject(preset.subject);
     setManualEmailBody(preset.body);
+  };
+
+  const insertManualEmailText = (before: string, after = '', fallback = '') => {
+    const input = manualEmailBodyRef.current;
+    if (!input) {
+      setManualEmailBody((current) => `${current}${before}${fallback}${after}`);
+      return;
+    }
+
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    const selected = manualEmailBody.slice(start, end) || fallback;
+    const next = `${manualEmailBody.slice(0, start)}${before}${selected}${after}${manualEmailBody.slice(end)}`;
+    setManualEmailBody(next);
+
+    window.requestAnimationFrame(() => {
+      input.focus();
+      const cursorStart = start + before.length;
+      const cursorEnd = cursorStart + selected.length;
+      input.setSelectionRange(cursorStart, cursorEnd);
+    });
+  };
+
+  const insertManualEmailLine = (snippet: string) => {
+    const input = manualEmailBodyRef.current;
+    const needsBreak = manualEmailBody && !manualEmailBody.endsWith('\n') ? '\n' : '';
+    if (!input) {
+      setManualEmailBody((current) => `${current}${needsBreak}${snippet}`);
+      return;
+    }
+    const start = input.selectionStart;
+    const next = `${manualEmailBody.slice(0, start)}${needsBreak}${snippet}${manualEmailBody.slice(input.selectionEnd)}`;
+    setManualEmailBody(next);
+    window.requestAnimationFrame(() => {
+      input.focus();
+      const cursor = start + needsBreak.length + snippet.length;
+      input.setSelectionRange(cursor, cursor);
+    });
   };
 
   // Confirmation Modal state
@@ -2335,14 +2374,51 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     />
                   </div>
                   <div>
-                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Message Body</label>
+                    <div className="flex items-center justify-between gap-3 mb-1.5">
+                      <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40">Message Body</label>
+                      <span className="text-[9px] text-white/30 uppercase tracking-widest">Use {'{placeholders}'}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2 mb-2">
+                      <button type="button" onClick={() => insertManualEmailText('**', '**', 'bold text')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Bold</button>
+                      <button type="button" onClick={() => insertManualEmailText('*', '*', 'italic text')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Italic</button>
+                      <button type="button" onClick={() => insertManualEmailLine('# Large heading')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Large</button>
+                      <button type="button" onClick={() => insertManualEmailLine('## Medium heading')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Medium</button>
+                      <button type="button" onClick={() => insertManualEmailLine('### Small heading')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Small</button>
+                      <button type="button" onClick={() => insertManualEmailLine('[button:Shop now|{siteUrl}/shop]')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Button</button>
+                      <label className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">
+                        Upload Image
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          onChange={(e) => handleImageUpload(e, 'email-images', (url) => insertManualEmailLine(`[image:${url}|NOX. Afterhours]`))}
+                        />
+                      </label>
+                    </div>
+                    <div className="flex flex-wrap gap-2 mb-2">
+                      {['{customerName}', '{orderNumber}', '{total}', '{shippingAddress}', '{carrier}', '{trackingNumber}', '{siteUrl}', '{supportEmail}'].map((token) => (
+                        <button
+                          key={token}
+                          type="button"
+                          onClick={() => insertManualEmailText(token)}
+                          className="px-2.5 py-1 rounded bg-white/5 text-[9px] font-mono text-white/45 hover:text-white border border-white/5 cursor-pointer"
+                        >
+                          {token}
+                        </button>
+                      ))}
+                    </div>
                     <textarea
+                      ref={manualEmailBodyRef}
                       value={manualEmailBody}
                       onChange={(e) => setManualEmailBody(e.target.value)}
-                      rows={5}
+                      rows={9}
                       placeholder="Write the email message..."
                       className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-xs leading-relaxed text-white focus:outline-none resize-y"
                     />
+                    <p className="text-[10px] text-white/35 mt-2 leading-relaxed">
+                      Formatting: <span className="text-white/55">**bold**</span>, <span className="text-white/55">*italic*</span>, <span className="text-white/55"># headings</span>, <span className="text-white/55">[button:Text|url]</span>, <span className="text-white/55">[image:url|alt text]</span>.
+                    </p>
+                    {uploadingImage === 'email-images' && <span className="text-[10px] text-yellow-400 block mt-1 animate-pulse">Uploading image to Firebase Storage...</span>}
                   </div>
                 </div>
                 {manualEmailTemplate === 'tracking-update' && (

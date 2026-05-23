@@ -31,8 +31,20 @@ export default function Navbar({
   const [hoveredMenu, setHoveredMenu] = useState<'shop' | 'drops' | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
 
-  const activeCategories = categories.filter(c => c.status === 'active');
-  const activeDrops = collections.filter(d => d.status === 'active');
+  const getPrioritySortValue = (item: { sortOrder?: number; priority?: number; displayOrder?: number; createdAt?: any }) => {
+    const value = item.sortOrder ?? item.priority ?? item.displayOrder;
+    return Number.isFinite(Number(value)) ? Number(value) : Number.MAX_SAFE_INTEGER;
+  };
+
+  const sortByPriority = <T extends { name?: string; sortOrder?: number; priority?: number; displayOrder?: number; createdAt?: any }>(items: T[]) =>
+    [...items].sort((a, b) => {
+      const priorityDiff = getPrioritySortValue(a) - getPrioritySortValue(b);
+      if (priorityDiff !== 0) return priorityDiff;
+      return String(a.name || '').localeCompare(String(b.name || ''));
+    });
+
+  const activeCategories = sortByPriority(categories.filter(c => c.status === 'active'));
+  const activeDrops = sortByPriority(collections.filter(d => d.status === 'active'));
 
   interface NavLink {
     label: string;

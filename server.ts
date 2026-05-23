@@ -1353,57 +1353,126 @@ function buildManualEmailContent(template: string, subjectOverride: string, body
   const orderNumber = orderData?.orderNumber || 'your order';
   const trackingNumber = context?.trackingNumber || orderData?.trackingNumber || '';
   const carrier = context?.carrier || orderData?.carrier || 'the carrier';
+  const tokenValues: Record<string, string> = {
+    orderNumber: orderData?.orderNumber || '',
+    customerName: orderData?.customerName || '',
+    customerEmail: orderData?.customerEmail || '',
+    total: orderData?.total != null ? formatMoney(orderData.total) : '',
+    subtotal: orderData?.subtotal != null ? formatMoney(orderData.subtotal) : '',
+    shippingTotal: orderData?.shippingTotal != null ? formatMoney(orderData.shippingTotal) : '',
+    taxTotal: orderData?.taxTotal != null ? formatMoney(orderData.taxTotal) : '',
+    trackingNumber,
+    carrier,
+    shippingAddress: formatAddress(orderData?.shippingAddress),
+    siteUrl: (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, ''),
+    supportEmail: 'info@noxafterhours.com'
+  };
 
   const presets: Record<string, { title: string; subject: string; body: string }> = {
     custom: {
       title: subjectOverride || 'A note from NOX. Afterhours',
       subject: subjectOverride || 'A note from NOX. Afterhours',
-      body: body || 'Thanks for being part of NOX. Afterhours.'
+      body: body || 'Hi {customerName},\n\nThanks for being part of NOX. Afterhours.'
     },
     'auth-code': {
       title: 'Your verification code',
       subject: subjectOverride || 'Your NOX. Afterhours verification code',
-      body: body || 'Here is your one-time verification code. It expires shortly, so enter it in the account screen before requesting another code.'
+      body: body || 'Hi {customerName},\n\nYour one-time verification code is:\n\n# {verificationCode}\n\nThis code expires shortly. If you did not request it, you can ignore this email.'
     },
     'order-confirmation': {
       title: 'Order Confirmed',
       subject: subjectOverride || `Order ${orderNumber} confirmed - NOX. Afterhours`,
-      body: body || `Your order ${orderNumber} has been confirmed. We will email tracking as soon as the package is ready.`
+      body: body || 'Hi {customerName},\n\n# Order {orderNumber} is confirmed\n\nYour total was **{total}**.\n\nShipping to: {shippingAddress}\n\nWe will email tracking as soon as the package is ready.'
     },
     'tracking-update': {
       title: 'Your order tracking is ready',
       subject: subjectOverride || `Tracking added for order ${orderNumber} - NOX. Afterhours`,
-      body: body || `Tracking information has been added to order ${orderNumber}.\n\nCarrier: ${carrier}\nTracking number: ${trackingNumber}\n\nTracking updates can take a little time to appear after the carrier receives the package.`
+      body: body || 'Hi {customerName},\n\n# Tracking is ready for {orderNumber}\n\nCarrier: **{carrier}**\nTracking number: **{trackingNumber}**\n\nTracking updates can take a little time to appear after the carrier receives the package.'
     },
     waitlist: {
       title: 'Waitlist Update',
       subject: subjectOverride || 'NOX. Afterhours waitlist update',
-      body: body || 'A new NOX. Afterhours update is ready. Thanks for waiting with us.'
+      body: body || '# Waitlist update\n\nA new NOX. Afterhours update is ready. Thanks for waiting with us.\n\n[button:Shop NOX. Afterhours|{siteUrl}/shop]'
     },
     restock: {
       title: 'Restock Alert',
       subject: subjectOverride || 'NOX. Afterhours restock alert',
-      body: body || 'A piece you were watching has new stock available. Quantities may be limited.'
+      body: body || '# Restock alert\n\nA piece you were watching has new stock available. Quantities may be limited.\n\n[button:View the shop|{siteUrl}/shop]'
     },
     newsletter: {
       title: 'NOX. Afterhours Update',
       subject: subjectOverride || 'NOX. Afterhours update',
-      body: body || 'Here is the latest from NOX. Afterhours.'
+      body: body || '# NOX. Afterhours update\n\nHere is the latest from NOX. Afterhours.'
     }
   };
 
   const preset = presets[template] || presets.custom;
-  const safeBody = escapeHtml(body || preset.body).replace(/\n/g, '<br />');
+  const renderedBody = replaceManualEmailTokens(body || preset.body, tokenValues);
+  const renderedSubject = replaceManualEmailTokens(subjectOverride || preset.subject, tokenValues);
   const html = noxEmailShell(preset.title, `
-    <div style="color:#d7d7d7;font-size:14px;line-height:1.75;">${safeBody}</div>
+    <div style="color:#d7d7d7;font-size:14px;line-height:1.75;">${renderManualEmailBody(renderedBody)}</div>
   `);
-  const text = `NOX. Afterhours by The NOX Projects\n\n${body || preset.body}\n\ninfo@noxafterhours.com`;
+  const text = `NOX. Afterhours by The NOX Projects\n\n${stripManualEmailMarkup(renderedBody)}\n\ninfo@noxafterhours.com`;
 
   return {
-    subject: subjectOverride || preset.subject,
+    subject: renderedSubject,
     text,
     html
   };
+}
+
+function replaceManualEmailTokens(value: string, tokens: Record<string, string>) {
+  return String(value || '').replace(/\{([a-zA-Z0-9_]+)\}/g, (match, tokenName) => {
+    const replacement = tokens[tokenName];
+    return replacement ? replacement : match;
+  });
+}
+
+function renderManualEmailBody(value: string) {
+  const lines = String(value || '').split(/\r?\n/);
+  return lines.map((line) => {
+    const trimmed = line.trim();
+    if (!trimmed) return '<div style="height:12px;line-height:12px;">&nbsp;</div>';
+
+    const imageMatch = trimmed.match(/^\[image:([^|\]]+)(?:\|([^\]]+))?\]$/i);
+    if (imageMatch) {
+      return `<div style="margin:18px 0;"><img src="${escapeHtml(imageMatch[1].trim())}" alt="${escapeHtml(imageMatch[2] || 'NOX. Afterhours')}" style="max-width:100%;height:auto;border:1px solid #222;display:block;" /></div>`;
+    }
+
+    const buttonMatch = trimmed.match(/^\[button:([^|\]]+)\|([^\]]+)\]$/i);
+    if (buttonMatch) {
+      return `<div style="margin:22px 0;"><a href="${escapeHtml(buttonMatch[2].trim())}" style="display:inline-block;background:#fff;color:#000;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">${escapeInlineManualEmailMarkup(buttonMatch[1].trim())}</a></div>`;
+    }
+
+    if (trimmed.startsWith('### ')) {
+      return `<h3 style="font-size:16px;line-height:1.35;margin:16px 0 8px;color:#fff;">${escapeInlineManualEmailMarkup(trimmed.slice(4))}</h3>`;
+    }
+
+    if (trimmed.startsWith('## ')) {
+      return `<h2 style="font-size:20px;line-height:1.25;margin:18px 0 10px;color:#fff;">${escapeInlineManualEmailMarkup(trimmed.slice(3))}</h2>`;
+    }
+
+    if (trimmed.startsWith('# ')) {
+      return `<h1 style="font-size:26px;line-height:1.2;margin:20px 0 12px;color:#fff;">${escapeInlineManualEmailMarkup(trimmed.slice(2))}</h1>`;
+    }
+
+    return `<p style="margin:0 0 10px;color:#d7d7d7;font-size:14px;line-height:1.75;">${escapeInlineManualEmailMarkup(line)}</p>`;
+  }).join('');
+}
+
+function escapeInlineManualEmailMarkup(value: string) {
+  return escapeHtml(value)
+    .replace(/\*\*(.+?)\*\*/g, '<strong style="color:#fff;font-weight:700;">$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em style="color:#f1f1f1;">$1</em>');
+}
+
+function stripManualEmailMarkup(value: string) {
+  return String(value || '')
+    .replace(/^\[image:[^\]]+\]$/gmi, '[image]')
+    .replace(/^\[button:([^|\]]+)\|([^\]]+)\]$/gmi, '$1: $2')
+    .replace(/(^|\n)#{1,3}\s/g, '$1')
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/\*(.+?)\*/g, '$1');
 }
 
 async function sendOrderConfirmationEmail(orderData: any) {
