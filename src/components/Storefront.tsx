@@ -108,9 +108,16 @@ const CATEGORY_SEO_COPY: Record<string, { title: string; description: string; ke
 };
 
 const DEFAULT_FAQS = [
-  { id: 'faq-1', question: "Are pieces produced repeatedly?", answer: "No. All designs are strictly released in finite limited drops. Once collections sell out, they will not be restocked." },
-  { id: 'faq-2', question: "Where are the garments made?", answer: "Each heavy fleece, custom jersey, and pants series is knitted, dyed, cut, and assembled directly inside premium textile facilities." },
-  { id: 'faq-3', question: "Is the checkout secure?", answer: "Yes. All checkout transactions are processed securely through Stripe with industry-standard encryption, keeping your financial details private." }
+  { id: 'faq-shipping-time', question: 'When will my order ship?', answer: 'Orders usually process within 3 to 5 business days after payment is received. Delivery timing depends on the carrier, destination, customs, weather, and high-volume periods. Tracking is emailed when it is available.' },
+  { id: 'faq-shipping-cost', question: 'How much is shipping?', answer: 'NOX. Afterhours uses a $25.00 CAD flat shipping rate for all orders.' },
+  { id: 'faq-account-checkout', question: 'Do I need an account to checkout?', answer: 'Yes. Customers must create or sign in to an account before checkout so order history, saved address details, and checkout updates can be connected to the right customer profile.' },
+  { id: 'faq-size-color', question: 'Do I need to choose a size and color before adding to cart?', answer: 'Yes. If a product has size or color options, you must select the available size and color before adding it to your cart. If an option is unavailable, it may be sold out or not offered for that item.' },
+  { id: 'faq-returns', question: 'Can I return or exchange an item?', answer: 'Return requests must be made within 14 days of delivery and are reviewed for defective items, wrong items, or the wrong size sent by NOX. Afterhours. Items must be unworn, unwashed, unaltered, and approved before being sent back.' },
+  { id: 'faq-restocks', question: 'Will sold-out products restock?', answer: 'Many NOX. Afterhours pieces are limited drops and may not restock after they sell out. If a restock alert or waitlist is available, use it to register interest.' },
+  { id: 'faq-taxes', question: 'How are taxes and duties calculated?', answer: 'Canadian sales tax is calculated from the shipping address when it is provided. International orders may be zero-rated for Canadian sales tax, but customs duties, import fees, or local taxes may be charged by the destination country.' },
+  { id: 'faq-address', question: 'Can I change my shipping address after ordering?', answer: 'Contact info@noxafterhours.com as soon as possible. Address changes are not guaranteed once an order has entered processing or has been handed to the carrier.' },
+  { id: 'faq-secure-checkout', question: 'Is checkout secure?', answer: 'Yes. Payments are processed through Stripe. NOX. Afterhours does not store or see full credit card numbers.' },
+  { id: 'faq-contact', question: 'Who do I contact for order help?', answer: 'Email info@noxafterhours.com with your order number, account email, and a short description of the issue so support can review it faster.' }
 ];
 
 export default function Storefront() {
@@ -662,6 +669,18 @@ export default function Storefront() {
       item: item.url
     }))
   });
+  const faqStructuredData = (items: { question: string; answer: string }[]) => ({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items.slice(0, 20).map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer
+      }
+    }))
+  });
   const collectionPageStructuredData = (name: string, url: string, itemUrls: string[]) => ({
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
@@ -738,7 +757,7 @@ export default function Storefront() {
           if (currentView === 'checkout') return <SEO title="Checkout | NOX AFTERHOURS" description="Secure NOX AFTERHOURS checkout with Stripe payments, saved account addresses, customer account verification, and $25 CAD flat-rate shipping." canonical={pageUrl('/checkout')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Checkout', url: pageUrl('/checkout') }])} />;
           if (currentView === 'account') return <SEO title="Customer Account | NOX AFTERHOURS" description="Access your NOX AFTERHOURS customer account, saved address, order history, product images, and checkout profile." canonical={pageUrl('/account')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Account', url: pageUrl('/account') }])} />;
           if (currentView === 'contact') return <SEO title="Contact NOX AFTERHOURS | Order Help & Product Questions" description="Contact NOX AFTERHOURS for order help, product questions, clothing drop information, customer support, and brand inquiries at info@noxafterhours.com." canonical={pageUrl('/contact')} keywords="contact NOX Afterhours, Calgary clothing support, NOX order help" structuredData={[brandStructuredData, breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Contact', url: pageUrl('/contact') }])]} />;
-          if (currentView === 'faq') return <SEO title="FAQ | NOX AFTERHOURS Shipping, Drops & Checkout" description="Find answers about NOX AFTERHOURS shipping, sizing, limited clothing drops, returns, refunds, customer accounts, and secure checkout." canonical={pageUrl('/faq')} keywords="NOX Afterhours FAQ, shipping policy, clothing drops, Calgary streetwear questions" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'FAQ', url: pageUrl('/faq') }])} />;
+          if (currentView === 'faq') return <SEO title="FAQ | NOX AFTERHOURS Shipping, Drops & Checkout" description="Find answers about NOX AFTERHOURS shipping, sizing, limited clothing drops, returns, refunds, customer accounts, and secure checkout." canonical={pageUrl('/faq')} keywords="NOX Afterhours FAQ, shipping policy, clothing drops, Calgary streetwear questions" structuredData={[breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'FAQ', url: pageUrl('/faq') }]), faqStructuredData(faqs.length > 0 ? faqs : DEFAULT_FAQS)]} />;
           if (currentView === 'collections') return <SEO title="Collections & Limited Drops | NOX AFTERHOURS" description="Explore NOX AFTERHOURS clothing collections and limited drops featuring exclusive streetwear, activewear, hoodies, tees, pants, and accessories." canonical={pageUrl('/collections')} image={pageUrl('/og-image.jpg')} keywords="NOX Afterhours collections, limited clothing drops, Calgary streetwear drops" structuredData={[collectionPageStructuredData('NOX AFTERHOURS Collections', pageUrl('/collections'), activeCollections.map(c => pageUrl(`/collections/${c.slug || c.id}`))), itemListStructuredData('NOX AFTERHOURS Collections', pageUrl('/collections'), activeCollections.map(c => pageUrl(`/collections/${c.slug || c.id}`))), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Collections', url: pageUrl('/collections') }])]} />;
           if (currentView === 'shop-sale') return <SEO title="Sale Clothing | NOX AFTERHOURS" description="Shop discounted NOX AFTERHOURS clothing, limited stock sale items, hoodies, tees, pants, activewear, and accessories before they sell out." canonical={pageUrl('/sale')} keywords="NOX Afterhours sale, streetwear sale Canada, discounted hoodies, clothing sale Calgary" structuredData={[collectionPageStructuredData('NOX AFTERHOURS Sale', pageUrl('/sale'), activeProducts.filter(p => p.isSale || (p.salePrice > 0 && p.salePrice < p.price)).map(p => pageUrl(`/product/${p.slug || p.id}`))), itemListStructuredData('NOX AFTERHOURS Sale Products', pageUrl('/sale'), activeProducts.filter(p => p.isSale || (p.salePrice > 0 && p.salePrice < p.price)).map(p => pageUrl(`/product/${p.slug || p.id}`))), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Sale', url: pageUrl('/sale') }])]} />;
           if (currentView === 'wishlist') return <SEO title="Wishlist | NOX AFTERHOURS" description="Review saved NOX AFTERHOURS clothing pieces and move your favorite hoodies, tees, pants, activewear, or accessories into your cart before checkout." canonical={pageUrl('/wishlist')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Wishlist', url: pageUrl('/wishlist') }])} />;

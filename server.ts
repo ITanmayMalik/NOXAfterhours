@@ -1350,6 +1350,86 @@ async function bootstrapDatabase() {
         console.log(`Successfully seeded category: ${cat.name}`);
       }
     }
+
+    // 3. Seed practical customer-facing FAQs without overwriting admin edits.
+    const faqCollection = db.collection('faqs');
+    const faqsSnapshot = await faqCollection.get();
+    const existingFaqIds = new Set(faqsSnapshot.docs.map(docSnap => docSnap.id));
+    const defaultFaqs = [
+      {
+        id: 'faq-shipping-time',
+        question: 'When will my order ship?',
+        answer: 'Orders usually process within 3 to 5 business days after payment is received. Delivery timing depends on the carrier, destination, customs, weather, and high-volume periods. Tracking is emailed when it is available.',
+        sortOrder: 1
+      },
+      {
+        id: 'faq-shipping-cost',
+        question: 'How much is shipping?',
+        answer: 'NOX. Afterhours uses a $25.00 CAD flat shipping rate for all orders.',
+        sortOrder: 2
+      },
+      {
+        id: 'faq-account-checkout',
+        question: 'Do I need an account to checkout?',
+        answer: 'Yes. Customers must create or sign in to an account before checkout so order history, saved address details, and checkout updates can be connected to the right customer profile.',
+        sortOrder: 3
+      },
+      {
+        id: 'faq-size-color',
+        question: 'Do I need to choose a size and color before adding to cart?',
+        answer: 'Yes. If a product has size or color options, you must select the available size and color before adding it to your cart. If an option is unavailable, it may be sold out or not offered for that item.',
+        sortOrder: 4
+      },
+      {
+        id: 'faq-returns',
+        question: 'Can I return or exchange an item?',
+        answer: 'Return requests must be made within 14 days of delivery and are reviewed for defective items, wrong items, or the wrong size sent by NOX. Afterhours. Items must be unworn, unwashed, unaltered, and approved before being sent back.',
+        sortOrder: 5
+      },
+      {
+        id: 'faq-restocks',
+        question: 'Will sold-out products restock?',
+        answer: 'Many NOX. Afterhours pieces are limited drops and may not restock after they sell out. If a restock alert or waitlist is available, use it to register interest.',
+        sortOrder: 6
+      },
+      {
+        id: 'faq-taxes',
+        question: 'How are taxes and duties calculated?',
+        answer: 'Canadian sales tax is calculated from the shipping address when it is provided. International orders may be zero-rated for Canadian sales tax, but customs duties, import fees, or local taxes may be charged by the destination country.',
+        sortOrder: 7
+      },
+      {
+        id: 'faq-address',
+        question: 'Can I change my shipping address after ordering?',
+        answer: 'Contact info@noxafterhours.com as soon as possible. Address changes are not guaranteed once an order has entered processing or has been handed to the carrier.',
+        sortOrder: 8
+      },
+      {
+        id: 'faq-secure-checkout',
+        question: 'Is checkout secure?',
+        answer: 'Yes. Payments are processed through Stripe. NOX. Afterhours does not store or see full credit card numbers.',
+        sortOrder: 9
+      },
+      {
+        id: 'faq-contact',
+        question: 'Who do I contact for order help?',
+        answer: 'Email info@noxafterhours.com with your order number, account email, and a short description of the issue so support can review it faster.',
+        sortOrder: 10
+      }
+    ];
+
+    for (const faq of defaultFaqs) {
+      if (!existingFaqIds.has(faq.id)) {
+        await faqCollection.doc(faq.id).set({
+          question: faq.question,
+          answer: faq.answer,
+          sortOrder: faq.sortOrder,
+          createdAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+        console.log(`Successfully seeded FAQ: ${faq.question}`);
+      }
+    }
   } catch (err) {
     console.error('Database pre-flight bootstrap failed:', err);
   }

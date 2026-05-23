@@ -162,17 +162,29 @@ export default function PolicyDialog({
       subtitle: 'Frequently Asked Questions.',
       body: (
         <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
-          <p className="text-white font-semibold">Q: ARE PIECES PRODUCED REPETITIVELY?</p>
+          <p className="text-white font-semibold">Q: WHEN WILL MY ORDER SHIP?</p>
           <p className="mb-3">
-            A: No. All designs are strictly released in finite limited drops. Once collections are depleted, no restock operations are planned.
+            A: Orders usually process within 3 to 5 business days after payment is received. Delivery timing depends on the carrier, destination, customs, weather, and high-volume periods.
           </p>
-          <p className="text-white font-semibold">Q: WHERE ARE THE APPARELS CONSTRUCTED?</p>
+          <p className="text-white font-semibold">Q: HOW MUCH IS SHIPPING?</p>
           <p className="mb-3">
-            A: Each heavyweight fleece, custom jersey, and technical cargo pants series is knitted, dyed, cut, and assembled directly inside premium Canadian textile facilities.
+            A: NOX. Afterhours uses a $25.00 CAD flat shipping rate for all orders.
+          </p>
+          <p className="text-white font-semibold">Q: DO I NEED AN ACCOUNT TO CHECKOUT?</p>
+          <p className="mb-3">
+            A: Yes. Customers must create or sign in to an account before checkout so order history and saved address details are connected to the right customer profile.
+          </p>
+          <p className="text-white font-semibold">Q: CAN I RETURN OR EXCHANGE AN ITEM?</p>
+          <p className="mb-3">
+            A: Return requests must be made within 14 days of delivery and are reviewed for defective items, wrong items, or the wrong size sent by NOX. Afterhours.
+          </p>
+          <p className="text-white font-semibold">Q: HOW ARE TAXES AND DUTIES CALCULATED?</p>
+          <p className="mb-3">
+            A: Canadian sales tax is calculated from the shipping address when it is provided. International customers may be responsible for customs duties, import fees, or local taxes.
           </p>
           <p className="text-white font-semibold">Q: IS CHECKOUT SECURE?</p>
           <p>
-            A: Yes. All checkout transactions are processed securely through Stripe with industry-standard encryption, keeping your financial details private.
+            A: Yes. Payments are processed through Stripe. NOX. Afterhours does not store or see full credit card numbers.
           </p>
         </div>
       )
