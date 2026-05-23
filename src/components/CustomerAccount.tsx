@@ -24,7 +24,7 @@ import {
   updateDoc,
   serverTimestamp
 } from 'firebase/firestore';
-import { Loader2, ShoppingBag, MapPin, User as UserIcon, LogOut, Package, AlertCircle } from 'lucide-react';
+import { Loader2, ShoppingBag, MapPin, User as UserIcon, LogOut, Package, AlertCircle, Settings, X } from 'lucide-react';
 import { navigateTo } from '../lib/navigation';
 import { getApiUrl } from '../lib/api';
 
@@ -98,6 +98,7 @@ export default function CustomerAccount() {
   const [newPassword, setNewPassword] = useState('');
   const [newPasswordConfirm, setNewPasswordConfirm] = useState('');
   const [passwordSubmitting, setPasswordSubmitting] = useState(false);
+  const [settingsDrawerOpen, setSettingsDrawerOpen] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
@@ -998,12 +999,20 @@ export default function CustomerAccount() {
 
         {/* Right Side: Account settings - 4 Cols */}
         <div className="lg:col-span-4 space-y-6">
-          <div className="border border-white/10 bg-[#090909]/70 rounded p-6 space-y-1">
-            <span className="text-[9px] uppercase tracking-[0.28em] text-[#d6cbbc] font-bold">Account Settings</span>
-            <h2 className="font-display text-2xl uppercase tracking-widest text-white">Profile Controls</h2>
-            <p className="text-[10px] uppercase tracking-wider text-white/40 leading-relaxed">
-              Manage delivery details, email preferences, password security, and account deletion.
-            </p>
+          <div className="border border-white/10 bg-[#090909]/70 rounded p-5 flex items-center justify-between gap-4">
+            <div>
+              <span className="text-[9px] uppercase tracking-[0.28em] text-[#d6cbbc] font-bold">Shipping Info</span>
+              <p className="text-[10px] uppercase tracking-wider text-white/40 mt-1">Saved delivery details stay visible here.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSettingsDrawerOpen(true)}
+              className="h-11 w-11 rounded-full border border-white/10 hover:border-white/30 hover:bg-white/5 flex items-center justify-center text-white/60 hover:text-white cursor-pointer transition shrink-0"
+              aria-label="Open account settings"
+              title="Account settings"
+            >
+              <Settings className="h-4.5 w-4.5" />
+            </button>
           </div>
 
           <AnimatePresence mode="wait">
@@ -1141,119 +1150,161 @@ export default function CustomerAccount() {
             )}
           </AnimatePresence>
 
-          <form onSubmit={handleChangePassword} className="border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4">
-            <div>
-              <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">Password & Security</h3>
-              <p className="text-[10px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
-                Change your password with your current password. We will email you when the change is complete.
-              </p>
-            </div>
-            <div className="space-y-3">
-              <input
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                placeholder="Current password"
-                required
-                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
-              />
-              <input
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="New password"
-                required
-                minLength={6}
-                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
-              />
-              <input
-                type="password"
-                value={newPasswordConfirm}
-                onChange={(e) => setNewPasswordConfirm(e.target.value)}
-                placeholder="Confirm new password"
-                required
-                minLength={6}
-                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={passwordSubmitting}
-              className="w-full py-2.5 bg-white hover:bg-neutral-200 text-black rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition border-0 disabled:opacity-50"
-            >
-              {passwordSubmitting ? 'Changing password...' : 'Change Password'}
-            </button>
-          </form>
-
-          <div className="border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4">
-            <div>
-              <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">Email Preferences</h3>
-              <p className="text-[10px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
-                Choose which NOX. Afterhours updates arrive in your inbox. You can join or remove yourself anytime.
-              </p>
-            </div>
-            {emailPreferencesLoading ? (
-              <div className="py-4 flex items-center gap-2 text-white/35 text-[10px] uppercase tracking-widest">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Loading preferences...
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {([
-                  ['newsletter', 'Newsletter', 'Drop notes, shop updates, and brand announcements.'],
-                  ['waitlist', 'Waitlist', 'Early notices tied to waitlist mode and upcoming access.'],
-                  ['restock', 'Restock Alerts', 'Back-in-stock style alerts and restock reminders.']
-                ] as const).map(([key, label, description]) => (
-                  <div key={key} className="flex items-center justify-between gap-4 border border-white/5 rounded p-3 bg-black/30">
-                    <div>
-                      <p className="text-[10px] uppercase tracking-widest text-white font-bold">{label}</p>
-                      <p className="text-[9px] uppercase tracking-wider text-white/35 mt-1 leading-relaxed">{description}</p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={emailPreferenceUpdating === key}
-                      onClick={() => updateEmailPreference(key, !emailPreferences[key])}
-                      className={`shrink-0 px-3 py-2 rounded border font-mono text-[8.5px] uppercase tracking-widest font-bold cursor-pointer transition disabled:opacity-50 ${
-                        emailPreferences[key]
-                          ? 'border-red-500/30 text-red-300 hover:bg-red-950/20'
-                          : 'border-white/20 text-white hover:bg-white/10'
-                      }`}
-                    >
-                      {emailPreferenceUpdating === key ? 'Saving...' : emailPreferences[key] ? 'Remove' : 'Join'}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="border border-red-500/20 bg-red-950/10 rounded p-6 space-y-4">
-            <div>
-              <h3 className="text-[11px] font-bold uppercase tracking-widest text-red-300">Delete Account</h3>
-              <p className="text-[10px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
-                This deletes your customer login and saved profile. We may keep order records where required for tax, chargeback, or legal reasons.
-              </p>
-            </div>
-            {deleteAccountStep === 'code-sent' && (
-              <input
-                value={deleteAccountCode}
-                onChange={(e) => setDeleteAccountCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="6 digit code"
-                className="w-full bg-black/60 border border-red-500/20 rounded px-3 py-2.5 text-[12px] text-center tracking-[0.35em] font-bold focus:outline-none focus:border-red-400 text-white"
-              />
-            )}
-            <button
-              type="button"
-              disabled={deleteAccountSubmitting}
-              onClick={deleteAccountStep === 'code-sent' ? confirmDeleteAccount : requestDeleteAccountCode}
-              className="w-full py-2.5 border border-red-500/30 hover:border-red-500/60 hover:bg-red-950/30 text-red-300 rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition bg-transparent disabled:opacity-50"
-            >
-              {deleteAccountSubmitting ? 'Please wait...' : deleteAccountStep === 'code-sent' ? 'Confirm Delete Account' : 'Send Delete Code'}
-            </button>
-          </div>
         </div>
 
       </div>
+
+      <AnimatePresence>
+        {settingsDrawerOpen && (
+          <>
+            <motion.button
+              type="button"
+              aria-label="Close account settings"
+              className="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm cursor-default border-0"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setSettingsDrawerOpen(false)}
+            />
+            <motion.aside
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 28, stiffness: 260 }}
+              className="fixed right-0 top-0 z-[90] h-dvh w-full max-w-md bg-[#050505] border-l border-white/10 shadow-2xl overflow-y-auto"
+            >
+              <div className="sticky top-0 bg-[#050505]/95 backdrop-blur border-b border-white/10 p-5 flex items-start justify-between gap-4">
+                <div>
+                  <span className="text-[9px] uppercase tracking-[0.28em] text-[#d6cbbc] font-bold">Account Settings</span>
+                  <h2 className="font-display text-2xl uppercase tracking-widest text-white mt-1">Profile Controls</h2>
+                  <p className="text-[10px] uppercase tracking-wider text-white/40 mt-1 leading-relaxed">Email, password, and account deletion controls.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSettingsDrawerOpen(false)}
+                  className="h-10 w-10 rounded-full border border-white/10 hover:border-white/30 flex items-center justify-center text-white/55 hover:text-white cursor-pointer shrink-0"
+                  aria-label="Close settings drawer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-5">
+                <div className="border border-white/10 bg-[#090909]/60 rounded p-5 space-y-4">
+                  <div>
+                    <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">Email Preferences</h3>
+                    <p className="text-[10px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
+                      Choose which NOX. Afterhours updates arrive in your inbox.
+                    </p>
+                  </div>
+                  {emailPreferencesLoading ? (
+                    <div className="py-4 flex items-center gap-2 text-white/35 text-[10px] uppercase tracking-widest">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Loading preferences...
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {([
+                        ['newsletter', 'Newsletter', 'Drop notes, shop updates, and brand announcements.'],
+                        ['waitlist', 'Waitlist', 'Early notices tied to waitlist mode and upcoming access.'],
+                        ['restock', 'Restock Alerts', 'Back-in-stock style alerts and restock reminders.']
+                      ] as const).map(([key, label, description]) => (
+                        <div key={key} className="flex items-center justify-between gap-4 border border-white/5 rounded p-3 bg-black/30">
+                          <div>
+                            <p className="text-[10px] uppercase tracking-widest text-white font-bold">{label}</p>
+                            <p className="text-[9px] uppercase tracking-wider text-white/35 mt-1 leading-relaxed">{description}</p>
+                          </div>
+                          <button
+                            type="button"
+                            disabled={emailPreferenceUpdating === key}
+                            onClick={() => updateEmailPreference(key, !emailPreferences[key])}
+                            className={`shrink-0 px-3 py-2 rounded border font-mono text-[8.5px] uppercase tracking-widest font-bold cursor-pointer transition disabled:opacity-50 ${
+                              emailPreferences[key]
+                                ? 'border-red-500/30 text-red-300 hover:bg-red-950/20'
+                                : 'border-white/20 text-white hover:bg-white/10'
+                            }`}
+                          >
+                            {emailPreferenceUpdating === key ? 'Saving...' : emailPreferences[key] ? 'Remove' : 'Join'}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <form onSubmit={handleChangePassword} className="border border-white/10 bg-[#090909]/60 rounded p-5 space-y-4">
+                  <div>
+                    <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">Password & Security</h3>
+                    <p className="text-[10px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
+                      Change your password with your current password. We will email you when the change is complete.
+                    </p>
+                  </div>
+                  <div className="space-y-3">
+                    <input
+                      type="password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      placeholder="Current password"
+                      required
+                      className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                    />
+                    <input
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="New password"
+                      required
+                      minLength={6}
+                      className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                    />
+                    <input
+                      type="password"
+                      value={newPasswordConfirm}
+                      onChange={(e) => setNewPasswordConfirm(e.target.value)}
+                      placeholder="Confirm new password"
+                      required
+                      minLength={6}
+                      className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={passwordSubmitting}
+                    className="w-full py-2.5 bg-white hover:bg-neutral-200 text-black rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition border-0 disabled:opacity-50"
+                  >
+                    {passwordSubmitting ? 'Changing password...' : 'Change Password'}
+                  </button>
+                </form>
+
+                <div className="border border-red-500/20 bg-red-950/10 rounded p-5 space-y-4">
+                  <div>
+                    <h3 className="text-[11px] font-bold uppercase tracking-widest text-red-300">Delete Account</h3>
+                    <p className="text-[10px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
+                      This deletes your customer login and saved profile. We may keep order records where required for tax, chargeback, or legal reasons.
+                    </p>
+                  </div>
+                  {deleteAccountStep === 'code-sent' && (
+                    <input
+                      value={deleteAccountCode}
+                      onChange={(e) => setDeleteAccountCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="6 digit code"
+                      className="w-full bg-black/60 border border-red-500/20 rounded px-3 py-2.5 text-[12px] text-center tracking-[0.35em] font-bold focus:outline-none focus:border-red-400 text-white"
+                    />
+                  )}
+                  <button
+                    type="button"
+                    disabled={deleteAccountSubmitting}
+                    onClick={deleteAccountStep === 'code-sent' ? confirmDeleteAccount : requestDeleteAccountCode}
+                    className="w-full py-2.5 border border-red-500/30 hover:border-red-500/60 hover:bg-red-950/30 text-red-300 rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition bg-transparent disabled:opacity-50"
+                  >
+                    {deleteAccountSubmitting ? 'Please wait...' : deleteAccountStep === 'code-sent' ? 'Confirm Delete Account' : 'Send Delete Code'}
+                  </button>
+                </div>
+              </div>
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
