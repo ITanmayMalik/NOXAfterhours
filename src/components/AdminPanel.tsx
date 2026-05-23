@@ -966,6 +966,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     return true;
   };
 
+  const isRevenueOrder = (order: Order) => order.paymentStatus === 'paid';
+
   const escapeCsvValue = (value: unknown) => {
     const normalized = value === null || value === undefined ? '' : String(value);
     return `"${normalized.replace(/"/g, '""')}"`;
@@ -996,7 +998,9 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       'Discount CAD',
       'Shipping CAD',
       'Tax CAD',
-      'Total CAD',
+      'Gross Total CAD',
+      'Refunded CAD',
+      'Net Revenue CAD',
       'Shipping Address',
       'Items',
       'Tracking Number',
@@ -1018,6 +1022,9 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
         .map(item => `${item.quantity}x ${item.name} (${item.size || 'N/A'} / ${item.color || 'N/A'}) @ $${item.price}`)
         .join(' | ');
       const orderDate = getOrderDate(order);
+      const grossTotal = order.total || 0;
+      const refundedTotal = order.paymentStatus === 'refunded' ? grossTotal : 0;
+      const netRevenue = isRevenueOrder(order) ? grossTotal : 0;
 
       return [
         order.orderNumber,
@@ -1030,7 +1037,9 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
         (order.discountTotal || 0).toFixed(2),
         (order.shippingTotal || 0).toFixed(2),
         (order.taxTotal || 0).toFixed(2),
-        (order.total || 0).toFixed(2),
+        grossTotal.toFixed(2),
+        refundedTotal.toFixed(2),
+        netRevenue.toFixed(2),
         address,
         items,
         order.trackingNumber || '',
@@ -1056,8 +1065,13 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   // --- ANALYTICS CALCULATIONS ---
   const getRevenueAnalytics = () => {
     const rangedOrders = orders.filter(order => isOrderInDateRange(order, revenueStartDate, revenueEndDate));
-    const totalRev = rangedOrders.reduce((sum, o) => sum + (o.total || 0), 0);
-    const totalOrdersCount = rangedOrders.length;
+    const revenueOrders = rangedOrders.filter(isRevenueOrder);
+    const totalRev = revenueOrders.reduce((sum, o) => sum + (o.total || 0), 0);
+    const totalOrdersCount = revenueOrders.length;
+    const refundedOrdersCount = rangedOrders.filter(o => o.paymentStatus === 'refunded').length;
+    const refundedTotal = rangedOrders
+      .filter(o => o.paymentStatus === 'refunded')
+      .reduce((sum, o) => sum + (o.total || 0), 0);
     const avgOrderVal = totalOrdersCount > 0 ? (totalRev / totalOrdersCount) : 0;
     
     // Revenue categories
@@ -1077,20 +1091,20 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     let ordersWeek = 0;
     let ordersMonth = 0;
 
-    rangedOrders.forEach(o => {
+    revenueOrders.forEach(o => {
       const oDate = getOrderDate(o);
       if (!oDate) return;
 
       if (oDate >= today) {
-        revToday += o.total;
+        revToday += o.total || 0;
         ordersToday += 1;
       }
       if (oDate >= oneWeekAgo) {
-        revWeek += o.total;
+        revWeek += o.total || 0;
         ordersWeek += 1;
       }
       if (oDate >= oneMonthAgo) {
-        revMonth += o.total;
+        revMonth += o.total || 0;
         ordersMonth += 1;
       }
     });
@@ -1124,13 +1138,13 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       dailyMap[key] = { date: makeDateLabel(d), revenue: 0, orders: 0 };
     }
 
-    rangedOrders.forEach(o => {
+    revenueOrders.forEach(o => {
       const oDate = getOrderDate(o);
       if (!oDate) return;
       
       const key = makeDateKey(oDate);
       if (dailyMap[key]) {
-        dailyMap[key].revenue += o.total;
+        dailyMap[key].revenue += o.total || 0;
         dailyMap[key].orders += 1;
       }
     });
@@ -1152,7 +1166,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
     // Hot Selling products
     const prodCounts: { [name: string]: { name: string; sold: number; revenue: number } } = {};
-    rangedOrders.forEach(o => {
+    revenueOrders.forEach(o => {
       o.items.forEach(it => {
         if (!prodCounts[it.name]) {
           prodCounts[it.name] = { name: it.name, sold: 0, revenue: 0 };
@@ -1174,6 +1188,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       ordersWeek,
       ordersMonth,
       ordersInRange: totalOrdersCount,
+      refundedOrdersInRange: refundedOrdersCount,
+      refundedTotal,
       chartToRender,
       topSelling
     };
@@ -2009,7 +2025,13 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                           </td>
                           <td className="py-4 px-6 font-medium text-white text-right">${o.total} CAD</td>
                           <td className="py-4 px-6 text-center">
-                            <span className={`px-2 py-1 rounded-full text-[9px] uppercase tracking-wider font-semibold ${o.paymentStatus === 'paid' ? 'bg-green-950/30 text-green-400' : 'bg-zinc-800 text-zinc-400'}`}>
+                            <span className={`px-2 py-1 rounded-full text-[9px] uppercase tracking-wider font-semibold ${
+                              o.paymentStatus === 'paid'
+                                ? 'bg-green-950/30 text-green-400'
+                                : o.paymentStatus === 'refunded'
+                                  ? 'bg-amber-950/40 text-amber-300 border border-amber-500/20'
+                                  : 'bg-zinc-800 text-zinc-400'
+                            }`}>
                               {o.paymentStatus}
                             </span>
                           </td>
@@ -2046,7 +2068,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   <div className="flex-1">
                     <p className="font-mono text-xs uppercase tracking-widest text-white/80">Revenue Time Frame</p>
                     <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest mt-1">
-                      Filter graph and summary cards by order date.
+                      Filter graph and summary cards by order date. Refunded and failed orders stay in records but are excluded from revenue.
                     </p>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[180px_180px_auto] gap-3 w-full lg:w-auto">
@@ -2087,11 +2109,14 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                 
                 <div className="bg-brand-gray border border-white/5 p-6 rounded relative">
                   <header className="flex justify-between items-center pb-2">
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">Total Sales Volume</span>
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">Net Sales Volume</span>
                     <DollarSign className="h-4 w-4 text-white/30" />
                   </header>
                   <p className="font-display font-light text-3xl tracking-wide">${analytics.totalRev.toLocaleString()}</p>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">{analytics.ordersInRange} orders in selected range</span>
+                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">
+                    {analytics.ordersInRange} paid orders
+                    {analytics.refundedOrdersInRange > 0 ? ` / ${analytics.refundedOrdersInRange} refunded ($${analytics.refundedTotal.toFixed(2)})` : ''}
+                  </span>
                 </div>
 
                 <div className="bg-brand-gray border border-white/5 p-6 rounded relative">
@@ -2100,7 +2125,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <ArrowUpRight className="h-4 w-4 text-white/30" />
                   </header>
                   <p className="font-display font-light text-3xl tracking-wide">${analytics.avgOrderVal.toFixed(2)}</p>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">Calculated from selected range</span>
+                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">Calculated from paid orders only</span>
                 </div>
 
                 <div className="bg-brand-gray border border-white/5 p-6 rounded relative">
@@ -2117,8 +2142,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
               {/* GRAPH PLOT */}
               <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
                 <div>
-                  <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">REVENUE TRANSITION GRAPH (CAD $)</h3>
-                  <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest">Aggregate totals representing selected order date range</p>
+                  <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">NET REVENUE GRAPH (CAD $)</h3>
+                  <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest">Paid order totals only. Refunded orders are excluded.</p>
                 </div>
 
                 <div className="h-80 w-full pt-4">
@@ -2142,7 +2167,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
               <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
                 <header>
                   <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">ORDER FREQUENCY</h3>
-                  <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest">Basket checkouts filed sequentially by date</p>
+                  <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest">Paid checkout count by date. Refunded orders are excluded.</p>
                 </header>
 
                 <div className="h-64 w-full pt-4">
@@ -3190,6 +3215,26 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       >
                         Cancel
                       </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 pt-2 border-t border-white/5">
+                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">Payment update</span>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => updateOrderStatus(viewingOrder.id!, viewingOrder.fulfillmentStatus, 'refunded')}
+                        className={`px-3 py-1 bg-amber-950/20 rounded font-mono text-[9px] uppercase tracking-wider border hover:text-amber-200 transition cursor-pointer ${viewingOrder.paymentStatus === 'refunded' ? 'border-amber-300 text-amber-200 font-bold' : 'border-amber-500/15 text-amber-300/70'}`}
+                      >
+                        Mark Refunded
+                      </button>
+                      {viewingOrder.paymentStatus === 'refunded' && (
+                        <button
+                          onClick={() => updateOrderStatus(viewingOrder.id!, viewingOrder.fulfillmentStatus, 'paid')}
+                          className="px-3 py-1 bg-black rounded font-mono text-[9px] uppercase tracking-wider border border-white/10 text-white/50 hover:text-white hover:border-white/30 transition cursor-pointer"
+                        >
+                          Mark Paid
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>

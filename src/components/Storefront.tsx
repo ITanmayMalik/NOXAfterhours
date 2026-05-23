@@ -141,18 +141,18 @@ export default function Storefront() {
     
     try {
       const docRef = doc(db, 'Newsletter', email);
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists()) {
-        setNewsletterStatus({ type: 'error', message: 'Email already subscribed.' });
-      } else {
-        await setDoc(docRef, {
-          email,
-          createdAt: serverTimestamp(),
-        });
-        setNewsletterStatus({ type: 'success', message: 'Subscribed successfully!' });
-        setNewsletterEmail('');
-      }
+      await setDoc(docRef, {
+        email,
+        createdAt: serverTimestamp(),
+      });
+      setNewsletterStatus({ type: 'success', message: 'Subscribed successfully!' });
+      setNewsletterEmail('');
     } catch (err) {
+      if (String((err as any)?.code || '').includes('permission-denied')) {
+        setNewsletterStatus({ type: 'success', message: 'If this email is already saved, you are still subscribed.' });
+        setNewsletterEmail('');
+        return;
+      }
       console.error("Newsletter error:", err);
       setNewsletterStatus({ type: 'error', message: 'Failed to subscribe.' });
     }

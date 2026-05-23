@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Instagram, Mail, ArrowRight, Sparkles } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import SEO from './SEO';
 
 export default function Restocking() {
@@ -19,35 +19,21 @@ export default function Restocking() {
     const docPath = `RestockUsers/${subscriberEmail}`;
 
     try {
-      let docSnap;
-      try {
-        const docRef = doc(db, 'RestockUsers', subscriberEmail);
-        docSnap = await getDoc(docRef);
-      } catch (error) {
-        handleFirestoreError(error, OperationType.GET, docPath);
+      const docRef = doc(db, 'RestockUsers', subscriberEmail);
+      await setDoc(docRef, {
+        email: subscriberEmail,
+        restockAlert: true,
+        createdAt: serverTimestamp(),
+      });
+      setStatus({ type: 'success', message: "You're on the restock list. We'll email you when pieces come back." });
+      setEmail('');
+    } catch (error) {
+      if (String((error as any)?.code || '').includes('permission-denied')) {
+        setStatus({ type: 'success', message: "If this email is already saved, you're still on the restock list." });
+        setEmail('');
         return;
       }
-
-      if (docSnap.exists()) {
-        setStatus({ type: 'error', message: 'Email already on the notify list' });
-      } else {
-        try {
-          const docRef = doc(db, 'RestockUsers', subscriberEmail);
-          await setDoc(docRef, {
-            email: subscriberEmail,
-            restockAlert: true,
-            createdAt: serverTimestamp(),
-          });
-        } catch (error) {
-          handleFirestoreError(error, OperationType.CREATE, docPath);
-          return;
-        }
-        setStatus({ type: 'success', message: "You're on the restock list. We'll email you when pieces come back." });
-        setEmail('');
-      }
-    } catch (error) {
-      console.error("Firebase Error:", error);
-      setStatus({ type: 'error', message: 'Something went wrong. Please try again.' });
+      handleFirestoreError(error, OperationType.CREATE, docPath);
     } finally {
       setTimeout(() => setStatus(prev => prev.type === 'loading' ? prev : { ...prev, type: 'idle' }), 5000);
     }

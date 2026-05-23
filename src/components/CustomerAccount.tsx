@@ -1152,8 +1152,8 @@ export default function CustomerAccount() {
         <div className="lg:col-span-4 space-y-6">
           <div className="border border-white/10 bg-[#090909]/70 rounded p-5 flex items-center justify-between gap-4">
             <div>
-              <span className="text-[9px] uppercase tracking-[0.28em] text-[#d6cbbc] font-bold">Shipping Info</span>
-              <p className="text-[10px] uppercase tracking-wider text-white/40 mt-1">Saved delivery details stay visible here.</p>
+              <span className="text-[9px] uppercase tracking-[0.28em] text-[#d6cbbc] font-bold">Profile Settings</span>
+              <p className="text-[10px] uppercase tracking-wider text-white/40 mt-1">Manage your address, email preferences, password, and account controls.</p>
             </div>
             <button
               type="button"

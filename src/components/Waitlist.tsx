@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Instagram, Mail, ArrowRight, ChevronDown } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import SEO from './SEO';
 
 interface TimeLeft {
@@ -90,34 +90,20 @@ export default function Waitlist() {
     const docPath = `WaitlistUsers/${subscriberEmail}`;
 
     try {
-      let docSnap;
-      try {
-        const docRef = doc(db, 'WaitlistUsers', subscriberEmail);
-        docSnap = await getDoc(docRef);
-      } catch (error) {
-        handleFirestoreError(error, OperationType.GET, docPath);
+      const docRef = doc(db, 'WaitlistUsers', subscriberEmail);
+      await setDoc(docRef, {
+        email: subscriberEmail,
+        createdAt: serverTimestamp(),
+      });
+      setStatus({ type: 'success', message: "You're on the list. We'll send the first note when the drop is ready." });
+      setEmail('');
+    } catch (error) {
+      if (String((error as any)?.code || '').includes('permission-denied')) {
+        setStatus({ type: 'success', message: "If this email is already saved, you're still on the list." });
+        setEmail('');
         return;
       }
-
-      if (docSnap.exists()) {
-        setStatus({ type: 'error', message: 'Email already registered' });
-      } else {
-        try {
-          const docRef = doc(db, 'WaitlistUsers', subscriberEmail);
-          await setDoc(docRef, {
-            email: subscriberEmail,
-            createdAt: serverTimestamp(),
-          });
-        } catch (error) {
-          handleFirestoreError(error, OperationType.CREATE, docPath);
-          return;
-        }
-        setStatus({ type: 'success', message: "You're on the list. We'll send the first note when the drop is ready." });
-        setEmail('');
-      }
-    } catch (error) {
-      console.error("Firebase Error:", error);
-      setStatus({ type: 'error', message: 'Something went wrong. Please try again.' });
+      handleFirestoreError(error, OperationType.CREATE, docPath);
     } finally {
       setTimeout(() => setStatus(prev => prev.type === 'loading' ? prev : { ...prev, type: 'idle' }), 5000);
     }

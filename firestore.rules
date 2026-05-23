@@ -37,8 +37,7 @@ service cloud.firestore {
 
     // --- WaitlistUsers Collection ---
     match /WaitlistUsers/{email} {
-      allow get: if true;
-      allow list: if isAdmin();
+      allow get, list: if isAdmin();
       allow create: if isValidId(email) && 
                       incoming().email == email &&
                       incoming().createdAt == request.time;
@@ -47,8 +46,7 @@ service cloud.firestore {
 
     // --- RestockUsers Collection ---
     match /RestockUsers/{email} {
-      allow get: if true;
-      allow list: if isAdmin();
+      allow get, list: if isAdmin();
       allow create: if isValidId(email) && 
                       incoming().email == email &&
                       incoming().createdAt == request.time;
@@ -57,8 +55,7 @@ service cloud.firestore {
 
     // --- Newsletter Collection ---
     match /Newsletter/{email} {
-      allow get: if true;
-      allow list: if isAdmin();
+      allow get, list: if isAdmin();
       allow create: if isValidId(email) && 
                       incoming().email == email &&
                       incoming().createdAt == request.time;

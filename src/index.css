@@ -81,6 +81,20 @@
     text-align: inherit;
   }
 
+  #nox-ecom-platform :where(button),
+  #admin-dashboard-layout :where(button),
+  #admin-login-screen :where(button) {
+    text-align: center;
+    align-items: center;
+    justify-content: center;
+  }
+
+  #nox-ecom-platform :where(button:not([class*="px-"]):not([class*="p-"]):not([class*="w-"]):not([class*="size-"])),
+  #admin-dashboard-layout :where(button:not([class*="px-"]):not([class*="p-"]):not([class*="w-"]):not([class*="size-"])),
+  #admin-login-screen :where(button:not([class*="px-"]):not([class*="p-"]):not([class*="w-"]):not([class*="size-"])) {
+    padding-inline: 0.75rem;
+  }
+
   #nox-ecom-platform :where(.flex, .grid),
   #admin-dashboard-layout :where(.flex, .grid),
   #admin-login-screen :where(.flex, .grid) {
