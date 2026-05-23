@@ -185,7 +185,7 @@ export default function App() {
     return (
       <div id="loading" className="min-h-screen bg-[#050505] text-white flex flex-col items-center justify-center font-mono text-xs gap-3">
         <div className="grain pointer-events-none" />
-        <img src="/nox-logo.png" alt="NOX." className="h-10 w-auto invert brightness-200 animate-pulse object-contain" />
+        <img src="/nox-logo.png" alt="NOX." className="h-10 w-auto nox-logo-on-dark animate-pulse object-contain" />
         <span className="uppercase tracking-[0.2em] text-white/30 text-[10px]">SYNCHRONIZING SECURE NODE...</span>
       </div>
     );

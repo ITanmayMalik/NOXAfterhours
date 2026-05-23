@@ -279,7 +279,7 @@ function noxEmailShell(title: string, bodyHtml: string) {
     <div style="margin:0;padding:0;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;">
       <div style="max-width:680px;margin:0 auto;padding:34px 22px;">
         <div style="text-align:center;border-bottom:1px solid #222;padding-bottom:24px;margin-bottom:26px;">
-          <img src="${logoUrl}" alt="NOX. Afterhours" style="height:46px;width:auto;display:block;margin:0 auto 12px;" />
+          <img src="${logoUrl}" alt="NOX. Afterhours" style="height:46px;width:auto;display:block;margin:0 auto 12px;filter:invert(1) brightness(2);" />
           <div style="font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#9a9a9a;">NOX. Afterhours by The NOX Projects © 2026</div>
         </div>
         <h1 style="font-size:24px;line-height:1.2;margin:0 0 18px;color:#fff;letter-spacing:.04em;">${escapeHtml(title)}</h1>

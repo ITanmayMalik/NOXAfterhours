@@ -149,7 +149,7 @@ export default function Waitlist() {
           <img 
             src="/nox-logo.png" 
             alt="NOX." 
-            className="h-10 sm:h-12 md:h-14 lg:h-16 w-auto invert brightness-200 object-contain animate-pulse" 
+            className="h-10 sm:h-12 md:h-14 lg:h-16 w-auto nox-logo-on-dark object-contain animate-pulse" 
             id="waitlist-logo"
           />
         </motion.div>

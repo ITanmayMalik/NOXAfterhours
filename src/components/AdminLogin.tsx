@@ -151,7 +151,7 @@ export default function AdminLogin({ onSuccess }: AdminLoginProps) {
           <img 
             src="/nox-logo.png" 
             alt="NOX." 
-            className="h-10 sm:h-12 w-auto invert brightness-200 mb-6 object-contain" 
+            className="h-10 sm:h-12 w-auto nox-logo-on-dark mb-6 object-contain" 
             id="login-logo"
           />
           <h2 className="text-xs uppercase tracking-[0.3em] font-display font-light text-white/50">

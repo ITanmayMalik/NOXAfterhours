@@ -1133,7 +1133,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
           {/* Logo Identity */}
           <div className={`px-4 py-5 border-b border-white/5 flex items-center gap-3 ${sidebarCollapsed ? 'justify-center' : 'justify-between'}`}>
             <div className={`min-w-0 ${sidebarCollapsed ? 'hidden' : 'block'}`}>
-              <img src="/nox-logo.png" alt="NOX." className="h-6 w-auto invert brightness-200 object-contain" />
+              <img src="/nox-logo.png" alt="NOX." className="h-6 w-auto nox-logo-on-dark object-contain" />
               <span className="font-mono text-[8px] uppercase tracking-[0.3em] text-white/30 block mt-2">ADMIN PANEL v1.2</span>
             </div>
             <button

@@ -102,6 +102,10 @@
     max-width: 100%;
   }
 
+  .nox-logo-on-dark {
+    filter: invert(1) brightness(2);
+  }
+
   @media (max-width: 520px) {
     #nox-ecom-platform [class*="whitespace-nowrap"],
     #admin-dashboard-layout [class*="whitespace-nowrap"],

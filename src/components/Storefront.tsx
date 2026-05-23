@@ -2381,7 +2381,7 @@ export default function Storefront() {
               </button>
             </div>
             <div>
-              <img src="/nox-logo.png" alt="NOX" className="h-8 w-auto invert brightness-200" />
+              <img src="/nox-logo.png" alt="NOX" className="h-8 w-auto nox-logo-on-dark" />
             </div>
           </div>
 
