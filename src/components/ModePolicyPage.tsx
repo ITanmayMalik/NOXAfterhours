@@ -12,19 +12,19 @@ interface ModePolicyPageProps {
 const POLICY_META: Record<PolicyKey, { title: string; subtitle: string }> = {
   'privacy-policy': {
     title: 'Privacy Policy',
-    subtitle: 'Waitlist, restock alert, account, and website data handling.'
+    subtitle: 'How we handle the information you share when you join a drop list or restock alert.'
   },
   'terms-of-service': {
     title: 'Terms of Service',
-    subtitle: 'Use of NOX. Afterhours temporary access pages and customer signups.'
+    subtitle: 'The basic rules for using NOX. Afterhours launch pages, restock lists, and customer signups.'
   },
   'shipping-policy': {
     title: 'Shipping & Returns Policy',
-    subtitle: 'Clothing fulfillment disclosures for future product availability.'
+    subtitle: 'What to expect once clothing is available to order, ship, return, or exchange.'
   },
   'cookie-notice': {
     title: 'Cookie Notice',
-    subtitle: 'Functional cookies, analytics, and advertising pixel disclosures.'
+    subtitle: 'How cookies help our forms, checkout, analytics, and launch ads work properly.'
   }
 };
 
@@ -62,7 +62,7 @@ export default function ModePolicyPage({ mode, policy }: ModePolicyPageProps) {
             {modeCopy.backLabel}
           </a>
           <p className="mt-8 font-mono text-[9px] uppercase tracking-[0.32em] text-white/35">
-            NOX. Afterhours / {modeCopy.label} Mode
+            NOX. Afterhours / {modeCopy.label}
           </p>
           <h1 className="mt-3 font-display text-3xl sm:text-5xl uppercase tracking-wider text-white">
             {meta.title}

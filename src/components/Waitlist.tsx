@@ -112,7 +112,7 @@ export default function Waitlist() {
           handleFirestoreError(error, OperationType.CREATE, docPath);
           return;
         }
-        setStatus({ type: 'success', message: "YOU'RE ON THE LIST. PREPARE FOR NOX." });
+        setStatus({ type: 'success', message: "You're on the list. We'll send the first note when the drop is ready." });
         setEmail('');
       }
     } catch (error) {
@@ -206,7 +206,7 @@ export default function Waitlist() {
                 <input
                   id="waitlist-email-input"
                   type="email"
-                  placeholder="BE THE FIRST TO KNOW WHEN WE'RE UP"
+                  placeholder="Email for first access"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full bg-white/5 backdrop-blur-md border-b border-white/40 py-4 px-4 font-mono text-[9px] sm:text-xs tracking-[0.2em] focus:outline-none focus:border-white transition-colors uppercase placeholder:text-white/40 pr-12 text-white"

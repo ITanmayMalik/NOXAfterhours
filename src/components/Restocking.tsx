@@ -42,7 +42,7 @@ export default function Restocking() {
           handleFirestoreError(error, OperationType.CREATE, docPath);
           return;
         }
-        setStatus({ type: 'success', message: "NOTIFIED. WE'LL SIGNAL WHEN THE RACKS DROP." });
+        setStatus({ type: 'success', message: "You're on the restock list. We'll email you when pieces come back." });
         setEmail('');
       }
     } catch (error) {
@@ -124,7 +124,7 @@ export default function Restocking() {
               transition={{ delay: 0.3 }}
               className="font-mono text-[10px] sm:text-xs leading-relaxed text-white/40 tracking-[0.15em] max-w-md mx-auto uppercase"
             >
-              We're replenishing our limited catalog. Enter details below to receive priority access tokens, private links, and physical drop schedules.
+              Some pieces move fast. Leave your email and we'll let you know when restocks, small runs, or returning sizes are ready.
             </motion.p>
           </div>
 
@@ -139,7 +139,7 @@ export default function Restocking() {
                 <input
                   id="restock-email-input"
                   type="email"
-                  placeholder="EMAIL ADDRESS FOR SIGNAL ACCESS"
+                  placeholder="Email for restock updates"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full bg-white/5 backdrop-blur-md border-b border-white/40 py-4 px-4 font-mono text-[9px] sm:text-xs tracking-[0.2em] focus:outline-none focus:border-white transition-colors uppercase placeholder:text-white/40 pr-12 text-white"

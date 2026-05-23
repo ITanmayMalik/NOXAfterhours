@@ -876,7 +876,7 @@ export default function Storefront() {
                   transition={{ duration: 0.7, delay: 0.3 }}
                   className="font-sans text-[10px] md:text-xs text-white/40 max-w-lg mx-auto uppercase tracking-wider leading-relaxed"
                 >
-                  Heavyweight French Terrys, raw deconstructive seams, and custom technical garments engineered in limits for those who work the nocturnal gradient.
+                  Limited-run streetwear made for late nights, daily rotation, and the people who care about fit before hype.
                 </motion.p>
 
                 <motion.div
@@ -976,7 +976,7 @@ export default function Storefront() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
                     
                     <div className="absolute inset-0 p-6 flex flex-col justify-end">
-                      <span className="font-sans text-[8px] text-white/40 uppercase tracking-widest block mb-1">Sector 0{idx + 1}</span>
+                      <span className="font-sans text-[8px] text-white/40 uppercase tracking-widest block mb-1">Shop 0{idx + 1}</span>
                       <h4 className="font-display text-base font-light tracking-wide uppercase text-white/95 group-hover:underline">{cat.name}</h4>
                       <p className="font-sans text-[9px] text-white/30 mt-1 uppercase tracking-wider group-hover:text-white/60 transition duration-150 line-clamp-1">{cat.description}</p>
                     </div>
@@ -989,10 +989,10 @@ export default function Storefront() {
             <section className="max-w-5xl mx-auto px-6 text-center py-12 space-y-6">
               <span className="font-sans text-[9px] tracking-[0.3em] text-white/30 uppercase block">OUR STORY</span>
               <p className="font-sans font-extralight text-xl sm:text-2xl lg:text-3xl uppercase tracking-wider leading-relaxed text-[#eae5db]/90">
-                "NOX Afterhours is an independent streetwear brand. We design premium heavyweight garments built to last, sourcing high-quality materials and paying close attention to fit, craftsmanship, and details."
+                "NOX Afterhours is an independent clothing label for the afterhours rhythm: clean silhouettes, heavier everyday pieces, and small drops built with care."
               </p>
               <div className="h-px w-20 bg-white/20 mx-auto" />
-              <span className="font-sans text-[8.5px] tracking-widest text-white/20 uppercase block">Premium Crafted Series</span>
+              <span className="font-sans text-[8.5px] tracking-widest text-white/20 uppercase block">Designed in Alberta. Released in small runs.</span>
             </section>
 
             {/* WAITLIST / NEWSLETTER NEWS SUBSCRIPTION */}
@@ -1003,7 +1003,7 @@ export default function Storefront() {
                 <span className="font-sans text-[9px] tracking-[0.3em] text-[#d6cbbc] uppercase">JOIN OUR NEWSLETTER</span>
                 <h3 className="font-display font-light text-2xl uppercase tracking-wider text-white">GET COLLECTION UPDATES</h3>
                 <p className="font-sans text-[10px] text-white/40 max-w-md mx-auto leading-relaxed uppercase">
-                  Enter your email below to receive updates on upcoming drops, exclusive notifications, and early access to the archives.
+                  Join for drop notes, restock updates, and early looks at pieces before they hit the shop.
                 </p>
 
                 <div className="max-w-md mx-auto flex flex-col sm:flex-row gap-3 pt-2">
@@ -1027,7 +1027,7 @@ export default function Storefront() {
                     {newsletterStatus.message}
                   </div>
                 )}
-                <span className="block text-[8px] text-white/20 uppercase tracking-widest leading-none mt-2">WE ONLY SEND ESSENTIAL UPDATES. NO SPAM.</span>
+                <span className="block text-[8px] text-white/20 uppercase tracking-widest leading-none mt-2">Low-volume updates only. No spam.</span>
               </div>
             </section>
 
@@ -1140,7 +1140,7 @@ export default function Storefront() {
                       <span className="text-[9px] font-sans tracking-[0.25em] text-[#d6cbbc] uppercase">{productToRender.categoryName || 'GENERAL APPAREL'}</span>
                       <h1 className="font-display font-light text-4xl sm:text-5xl tracking-normal uppercase text-white leading-tight font-sans">{productToRender.name}</h1>
                       {productToRender.dropName && (
-                        <span className="text-[9.5px] uppercase tracking-wider text-white/30 block">Series Launch: {productToRender.dropName}</span>
+                      <span className="text-[9.5px] uppercase tracking-wider text-white/30 block">From the {productToRender.dropName} drop</span>
                       )}
                     </div>
 
@@ -1202,7 +1202,7 @@ export default function Storefront() {
                     )}
 
                     <div className="text-[8.5px] font-sans tracking-widest text-white/30 uppercase mt-2">
-                      Stock status: {(productToRender.isOutOfStock || productToRender.inventory <= 0) ? 'OUT OF STOCK' : 'IN STOCK'}
+                      Availability: {(productToRender.isOutOfStock || productToRender.inventory <= 0) ? 'OUT OF STOCK' : 'IN STOCK'}
                     </div>
 
                     <div className="grid grid-cols-[1fr_auto] gap-3 mt-4">
@@ -1233,7 +1233,7 @@ export default function Storefront() {
                     </div>
                     {!canAddProductToCart && !(productToRender.isOutOfStock || productToRender.inventory <= 0) && (
                       <p className="text-[10px] uppercase tracking-widest text-white/35">
-                        Select Size and Color before adding to cart.
+                        Choose your size and color before adding this piece to your cart.
                       </p>
                     )}
                   </div>
@@ -1242,7 +1242,7 @@ export default function Storefront() {
                 <nav className="mt-14 border-t border-white/5 pt-8 text-left" aria-label="Related NOX Afterhours pages">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-xs uppercase tracking-wider">
                     <div className="space-y-3">
-                      <h2 className="text-[9px] tracking-[0.3em] text-white/35 font-bold">Shop Paths</h2>
+                      <h2 className="text-[9px] tracking-[0.3em] text-white/35 font-bold">Keep Shopping</h2>
                       <a href="/shop" onClick={(e) => { e.preventDefault(); setView('shop'); }} className="block text-white/65 hover:text-white">All Clothing</a>
                       {productToRender.categoryName && (
                         <a
@@ -1272,7 +1272,7 @@ export default function Storefront() {
                       ))}
                     </div>
                     <div className="space-y-3">
-                      <h2 className="text-[9px] tracking-[0.3em] text-white/35 font-bold">Related Pieces</h2>
+                      <h2 className="text-[9px] tracking-[0.3em] text-white/35 font-bold">Pieces You May Like</h2>
                       {activeProducts
                         .filter(p => p.id !== productToRender.id && p.categoryId === productToRender.categoryId)
                         .slice(0, 6)
@@ -1292,7 +1292,7 @@ export default function Storefront() {
           <div className="max-w-[1500px] mx-auto px-6 sm:px-12 py-24 text-left font-sans">
             <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between">
               <div>
-                <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Saved Pieces</span>
+                <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Pieces you're thinking about</span>
                 <h1 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">Wishlist</h1>
               </div>
               <span className="text-[9px] text-[#d6cbbc] uppercase tracking-wider">{wishlistProducts.length} ITEMS</span>
@@ -1331,7 +1331,7 @@ export default function Storefront() {
           <div className="max-w-5xl mx-auto px-6 sm:px-10 py-20 text-left font-sans">
             <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between font-sans">
               <div>
-                <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">SHOPPING CART</span>
+                <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Review before checkout</span>
                 <h1 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">YOUR CART</h1>
               </div>
               <span className="text-[9px] text-[#d6cbbc] uppercase tracking-wider">{cart.length} ITEMS</span>
@@ -1421,7 +1421,7 @@ export default function Storefront() {
                 </div>
 
                 <div className="bg-[#070707]/90 border border-white/5 rounded-md p-6 h-fit space-y-6">
-                  <h3 className="text-[10px] font-bold text-white uppercase tracking-widest border-b border-white/5 pb-2">ORDER LEDGER</h3>
+                  <h3 className="text-[10px] font-bold text-white uppercase tracking-widest border-b border-white/5 pb-2">Order Summary</h3>
                   
                   <div className="space-y-3 text-[9.5px] uppercase tracking-wider text-white/40">
                     <div className="flex flex-wrap justify-between gap-2 font-sans">
@@ -1528,18 +1528,18 @@ export default function Storefront() {
                   <Check className="h-8 w-8 stroke-[1.5]" />
                 </div>
                 <div className="space-y-3">
-                  <span className="text-[9px] tracking-[0.25em] text-emerald-400 uppercase block font-bold">THANK YOU FOR YOUR ORDER</span>
+                  <span className="text-[9px] tracking-[0.25em] text-emerald-400 uppercase block font-bold">Thanks for shopping NOX. Afterhours</span>
                   <h1 className="font-display font-light text-3xl uppercase tracking-wider text-white mt-1">ORDER CONFIRMED</h1>
                   <p className="text-[10px] uppercase text-white/40 tracking-widest font-sans">
                     ORDER ID: {stripeSuccessOrderNum || 'NX-' + Date.now().toString().slice(-6)}
                   </p>
                 </div>
                 <div className="bg-[#090909] border border-white/5 p-6 rounded text-left space-y-4 text-[10px] uppercase tracking-wider text-white/50">
-                  <p className="text-white font-bold text-center">SHIPPING & DELIVERY INFO</p>
+                  <p className="text-white font-bold text-center">What Happens Next</p>
                   <div className="border-t border-white/5 pt-3 space-y-2.5">
-                    <p>• A confirmation email has been sent to your email address.</p>
-                    <p>• We will package and ship your order within 2-4 business days.</p>
-                    <p>• A tracking number will be emailed to you as soon as your order ships.</p>
+                    <p>A confirmation email has been sent to your email address.</p>
+                    <p>We'll prepare your order and send tracking as soon as it ships.</p>
+                    <p>Your order will also appear in your customer account.</p>
                   </div>
                 </div>
                 <div>
@@ -1547,7 +1547,7 @@ export default function Storefront() {
                     onClick={() => setView('home')}
                     className="w-full bg-white hover:bg-neutral-200 text-black py-4 rounded font-sans text-[9.5px] uppercase tracking-[0.2em] font-bold transition cursor-pointer border-0"
                   >
-                    RETURN TO OPERATIONS CENTRE
+                    Return to Shop
                   </button>
                 </div>
               </>
@@ -1558,7 +1558,7 @@ export default function Storefront() {
           <div className="max-w-7xl mx-auto px-6 py-12 text-left font-sans animate-fade-in">
             {/* Header section with brand watermark */}
             <div className="border-b border-white/5 pb-6 mb-10">
-              <span className="text-[9px] tracking-[0.25em] text-[#d6cbbc]/60 uppercase block font-mono font-semibold">NOX AFTERHOURS OPERATIONS CENTRAL</span>
+              <span className="text-[9px] tracking-[0.25em] text-[#d6cbbc]/60 uppercase block font-mono font-semibold">NOX AFTERHOURS CUSTOMER CARE</span>
               <h1 className="font-display font-light text-3xl uppercase tracking-wider text-white mt-1">
                 {currentView === 'shipping-policy' ? 'SHIPPING & RETURNS POLICY' :
                  currentView === 'return-policy' ? 'RETURN POLICY' :
@@ -1568,12 +1568,12 @@ export default function Storefront() {
                  currentView === 'cookie-notice' ? 'COOKIE NOTICE' : 'FAQ'}
               </h1>
               <p className="text-[10px] uppercase tracking-wider text-white/40 block mt-2 font-mono">
-                {currentView === 'shipping-policy' ? 'Flat rate clothing fulfillment, returns, and consumer disclosures.' :
-                 currentView === 'return-policy' ? 'Directives on defective elements and return approvals.' :
-                 currentView === 'refund-policy' ? 'Financial credit and refund reconciliation.' :
-                 currentView === 'privacy-policy' ? 'Standard user data security and storage protocols.' :
-                 currentView === 'terms-of-service' ? 'Legal compliance index and terms of operation.' :
-                 currentView === 'cookie-notice' ? 'Tracking pixel, analytics, and functional checkout cookie disclosures.' : 'Operational instructions and frequently asked questions.'}
+                {currentView === 'shipping-policy' ? 'Clear expectations for shipping, delivery timing, returns, and clothing order support.' :
+                 currentView === 'return-policy' ? 'What qualifies for a return, how to request one, and what condition items need to be in.' :
+                 currentView === 'refund-policy' ? 'How eligible refunds are reviewed, approved, and sent back to your payment method.' :
+                 currentView === 'privacy-policy' ? 'How we collect, use, and protect the information needed to run your order and account.' :
+                 currentView === 'terms-of-service' ? 'The terms that keep purchases, accounts, and site use clear for everyone.' :
+                 currentView === 'cookie-notice' ? 'How cookies help checkout, analytics, and NOX. Afterhours ads work properly.' : 'Real answers about shipping, accounts, taxes, drops, sizing, and support.'}
               </p>
             </div>
 
@@ -1581,14 +1581,14 @@ export default function Storefront() {
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
               {/* Left Column: Siderail Navigation Checklist */}
               <div className="lg:col-span-1 space-y-2 lg:sticky lg:top-28">
-                <p className="text-white/20 font-mono text-[8.5px] uppercase tracking-widest pl-3 mb-3">SYSTEM SECTIONS</p>
+                <p className="text-white/20 font-mono text-[8.5px] uppercase tracking-widest pl-3 mb-3">Helpful Pages</p>
                 <div className="flex flex-col gap-1">
                   {[
-                    { label: 'PRIVACY POLICY', view: 'privacy-policy', desc: 'PIPEDA data and vendor sharing' },
-                    { label: 'TERMS OF SERVICE', view: 'terms-of-service', desc: 'Alberta governing law' },
-                    { label: 'SHIPPING & RETURNS', view: 'shipping-policy', desc: 'Clothing fulfillment and returns' },
-                    { label: 'COOKIE NOTICE', view: 'cookie-notice', desc: 'Pixels and checkout cookies' },
-                    { label: 'FAQ', view: 'faq', desc: 'General queries & answers' },
+                    { label: 'PRIVACY POLICY', view: 'privacy-policy', desc: 'How customer data is handled' },
+                    { label: 'TERMS OF SERVICE', view: 'terms-of-service', desc: 'The rules for shopping with us' },
+                    { label: 'SHIPPING & RETURNS', view: 'shipping-policy', desc: 'Delivery, returns, and support' },
+                    { label: 'COOKIE NOTICE', view: 'cookie-notice', desc: 'Checkout, analytics, and ads' },
+                    { label: 'FAQ', view: 'faq', desc: 'Quick answers before you order' },
                   ].map((item) => {
                     const isActive = currentView === item.view;
                     return (
@@ -1690,7 +1690,7 @@ export default function Storefront() {
 
                     <div className="pt-4 border-t border-white/5">
                       <p className="text-white/40 font-mono text-[8.5px] uppercase tracking-widest font-bold">Contact Information</p>
-                      <p className="text-neutral-400 mt-2 font-sans normal-case">If you have questions about shipment configurations, contact the command desk at <span className="text-white select-all">info@noxafterhours.com</span>.</p>
+                      <p className="text-neutral-400 mt-2 font-sans normal-case">If you have questions about an order, shipment, or return request, email <span className="text-white select-all">info@noxafterhours.com</span>.</p>
                     </div>
                   </div>
                 )}
@@ -1763,7 +1763,7 @@ export default function Storefront() {
 
                     <div className="pt-4 border-t border-white/5">
                       <p className="text-white/40 font-mono text-[8.5px] uppercase tracking-widest font-bold">How to Initiate a Request</p>
-                      <p className="text-neutral-400 mt-2 font-sans normal-case">Contact our operations desk at <span className="text-white select-all">info@noxafterhours.com</span> with your credentials and required photos.</p>
+                      <p className="text-neutral-400 mt-2 font-sans normal-case">Email <span className="text-white select-all">info@noxafterhours.com</span> with your order number, account email, and clear photos if the item arrived damaged or incorrect.</p>
                     </div>
                   </div>
                 )}
@@ -1853,7 +1853,7 @@ export default function Storefront() {
                       </p>
                       <ul className="list-disc pl-5 mt-2 space-y-1.5 text-neutral-300">
                         <li><strong>Identity & Location:</strong> Full name, billing address, shipping address, email address, phone number.</li>
-                        <li><strong>Transactions:</strong> Order configurations, transaction totals, and payment status safely processed by Stripe (NOX. Afterhours does not store or see credit card credentials).</li>
+                        <li><strong>Transactions:</strong> Order details, transaction totals, and payment status safely processed by Stripe (NOX. Afterhours does not store or see credit card credentials).</li>
                         <li><strong>Usage Data:</strong> Device specifications, browser types, IP addresses, cookie preferences, and interaction history.</li>
                       </ul>
                     </div>
@@ -1861,7 +1861,7 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">2. How We Use Your Information</p>
                       <p className="mt-2 text-neutral-300">
-                        We utilize collected data to execute operations and enhance customer relations:
+                        We use collected data to run the store and support customers:
                       </p>
                       <ul className="list-disc pl-5 mt-2 space-y-1.5 text-neutral-300">
                         <li>To process, fulfill, ship, and trace completed orders.</li>
@@ -1915,7 +1915,7 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">6. Data Security</p>
                       <p className="mt-2 text-neutral-300">
-                        We take reasonable security measures to guard client databases. Still, no electronic protocol is entirely immune. We cannot guarantee flawless security.
+                        We take reasonable security measures to protect customer information. Still, no online system is completely risk-free, so we cannot guarantee perfect security.
                       </p>
                     </div>
 
@@ -1942,14 +1942,14 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">2. Eligibility & Use</p>
                       <p className="mt-2 text-neutral-300">
-                        By engaging this site, you certify being at least the age of majority in your province, state, or country of residence, or that you have permission from a parent or guardian. Content on this site is intended solely for consumer operations.
+                        By using this site, you confirm that you are at least the age of majority in your province, state, or country of residence, or that you have permission from a parent or guardian. This site is intended for personal shopping and customer account use.
                       </p>
                     </div>
 
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">3. Products & Availability</p>
                       <p className="mt-2 text-neutral-300">
-                        All designs are published in limited series. Once collections are depleted, no restock operations are planned. We represent product specifications, sizing grids, and color hues as accurately as possible. However, the styling represents estimates and your screen calibration might warp colors. Prices and drop collections are subject to adjustment without notification.
+                        Products may be released in limited quantities and may not restock after selling out. We do our best to show product details, sizing, and colors accurately, but screens can display color differently. Prices, availability, and drop plans may change without notice.
                       </p>
                     </div>
 
@@ -2060,7 +2060,7 @@ export default function Storefront() {
                 onClick={() => setView('shop')}
                 className="px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-sans text-[9.5px] uppercase tracking-widest rounded-md cursor-pointer transition font-mono font-semibold"
               >
-                ← Return to Operations Center
+                Back to Shop
               </button>
             </div>
           </div>
@@ -2105,22 +2105,22 @@ export default function Storefront() {
           /* ABOUT PAGE */
           <div className="max-w-4xl mx-auto px-6 py-16 space-y-12 text-left font-sans">
             <div className="border-b border-white/5 pb-4">
-              <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block font-semibold">OUR STORY</span>
+              <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block font-semibold">The label</span>
               <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">ABOUT NOX</h2>
             </div>
 
             <div className="space-y-6 text-[10.5px] leading-relaxed uppercase tracking-wider text-white/50">
-              <p className="text-white font-semibold">1. MOTIVATION BOUNDARIES</p>
+              <p className="text-white font-semibold">1. Why NOX. Afterhours exists</p>
               <p>
-                NOX Afterhours was born to design premium architectural streetwear for developers, creators, and night-shift kinetic scholars. We believe that garments are functional shielding, meant to withstand cold temperatures while maintaining deep posture confidence.
+                NOX. Afterhours is built around the clothes people actually reach for after the day is supposed to be over: heavier layers, clean graphics, and pieces that work in regular rotation.
               </p>
-              <p className="text-white font-semibold">2. PREMIUM TEXTILE MILLS</p>
+              <p className="text-white font-semibold">2. Fit, fabric, and feeling</p>
               <p>
-                Contrary to cheap synthetic fast-fashion imports, we partner directly with custom Canadian loopback cotton knit mills. We source certified organic heavy yarn weights ranging from 300 to 550 GSM, resulting in boxy heavy fabrics with permanent structural recovery.
+                We care about weight, proportion, and wearability. Every product page should help you understand the piece clearly before it lands in your cart.
               </p>
-              <p className="text-white font-semibold">3. FINITE RUNS FOREVER</p>
+              <p className="text-white font-semibold">3. Small drops, less noise</p>
               <p>
-                To offset high production footprints, we work strictly in micro batch drops. We prioritize absolute detail quality over shipping volume.
+                Drops are kept focused so the brand can grow with intention. When something sells out, it may not return the same way again.
               </p>
             </div>
           </div>
@@ -2128,24 +2128,24 @@ export default function Storefront() {
           /* CONTACT PAGE */
           <div className="max-w-2xl mx-auto px-6 py-16 space-y-8 text-left font-sans">
             <div className="border-b border-white/5 pb-4">
-              <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">GET IN TOUCH</span>
+              <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Need help?</span>
               <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">CONTACT SUPPORT</h2>
             </div>
 
             <div className="bg-[#090909] border border-white/5 p-6 rounded space-y-4 text-[10.5px] uppercase tracking-wider text-white/50">
-              <p className="text-white font-bold">REACH OUR CREATIVE HUB DIRECTLY:</p>
+              <p className="text-white font-bold">Send us the details and we'll get back to you.</p>
               <div className="space-y-2 border-t border-white/5 pt-3">
                 <p className="flex items-center gap-2 text-white/90">
                   <Mail className="h-4 w-4 text-white/40" />
-                  <span>SUPPORT EMAIL: info@noxafterhours.com</span>
+                  <span>EMAIL: info@noxafterhours.com</span>
                 </p>
                 <p className="flex items-center gap-2 text-white/90">
                   <Instagram className="h-4 w-4 text-white/40" />
-                  <span>SOCIAL FEED: @noxafterhour</span>
+                  <span>INSTAGRAM: @noxafterhour</span>
                 </p>
                 <p className="flex items-center gap-2 text-white/90">
                   <ShieldCheck className="h-4 w-4 text-white/40" />
-                  <span>RESPONSE: 48-72 HOURS RESPONSE TIME</span>
+                  <span>RESPONSE TIME: usually 48-72 hours</span>
                 </p>
               </div>
             </div>

@@ -1104,7 +1104,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   {activeTab.toUpperCase()}
                 </h1>
                 <p className="font-mono text-[9.5px] uppercase tracking-widest text-white/30 mt-1">
-                  Real-time admin control interface / {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  Manage products, orders, customers, and live site mode / {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 </p>
               </div>
             </div>
@@ -1136,7 +1136,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <DollarSign className="h-4 w-4 text-white/30" />
                   </header>
                   <p className="font-display font-light text-3xl tracking-wide">${analytics.totalRev.toLocaleString()}</p>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">Active Shopify-level sync</span>
+                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">Paid order total</span>
                 </div>
 
                 <div className="bg-brand-gray border border-white/5 p-6 rounded relative">
@@ -1145,7 +1145,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <ShoppingBag className="h-4 w-4 text-white/30" />
                   </header>
                   <p className="font-display font-light text-3xl tracking-wide">{orders.length}</p>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">Total fulfillment cycles</span>
+                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">Orders placed by customers</span>
                 </div>
 
                 <div className="bg-brand-gray border border-white/5 p-6 rounded relative">
@@ -1154,7 +1154,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <Users className="h-4 w-4 text-white/30" />
                   </header>
                   <p className="font-display font-light text-3xl tracking-wide">{customers.length}</p>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">Unique shoppers mapped</span>
+                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">Customer accounts and buyers</span>
                 </div>
 
                 <div className="bg-brand-gray border border-white/5 p-6 rounded relative">
@@ -1191,7 +1191,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <span className="font-mono text-[9px] uppercase tracking-widest font-semibold">Option B</span>
                     <div>
                       <h4 className="font-display uppercase tracking-widest text-sm font-semibold">Restocking Page</h4>
-                      <p className="font-mono text-[8px] uppercase tracking-wider opacity-60 mt-1">Notifies users archive is locked / empty</p>
+                      <p className="font-mono text-[8px] uppercase tracking-wider opacity-60 mt-1">Collects emails for returning pieces</p>
                     </div>
                   </button>
 
@@ -1267,7 +1267,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                 <div>
                   <h2 className="font-mono text-xs uppercase tracking-widest text-white/60 mb-2">Configure Target Main Domain View</h2>
                   <p className="font-mono text-[10.5px] leading-relaxed text-white/30 tracking-wider">
-                    Selecting any option immediately changes the layout configuration for www.noxafterhours.com. The security layout prevents confusing multi-state deployments. Saved in real time to Firebase database references.
+                    Choose what visitors see on www.noxafterhours.com. Changes save to Firebase and update the live experience.
                   </p>
                 </div>
 
@@ -1316,8 +1316,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                 </div>
 
                 <div className="bg-brand-black p-4 rounded text-[9.5px] font-mono tracking-widest text-white/30 border border-white/5 space-y-1 block uppercase">
-                  <span>LAST REVISION FILED BY: {siteSettings.updatedBy || 'System Root'}</span>
-                  <span>RECORD TIMESTAMP: {siteSettings.updatedAt?.seconds ? new Date(siteSettings.updatedAt.seconds * 1000).toLocaleString() : 'N/A'}</span>
+                  <span>Last updated by: {siteSettings.updatedBy || 'Admin'}</span>
+                  <span>Updated at: {siteSettings.updatedAt?.seconds ? new Date(siteSettings.updatedAt.seconds * 1000).toLocaleString() : 'N/A'}</span>
                 </div>
               </div>
             </motion.div>
@@ -1756,8 +1756,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   </colgroup>
                   <thead>
                     <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
-                      <th className="py-4 px-6 font-semibold">Order Token</th>
-                      <th className="py-4 px-6 font-semibold">Shipped Customer</th>
+                      <th className="py-4 px-6 font-semibold">Order Number</th>
+                      <th className="py-4 px-6 font-semibold">Customer</th>
                       <th className="py-4 px-6 font-semibold">Total Price</th>
                       <th className="py-4 px-6 font-semibold text-center">Payment Status</th>
                       <th className="py-4 px-6 font-semibold text-center">Fulfillment Status</th>
@@ -1911,7 +1911,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
               <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
                 <header>
-                  <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">ORDERS FREQUENCY FREQ</h3>
+                  <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">ORDER FREQUENCY</h3>
                   <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest">Basket checkouts filed sequentially by date</p>
                 </header>
 
@@ -1954,8 +1954,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       <th className="py-4 px-6 font-semibold">User shopper</th>
                       <th className="py-4 px-6 font-semibold">Email</th>
                       <th className="py-4 px-6 font-semibold text-center font-medium">Baskets Checked Out</th>
-                      <th className="py-4 px-6 font-semibold text-right">Sum Expenditures</th>
-                      <th className="py-4 px-6 font-semibold text-right">Last Purchase Token</th>
+                      <th className="py-4 px-6 font-semibold text-right">Total Spent</th>
+                      <th className="py-4 px-6 font-semibold text-right">Last Order</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5">
@@ -2091,8 +2091,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
               {/* Database reset and utilities */}
               <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-6">
                 <div>
-                  <h3 className="font-mono text-xs uppercase tracking-widest text-white/70">SYSTEM UTILITIES</h3>
-                  <p className="font-mono text-[10px] text-white/30 tracking-widest uppercase mt-1">Manage database reset and administrative access</p>
+                  <h3 className="font-mono text-xs uppercase tracking-widest text-white/70">ADMIN TOOLS</h3>
+                  <p className="font-mono text-[10px] text-white/30 tracking-widest uppercase mt-1">Manage catalog cleanup and admin access</p>
                 </div>
 
                 <div className="space-y-4">
@@ -2683,7 +2683,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
                   {/* Status updates buttons */}
                   <div className="space-y-2 pt-2 border-t border-white/5">
-                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">Quick transit synchronization</span>
+                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">Shipping update</span>
                     <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => updateOrderStatus(viewingOrder.id!, 'processing', viewingOrder.paymentStatus)}

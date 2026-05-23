@@ -386,7 +386,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
           
           <div className="border-b border-white/5 pb-4">
             <h2 className="font-display font-light text-xl tracking-wide uppercase text-white/95">SHIPPING DETAILS</h2>
-            <p className="text-[9px] text-white/30 tracking-widest uppercase mt-0.5">Please enter your shipping address below for checkout and delivery.</p>
+            <p className="text-[9px] text-white/30 tracking-widest uppercase mt-0.5">Calculating...</p>
           </div>
 
           {checkoutError && (
@@ -559,7 +559,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
                 {submittingCheckout ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    REDIRECTING TO CHECKOUT...
+                    OPENING CHECKOUT...
                   </>
                 ) : (
                   <>

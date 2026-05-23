@@ -325,7 +325,7 @@ export default function CustomerAccount() {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-white font-mono">
         <Loader2 className="h-6 w-6 animate-spin text-white/50" />
-        <span className="text-[10px] tracking-widest uppercase text-white/30">Syncing account registry...</span>
+        <span className="text-[10px] tracking-widest uppercase text-white/30">Loading your account...</span>
       </div>
     );
   }
@@ -337,16 +337,16 @@ export default function CustomerAccount() {
         <div className="border border-white/10 bg-brand-black/60 rounded p-8 text-left space-y-6 shadow-2xl">
           
           <div className="border-b border-white/5 pb-4 text-center">
-            <span className="text-[9px] tracking-[0.25em] text-white/30 uppercase block">NOX MEMBER ACCESS</span>
+            <span className="text-[9px] tracking-[0.25em] text-white/30 uppercase block">NOX Customer Access</span>
             <h2 className="font-display font-light text-xl tracking-wide uppercase text-white mt-1">
               {mode === 'login' ? 'CUSTOMER LOG IN' : (registrationStep === 'verify' ? 'EMAIL VERIFICATION' : 'CREATE CUSTOMER ACCOUNT')}
             </h2>
             <p className="text-[8px] text-white/40 uppercase tracking-widest mt-1 text-center">
               {mode === 'login' 
-                ? 'Access your orders and leave reviews' 
+                ? 'Access your orders, saved address, and reviews' 
                 : (registrationStep === 'verify' 
-                  ? 'Please check your inbox for authorization code' 
-                  : 'Register to manage checkout defaults')}
+                  ? 'Check your inbox for the verification code' 
+                  : 'Create an account to checkout and save your address')}
             </p>
           </div>
 
@@ -361,7 +361,7 @@ export default function CustomerAccount() {
             <form onSubmit={handleVerifyAndRegister} className="space-y-4">
               <div>
                 <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5 flex justify-between">
-                  <span>6-Digit Security Token</span>
+                  <span>6-digit verification code</span>
                   <span className="text-[#d6cbbc] lowercase">sent to {email}</span>
                 </label>
                 <input
@@ -391,7 +391,7 @@ export default function CustomerAccount() {
                 {authSubmitting ? (
                   <>
                     <Loader2 className="h-3 w-3 animate-spin text-black" />
-                    VERIFYING TOKEN...
+                    VERIFYING CODE...
                   </>
                 ) : (
                   'VERIFY & REGISTER'
@@ -482,7 +482,7 @@ export default function CustomerAccount() {
                 {authSubmitting ? (
                   <>
                     <Loader2 className="h-3 w-3 animate-spin text-black" />
-                    TRANSMITTING...
+                    PLEASE WAIT...
                   </>
                 ) : (
                   mode === 'login' ? 'SIGN IN' : 'SEND CODE'
@@ -517,13 +517,13 @@ export default function CustomerAccount() {
       {/* Header Profile Dashboard */}
       <div className="border-b border-white/5 pb-6 mb-10 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
-          <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">CUSTOMER OPERATIONS CENTRE</span>
+          <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Your NOX. Afterhours profile</span>
           <h1 className="font-display font-light text-4xl uppercase tracking-widest text-white mt-1">
             ACCOUNT HUB
           </h1>
           <p className="text-xs text-[#d6cbbc] uppercase tracking-wider mt-2 flex items-center gap-1.5">
             <UserIcon className="h-3 w-3" />
-            Active Session: <span className="text-white font-bold">{user.email}</span>
+            Signed in as <span className="text-white font-bold">{user.email}</span>
           </p>
         </div>
 
@@ -547,12 +547,12 @@ export default function CustomerAccount() {
           {ordersLoading ? (
             <div className="py-12 flex items-center justify-center gap-2 text-white/30 text-[10px] uppercase">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Retracing transaction index...
+              Loading your order history...
             </div>
           ) : orders.length === 0 ? (
             <div className="border border-dashed border-white/10 rounded p-8 text-center space-y-3">
               <Package className="h-6 w-6 text-white/20 mx-auto" />
-              <p className="text-[10px] uppercase text-white/40 tracking-wider">No transaction indices found for your account email.</p>
+              <p className="text-[10px] uppercase text-white/40 tracking-wider">No orders are linked to this account yet.</p>
               <button
                 onClick={() => navigateTo('/shop')}
                 className="px-5 py-2 bg-white text-black text-[9px] font-bold uppercase tracking-widest rounded hover:bg-neutral-200 cursor-pointer border-0"
@@ -772,14 +772,14 @@ export default function CustomerAccount() {
                     {savedAddress.phone && <p className="mt-2 text-white/40">PHONE: {savedAddress.phone}</p>}
                   </div>
                 ) : (
-                  <p className="text-[10px] text-white/30 uppercase tracking-wider">No default shipping coordinates registered yet.</p>
+                  <p className="text-[10px] text-white/30 uppercase tracking-wider">No default shipping address saved yet.</p>
                 )}
 
                 <button
                   onClick={() => setEditingAddress(true)}
                   className="w-full py-2.5 border border-white/10 hover:border-white/30 hover:bg-white/5 text-white/80 hover:text-white rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition bg-transparent"
                 >
-                  {savedAddress ? 'EDIT SHIPPING INFO' : 'REGISTER SHIPPING INFO'}
+                  {savedAddress ? 'EDIT SHIPPING INFO' : 'ADD SHIPPING INFO'}
                 </button>
               </motion.div>
             )}

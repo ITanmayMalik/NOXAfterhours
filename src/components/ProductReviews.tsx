@@ -136,7 +136,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
       
       {/* Header section */}
       <div className="border-b border-white/5 pb-4">
-        <span className="text-[9px] tracking-[0.25em] text-white/30 uppercase block">CUSTOMER FEEDBACK INDEX</span>
+        <span className="text-[9px] tracking-[0.25em] text-white/30 uppercase block">What customers are saying</span>
         <h2 className="font-display font-light text-xl uppercase tracking-widest text-white mt-1">PRODUCT REVIEWS</h2>
       </div>
 
@@ -154,7 +154,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
             
             <div className="flex items-center gap-3">
               {renderStars(Math.round(parseFloat(averageRating)))}
-              <span className="text-[9px] text-[#d6cbbc] uppercase tracking-widest">{reviews.length} SYSTEM REVIEWS RECORDED</span>
+              <span className="text-[9px] text-[#d6cbbc] uppercase tracking-widest">{reviews.length} customer reviews</span>
             </div>
           </div>
 
@@ -167,7 +167,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
                 {success && (
                   <div className="bg-green-950/20 border border-green-500/20 p-4 rounded flex items-start gap-2.5 text-xs text-green-400">
                     <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5" />
-                    <span>Review registered successfully. Thank you for your feedback!</span>
+                    <span>Review submitted. Thank you for sharing!</span>
                   </div>
                 )}
 
@@ -200,14 +200,14 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
                   disabled={submitting}
                   className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-[9px] uppercase tracking-[0.2em] font-bold cursor-pointer transition border-0"
                 >
-                  {submitting ? 'RECORDING FEEDBACK...' : 'SUBMIT REVIEW'}
+                  {submitting ? 'SENDING REVIEW...' : 'SUBMIT REVIEW'}
                 </button>
               </form>
             ) : (
               <div className="border border-white/5 bg-[#090909]/40 rounded p-6 text-center space-y-4">
                 <span className="block text-[9.5px] uppercase tracking-widest text-[#d6cbbc] font-bold">WANT TO LEAVE FEEDBACK?</span>
                 <p className="text-[10px] text-white/40 uppercase leading-relaxed max-w-xs mx-auto">
-                  Authentication is required to leave verified reviews. Please access your account profile to proceed.
+                  Sign in to leave a verified review for this piece.
                 </p>
                 <button
                   onClick={() => navigateTo('/account')}
@@ -223,16 +223,16 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
 
         {/* Right column: Reviews list - 7 Cols */}
         <div className="lg:col-span-7 space-y-6">
-          <span className="block text-[9.5px] uppercase tracking-widest text-[#d6cbbc] font-bold mb-2">VERIFIED LOGS</span>
+          <span className="block text-[9.5px] uppercase tracking-widest text-[#d6cbbc] font-bold mb-2">Verified Reviews</span>
 
           {loading ? (
             <div className="py-12 flex items-center justify-center gap-2 text-white/30 text-[9.5px] uppercase">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Retracing customer feedback indices...
+              Loading customer reviews...
             </div>
           ) : reviews.length === 0 ? (
             <div className="border border-white/5 rounded-lg bg-[#090909]/40 p-8 text-center text-white/30 text-[10px] uppercase tracking-wider">
-              No feedback logs recorded for this apparel model.
+              No reviews yet for this piece.
             </div>
           ) : (
             <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2">

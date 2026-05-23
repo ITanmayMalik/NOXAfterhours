@@ -19,7 +19,7 @@ export default function PolicyDialog({
   const POLICIES: { [key: string]: { title: string; subtitle: string; body: React.ReactNode } } = {
     'shipping': {
       title: 'SHIPPING POLICY',
-      subtitle: 'Flat rate shipping and tracking for all orders.',
+      subtitle: 'What to expect after you place a clothing order.',
       body: (
         <div className="space-y-4 text-[9.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
           <p className="text-white font-semibold uppercase">1. Order Processing</p>
@@ -59,7 +59,7 @@ export default function PolicyDialog({
     },
     'return': {
       title: 'RETURN POLICY',
-      subtitle: 'Guidelines on return eligibility and approvals.',
+      subtitle: 'How return requests work for NOX. Afterhours pieces.',
       body: (
         <div className="space-y-4 text-[9.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
           <p className="text-white font-semibold uppercase">1. Return Window</p>
@@ -91,7 +91,7 @@ export default function PolicyDialog({
     },
     'refund': {
       title: 'REFUND POLICY',
-      subtitle: 'How refund transactions are handled and processed.',
+      subtitle: 'How eligible refunds are reviewed and sent back.',
       body: (
         <div className="space-y-4 text-[9.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
           <p className="text-white font-semibold uppercase">1. Refund Window</p>
@@ -111,16 +111,16 @@ export default function PolicyDialog({
     },
     'privacy': {
       title: 'PRIVACY POLICY',
-      subtitle: 'How we collect, protect, and use your personal information.',
+      subtitle: 'How we use the information needed for orders, accounts, and support.',
       body: (
         <div className="space-y-4 text-[9.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
           <p className="text-white font-semibold uppercase">1. Information We Collect</p>
           <p>
-            We collect personal details necessary to process secure e-commerce transactions, including: Full name, billing address, shipping address, email address, phone number, order configurations, transaction totals, and payment status safely processed by Stripe (NOX. Afterhours does not store or see credit card credentials), device specifications, browser types, IP addresses, cookie preferences, and interaction history.
+            We collect details needed to run the store and support your order, including full name, billing address, shipping address, email address, phone number, order details, transaction totals, payment status safely processed by Stripe (NOX. Afterhours does not store or see credit card credentials), device data, browser type, IP address, cookie preferences, and interaction history.
           </p>
           <p className="text-white font-semibold uppercase">2. How We Use Your Information</p>
           <p>
-            We utilize collected data to execute operations and enhance customer relations: to process, fulfill, ship, and trace completed orders; save transactional updates; secure transactions, detect anomalies, prevent fraudulent activities; and send voluntary brand newsletters if opted-in.
+            We use this information to process, fulfill, ship, and support orders; save account updates; secure transactions; detect suspicious activity; and send brand newsletters only when you opt in.
           </p>
           <p className="text-white font-semibold uppercase">3. Sharing Your Information</p>
           <p>
@@ -139,7 +139,7 @@ export default function PolicyDialog({
     },
     'terms': {
       title: 'TERMS OF SERVICE',
-      subtitle: 'The agreement governing your use of our platform.',
+      subtitle: 'The terms for shopping, accounts, and using this site.',
       body: (
         <div className="space-y-4 text-[9.5px] uppercase tracking-wider text-white/50 leading-relaxed font-sans normal-case">
           <p className="text-white font-semibold uppercase">1. General Overview</p>
@@ -159,7 +159,7 @@ export default function PolicyDialog({
     },
     'faq': {
       title: 'FAQ',
-      subtitle: 'Frequently Asked Questions.',
+      subtitle: 'Quick answers before you order.',
       body: (
         <div className="space-y-4 font-mono text-[10px] uppercase tracking-wider text-white/50 leading-relaxed font-sans">
           <p className="text-white font-semibold">Q: WHEN WILL MY ORDER SHIP?</p>
@@ -222,7 +222,7 @@ export default function PolicyDialog({
 
             <div className="space-y-6">
               <div className="border-b border-white/5 pb-4 text-left">
-                <span className="text-[9px] font-mono tracking-[0.25em] text-white/30 uppercase block">NOX AFTERHOURS SYSTEM REFERENCE</span>
+                <span className="text-[9px] font-mono tracking-[0.25em] text-white/30 uppercase block">NOX AFTERHOURS CUSTOMER CARE</span>
                 <h3 className="font-display font-light text-xl tracking-wide uppercase text-white/95 mt-1">{curr.title}</h3>
                 <p className="font-mono text-[9px] text-white/40 tracking-widest uppercase mt-0.5">{curr.subtitle}</p>
               </div>
@@ -236,7 +236,7 @@ export default function PolicyDialog({
                   onClick={onClose}
                   className="px-5 py-2.5 bg-white hover:bg-zinc-200 text-black font-mono text-[9.5px] uppercase tracking-[0.2em] rounded flex items-center gap-1.5 cursor-pointer font-bold transition duration-150"
                 >
-                  Confirm Directives
+                  Got It
                   <ArrowRight className="h-3 w-3" />
                 </button>
               </div>

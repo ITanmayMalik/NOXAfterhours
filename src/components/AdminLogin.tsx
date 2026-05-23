@@ -276,7 +276,7 @@ export default function AdminLogin({ onSuccess }: AdminLoginProps) {
         </div>
 
         <div className="text-center mt-6 text-[10px] tracking-widest font-mono text-white/20 select-none">
-          SYSTEM IS PROTECTED VIA ATTRIBUTE-BASED ENDPOINT CONTROLS
+          Admin access is restricted to approved NOX. Afterhours accounts
         </div>
       </motion.div>
     </div>
