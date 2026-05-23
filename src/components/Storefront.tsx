@@ -876,7 +876,7 @@ export default function Storefront() {
                   transition={{ duration: 0.7, delay: 0.3 }}
                   className="font-sans text-[10px] md:text-xs text-white/40 max-w-lg mx-auto uppercase tracking-wider leading-relaxed"
                 >
-                  Limited-run streetwear made for late nights, daily rotation, and the people who care about fit before hype.
+                  Limited-run streetwear built for late nights, heavy rotation, and clean everyday silhouettes. Designed in Alberta for the ones who move after hours.
                 </motion.p>
 
                 <motion.div
