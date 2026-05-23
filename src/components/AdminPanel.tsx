@@ -6,7 +6,8 @@ import {
   Plus, Search, Edit2, Trash2, CheckCircle, AlertCircle, 
   User, Mail, Phone, Calendar, ArrowUpRight, DollarSign,
   Briefcase, Star, Eye, Truck, Check, RefreshCw, X,
-  Layers, HelpCircle, Menu, PanelLeftClose, PanelLeftOpen, Download
+  Layers, HelpCircle, Menu, PanelLeftClose, PanelLeftOpen, Download,
+  AlignLeft, AlignCenter, AlignRight, GripVertical, Type, Image as ImageIcon
 } from 'lucide-react';
 import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
 import { signOut } from 'firebase/auth';
@@ -28,6 +29,17 @@ import { getApiUrl } from '../lib/api';
 interface AdminPanelProps {
   adminEmail: string;
 }
+
+type ManualEmailBlock = {
+  id: string;
+  type: 'text' | 'image';
+  content: string;
+  url?: string;
+  alt?: string;
+  align: 'left' | 'center' | 'right';
+  fontSize: number;
+  width: number;
+};
 
 export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [activeTab, setActiveTab] = useState<'dashboard' | 'modes' | 'products' | 'categories' | 'drops' | 'discounts' | 'orders' | 'revenue' | 'customers' | 'reviews' | 'emails' | 'faq' | 'settings'>('dashboard');
@@ -76,6 +88,9 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [manualEmailCarrier, setManualEmailCarrier] = useState('');
   const [manualEmailTrackingNumber, setManualEmailTrackingNumber] = useState('');
   const [manualEmailSending, setManualEmailSending] = useState(false);
+  const [manualEmailPreviewOpen, setManualEmailPreviewOpen] = useState(false);
+  const [manualEmailBlocks, setManualEmailBlocks] = useState<ManualEmailBlock[]>([]);
+  const [draggedManualEmailBlockId, setDraggedManualEmailBlockId] = useState<string | null>(null);
   const [revenueStartDate, setRevenueStartDate] = useState('');
   const [revenueEndDate, setRevenueEndDate] = useState('');
   const [orderExportStartDate, setOrderExportStartDate] = useState('');
@@ -177,7 +192,85 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     setManualEmailTemplate(template);
     setManualEmailSubject(preset.subject);
     setManualEmailBody(preset.body);
+    setManualEmailBlocks([
+      {
+        id: `text-${Date.now()}`,
+        type: 'text',
+        content: preset.body,
+        align: 'left',
+        fontSize: 14,
+        width: 100
+      }
+    ]);
   };
+
+  const buildManualEmailBodyFromBlocks = (blocks = manualEmailBlocks) => blocks.map((block) => {
+    if (block.type === 'image') {
+      return `[block:image|url=${block.url || ''}|alt=${block.alt || 'NOX. Afterhours'}|align=${block.align}|width=${block.width}]\n[/block]`;
+    }
+    return `[block:text|align=${block.align}|size=${block.fontSize}|width=${block.width}]\n${block.content}\n[/block]`;
+  }).join('\n\n');
+
+  const syncManualEmailBlocks = (blocks: ManualEmailBlock[]) => {
+    setManualEmailBlocks(blocks);
+    setManualEmailBody(buildManualEmailBodyFromBlocks(blocks));
+  };
+
+  const addManualEmailBlock = (type: 'text' | 'image', url = '') => {
+    const nextBlock: ManualEmailBlock = {
+      id: `${type}-${Date.now()}`,
+      type,
+      content: type === 'text' ? 'Write your text here.' : '',
+      url,
+      alt: 'NOX. Afterhours',
+      align: type === 'image' ? 'center' : 'left',
+      fontSize: 14,
+      width: type === 'image' ? 80 : 100
+    };
+    syncManualEmailBlocks([...manualEmailBlocks, nextBlock]);
+  };
+
+  const updateManualEmailBlock = (id: string, patch: Partial<ManualEmailBlock>) => {
+    syncManualEmailBlocks(manualEmailBlocks.map((block) => block.id === id ? { ...block, ...patch } : block));
+  };
+
+  const removeManualEmailBlock = (id: string) => {
+    syncManualEmailBlocks(manualEmailBlocks.filter((block) => block.id !== id));
+  };
+
+  const moveManualEmailBlock = (dragId: string, targetId: string) => {
+    if (dragId === targetId) return;
+    const dragIndex = manualEmailBlocks.findIndex((block) => block.id === dragId);
+    const targetIndex = manualEmailBlocks.findIndex((block) => block.id === targetId);
+    if (dragIndex < 0 || targetIndex < 0) return;
+    const next = [...manualEmailBlocks];
+    const [removed] = next.splice(dragIndex, 1);
+    next.splice(targetIndex, 0, removed);
+    syncManualEmailBlocks(next);
+  };
+
+  const uploadManualEmailImageFile = async (file: File) => {
+    setUploadingImage('email-images');
+    try {
+      const { ref, uploadBytes, getDownloadURL } = await import('firebase/storage');
+      const { storage } = await import('../lib/firebase');
+      const cleanedName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+      const storageRef = ref(storage, `email-images/${Date.now()}_${cleanedName}`);
+      await uploadBytes(storageRef, file, { contentType: file.type || 'application/octet-stream' });
+      const downloadURL = await getDownloadURL(storageRef);
+      addManualEmailBlock('image', downloadURL);
+      triggerToast('Image added to email builder.');
+    } catch (err: any) {
+      triggerToast(`Image upload failed: ${err.message || String(err)}`, 'error');
+    } finally {
+      setUploadingImage(null);
+    }
+  };
+
+  const renderManualEmailPreviewText = (value: string) => value
+    .replace(/\*\*(.+?)\*\*/g, '$1')
+    .replace(/\*(.+?)\*/g, '$1')
+    .replace(/^\s*#{1,3}\s/gm, '');
 
   const insertManualEmailText = (before: string, after = '', fallback = '') => {
     const input = manualEmailBodyRef.current;
@@ -891,21 +984,21 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     }
   };
 
-  const sendManualEmail = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const sendManualEmail = async () => {
     setManualEmailSending(true);
     try {
       const result = await postAdminJson('/admin/emails/send-manual', {
         template: manualEmailTemplate,
         recipients: manualEmailRecipients,
         subject: manualEmailSubject,
-        body: manualEmailBody,
+        body: manualEmailBlocks.length > 0 ? buildManualEmailBodyFromBlocks() : manualEmailBody,
         orderLookup: manualEmailOrderLookup,
         carrier: manualEmailCarrier,
         trackingNumber: manualEmailTrackingNumber
       });
       triggerToast(`Manual email sent to ${result.sent} recipient${result.sent === 1 ? '' : 's'}.`);
       setManualEmailRecipients('');
+      setManualEmailPreviewOpen(false);
     } catch (err: any) {
       triggerToast(err.message || 'Failed to send manual email.', 'error');
     } finally {
@@ -2325,7 +2418,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                 </div>
               </form>
 
-              <form onSubmit={sendManualEmail} className="bg-brand-gray border border-white/10 rounded p-6 space-y-5">
+              <form onSubmit={(e) => { e.preventDefault(); setManualEmailPreviewOpen(true); }} className="bg-brand-gray border border-white/10 rounded p-6 space-y-5">
                 <div>
                   <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Manual Template Email</h3>
                   <p className="text-xs text-white/45 mt-1">Send a premade NOX email to exact addresses. Order templates can reuse saved order details.</p>
@@ -2372,6 +2465,17 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       placeholder="customer@email.com, second@email.com"
                       className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-xs leading-relaxed text-white focus:outline-none resize-y"
                     />
+                    <div
+                      onDragOver={(e) => e.preventDefault()}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        const file = e.dataTransfer.files?.[0];
+                        if (file?.type.startsWith('image/')) uploadManualEmailImageFile(file);
+                      }}
+                      className="mt-4 border border-dashed border-white/15 rounded p-5 text-center text-[10px] uppercase tracking-widest text-white/35 bg-black/20"
+                    >
+                      Drag an image here to add it to the email layout
+                    </div>
                   </div>
                   <div>
                     <div className="flex items-center justify-between gap-3 mb-1.5">
@@ -2381,10 +2485,14 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <div className="flex flex-wrap gap-2 mb-2">
                       <button type="button" onClick={() => insertManualEmailText('**', '**', 'bold text')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Bold</button>
                       <button type="button" onClick={() => insertManualEmailText('*', '*', 'italic text')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Italic</button>
+                      <button type="button" onClick={() => insertManualEmailLine('[align:left]Text aligned left[/align]')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Left</button>
+                      <button type="button" onClick={() => insertManualEmailLine('[align:center]Text aligned center[/align]')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Center</button>
+                      <button type="button" onClick={() => insertManualEmailLine('[align:right]Text aligned right[/align]')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Right</button>
                       <button type="button" onClick={() => insertManualEmailLine('# Large heading')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Large</button>
                       <button type="button" onClick={() => insertManualEmailLine('## Medium heading')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Medium</button>
                       <button type="button" onClick={() => insertManualEmailLine('### Small heading')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Small</button>
                       <button type="button" onClick={() => insertManualEmailLine('[button:Shop now|{siteUrl}/shop]')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Button</button>
+                      <button type="button" onClick={() => addManualEmailBlock('text')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer flex items-center gap-1"><Type className="h-3 w-3" /> Text Block</button>
                       <label className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">
                         Upload Image
                         <input
@@ -2421,6 +2529,89 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     {uploadingImage === 'email-images' && <span className="text-[10px] text-yellow-400 block mt-1 animate-pulse">Uploading image to Firebase Storage...</span>}
                   </div>
                 </div>
+                <div className="border border-white/10 rounded bg-black/25 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <h4 className="font-mono text-[10px] uppercase tracking-widest text-white/55">Drag Layout Builder</h4>
+                    <span className="text-[9px] text-white/30 uppercase tracking-widest">Drag blocks to move. Use sliders to resize.</span>
+                  </div>
+                  {manualEmailBlocks.length === 0 ? (
+                    <div className="text-xs text-white/35 border border-dashed border-white/10 rounded p-5 text-center">
+                      Add a text block or upload an image to build a movable email layout.
+                    </div>
+                  ) : (
+                    manualEmailBlocks.map((block) => (
+                      <div
+                        key={block.id}
+                        draggable
+                        onDragStart={() => setDraggedManualEmailBlockId(block.id)}
+                        onDragOver={(e) => e.preventDefault()}
+                        onDrop={() => {
+                          if (draggedManualEmailBlockId) moveManualEmailBlock(draggedManualEmailBlockId, block.id);
+                          setDraggedManualEmailBlockId(null);
+                        }}
+                        className="rounded border border-white/10 bg-brand-black p-4"
+                      >
+                        <div className="flex flex-col xl:flex-row gap-4">
+                          <div className="flex items-start gap-3 flex-1">
+                            <GripVertical className="h-5 w-5 text-white/25 mt-2 cursor-grab shrink-0" />
+                            <div className="flex-1 space-y-3">
+                              <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-white/45 font-mono">
+                                {block.type === 'image' ? <ImageIcon className="h-3.5 w-3.5" /> : <Type className="h-3.5 w-3.5" />}
+                                {block.type} block
+                              </div>
+                              {block.type === 'text' ? (
+                                <textarea
+                                  value={block.content}
+                                  onChange={(e) => updateManualEmailBlock(block.id, { content: e.target.value })}
+                                  rows={4}
+                                  className="w-full bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white focus:outline-none"
+                                />
+                              ) : (
+                                <div className="space-y-2">
+                                  {block.url && <img src={block.url} alt={block.alt || ''} className="max-h-32 rounded border border-white/10 object-contain bg-black/30" />}
+                                  <input
+                                    value={block.url || ''}
+                                    onChange={(e) => updateManualEmailBlock(block.id, { url: e.target.value })}
+                                    placeholder="Image URL"
+                                    className="w-full bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white focus:outline-none"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                          <div className="w-full xl:w-80 space-y-3">
+                            <div className="flex gap-2">
+                              {(['left', 'center', 'right'] as const).map((align) => (
+                                <button
+                                  key={align}
+                                  type="button"
+                                  onClick={() => updateManualEmailBlock(block.id, { align })}
+                                  className={`h-9 w-9 rounded border flex items-center justify-center cursor-pointer ${block.align === align ? 'bg-white text-black border-white' : 'bg-black/40 text-white/55 border-white/10 hover:text-white'}`}
+                                  aria-label={`Align ${align}`}
+                                >
+                                  {align === 'left' ? <AlignLeft className="h-4 w-4" /> : align === 'center' ? <AlignCenter className="h-4 w-4" /> : <AlignRight className="h-4 w-4" />}
+                                </button>
+                              ))}
+                              <button type="button" onClick={() => removeManualEmailBlock(block.id)} className="ml-auto h-9 w-9 rounded border border-red-500/30 text-red-400 hover:text-red-300 bg-black/40 flex items-center justify-center cursor-pointer" aria-label="Remove block">
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </div>
+                            <label className="block text-[9px] uppercase tracking-widest text-white/35 font-mono">
+                              Width {block.width}%
+                              <input type="range" min="30" max="100" value={block.width} onChange={(e) => updateManualEmailBlock(block.id, { width: Number(e.target.value) })} className="w-full mt-2" />
+                            </label>
+                            {block.type === 'text' && (
+                              <label className="block text-[9px] uppercase tracking-widest text-white/35 font-mono">
+                                Text Size {block.fontSize}px
+                                <input type="range" min="12" max="30" value={block.fontSize} onChange={(e) => updateManualEmailBlock(block.id, { fontSize: Number(e.target.value) })} className="w-full mt-2" />
+                              </label>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
                 {manualEmailTemplate === 'tracking-update' && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -2450,10 +2641,88 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     className="bg-white hover:bg-neutral-200 disabled:bg-white/40 text-black px-6 py-3 rounded text-xs font-mono uppercase tracking-[0.2em] font-semibold flex items-center justify-center gap-2 cursor-pointer transition"
                   >
                     <Mail className="h-4 w-4" />
-                    {manualEmailSending ? 'Sending...' : 'Send Manual Email'}
+                    {manualEmailSending ? 'Sending...' : 'Preview Email'}
                   </button>
                 </div>
               </form>
+
+              <AnimatePresence>
+                {manualEmailPreviewOpen && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="fixed inset-0 z-[90] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+                  >
+                    <motion.div
+                      initial={{ scale: 0.98, y: 12 }}
+                      animate={{ scale: 1, y: 0 }}
+                      exit={{ scale: 0.98, y: 12 }}
+                      className="w-full max-w-3xl max-h-[88vh] overflow-y-auto bg-[#050505] border border-white/15 rounded shadow-2xl"
+                    >
+                      <div className="sticky top-0 bg-[#050505]/95 backdrop-blur border-b border-white/10 p-5 flex items-center justify-between gap-4">
+                        <div>
+                          <h3 className="font-display text-2xl uppercase tracking-widest text-white">Email Preview</h3>
+                          <p className="text-xs text-white/45 mt-1 break-all">{manualEmailSubject}</p>
+                        </div>
+                        <button type="button" onClick={() => setManualEmailPreviewOpen(false)} className="h-10 w-10 rounded-full border border-white/10 flex items-center justify-center text-white/60 hover:text-white cursor-pointer">
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <div className="bg-black px-6 py-8">
+                        <div className="max-w-[680px] mx-auto text-white font-sans">
+                          <div className="text-center border-b border-white/10 pb-6 mb-6">
+                            <img src="/nox-logo-email.png" alt="NOX. Afterhours" className="h-12 w-auto mx-auto mb-3" />
+                            <div className="text-[10px] tracking-[0.22em] uppercase text-white/45">NOX. Afterhours by The NOX Projects © 2026</div>
+                          </div>
+                          <h1 className="text-2xl tracking-wide mb-5">{manualEmailSubject || 'Manual Email'}</h1>
+                          {manualEmailBlocks.length > 0 ? (
+                            <div className="space-y-5">
+                              {manualEmailBlocks.map((block) => (
+                                <div
+                                  key={block.id}
+                                  style={{
+                                    width: `${block.width}%`,
+                                    marginLeft: block.align === 'right' ? 'auto' : block.align === 'center' ? 'auto' : 0,
+                                    marginRight: block.align === 'left' ? 'auto' : block.align === 'center' ? 'auto' : 0,
+                                    textAlign: block.align
+                                  }}
+                                >
+                                  {block.type === 'image' ? (
+                                    block.url ? <img src={block.url} alt={block.alt || ''} className="max-w-full h-auto border border-white/10 inline-block" /> : null
+                                  ) : (
+                                    <div className="whitespace-pre-wrap leading-relaxed text-white/80" style={{ fontSize: block.fontSize }}>
+                                      {renderManualEmailPreviewText(block.content)}
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          ) : (
+                            <div className="whitespace-pre-wrap text-white/75 leading-relaxed">{renderManualEmailPreviewText(manualEmailBody)}</div>
+                          )}
+                          <div className="border-t border-white/10 mt-8 pt-5 text-xs text-white/45">
+                            Questions? Reply to this email or contact info@noxafterhours.com.
+                          </div>
+                        </div>
+                      </div>
+                      <div className="border-t border-white/10 p-5 flex flex-col sm:flex-row justify-end gap-3">
+                        <button type="button" onClick={() => setManualEmailPreviewOpen(false)} className="px-5 py-3 rounded border border-white/10 text-white/65 hover:text-white font-mono text-xs uppercase tracking-widest cursor-pointer">
+                          Keep Editing
+                        </button>
+                        <button
+                          type="button"
+                          onClick={sendManualEmail}
+                          disabled={manualEmailSending}
+                          className="px-5 py-3 rounded bg-white text-black hover:bg-neutral-200 disabled:bg-white/40 font-mono text-xs uppercase tracking-widest font-bold cursor-pointer"
+                        >
+                          {manualEmailSending ? 'Sending...' : 'Send This Email'}
+                        </button>
+                      </div>
+                    </motion.div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 

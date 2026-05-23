@@ -1429,14 +1429,38 @@ function replaceManualEmailTokens(value: string, tokens: Record<string, string>)
 }
 
 function renderManualEmailBody(value: string) {
+  const source = String(value || '');
+  const blockPattern = /\[block:(text|image)((?:\|[^\]]+)*)\]\s*([\s\S]*?)\s*\[\/block\]/gi;
+  let html = '';
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+
+  while ((match = blockPattern.exec(source)) !== null) {
+    html += renderManualEmailLines(source.slice(lastIndex, match.index));
+    html += renderManualEmailBlock(match[1], parseManualEmailBlockOptions(match[2]), match[3]);
+    lastIndex = match.index + match[0].length;
+  }
+
+  html += renderManualEmailLines(source.slice(lastIndex));
+  return html || renderManualEmailLines(source);
+}
+
+function renderManualEmailLines(value: string, override?: { align?: string; fontSize?: number }) {
   const lines = String(value || '').split(/\r?\n/);
   return lines.map((line) => {
     const trimmed = line.trim();
     if (!trimmed) return '<div style="height:12px;line-height:12px;">&nbsp;</div>';
 
-    const imageMatch = trimmed.match(/^\[image:([^|\]]+)(?:\|([^\]]+))?\]$/i);
+    const alignMatch = trimmed.match(/^\[align:(left|center|right)\]([\s\S]*)\[\/align\]$/i);
+    if (alignMatch) {
+      return `<p style="margin:0 0 10px;color:#d7d7d7;font-size:${override?.fontSize || 14}px;line-height:1.75;text-align:${alignMatch[1]};">${escapeInlineManualEmailMarkup(alignMatch[2])}</p>`;
+    }
+
+    const imageMatch = trimmed.match(/^\[image:([^|\]]+)(?:\|([^|\]]+))?(?:\|align=(left|center|right))?(?:\|width=([0-9]+))?\]$/i);
     if (imageMatch) {
-      return `<div style="margin:18px 0;"><img src="${escapeHtml(imageMatch[1].trim())}" alt="${escapeHtml(imageMatch[2] || 'NOX. Afterhours')}" style="max-width:100%;height:auto;border:1px solid #222;display:block;" /></div>`;
+      const align = imageMatch[3] || 'center';
+      const width = clampEmailWidth(imageMatch[4] || 100);
+      return `<div style="margin:18px 0;text-align:${align};"><img src="${escapeHtml(imageMatch[1].trim())}" alt="${escapeHtml(imageMatch[2] || 'NOX. Afterhours')}" style="width:${width}%;max-width:100%;height:auto;border:1px solid #222;display:inline-block;" /></div>`;
     }
 
     const buttonMatch = trimmed.match(/^\[button:([^|\]]+)\|([^\]]+)\]$/i);
@@ -1445,19 +1469,49 @@ function renderManualEmailBody(value: string) {
     }
 
     if (trimmed.startsWith('### ')) {
-      return `<h3 style="font-size:16px;line-height:1.35;margin:16px 0 8px;color:#fff;">${escapeInlineManualEmailMarkup(trimmed.slice(4))}</h3>`;
+      return `<h3 style="font-size:16px;line-height:1.35;margin:16px 0 8px;color:#fff;text-align:${override?.align || 'left'};">${escapeInlineManualEmailMarkup(trimmed.slice(4))}</h3>`;
     }
 
     if (trimmed.startsWith('## ')) {
-      return `<h2 style="font-size:20px;line-height:1.25;margin:18px 0 10px;color:#fff;">${escapeInlineManualEmailMarkup(trimmed.slice(3))}</h2>`;
+      return `<h2 style="font-size:20px;line-height:1.25;margin:18px 0 10px;color:#fff;text-align:${override?.align || 'left'};">${escapeInlineManualEmailMarkup(trimmed.slice(3))}</h2>`;
     }
 
     if (trimmed.startsWith('# ')) {
-      return `<h1 style="font-size:26px;line-height:1.2;margin:20px 0 12px;color:#fff;">${escapeInlineManualEmailMarkup(trimmed.slice(2))}</h1>`;
+      return `<h1 style="font-size:26px;line-height:1.2;margin:20px 0 12px;color:#fff;text-align:${override?.align || 'left'};">${escapeInlineManualEmailMarkup(trimmed.slice(2))}</h1>`;
     }
 
-    return `<p style="margin:0 0 10px;color:#d7d7d7;font-size:14px;line-height:1.75;">${escapeInlineManualEmailMarkup(line)}</p>`;
+    return `<p style="margin:0 0 10px;color:#d7d7d7;font-size:${override?.fontSize || 14}px;line-height:1.75;text-align:${override?.align || 'left'};">${escapeInlineManualEmailMarkup(line)}</p>`;
   }).join('');
+}
+
+function parseManualEmailBlockOptions(value: string) {
+  const options: Record<string, string> = {};
+  String(value || '').split('|').filter(Boolean).forEach(part => {
+    const [key, ...rest] = part.split('=');
+    if (key && rest.length) {
+      options[key.trim()] = rest.join('=').trim();
+    }
+  });
+  return options;
+}
+
+function renderManualEmailBlock(type: string, options: Record<string, string>, content: string) {
+  const align = ['left', 'center', 'right'].includes(options.align) ? options.align : 'left';
+  const width = clampEmailWidth(options.width || 100);
+
+  if (type === 'image') {
+    return `<div style="margin:18px 0;text-align:${align};"><img src="${escapeHtml(options.url || '')}" alt="${escapeHtml(options.alt || 'NOX. Afterhours')}" style="width:${width}%;max-width:100%;height:auto;border:1px solid #222;display:inline-block;" /></div>`;
+  }
+
+  const fontSize = Math.min(Math.max(Number(options.size || 14), 12), 30);
+  const margin = align === 'center' ? '0 auto' : align === 'right' ? '0 0 0 auto' : '0 auto 0 0';
+  return `<div style="width:${width}%;max-width:100%;margin:${margin};text-align:${align};">${renderManualEmailLines(content, { align, fontSize })}</div>`;
+}
+
+function clampEmailWidth(value: any) {
+  const width = Number(value || 100);
+  if (!Number.isFinite(width)) return 100;
+  return Math.min(Math.max(width, 30), 100);
 }
 
 function escapeInlineManualEmailMarkup(value: string) {
