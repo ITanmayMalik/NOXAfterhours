@@ -51,6 +51,13 @@ function getOrderItemImage(item: any) {
   return '';
 }
 
+function getProductImage(product: any) {
+  if (typeof product?.image === 'string' && product.image.trim()) return product.image;
+  if (Array.isArray(product?.images) && product.images[0]) return product.images[0];
+  if (typeof product?.imageUrl === 'string' && product.imageUrl.trim()) return product.imageUrl;
+  return '';
+}
+
 export default function CustomerAccount() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -65,6 +72,7 @@ export default function CustomerAccount() {
   const [authSuccess, setAuthSuccess] = useState<string | null>(null);
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [forgotPasswordOpen, setForgotPasswordOpen] = useState(false);
+  const [currentAccountPath, setCurrentAccountPath] = useState(window.location.pathname);
 
   // Email verification passcode registry states
   const [registrationStep, setRegistrationStep] = useState<'form' | 'verify'>('form');
@@ -127,6 +135,12 @@ export default function CustomerAccount() {
     return () => unsubscribe();
   }, []);
 
+  useEffect(() => {
+    const handlePopState = () => setCurrentAccountPath(window.location.pathname);
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   const fetchOrders = async (userEmail: string) => {
     if (!userEmail) return;
     setOrdersLoading(true);
@@ -162,7 +176,28 @@ export default function CustomerAccount() {
       const map = new Map<string, any>();
       uidSnap.forEach(d => map.set(d.id, { id: d.id, ...d.data() }));
       emailSnap.forEach(d => map.set(d.id, { id: d.id, ...d.data() }));
-      setReviews(Array.from(map.values()).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)));
+      const reviewList = Array.from(map.values());
+      const productIds = Array.from(new Set(reviewList.map(review => review.productId).filter(Boolean)));
+      const productEntries = await Promise.all(productIds.map(async (productId) => {
+        try {
+          const productSnap = await getDoc(doc(db, 'products', productId));
+          if (!productSnap.exists()) return [productId, null] as const;
+          return [productId, { id: productSnap.id, ...productSnap.data() }] as const;
+        } catch {
+          return [productId, null] as const;
+        }
+      }));
+      const productMap = new Map<string, any>(productEntries);
+      const enrichedReviews = reviewList.map((review) => {
+        const product = productMap.get(review.productId) as any;
+        return {
+          ...review,
+          productName: review.productName || product?.name || 'NOX. Afterhours Piece',
+          productImage: review.productImage || getProductImage(product),
+          productSlug: review.productSlug || product?.slug || product?.id || review.productId
+        };
+      });
+      setReviews(enrichedReviews.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)));
     } catch (err) {
       console.error('Failed to fetch account reviews:', err);
     }
@@ -212,8 +247,6 @@ export default function CustomerAccount() {
   };
 
   useEffect(() => {
-    if (!editingAddress) return;
-
     const googleMapsApiKey = ((import.meta as any).env || {}).VITE_GOOGLE_MAPS_API_KEY || '';
     if (!googleMapsApiKey || !accountStreetInputRef.current) {
       setAddressAutocompleteStatus(googleMapsApiKey ? '' : 'Address autocomplete activates when VITE_GOOGLE_MAPS_API_KEY is configured.');
@@ -284,7 +317,7 @@ export default function CustomerAccount() {
     return () => {
       if (listener?.remove) listener.remove();
     };
-  }, [editingAddress]);
+  }, [editingAddress, currentAccountPath]);
 
   const updateEmailPreference = async (list: 'newsletter' | 'waitlist' | 'restock', subscribed: boolean) => {
     if (!user) return;
@@ -502,9 +535,14 @@ export default function CustomerAccount() {
     const shippingAddress = {
       name: addrName,
       street: addrStreet,
+      addressLine1: addrStreet,
       city: addrCity,
       state: addrState,
+      province: addrState,
+      region: addrState,
       postal: addrPostal,
+      postalCode: addrPostal,
+      zip: addrPostal,
       country: addrCountry,
       phone: addrPhone
     };
@@ -648,7 +686,7 @@ export default function CustomerAccount() {
     );
   }
 
-  const isSettingsPage = window.location.pathname.startsWith('/account/settings');
+  const isSettingsPage = currentAccountPath.startsWith('/account/settings');
 
   // --- LOGGED OUT FORM VIEWS ---
   if (!user) {
@@ -996,6 +1034,114 @@ export default function CustomerAccount() {
             </button>
           </form>
 
+          <form onSubmit={handleSaveAddress} className="lg:col-span-2 border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4">
+            <div>
+              <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">Default Shipping Address</h3>
+              <p className="text-[10px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
+                Save the delivery details checkout can fill in for future orders.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Recipient Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={addrName}
+                  onChange={(e) => setAddrName(e.target.value)}
+                  placeholder="Full name"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Phone Number</label>
+                <input
+                  type="tel"
+                  value={addrPhone}
+                  onChange={(e) => setAddrPhone(e.target.value)}
+                  placeholder="Phone number"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Street Address *</label>
+              <input
+                ref={accountStreetInputRef}
+                type="text"
+                required
+                value={addrStreet}
+                onChange={(e) => setAddrStreet(e.target.value)}
+                placeholder="Street address"
+                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+              />
+              {addressAutocompleteStatus && (
+                <span className="block mt-1 text-[8px] uppercase tracking-wider text-white/30">
+                  {addressAutocompleteStatus}
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">City *</label>
+                <input
+                  type="text"
+                  required
+                  value={addrCity}
+                  onChange={(e) => setAddrCity(e.target.value)}
+                  placeholder="City"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Province / State *</label>
+                <input
+                  type="text"
+                  required
+                  value={addrState}
+                  onChange={(e) => setAddrState(e.target.value)}
+                  placeholder="Province or state"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Postal / ZIP Code *</label>
+                <input
+                  type="text"
+                  required
+                  value={addrPostal}
+                  onChange={(e) => setAddrPostal(e.target.value)}
+                  placeholder="Postal or ZIP code"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Country *</label>
+              <input
+                type="text"
+                required
+                value={addrCountry}
+                onChange={(e) => setAddrCountry(e.target.value)}
+                placeholder="Country"
+                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={addressSubmitting}
+              className="w-full py-2.5 bg-white hover:bg-neutral-200 text-black rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition border-0 disabled:opacity-50"
+            >
+              {addressSubmitting ? 'Saving address...' : 'Save Default Shipping Address'}
+            </button>
+          </form>
+
           <div className="lg:col-span-2 border border-red-500/20 bg-red-950/10 rounded p-6 space-y-4">
             <div>
               <h3 className="text-[11px] font-bold uppercase tracking-widest text-red-300">Delete Account</h3>
@@ -1210,10 +1356,39 @@ export default function CustomerAccount() {
                       </form>
                     ) : (
                       <>
-                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                          <div>
-                            <p className="text-white font-bold uppercase tracking-wider text-xs">{review.productName || 'NOX. Afterhours Piece'}</p>
-                            <p className="text-[10px] uppercase tracking-widest text-white/40 mt-1">{Number(review.rating || 0)} / 5 stars {review.edited ? '/ Edited' : ''}</p>
+                        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                          <div className="flex items-start gap-4 min-w-0">
+                            <button
+                              type="button"
+                              onClick={() => review.productSlug && navigateTo(`/product/${review.productSlug}`)}
+                              className="h-20 w-16 shrink-0 overflow-hidden rounded border border-white/10 bg-black/50 cursor-pointer"
+                              aria-label={`Open ${review.productName || 'reviewed product'}`}
+                            >
+                              {review.productImage ? (
+                                <img
+                                  src={review.productImage}
+                                  alt={review.productName || 'Reviewed product'}
+                                  className="h-full w-full object-cover"
+                                  loading="lazy"
+                                  decoding="async"
+                                  referrerPolicy="no-referrer"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-[8px] uppercase tracking-widest text-white/30">
+                                  NOX
+                                </div>
+                              )}
+                            </button>
+                            <div className="min-w-0 pt-0.5">
+                              <button
+                                type="button"
+                                onClick={() => review.productSlug && navigateTo(`/product/${review.productSlug}`)}
+                                className="text-left text-white hover:text-[#d6cbbc] font-bold uppercase tracking-wider text-xs cursor-pointer bg-transparent border-0 p-0"
+                              >
+                                {review.productName || 'NOX. Afterhours Piece'}
+                              </button>
+                              <p className="text-[10px] uppercase tracking-widest text-white/40 mt-1">{Number(review.rating || 0)} / 5 stars {review.edited ? '/ Edited' : ''}</p>
+                            </div>
                           </div>
                           <button onClick={() => handleEditReview(review)} className="text-[9px] uppercase tracking-widest text-[#d6cbbc] hover:text-white cursor-pointer">Edit</button>
                         </div>
