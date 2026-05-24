@@ -30,6 +30,33 @@ interface AdminPanelProps {
   adminEmail: string;
 }
 
+interface TrafficAnalyticsData {
+  configured: boolean;
+  propertyId?: string;
+  startDate?: string;
+  endDate?: string;
+  fetchedAt?: string;
+  totals?: {
+    activeUsers: number;
+    newUsers: number;
+    sessions: number;
+    pageViews: number;
+    events: number;
+  };
+  daily?: Array<{
+    date: string;
+    activeUsers: number;
+    newUsers: number;
+    sessions: number;
+    pageViews: number;
+    events: number;
+  }>;
+  countries?: Array<{ country: string; activeUsers: number; sessions: number }>;
+  channels?: Array<{ channel: string; activeUsers: number; sessions: number }>;
+  pages?: Array<{ path: string; pageViews: number; activeUsers: number }>;
+  devices?: Array<{ device: string; activeUsers: number; sessions: number }>;
+}
+
 const ImageRatioNote = ({ title, body }: { title: string; body: string }) => (
   <div className="rounded border border-white/10 bg-black/30 px-3 py-2 text-[9px] uppercase tracking-[0.14em] leading-relaxed text-white/45">
     <span className="block text-white/70 font-semibold mb-1">{title}</span>
@@ -71,7 +98,7 @@ async function compressImageForUpload(file: File, folder: string) {
 
 export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const auth = getFirebaseAuth();
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'modes' | 'products' | 'categories' | 'drops' | 'discounts' | 'orders' | 'revenue' | 'customers' | 'reviews' | 'emails' | 'faq' | 'settings'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'modes' | 'products' | 'categories' | 'drops' | 'discounts' | 'orders' | 'revenue' | 'traffic' | 'customers' | 'reviews' | 'emails' | 'faq' | 'settings'>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   
@@ -119,6 +146,11 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [manualEmailSending, setManualEmailSending] = useState(false);
   const [revenueStartDate, setRevenueStartDate] = useState('');
   const [revenueEndDate, setRevenueEndDate] = useState('');
+  const [trafficStartDate, setTrafficStartDate] = useState('');
+  const [trafficEndDate, setTrafficEndDate] = useState('');
+  const [trafficData, setTrafficData] = useState<TrafficAnalyticsData | null>(null);
+  const [trafficLoading, setTrafficLoading] = useState(false);
+  const [trafficError, setTrafficError] = useState<string | null>(null);
   const [orderExportStartDate, setOrderExportStartDate] = useState('');
   const [orderExportEndDate, setOrderExportEndDate] = useState('');
 
@@ -173,6 +205,39 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       throw new Error(data.error || 'Admin request failed.');
     }
     return data;
+  };
+
+  const fetchAdminJson = async (path: string) => {
+    const idToken = await getAdminIdToken();
+    const response = await fetch(getApiUrl(path), {
+      headers: {
+        Authorization: `Bearer ${idToken}`
+      }
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(data.error || 'Admin request failed.');
+    }
+    return data;
+  };
+
+  const fetchTrafficAnalytics = async (override?: { startDate?: string; endDate?: string }) => {
+    setTrafficLoading(true);
+    setTrafficError(null);
+    try {
+      const params = new URLSearchParams();
+      const startDate = override ? override.startDate : trafficStartDate;
+      const endDate = override ? override.endDate : trafficEndDate;
+      if (startDate) params.set('startDate', startDate);
+      if (endDate) params.set('endDate', endDate);
+      const queryString = params.toString();
+      const data = await fetchAdminJson(`/admin/analytics/traffic${queryString ? `?${queryString}` : ''}`);
+      setTrafficData(data as TrafficAnalyticsData);
+    } catch (err: any) {
+      setTrafficError(err.message || 'Traffic analytics could not be loaded.');
+    } finally {
+      setTrafficLoading(false);
+    }
   };
 
   const manualEmailTemplates = {
@@ -420,6 +485,12 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     };
   }, [adminEmail]);
 
+  useEffect(() => {
+    if (activeTab === 'traffic' && !trafficData && !trafficLoading) {
+      fetchTrafficAnalytics();
+    }
+  }, [activeTab]);
+
   // TOGGLING MODES EXCLUSIVELY
   const updateSiteMode = async (mode: 'waitlist' | 'restocking' | 'ecommerce') => {
     const nextSettings = {
@@ -449,7 +520,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     const imagesArray = imagesInput ? imagesInput.split(',').map(u => u.trim()) : [];
     
     const sizesInput = formValues.get('sizes') as string;
-    const sizesArray = sizesInput ? sizesInput.split(',').map(s => s.trim()) : ['S', 'M', 'L', 'XL'];
+    const sizesArray = sizesInput ? sizesInput.split(',').map(s => s.trim()) : ['S', 'M', 'L',];
 
     const colorsInput = formValues.get('colors') as string;
     const colorsArray = colorsInput ? colorsInput.split(',').map(c => c.trim()) : ['Default'];
@@ -1247,6 +1318,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     { id: 'discounts', label: 'Discounts', Icon: Tag },
     { id: 'orders', label: 'Orders', Icon: ShoppingBag },
     { id: 'revenue', label: 'Revenue', Icon: BarChart3 },
+    { id: 'traffic', label: 'Traffic', Icon: BarChart3 },
     { id: 'customers', label: 'Customers', Icon: Users },
     { id: 'reviews', label: 'Reviews', Icon: Star },
     { id: 'emails', label: 'Email Lists', Icon: Mail },
@@ -2227,7 +2299,182 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
             </motion.div>
           )}
 
-          {/* TAB 8: CUSTOMERS LIST */}
+          {/* TAB 8: TRAFFIC ANALYTICS */}
+          {activeTab === 'traffic' && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8">
+              <div className="bg-brand-gray border border-white/5 rounded p-4">
+                <div className="flex flex-col xl:flex-row xl:items-end gap-3">
+                  <div className="flex-1">
+                    <p className="font-mono text-xs uppercase tracking-widest text-white/80">Website Traffic</p>
+                    <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest mt-1">
+                      GA4 reporting for sessions, users, pages, countries, devices, and acquisition channels.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[180px_180px_auto_auto] gap-3 w-full xl:w-auto">
+                    <div>
+                      <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">Start Date</label>
+                      <input
+                        type="date"
+                        value={trafficStartDate}
+                        onChange={(e) => setTrafficStartDate(e.target.value)}
+                        className="w-full bg-black/40 border border-white/5 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none focus:border-white/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">End Date</label>
+                      <input
+                        type="date"
+                        value={trafficEndDate}
+                        onChange={(e) => setTrafficEndDate(e.target.value)}
+                        className="w-full bg-black/40 border border-white/5 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none focus:border-white/20"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => fetchTrafficAnalytics()}
+                      disabled={trafficLoading}
+                      className="w-full bg-white text-black hover:bg-white/90 border border-white px-4 py-3 rounded text-xs font-mono uppercase tracking-[0.18em] font-semibold cursor-pointer transition self-end disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {trafficLoading ? 'Loading' : 'Apply'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setTrafficStartDate('');
+                        setTrafficEndDate('');
+                        setTrafficData(null);
+                        fetchTrafficAnalytics({ startDate: '', endDate: '' });
+                      }}
+                      className="w-full bg-black/40 hover:bg-white/10 border border-white/5 hover:border-white/20 text-white/60 hover:text-white px-4 py-3 rounded text-xs font-mono uppercase tracking-[0.18em] font-semibold cursor-pointer transition self-end"
+                    >
+                      Reset
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {trafficError && (
+                <div className="bg-red-950/30 border border-red-500/20 rounded p-5 text-red-100">
+                  <p className="font-mono text-xs uppercase tracking-widest font-semibold">Analytics setup needed</p>
+                  <p className="mt-2 text-sm text-red-100/80 leading-relaxed">{trafficError}</p>
+                  <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-red-100/50">
+                    Add GA4_PROPERTY_ID and a Google service account with Analytics Viewer access in Hostinger env vars.
+                  </p>
+                </div>
+              )}
+
+              {trafficLoading && !trafficData && (
+                <div className="bg-brand-gray border border-white/5 rounded p-8 text-center font-mono text-xs uppercase tracking-widest text-white/40">
+                  Loading Google Analytics traffic...
+                </div>
+              )}
+
+              {trafficData?.configured && (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+                    {[
+                      ['Active Users', trafficData.totals?.activeUsers || 0],
+                      ['New Users', trafficData.totals?.newUsers || 0],
+                      ['Sessions', trafficData.totals?.sessions || 0],
+                      ['Page Views', trafficData.totals?.pageViews || 0],
+                      ['Events', trafficData.totals?.events || 0]
+                    ].map(([label, value]) => (
+                      <div key={String(label)} className="bg-brand-gray border border-white/5 p-5 rounded">
+                        <span className="font-mono text-[9px] uppercase tracking-widest text-white/40">{label}</span>
+                        <p className="font-display font-light text-3xl tracking-wide mt-2">{Number(value).toLocaleString()}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+                      <div>
+                        <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Traffic Trend</h3>
+                        <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest">
+                          Users, sessions, and page views by day.
+                        </p>
+                      </div>
+                      <p className="font-mono text-[9px] text-white/25 uppercase tracking-widest">
+                        Updated {trafficData.fetchedAt ? new Date(trafficData.fetchedAt).toLocaleString() : 'recently'}
+                      </p>
+                    </div>
+                    <div className="h-80 w-full pt-4">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={trafficData.daily || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                          <defs>
+                            <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#ffffff" stopOpacity={0.18}/>
+                              <stop offset="95%" stopColor="#ffffff" stopOpacity={0}/>
+                            </linearGradient>
+                          </defs>
+                          <XAxis dataKey="date" stroke="#ffffff" strokeOpacity={0.15} fontSize={10} fontFamily="monospace" />
+                          <YAxis stroke="#ffffff" strokeOpacity={0.15} fontSize={10} fontFamily="monospace" />
+                          <Tooltip contentStyle={{ backgroundColor: '#151515', borderColor: '#333', borderRadius: '4px', fontFamily: 'monospace', fontSize: '11px' }} />
+                          <Area type="monotone" dataKey="activeUsers" name="Active users" stroke="#ffffff" strokeWidth={1.2} fillOpacity={1} fill="url(#colorUsers)" />
+                          <Area type="monotone" dataKey="sessions" name="Sessions" stroke="#a3a3a3" strokeWidth={1} fillOpacity={0} />
+                          <Area type="monotone" dataKey="pageViews" name="Page views" stroke="#666666" strokeWidth={1} fillOpacity={0} />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
+                      <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Top Countries</h3>
+                      <div className="space-y-2">
+                        {(trafficData.countries || []).map((item) => (
+                          <div key={item.country} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
+                            <span className="text-sm text-white/80 truncate">{item.country}</span>
+                            <span className="font-mono text-[10px] uppercase tracking-widest text-white/45">{item.activeUsers.toLocaleString()} users / {item.sessions.toLocaleString()} sessions</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
+                      <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Traffic Channels</h3>
+                      <div className="space-y-2">
+                        {(trafficData.channels || []).map((item) => (
+                          <div key={item.channel} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
+                            <span className="text-sm text-white/80 truncate">{item.channel}</span>
+                            <span className="font-mono text-[10px] uppercase tracking-widest text-white/45">{item.activeUsers.toLocaleString()} users</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
+                      <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Top Pages</h3>
+                      <div className="space-y-2">
+                        {(trafficData.pages || []).map((item) => (
+                          <div key={item.path} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
+                            <span className="text-sm text-white/80 truncate">{item.path}</span>
+                            <span className="font-mono text-[10px] uppercase tracking-widest text-white/45">{item.pageViews.toLocaleString()} views</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
+                      <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Devices</h3>
+                      <div className="h-56 w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <BarChart data={trafficData.devices || []}>
+                            <XAxis dataKey="device" stroke="#ffffff" strokeOpacity={0.15} fontSize={10} fontFamily="monospace" />
+                            <YAxis stroke="#ffffff" strokeOpacity={0.15} fontSize={10} fontFamily="monospace" />
+                            <Tooltip contentStyle={{ backgroundColor: '#151515', borderColor: '#333', borderRadius: '4px', fontFamily: 'monospace', fontSize: '11px' }} />
+                            <Bar dataKey="activeUsers" name="Active users" fill="#ffffff" radius={[2, 2, 0, 0]} fillOpacity={0.24} />
+                          </BarChart>
+                        </ResponsiveContainer>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+            </motion.div>
+          )}
+
+          {/* TAB 9: CUSTOMERS LIST */}
           {activeTab === 'customers' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
               {/* Search customer */}

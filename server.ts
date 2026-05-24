@@ -6,6 +6,7 @@ import Stripe from 'stripe';
 import dotenv from 'dotenv';
 import fs from 'fs';
 import { onRequest } from 'firebase-functions/v2/https';
+import crypto from 'crypto';
 
 dotenv.config();
 
@@ -244,6 +245,20 @@ function getEmailLogoUrl() {
   return `${siteUrl}/nox-logo-email.png`;
 }
 
+function parseGoogleAnalyticsServiceAccount() {
+  const rawJson = process.env.GA_SERVICE_ACCOUNT || process.env.GOOGLE_ANALYTICS_SERVICE_ACCOUNT;
+  const rawBase64 = process.env.GA_SERVICE_ACCOUNT_BASE64 || process.env.GOOGLE_ANALYTICS_SERVICE_ACCOUNT_BASE64;
+  const fallback = parseFirebaseServiceAccount();
+
+  if (rawJson) {
+    return JSON.parse(rawJson);
+  }
+  if (rawBase64) {
+    return JSON.parse(Buffer.from(rawBase64, 'base64').toString('utf8'));
+  }
+  return fallback;
+}
+
 function getAccountUrl() {
   const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
   return `${siteUrl}/account`;
@@ -351,6 +366,203 @@ async function requireAdminUser(req: express.Request, res: express.Response, nex
     return res.status(403).json({ error: 'Admin access is required.' });
   });
 }
+
+let gaAccessTokenCache: { token: string; expiresAt: number } | null = null;
+let gaTrafficCache: { key: string; expiresAt: number; payload: any } | null = null;
+
+function base64Url(input: string | Buffer) {
+  return Buffer.from(input).toString('base64').replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+}
+
+async function getGoogleAnalyticsAccessToken() {
+  const now = Math.floor(Date.now() / 1000);
+  if (gaAccessTokenCache && gaAccessTokenCache.expiresAt > Date.now() + 60_000) {
+    return gaAccessTokenCache.token;
+  }
+
+  const serviceAccount = parseGoogleAnalyticsServiceAccount();
+  if (!serviceAccount?.client_email || !serviceAccount?.private_key) {
+    throw new Error('Google Analytics service account is not configured.');
+  }
+
+  const tokenUri = serviceAccount.token_uri || 'https://oauth2.googleapis.com/token';
+  const header = base64Url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = base64Url(JSON.stringify({
+    iss: serviceAccount.client_email,
+    scope: 'https://www.googleapis.com/auth/analytics.readonly',
+    aud: tokenUri,
+    exp: now + 3600,
+    iat: now
+  }));
+  const unsignedJwt = `${header}.${claim}`;
+  const signature = crypto
+    .createSign('RSA-SHA256')
+    .update(unsignedJwt)
+    .sign(serviceAccount.private_key);
+  const assertion = `${unsignedJwt}.${base64Url(signature)}`;
+
+  const tokenResponse = await fetch(tokenUri, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion
+    })
+  });
+  const tokenData = await tokenResponse.json();
+  if (!tokenResponse.ok || !tokenData.access_token) {
+    throw new Error(tokenData.error_description || tokenData.error || 'Failed to get Google Analytics access token.');
+  }
+
+  gaAccessTokenCache = {
+    token: tokenData.access_token,
+    expiresAt: Date.now() + Math.max(60, Number(tokenData.expires_in || 3600) - 120) * 1000
+  };
+  return gaAccessTokenCache.token;
+}
+
+function normalizeGaDate(input: any, fallback: string) {
+  const value = String(input || '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : fallback;
+}
+
+async function runGaReport(propertyId: string, token: string, body: any) {
+  const response = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${propertyId}:runReport`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data?.error?.message || 'Google Analytics report request failed.');
+  }
+  return data;
+}
+
+app.get('/api/admin/analytics/traffic', requireAdminUser, async (req, res) => {
+  try {
+    const propertyId = String(process.env.GA4_PROPERTY_ID || process.env.GOOGLE_ANALYTICS_PROPERTY_ID || '').trim();
+    if (!propertyId) {
+      return res.status(501).json({
+        configured: false,
+        error: 'GA4_PROPERTY_ID is not configured on the server.'
+      });
+    }
+
+    const endDate = normalizeGaDate(req.query.endDate, 'today');
+    const startDate = normalizeGaDate(req.query.startDate, '30daysAgo');
+    const cacheKey = `${propertyId}:${startDate}:${endDate}`;
+    if (gaTrafficCache && gaTrafficCache.key === cacheKey && gaTrafficCache.expiresAt > Date.now()) {
+      return res.json(gaTrafficCache.payload);
+    }
+
+    const token = await getGoogleAnalyticsAccessToken();
+    const dateRanges = [{ startDate, endDate }];
+    const commonMetrics = [
+      { name: 'activeUsers' },
+      { name: 'newUsers' },
+      { name: 'sessions' },
+      { name: 'screenPageViews' },
+      { name: 'eventCount' }
+    ];
+
+    const [summary, daily, countries, channels, pages, devices] = await Promise.all([
+      runGaReport(propertyId, token, { dateRanges, metrics: commonMetrics }),
+      runGaReport(propertyId, token, {
+        dateRanges,
+        dimensions: [{ name: 'date' }],
+        metrics: commonMetrics,
+        orderBys: [{ dimension: { dimensionName: 'date' } }],
+        limit: 90
+      }),
+      runGaReport(propertyId, token, {
+        dateRanges,
+        dimensions: [{ name: 'country' }],
+        metrics: [{ name: 'activeUsers' }, { name: 'sessions' }],
+        orderBys: [{ metric: { metricName: 'activeUsers' }, desc: true }],
+        limit: 8
+      }),
+      runGaReport(propertyId, token, {
+        dateRanges,
+        dimensions: [{ name: 'sessionDefaultChannelGroup' }],
+        metrics: [{ name: 'activeUsers' }, { name: 'sessions' }],
+        orderBys: [{ metric: { metricName: 'sessions' }, desc: true }],
+        limit: 8
+      }),
+      runGaReport(propertyId, token, {
+        dateRanges,
+        dimensions: [{ name: 'pagePath' }],
+        metrics: [{ name: 'screenPageViews' }, { name: 'activeUsers' }],
+        orderBys: [{ metric: { metricName: 'screenPageViews' }, desc: true }],
+        limit: 10
+      }),
+      runGaReport(propertyId, token, {
+        dateRanges,
+        dimensions: [{ name: 'deviceCategory' }],
+        metrics: [{ name: 'activeUsers' }, { name: 'sessions' }],
+        orderBys: [{ metric: { metricName: 'activeUsers' }, desc: true }],
+        limit: 5
+      })
+    ]);
+
+    const metricValue = (row: any, index: number) => Number(row?.metricValues?.[index]?.value || 0);
+    const dimensionValue = (row: any, index: number) => String(row?.dimensionValues?.[index]?.value || '');
+    const formatDate = (value: string) => `${value.slice(0, 4)}-${value.slice(4, 6)}-${value.slice(6, 8)}`;
+    const summaryRow = summary.rows?.[0] || {};
+
+    const payload = {
+      configured: true,
+      propertyId,
+      startDate,
+      endDate,
+      totals: {
+        activeUsers: metricValue(summaryRow, 0),
+        newUsers: metricValue(summaryRow, 1),
+        sessions: metricValue(summaryRow, 2),
+        pageViews: metricValue(summaryRow, 3),
+        events: metricValue(summaryRow, 4)
+      },
+      daily: (daily.rows || []).map((row: any) => ({
+        date: formatDate(dimensionValue(row, 0)),
+        activeUsers: metricValue(row, 0),
+        newUsers: metricValue(row, 1),
+        sessions: metricValue(row, 2),
+        pageViews: metricValue(row, 3),
+        events: metricValue(row, 4)
+      })),
+      countries: (countries.rows || []).map((row: any) => ({
+        country: dimensionValue(row, 0) || 'Unknown',
+        activeUsers: metricValue(row, 0),
+        sessions: metricValue(row, 1)
+      })),
+      channels: (channels.rows || []).map((row: any) => ({
+        channel: dimensionValue(row, 0) || 'Unassigned',
+        activeUsers: metricValue(row, 0),
+        sessions: metricValue(row, 1)
+      })),
+      pages: (pages.rows || []).map((row: any) => ({
+        path: dimensionValue(row, 0) || '/',
+        pageViews: metricValue(row, 0),
+        activeUsers: metricValue(row, 1)
+      })),
+      devices: (devices.rows || []).map((row: any) => ({
+        device: dimensionValue(row, 0) || 'Unknown',
+        activeUsers: metricValue(row, 0),
+        sessions: metricValue(row, 1)
+      })),
+      fetchedAt: new Date().toISOString()
+    };
+
+    gaTrafficCache = { key: cacheKey, expiresAt: Date.now() + 5 * 60 * 1000, payload };
+    res.json(payload);
+  } catch (err: any) {
+    console.error('Google Analytics traffic endpoint failed:', err);
+    res.status(500).json({ configured: false, error: err.message || 'Failed to load Google Analytics data.' });
+  }
+});
 
 // API: Health Checker
 app.get('/api/health', (_req, res) => {
