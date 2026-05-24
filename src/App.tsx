@@ -122,6 +122,13 @@ export default function App() {
   }, [isAdminRoute]);
 
   useEffect(() => {
+    if (isAdminRoute) {
+      document.title = 'ADMIN | NOX. Afterhours';
+      const description = document.querySelector('meta[name="description"]');
+      description?.setAttribute('content', 'ADMIN');
+      return;
+    }
+
     const measurementId = getAnalyticsMeasurementId(isAdminRoute);
     if (!measurementId) return;
 
