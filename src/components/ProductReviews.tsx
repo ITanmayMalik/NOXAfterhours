@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { auth, db } from '../lib/firebase';
+import { db } from '../lib/firebase';
+import { getFirebaseAuth } from '../lib/firebaseAuth';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import {
   collection,
@@ -13,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import { Star, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { navigateTo } from '../lib/navigation';
+const auth = getFirebaseAuth();
 
 interface ProductReviewsProps {
   productId: string;

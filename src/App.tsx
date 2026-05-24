@@ -1,8 +1,7 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { db, auth } from './lib/firebase';
+import { db } from './lib/firebase';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
-import { onAuthStateChanged } from 'firebase/auth';
 import { SiteSettings } from './types';
 
 // Custom core layouts
@@ -93,18 +92,31 @@ export default function App() {
       return;
     }
 
+    let unsubAuth: (() => void) | undefined;
+    let active = true;
     setIsAuthChecking(true);
-    const unsubAuth = onAuthStateChanged(auth, (user) => {
-      if (user && user.email) {
-        setAdminUser(user.email);
-      } else {
-        setAdminUser(null);
-      }
+    Promise.all([
+      import('firebase/auth'),
+      import('./lib/firebaseAuth')
+    ]).then(([{ onAuthStateChanged }, { getFirebaseAuth }]) => {
+      if (!active) return;
+      unsubAuth = onAuthStateChanged(getFirebaseAuth(), (user) => {
+        if (user && user.email) {
+          setAdminUser(user.email);
+        } else {
+          setAdminUser(null);
+        }
+        setIsAuthChecking(false);
+      });
+    }).catch(() => {
+      if (!active) return;
+      setAdminUser(null);
       setIsAuthChecking(false);
     });
 
     return () => {
-      unsubAuth();
+      active = false;
+      unsubAuth?.();
     };
   }, [isAdminRoute]);
 

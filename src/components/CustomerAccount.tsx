@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { auth, db } from '../lib/firebase';
+import { db } from '../lib/firebase';
+import { getFirebaseAuth } from '../lib/firebaseAuth';
 import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
@@ -27,6 +28,7 @@ import {
 import { Loader2, ShoppingBag, User as UserIcon, LogOut, Package, AlertCircle, Settings } from 'lucide-react';
 import { navigateTo } from '../lib/navigation';
 import { getApiUrl } from '../lib/api';
+const auth = getFirebaseAuth();
 
 async function readJsonResponse(resp: Response) {
   const text = await resp.text();

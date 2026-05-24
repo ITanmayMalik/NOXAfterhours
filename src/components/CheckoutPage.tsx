@@ -4,7 +4,8 @@ import { loadStripe, type StripePaymentElementOptions } from '@stripe/stripe-js'
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { CartItem } from './CartDrawer';
 import { getApiUrl } from '../lib/api';
-import { auth, db } from '../lib/firebase';
+import { db } from '../lib/firebase';
+import { getFirebaseAuth } from '../lib/firebaseAuth';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { navigateTo } from '../lib/navigation';
@@ -17,6 +18,7 @@ interface CheckoutPageProps {
 
 const stripePublishableKey = ((import.meta as any).env || {}).VITE_STRIPE_PUBLISHABLE_KEY || '';
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
+const auth = getFirebaseAuth();
 
 function EmbeddedPaymentForm({
   paymentIntentId,

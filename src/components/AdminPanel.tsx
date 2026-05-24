@@ -8,7 +8,8 @@ import {
   Star, X,
   Layers, HelpCircle, Menu, PanelLeftClose, PanelLeftOpen, Download
 } from 'lucide-react';
-import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
+import { db, handleFirestoreError, OperationType } from '../lib/firebase';
+import { getFirebaseAuth } from '../lib/firebaseAuth';
 import { signOut } from 'firebase/auth';
 import { 
   collection, doc, getDocs, setDoc, 
@@ -69,6 +70,7 @@ async function compressImageForUpload(file: File, folder: string) {
 }
 
 export default function AdminPanel({ adminEmail }: AdminPanelProps) {
+  const auth = getFirebaseAuth();
   const [activeTab, setActiveTab] = useState<'dashboard' | 'modes' | 'products' | 'categories' | 'drops' | 'discounts' | 'orders' | 'revenue' | 'customers' | 'reviews' | 'emails' | 'faq' | 'settings'>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);

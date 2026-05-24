@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Shield, AlertTriangle, ArrowRight } from 'lucide-react';
-import { auth, db } from '../lib/firebase';
+import { db } from '../lib/firebase';
+import { getFirebaseAuth } from '../lib/firebaseAuth';
 import { 
   signInWithPopup, 
   GoogleAuthProvider, 
@@ -16,6 +17,7 @@ interface AdminLoginProps {
 }
 
 export default function AdminLogin({ onSuccess }: AdminLoginProps) {
+  const auth = getFirebaseAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isSignUp, setIsSignUp] = useState(false);

@@ -1,8 +1,8 @@
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Mail, Instagram, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon } from 'lucide-react';
-import { auth, db } from '../lib/firebase';
-import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
+import { db } from '../lib/firebase';
+import type { User as FirebaseUser } from 'firebase/auth';
 import { collection, onSnapshot, doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { Product, Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
@@ -131,6 +131,7 @@ export default function Storefront() {
   const [checkoutCustomer, setCheckoutCustomer] = useState<FirebaseUser | null>(null);
   const [checkoutAuthReady, setCheckoutAuthReady] = useState(false);
   const [checkoutAccountPromptOpen, setCheckoutAccountPromptOpen] = useState(false);
+  const [loadHomeCategoryImages, setLoadHomeCategoryImages] = useState(false);
 
   // Newsletter State
   const [newsletterEmail, setNewsletterEmail] = useState('');
@@ -268,6 +269,31 @@ export default function Storefront() {
 
   const currentView = getDerivedViewFromPath(currentPath);
 
+  useEffect(() => {
+    if (currentView !== 'home') {
+      setLoadHomeCategoryImages(true);
+      return;
+    }
+    if (loading) return;
+
+    setLoadHomeCategoryImages(false);
+    const grid = document.getElementById('home-categories-grid');
+    if (!grid || !('IntersectionObserver' in window)) {
+      const fallbackTimer = window.setTimeout(() => setLoadHomeCategoryImages(true), 10000);
+      return () => window.clearTimeout(fallbackTimer);
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setLoadHomeCategoryImages(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: '250px 0px' });
+
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [currentView, categories.length, loading]);
+
   // Backward compatible dispatcher for click buttons inside old subcomponents
   const setView = (view: string) => {
     if (view === 'home') navigateTo('/');
@@ -404,16 +430,29 @@ export default function Storefront() {
   const [chosenColor, setChosenColor] = useState('');
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
-  useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setCheckoutCustomer(currentUser);
-      setCheckoutAuthReady(true);
-    });
-    return () => unsubscribe();
-  }, []);
+  const resolveCheckoutCustomer = async () => {
+    const [{ onAuthStateChanged }, { getFirebaseAuth: getAuthInstance }] = await Promise.all([
+      import('firebase/auth'),
+      import('../lib/firebaseAuth')
+    ]);
+    const auth = getAuthInstance();
+    if (auth.currentUser) return auth.currentUser;
 
-  const requestCheckout = () => {
-    if (checkoutCustomer) {
+    return new Promise<FirebaseUser | null>((resolve) => {
+      const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+        unsubscribe();
+        resolve(currentUser);
+      });
+    });
+  };
+
+  const requestCheckout = async () => {
+    setCheckoutAuthReady(false);
+    const currentCustomer = await resolveCheckoutCustomer();
+    setCheckoutCustomer(currentCustomer);
+    setCheckoutAuthReady(true);
+
+    if (currentCustomer) {
       setCartOpen(false);
       setCheckoutAccountPromptOpen(false);
       setView('checkout');
@@ -423,6 +462,27 @@ export default function Storefront() {
     setCartOpen(false);
     setCheckoutAccountPromptOpen(true);
   };
+
+  useEffect(() => {
+    if (currentView !== 'checkout' && currentView !== 'order-confirmation') return;
+    let active = true;
+    setCheckoutAuthReady(false);
+
+    resolveCheckoutCustomer().then((currentCustomer) => {
+      if (!active) return;
+      setCheckoutCustomer(currentCustomer);
+      setCheckoutAuthReady(true);
+    }).catch((error) => {
+      console.error('Checkout auth check failed:', error);
+      if (!active) return;
+      setCheckoutCustomer(null);
+      setCheckoutAuthReady(true);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [currentView]);
 
   // Success signals redirect from Stripe
   const [stripeSuccessOrderNum, setStripeSuccessOrderNum] = useState<string | null>(null);
@@ -1083,14 +1143,18 @@ export default function Storefront() {
                     onClick={() => setView(`category-${cat.slug}`)}
                     className="group relative h-[320px] rounded overflow-hidden cursor-pointer border border-white/5"
                   >
-                    <img
-                      src={cat.image || 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'}
-                      alt={cat.name}
-                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-40 mix-blend-luminosity"
-                      referrerPolicy="no-referrer"
-                      loading="lazy"
-                      decoding="async"
-                    />
+                    {loadHomeCategoryImages ? (
+                      <img
+                        src={cat.image || 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'}
+                        alt={cat.name}
+                        className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-40 mix-blend-luminosity"
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <div className="absolute inset-0 bg-[#101010]" aria-hidden="true" />
+                    )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
                     
                     <div className="absolute inset-0 p-6 flex flex-col justify-end">
