@@ -6,7 +6,6 @@ import Stripe from 'stripe';
 import dotenv from 'dotenv';
 import fs from 'fs';
 import { onRequest } from 'firebase-functions/v2/https';
-import { GoogleGenAI, Type } from '@google/genai';
 
 dotenv.config();
 
@@ -90,28 +89,6 @@ if (firebaseFirestoreDatabaseId) {
     console.error('Failed to configure Firestore databaseId:', err);
   }
 }
-
-// Initialize Gemini Client lazily with appropriate developer telemetry headers
-let aiClient: GoogleGenAI | null = null;
-function getGeminiClient(): GoogleGenAI {
-  if (!aiClient) {
-    const key = process.env.GEMINI_API_KEY;
-    if (!key) {
-      throw new Error('GEMINI_API_KEY is missing. Please populate it in the Settings/Secrets panel.');
-    }
-    aiClient = new GoogleGenAI({
-      apiKey: key,
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
-        }
-      }
-    });
-  }
-  return aiClient;
-}
-
-// Auto-indexing and SEO generation for products have been removed.
 
 // Initialize Stripe Client lazily
 let stripeClient: Stripe | null = null;
@@ -197,7 +174,7 @@ app.use((req, res, next) => {
 });
 
 // URL rewriting middleware to handle Firebase Functions URL routing variations (such as direct function URLs /api/api/...)
-app.use((req, res, next) => {
+app.use((req, _res, next) => {
   if (req.url && req.url.startsWith('/api/api/')) {
     req.url = req.url.replace('/api/api/', '/api/');
   }
@@ -228,12 +205,7 @@ async function handleStripeWebhook(req: express.Request, res: express.Response) 
     const event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
     console.log('Stripe Webhook Event Verified:', event.type);
 
-    if (event.type === 'checkout.session.completed') {
-      const session = event.data.object as Stripe.Checkout.Session;
-      await finalizePaidOrder(session);
-    }
-
-    if (event.type === 'payment_intent.succeeded') {
+if (event.type === 'payment_intent.succeeded') {
       const paymentIntent = event.data.object as Stripe.PaymentIntent;
       await finalizePaidPaymentIntent(paymentIntent);
     }
@@ -252,11 +224,6 @@ app.use(express.urlencoded({ limit: '1mb', extended: true }));
 // Keep legacy uploaded files available. New product images use Firebase Storage.
 app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')));
 app.use('/uploads', express.static(path.join(process.cwd(), 'dist', 'uploads')));
-
-function getLogoUrl() {
-  const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
-  return `${siteUrl}/nox-logo.png`;
-}
 
 function getEmailLogoUrl() {
   const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
@@ -372,7 +339,7 @@ async function requireAdminUser(req: express.Request, res: express.Response, nex
 }
 
 // API: Health Checker
-app.get('/api/health', (req, res) => {
+app.get('/api/health', (_req, res) => {
   res.json({ status: 'healthy', stripeConfigured: !!process.env.STRIPE_SECRET_KEY });
 });
 
@@ -428,7 +395,7 @@ app.post('/api/contact', rateLimit('contact', 5, 15 * 60 * 1000), async (req, re
   try {
     const accessKey = process.env.WEB3FORMS_ACCESS_KEY;
     if (!accessKey) {
-      return res.status(503).json({ error: 'Contact form is not configured yet.' });
+      return res.status(503).json({ error: 'Contact form is not configured yet. Add WEB3FORMS_ACCESS_KEY in Hostinger environment variables.' });
     }
 
     const name = String(req.body.name || '').trim();
@@ -438,6 +405,10 @@ app.post('/api/contact', rateLimit('contact', 5, 15 * 60 * 1000), async (req, re
 
     if (!name || !email || !message) {
       return res.status(400).json({ error: 'Name, email, and message are required.' });
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ error: 'Enter a valid email address.' });
     }
 
     const response = await fetch('https://api.web3forms.com/submit', {
@@ -452,18 +423,22 @@ app.post('/api/contact', rateLimit('contact', 5, 15 * 60 * 1000), async (req, re
         email,
         message,
         subject,
+        from_name: 'NOX. Afterhours Contact Form',
+        replyto: email,
       }),
     });
 
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.success) {
-      return res.status(502).json({ error: result.message || 'Failed to send message.' });
+      return res.status(502).json({ error: result.message || 'Web3Forms could not send the message.' });
     }
 
     res.json({ success: true });
-  } catch (err) {
+  } catch (err: any) {
     console.error('Contact form error:', err);
-    res.status(500).json({ error: 'A network error occurred. Please try again later.' });
+    res.status(500).json({
+      error: err.message || 'A network error occurred. Please try again later.'
+    });
   }
 });
 
@@ -688,7 +663,7 @@ ${[...baseSitemapUrls, ...categoryUrls, ...collectionUrls.sort(), ...productUrls
 }
 
 // API: Sitemap Agent
-app.get('/sitemap.xml', async (req, res) => {
+app.get('/sitemap.xml', async (_req, res) => {
   try {
     res.header('Content-Type', 'application/xml');
     res.send(await buildSitemapXml());
@@ -719,279 +694,6 @@ app.post('/api/checkout/validate-discount', rateLimit('checkout-discount', 30, 1
       code: valResult.code
     });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// API: Create Stripe Checkout Session
-app.post('/api/checkout/create-session', rateLimit('checkout-create-session', 15, 15 * 60 * 1000), async (req, res) => {
-  try {
-    const { items, discountCode } = req.body;
-    const customerInfo = { ...(req.body.customerInfo || {}) };
-    const authHeader = String(req.headers.authorization || '');
-    const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
-
-    if (!idToken) {
-      return res.status(401).json({ error: 'Please create an account or sign in before checkout.' });
-    }
-
-    const decodedToken = await admin.auth().verifyIdToken(idToken);
-    if (!decodedToken.uid || !decodedToken.email) {
-      return res.status(401).json({ error: 'A verified customer account is required before checkout.' });
-    }
-
-    customerInfo.email = String(decodedToken.email).toLowerCase().trim();
-
-    if (customerInfo.legalAccepted !== true) {
-      return res.status(400).json({ error: 'Checkout requires agreement to the Terms of Service and Privacy Policy of The NOX Projects.' });
-    }
-
-    if (!items || !Array.isArray(items) || items.length === 0) {
-      return res.status(400).json({ error: 'Cart is empty. Checkout requires items.' });
-    }
-
-    const stripe = getStripe();
-
-    // 1. Validate items and inventory in Firestore
-    const validation = await validateCartItems(items);
-    if (!validation.valid) {
-      return res.status(400).json({ error: validation.reason });
-    }
-
-    // 2. Validate discount if coupon entered
-    let discountAmount = 0;
-    if (discountCode) {
-      const discountVal = await validateDiscountCode(discountCode, validation.subtotal);
-      if (discountVal.valid && discountVal.discount) {
-        discountAmount = discountVal.discount;
-      }
-    }
-
-    // Helper to calculate dynamic tax on server
-    const getTaxRateAndLabel = (stateStr: string, countryStr: string) => {
-      const normCountry = (countryStr || '').trim().toLowerCase();
-      const normState = (stateStr || '').trim().toUpperCase();
-
-      if (normCountry === 'canada' || normCountry === 'ca' || normCountry === '') {
-        switch (normState) {
-          case 'AB': case 'ALBERTA':
-            return { rate: 0.05, label: 'GST (5%)' };
-          case 'BC': case 'BRITISH COLUMBIA':
-            return { rate: 0.12, label: 'GST + PST (12%)' };
-          case 'MB': case 'MANITOBA':
-            return { rate: 0.12, label: 'GST + RST (12%)' };
-          case 'NB': case 'NEW BRUNSWICK':
-            return { rate: 0.15, label: 'HST (15%)' };
-          case 'NL': case 'NEWFOUNDLAND': case 'NEWFOUNDLAND AND LABRADOR':
-            return { rate: 0.15, label: 'HST (15%)' };
-          case 'NS': case 'NOVA SCOTIA':
-            return { rate: 0.15, label: 'HST (15%)' };
-          case 'PE': case 'PEI': case 'PRINCE EDWARD ISLAND':
-            return { rate: 0.15, label: 'HST (15%)' };
-          case 'QC': case 'QUEBEC': case 'QUÉBEC':
-            return { rate: 0.14975, label: 'GST + QST (14.975%)' };
-          case 'SK': case 'SASKATCHEWAN':
-            return { rate: 0.11, label: 'GST + PST (11%)' };
-          case 'ON': case 'ONTARIO':
-            return { rate: 0.13, label: 'HST (13%)' };
-          case 'YT': case 'YUKON':
-            return { rate: 0.05, label: 'GST (5%)' };
-          case 'NT': case 'NORTHWEST TERRITORIES':
-            return { rate: 0.05, label: 'GST (5%)' };
-          case 'NU': case 'NUNAVUT':
-            return { rate: 0.05, label: 'GST (5%)' };
-          default:
-            return { rate: 0.13, label: 'Sales Tax (13%)' };
-        }
-      } else if (normCountry === 'united states' || normCountry === 'usa' || normCountry === 'us') {
-        switch (normState) {
-          case 'CA': case 'CALIFORNIA': return { rate: 0.0825, label: 'CA Sales Tax (8.25%)' };
-          case 'NY': case 'NEW YORK': return { rate: 0.08875, label: 'NY Sales Tax (8.875%)' };
-          case 'TX': case 'TEXAS': return { rate: 0.0825, label: 'TX Sales Tax (8.25%)' };
-          case 'FL': case 'FLORIDA': return { rate: 0.07, label: 'FL Sales Tax (7.0%)' };
-          case 'IL': case 'ILLINOIS': return { rate: 0.0875, label: 'IL Sales Tax (8.75%)' };
-          case 'WA': case 'WASHINGTON': return { rate: 0.092, label: 'WA Sales Tax (9.2%)' };
-          default: return { rate: 0.07, label: 'Sales Tax (7.0%)' };
-        }
-      }
-      return { rate: 0.10, label: 'VAT / Sales Tax (10%)' };
-    };
-
-    const getCanadianClothingTaxRateAndLabel = (stateStr: string, countryStr: string) => {
-      const normCountry = (countryStr || '').trim().toLowerCase();
-      const normState = (stateStr || '').trim().toUpperCase();
-      const isCanada = normCountry === 'canada' || normCountry === 'ca' || normCountry === '';
-
-      if (!isCanada) {
-        return { rate: 0, label: 'Export zero-rated (0%)' };
-      }
-
-      switch (normState) {
-        case 'ON': case 'ONTARIO':
-          return { rate: 0.13, label: 'HST (13%)' };
-        case 'NB': case 'NEW BRUNSWICK':
-        case 'NL': case 'NEWFOUNDLAND': case 'NEWFOUNDLAND AND LABRADOR':
-        case 'NS': case 'NOVA SCOTIA':
-        case 'PE': case 'PEI': case 'PRINCE EDWARD ISLAND':
-          return { rate: 0.15, label: 'HST (15%)' };
-        case 'AB': case 'ALBERTA':
-        case 'BC': case 'BRITISH COLUMBIA':
-        case 'SK': case 'SASKATCHEWAN':
-        case 'MB': case 'MANITOBA':
-        case 'QC': case 'QUEBEC': case 'QUÉBEC':
-        case 'YT': case 'YUKON':
-        case 'NT': case 'NORTHWEST TERRITORIES':
-        case 'NU': case 'NUNAVUT':
-        default:
-          return { rate: 0.05, label: 'GST (5%)' };
-      }
-    };
-
-    // 3. Calculate full totals
-    const shippingTotal = 25; // Flat shipping of $25
-    const taxInfo = getCanadianClothingTaxRateAndLabel(customerInfo?.state, customerInfo?.country);
-    const taxableBase = Math.max(0, validation.subtotal - discountAmount + shippingTotal);
-    const taxTotal = Math.round(taxableBase * taxInfo.rate * 100) / 100;
-    const finalTotal = Math.round((taxableBase + taxTotal) * 100) / 100;
-
-    const hostUrl = (process.env.SITE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
-
-    const resolveStripeImageUrl = (imageUrl: string) => {
-      if (!imageUrl) return [];
-      if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-        return [imageUrl];
-      }
-      if (imageUrl.startsWith('/')) {
-        return [`${hostUrl}${imageUrl}`];
-      }
-      return [];
-    };
-
-    // Prepare line items for Stripe Checkout
-    const stripeLineItems: any[] = validation.items.map((item: any) => {
-      // Pro rata distribute shipping, taxes, discounts, or just pass line items and charge taxes as automated/custom items.
-      // We list the individual custom items at their actual unit prices.
-      return {
-        price_data: {
-          currency: 'cad',
-          product_data: {
-            name: `${item.name} (${item.color} / ${item.size})`,
-            images: resolveStripeImageUrl(item.image),
-            metadata: {
-              productId: item.productId,
-              sku: item.sku || '',
-              size: item.size,
-              color: item.color
-            }
-          },
-          unit_amount: Math.round(item.price * 100), // Stripe takes amounts in cents
-        },
-        quantity: item.quantity,
-      };
-    });
-
-    // Add Shipping and Taxes as explicit checkout line items to make invoice correct
-    if (shippingTotal > 0) {
-      stripeLineItems.push({
-        price_data: {
-          currency: 'cad',
-          product_data: {
-            name: 'Local Shipping (Flat Rate)',
-            images: [],
-            metadata: {
-              productId: 'shipping',
-              sku: 'shipping',
-              size: 'OS',
-              color: 'Default'
-            }
-          },
-          unit_amount: Math.round(shippingTotal * 100),
-        },
-        quantity: 1,
-      });
-    }
-
-    if (taxTotal > 0) {
-      stripeLineItems.push({
-        price_data: {
-          currency: 'cad',
-          product_data: {
-            name: `Sales Tax (${taxInfo.label})`,
-            images: [],
-            metadata: {
-              productId: 'tax',
-              sku: 'tax',
-              size: 'OS',
-              color: 'Default'
-            }
-          },
-          unit_amount: Math.round(taxTotal * 100),
-        },
-        quantity: 1,
-      });
-    }
-
-    const checkoutDiscounts: any[] = [];
-    if (discountAmount > 0) {
-      const coupon = await stripe.coupons.create({
-        amount_off: Math.round(discountAmount * 100),
-        currency: 'cad',
-        duration: 'once',
-        name: `NOX discount ${discountCode.toUpperCase().trim()}`
-      });
-      checkoutDiscounts.push({ coupon: coupon.id });
-    }
-
-    const sessionMetadata = {
-      customerName: customerInfo?.name || '',
-      customerEmail: customerInfo?.email || '',
-      customerPhone: customerInfo?.phone || '',
-      discountCode: discountCode || '',
-      discountTotal: discountAmount.toString(),
-      subtotal: validation.subtotal.toString(),
-      shippingTotal: shippingTotal.toString(),
-      taxTotal: taxTotal.toString(),
-      total: finalTotal.toString(),
-      cartItemsJson: JSON.stringify(validation.items)
-    };
-
-    const sessionParams: any = {
-      payment_method_types: ['card'],
-      line_items: stripeLineItems,
-      mode: 'payment',
-      shipping_address_collection: {
-        allowed_countries: [
-          'AC', 'AD', 'AE', 'AF', 'AG', 'AI', 'AL', 'AM', 'AO', 'AQ', 'AR', 'AT', 'AU', 'AW', 'AX', 'AZ',
-          'BA', 'BB', 'BD', 'BE', 'BF', 'BG', 'BH', 'BI', 'BJ', 'BL', 'BM', 'BN', 'BO', 'BQ', 'BR', 'BS',
-          'BT', 'BV', 'BW', 'BY', 'BZ', 'CA', 'CD', 'CF', 'CG', 'CH', 'CI', 'CK', 'CL', 'CM', 'CN', 'CO',
-          'CR', 'CV', 'CW', 'CY', 'CZ', 'DE', 'DJ', 'DK', 'DM', 'DO', 'DZ', 'EC', 'EE', 'EG', 'EH', 'ER',
-          'ES', 'ET', 'FI', 'FJ', 'FK', 'FO', 'FR', 'GA', 'GB', 'GD', 'GE', 'GF', 'GG', 'GH', 'GI', 'GL',
-          'GM', 'GN', 'GP', 'GQ', 'GR', 'GS', 'GT', 'GU', 'GW', 'GY', 'HK', 'HN', 'HR', 'HT', 'HU', 'ID',
-          'IE', 'IL', 'IM', 'IN', 'IO', 'IQ', 'IS', 'IT', 'JE', 'JM', 'JO', 'JP', 'KE', 'KG', 'KH', 'KI',
-          'KM', 'KN', 'KR', 'KW', 'KY', 'KZ', 'LA', 'LB', 'LC', 'LI', 'LK', 'LR', 'LS', 'LT', 'LU', 'LV',
-          'LY', 'MA', 'MC', 'MD', 'ME', 'MF', 'MG', 'MK', 'ML', 'MM', 'MN', 'MO', 'MQ', 'MR', 'MS', 'MT',
-          'MU', 'MV', 'MW', 'MX', 'MY', 'MZ', 'NA', 'NC', 'NE', 'NG', 'NI', 'NL', 'NO', 'NP', 'NR', 'NU',
-          'NZ', 'OM', 'PA', 'PE', 'PF', 'PG', 'PH', 'PK', 'PL', 'PM', 'PN', 'PR', 'PS', 'PT', 'PY', 'QA',
-          'RE', 'RO', 'RS', 'RU', 'RW', 'SA', 'SB', 'SC', 'SD', 'SE', 'SG', 'SH', 'SI', 'SJ', 'SK', 'SL',
-          'SM', 'SN', 'SO', 'SR', 'SS', 'ST', 'SV', 'SX', 'SZ', 'TA', 'TC', 'TD', 'TF', 'TG', 'TH', 'TJ',
-          'TK', 'TL', 'TM', 'TN', 'TO', 'TR', 'TT', 'TV', 'TW', 'TZ', 'UA', 'UG', 'US', 'UY', 'UZ', 'VA',
-          'VC', 'VE', 'VG', 'VN', 'VU', 'WF', 'WS', 'XK', 'YE', 'YT', 'ZA', 'ZM', 'ZW', 'ZZ'
-        ],
-      },
-      metadata: sessionMetadata,
-      success_url: `${hostUrl}/order-confirmation?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${hostUrl}/cart?checkout_cancelled=true`,
-    };
-
-    if (checkoutDiscounts.length > 0) {
-      sessionParams.discounts = checkoutDiscounts;
-    }
-
-    const session = await stripe.checkout.sessions.create(sessionParams);
-
-    res.json({ sessionId: session.id, url: session.url });
-  } catch (error: any) {
-    console.error('Checkout Session Error:', error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -1480,34 +1182,6 @@ app.post('/api/admin/orders/:orderId/tracking', requireAdminUser, async (req, re
   } catch (err: any) {
     console.error('Tracking update error:', err);
     res.status(500).json({ error: err.message || 'Failed to update tracking.' });
-  }
-});
-
-// API: Verify and process checkout session (Dual Webhook/Client protection)
-app.post('/api/checkout/verify-session', rateLimit('checkout-verify-session', 30, 15 * 60 * 1000), async (req, res) => {
-  try {
-    const { sessionId } = req.body;
-    if (!sessionId) {
-      return res.status(400).json({ error: 'Session ID is required.' });
-    }
-
-    const stripe = getStripe();
-    const session = await stripe.checkout.sessions.retrieve(sessionId);
-
-    if (session.payment_status === 'paid') {
-      const orderRecord = await finalizePaidOrder(session);
-      return res.json({
-        success: true,
-        order: {
-          orderNumber: (orderRecord as any).orderNumber
-        }
-      });
-    } else {
-      return res.status(400).json({ error: 'Payment is not completed. Session status: ' + session.payment_status });
-    }
-  } catch (error: any) {
-    console.error('Verify checkout error:', error);
-    res.status(500).json({ error: error.message });
   }
 });
 
@@ -2006,171 +1680,6 @@ async function generateUniqueOrderNumber() {
   });
 }
 
-// Finalizes a successful transactions, creates order in Firebase securely
-async function finalizePaidOrder(session: Stripe.Checkout.Session) {
-  const meta = session.metadata;
-  if (!meta) {
-    console.error('Stripe invoice lacks order metadata payload.');
-    throw new Error('Missing transaction metadata.');
-  }
-
-  // 1. Check if order document with Stripe Session ID already exists
-  const oQuery = await db.collection('orders').where('stripeSessionId', '==', session.id).get();
-  if (!oQuery.empty) {
-    console.log('Order already written for Stripe session:', session.id);
-    const existingRef = oQuery.docs[0].ref;
-    const existingOrder = { id: existingRef.id, ...oQuery.docs[0].data() };
-
-    if (!(existingOrder as any).confirmationEmailSent) {
-      try {
-        await sendOrderConfirmationEmail(existingOrder);
-        await existingRef.update({
-          confirmationEmailSent: true,
-          confirmationEmailSentAt: admin.firestore.FieldValue.serverTimestamp(),
-          confirmationEmailError: admin.firestore.FieldValue.delete(),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
-        console.log(`Order confirmation email sent for existing order ${(existingOrder as any).orderNumber}.`);
-      } catch (err: any) {
-        await existingRef.update({
-          confirmationEmailSent: false,
-          confirmationEmailError: err.message || String(err),
-          updatedAt: admin.firestore.FieldValue.serverTimestamp()
-        });
-        console.error('Order confirmation email failed for existing order:', err);
-      }
-    }
-
-    return existingOrder;
-  }
-
-  const items = JSON.parse(meta.cartItemsJson || '[]');
-  const orderNumber = await generateUniqueOrderNumber();
-
-  // Retrieve shipping information from Stripe session
-  const stripeShipping = (session as any).shipping_details;
-  const shippingAddress = {
-    addressLine1: stripeShipping?.address?.line1 || '',
-    addressLine2: stripeShipping?.address?.line2 || '',
-    city: stripeShipping?.address?.city || '',
-    state: stripeShipping?.address?.state || '',
-    postalCode: stripeShipping?.address?.postal_code || '',
-    country: stripeShipping?.address?.country || 'CA'
-  };
-
-  const customerName = stripeShipping?.name || meta.customerName || 'Nox Shopper';
-  const customerEmail = ((session as any).customer_details?.email || meta.customerEmail || 'unknown@noxafterhours.com').toLowerCase().trim();
-  const customerPhone = (session as any).customer_details?.phone || meta.customerPhone || '';
-
-  const subtotal = parseFloat(meta.subtotal);
-  const discountTotal = parseFloat(meta.discountTotal);
-  const shippingTotal = parseFloat(meta.shippingTotal);
-  const taxTotal = parseFloat(meta.taxTotal);
-  const total = parseFloat(meta.total);
-
-  const orderData = {
-    orderNumber,
-    stripeSessionId: session.id,
-    stripePaymentIntentId: typeof session.payment_intent === 'string' ? session.payment_intent : '',
-    customerName,
-    customerEmail,
-    shippingAddress,
-    billingAddress: shippingAddress,
-    items,
-    subtotal,
-    discountCode: meta.discountCode || '',
-    discountTotal,
-    shippingTotal,
-    taxTotal,
-    total,
-    currency: 'CAD',
-    paymentStatus: 'paid',
-    fulfillmentStatus: 'unfulfilled',
-    confirmationEmailSent: false,
-    confirmationEmailError: '',
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  };
-
-  // Perform transaction-style atomic batch updates to finalize order details safely
-  const batch = db.batch();
-
-  // Create order doc
-  const orderRef = db.collection('orders').doc();
-  batch.set(orderRef, orderData);
-
-  // Decrement product stock levels
-  for (const item of items) {
-    const productRef = db.collection('products').doc(item.productId);
-    batch.update(productRef, {
-      inventory: admin.firestore.FieldValue.increment(-item.quantity),
-      // Automatically toggle out of stock status if inventory hits 0
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-  }
-
-  // Increment discount usage if applicable
-  if (meta.discountCode) {
-    const discountRef = db.collection('discounts').doc(meta.discountCode.toUpperCase().trim());
-    batch.update(discountRef, {
-      usageCount: admin.firestore.FieldValue.increment(1),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-  }
-
-  await batch.commit();
-  console.log(`Order ${orderNumber} securely persisted inside Firebase DB.`);
-
-  // Update Customer Profile Synthesized count
-  try {
-    const customerRef = db.collection('customers').doc(customerEmail.toLowerCase().trim());
-    const cSnap = await customerRef.get();
-
-    if (!cSnap.exists) {
-      await customerRef.set({
-        name: customerName,
-        email: customerEmail.toLowerCase().trim(),
-        phone: customerPhone,
-        orderCount: 1,
-        totalSpent: total,
-        lastOrderAt: admin.firestore.FieldValue.serverTimestamp(),
-        createdAt: admin.firestore.FieldValue.serverTimestamp()
-      });
-    } else {
-      await customerRef.update({
-        orderCount: admin.firestore.FieldValue.increment(1),
-        totalSpent: admin.firestore.FieldValue.increment(total),
-        lastOrderAt: admin.firestore.FieldValue.serverTimestamp(),
-        phone: customerPhone || cSnap.data()?.phone || ''
-      });
-    }
-    console.log(`Customer profile synced for: ${customerEmail}`);
-  } catch (err) {
-    console.error('Customer profile synchronization failed:', err);
-  }
-
-  try {
-    await sendOrderConfirmationEmail(orderData);
-    await orderRef.update({
-      confirmationEmailSent: true,
-      confirmationEmailSentAt: admin.firestore.FieldValue.serverTimestamp(),
-      confirmationEmailError: admin.firestore.FieldValue.delete(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-    console.log(`Order confirmation email sent to ${customerEmail} for ${orderNumber}.`);
-  } catch (err: any) {
-    await orderRef.update({
-      confirmationEmailSent: false,
-      confirmationEmailError: err.message || String(err),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-    console.error('Order confirmation email failed:', err);
-  }
-
-  // Return generated order representation
-  return { id: orderRef.id, ...orderData };
-}
-
 async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
   const existing = await db.collection('orders').where('stripePaymentIntentId', '==', paymentIntent.id).get();
   if (!existing.empty) {
@@ -2515,7 +2024,7 @@ async function startServer() {
   } else {
     const distPath = path.join(process.cwd(), 'dist');
     app.use(express.static(distPath));
-    app.get('*', (req, res) => {
+    app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
     console.log('Production static delivery configured at path:', distPath);

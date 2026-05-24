@@ -24,7 +24,7 @@ import {
   updateDoc,
   serverTimestamp
 } from 'firebase/firestore';
-import { Loader2, ShoppingBag, MapPin, User as UserIcon, LogOut, Package, AlertCircle, Settings } from 'lucide-react';
+import { Loader2, ShoppingBag, User as UserIcon, LogOut, Package, AlertCircle, Settings } from 'lucide-react';
 import { navigateTo } from '../lib/navigation';
 import { getApiUrl } from '../lib/api';
 

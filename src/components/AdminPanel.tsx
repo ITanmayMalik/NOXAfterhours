@@ -4,24 +4,24 @@ import {
   LayoutDashboard, ToggleLeft, Shirt, FolderOpen, Tag, 
   ShoppingBag, BarChart3, Users, Settings2, LogOut, 
   Plus, Search, Edit2, Trash2, CheckCircle, AlertCircle, 
-  User, Mail, Phone, Calendar, ArrowUpRight, DollarSign,
-  Briefcase, Star, Eye, Truck, Check, RefreshCw, X,
+  User, Mail, Calendar, ArrowUpRight, DollarSign,
+  Star, X,
   Layers, HelpCircle, Menu, PanelLeftClose, PanelLeftOpen, Download
 } from 'lucide-react';
 import { db, auth, handleFirestoreError, OperationType } from '../lib/firebase';
 import { signOut } from 'firebase/auth';
 import { 
-  collection, doc, getDoc, getDocs, setDoc, 
+  collection, doc, getDocs, setDoc, 
   addDoc, deleteDoc, updateDoc, serverTimestamp, 
-  onSnapshot, query, orderBy, limit 
+  onSnapshot, query, orderBy
 } from 'firebase/firestore';
 import { 
   BarChart, Bar, XAxis, YAxis, Tooltip, 
-  ResponsiveContainer, LineChart, Line, AreaChart, Area 
+  ResponsiveContainer, AreaChart, Area 
 } from 'recharts';
 import { 
   Product, Category, Discount, Order, 
-  Customer, SiteSettings, AdminUser, Collection, FAQ
+  Customer, SiteSettings, Collection, FAQ
 } from '../types';
 import { getApiUrl } from '../lib/api';
 

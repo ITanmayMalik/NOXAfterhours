@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { Mail, Shield, AlertTriangle, ArrowRight } from 'lucide-react';
+import { Shield, AlertTriangle, ArrowRight } from 'lucide-react';
 import { auth, db } from '../lib/firebase';
 import { 
   signInWithPopup, 

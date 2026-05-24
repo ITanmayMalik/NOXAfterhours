@@ -7,22 +7,18 @@ import { SUPPORTED_CURRENCIES, useCurrency, type DisplayCurrency } from '../lib/
 
 interface NavbarProps {
   currentView: string;
-  setView: (view: string) => void;
   categories: Category[];
   collections: Collection[];
   cartCount: number;
-  setCartOpen: (open: boolean) => void;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
 }
 
 export default function Navbar({
   currentView,
-  setView,
   categories,
   collections,
   cartCount,
-  setCartOpen,
   searchQuery,
   setSearchQuery
 }: NavbarProps) {

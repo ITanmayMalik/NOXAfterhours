@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'motion/react';
-import { ArrowLeft, CreditCard, ChevronRight, CheckCircle2, Ticket, Loader2, AlertCircle } from 'lucide-react';
+import { ArrowLeft, CreditCard, CheckCircle2, Ticket, Loader2, AlertCircle } from 'lucide-react';
 import { loadStripe, type StripePaymentElementOptions } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { CartItem } from './CartDrawer';
@@ -281,56 +280,6 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
   const handleRemovePromo = () => {
     setAppliedPromo(null);
     setPromoError(null);
-  };
-
-  // Helper to determine tax rate and label dynamically based on province/state and country
-  const getTaxRateAndLabel = (stateStr: string, countryStr: string) => {
-    const normCountry = (countryStr || '').trim().toLowerCase();
-    const normState = (stateStr || '').trim().toUpperCase();
-
-    if (normCountry === 'canada' || normCountry === 'ca' || normCountry === '') {
-      switch (normState) {
-        case 'AB': case 'ALBERTA':
-          return { rate: 0.05, label: 'GST (5%)' };
-        case 'BC': case 'BRITISH COLUMBIA':
-          return { rate: 0.12, label: 'GST + PST (12%)' };
-        case 'MB': case 'MANITOBA':
-          return { rate: 0.12, label: 'GST + RST (12%)' };
-        case 'NB': case 'NEW BRUNSWICK':
-          return { rate: 0.15, label: 'HST (15%)' };
-        case 'NL': case 'NEWFOUNDLAND': case 'NEWFOUNDLAND AND LABRADOR':
-          return { rate: 0.15, label: 'HST (15%)' };
-        case 'NS': case 'NOVA SCOTIA':
-          return { rate: 0.15, label: 'HST (15%)' };
-        case 'PE': case 'PEI': case 'PRINCE EDWARD ISLAND':
-          return { rate: 0.15, label: 'HST (15%)' };
-        case 'QC': case 'QUEBEC': case 'QUÉBEC':
-          return { rate: 0.14975, label: 'GST + QST (14.975%)' };
-        case 'SK': case 'SASKATCHEWAN':
-          return { rate: 0.11, label: 'GST + PST (11%)' };
-        case 'ON': case 'ONTARIO':
-          return { rate: 0.13, label: 'HST (13%)' };
-        case 'YT': case 'YUKON':
-          return { rate: 0.05, label: 'GST (5%)' };
-        case 'NT': case 'NORTHWEST TERRITORIES':
-          return { rate: 0.05, label: 'GST (5%)' };
-        case 'NU': case 'NUNAVUT':
-          return { rate: 0.05, label: 'GST (5%)' };
-        default:
-          return { rate: 0.13, label: 'Sales Tax (13%)' }; // default/estimated
-      }
-    } else if (normCountry === 'united states' || normCountry === 'usa' || normCountry === 'us') {
-      switch (normState) {
-        case 'CA': case 'CALIFORNIA': return { rate: 0.0825, label: 'CA Sales Tax (8.25%)' };
-        case 'NY': case 'NEW YORK': return { rate: 0.08875, label: 'NY Sales Tax (8.875%)' };
-        case 'TX': case 'TEXAS': return { rate: 0.0825, label: 'TX Sales Tax (8.25%)' };
-        case 'FL': case 'FLORIDA': return { rate: 0.07, label: 'FL Sales Tax (7.0%)' };
-        case 'IL': case 'ILLINOIS': return { rate: 0.0875, label: 'IL Sales Tax (8.75%)' };
-        case 'WA': case 'WASHINGTON': return { rate: 0.092, label: 'WA Sales Tax (9.2%)' };
-        default: return { rate: 0.07, label: 'Sales Tax (7.0%)' };
-      }
-    }
-    return { rate: 0.10, label: 'VAT / Sales Tax (10%)' }; // international
   };
 
   const getCanadianClothingTaxRateAndLabel = (stateStr: string, countryStr: string) => {

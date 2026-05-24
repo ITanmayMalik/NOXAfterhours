@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Star, HelpCircle, Mail, Instagram, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon } from 'lucide-react';
+import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Mail, Instagram, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon } from 'lucide-react';
 import { auth, db } from '../lib/firebase';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
-import { collection, getDocs, onSnapshot, doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, onSnapshot, doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
 import { Product, Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
 import { getApiUrl } from '../lib/api';
@@ -13,7 +13,6 @@ import { useCurrency } from '../lib/currency';
 import Navbar from './Navbar';
 import ProductCard from './ProductCard';
 import CartDrawer, { CartItem } from './CartDrawer';
-import PolicyDialog from './PolicyDialog';
 import CheckoutPage from './CheckoutPage';
 import CustomerAccount from './CustomerAccount';
 import ProductReviews from './ProductReviews';
@@ -185,14 +184,14 @@ export default function Storefront() {
         })
       });
 
-      const result = await response.json();
+      const result = await response.json().catch(() => ({}));
       if (response.ok && result.success) {
         setContactStatus({ type: 'success', message: 'Message sent successfully. We will be in touch.' });
         setContactName('');
         setContactEmail('');
         setContactReason('');
       } else {
-        setContactStatus({ type: 'error', message: result.message || 'Failed to send message.' });
+        setContactStatus({ type: 'error', message: result.error || result.message || 'Failed to send message.' });
       }
     } catch (error) {
       console.error('Contact form error:', error);
@@ -411,10 +410,6 @@ export default function Storefront() {
     setCheckoutAccountPromptOpen(true);
   };
 
-  // Policy View Dialogue State
-  const [policyOpen, setPolicyOpen] = useState(false);
-  const [activePolicyKey, setActivePolicyKey] = useState<string | null>(null);
-
   // Success signals redirect from Stripe
   const [stripeSuccessOrderNum, setStripeSuccessOrderNum] = useState<string | null>(null);
   const [verifyingSession, setVerifyingSession] = useState(false);
@@ -422,45 +417,10 @@ export default function Storefront() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const sessionId = params.get('session_id');
     const paymentIntentId = params.get('payment_intent');
     const path = window.location.pathname;
 
-    if ((path === '/order-confirmation' || path.startsWith('/order-confirmation/')) && sessionId) {
-      setVerifyingSession(true);
-      setVerificationError(null);
-
-      const targetUrl = getApiUrl('/api/checkout/verify-session');
-      fetch(targetUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ sessionId })
-      })
-      .then(async (res) => {
-        const text = await res.text();
-        console.log("Verify session status:", res.status);
-        console.log("Verify session raw response:", text);
-        const data = JSON.parse(text);
-        if (!res.ok) {
-          throw new Error(data.error || 'Failed to verify payment session.');
-        }
-        setStripeSuccessOrderNum(data.order?.orderNumber || 'NX-CONFIRMED');
-        setCart([]);
-        localStorage.removeItem('nox_cart_list');
-        window.history.replaceState({}, document.title, window.location.pathname);
-      })
-      .catch((err) => {
-        console.error('Session verification failed:', err);
-        setVerificationError(err.message || 'Payment verification failed.');
-      })
-      .finally(() => {
-        setVerifyingSession(false);
-      });
-    }
-
-    if ((path === '/order-confirmation' || path.startsWith('/order-confirmation/')) && paymentIntentId && !sessionId) {
+    if ((path === '/order-confirmation' || path.startsWith('/order-confirmation/')) && paymentIntentId) {
       if (!checkoutAuthReady) return;
       if (!checkoutCustomer) {
         setVerificationError('Sign in to verify this payment and attach it to your order history.');
@@ -613,12 +573,7 @@ export default function Storefront() {
     }
   }, [currentView, categories, collections]);
 
-  const handleOpenPolicy = (key: string) => {
-    setActivePolicyKey(key);
-    setPolicyOpen(true);
-  };
-
-  const openProduct = (product: Product) => {
+  const openProduct = (_product: Product) => {
     setActiveImageIndex(0);
   };
 
@@ -872,11 +827,9 @@ export default function Storefront() {
       {/* Main Bar Navigation */}
       <Navbar
         currentView={currentView}
-        setView={setView}
         categories={categories}
         collections={collections}
         cartCount={totalCartCount}
-        setCartOpen={setCartOpen}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
       />
@@ -2646,13 +2599,6 @@ export default function Storefront() {
         }}
         wishlistProducts={wishlistProducts}
         onAddWishlistItem={openProductForSelection}
-      />
-
-      {/* POLICY TEXT VIEW LIGHTBOX */}
-      <PolicyDialog
-        isOpen={policyOpen}
-        policyKey={activePolicyKey}
-        onClose={() => setPolicyOpen(false)}
       />
 
       <AnimatePresence>

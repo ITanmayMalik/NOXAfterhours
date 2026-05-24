@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { db, auth, handleFirestoreError, OperationType } from './lib/firebase';
+import { db, auth } from './lib/firebase';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { onAuthStateChanged } from 'firebase/auth';
 import { SiteSettings } from './types';
@@ -12,7 +12,6 @@ import Storefront from './components/Storefront';
 import ModePolicyPage, { type PolicyKey } from './components/ModePolicyPage';
 import AdminLogin from './components/AdminLogin';
 import AdminPanel from './components/AdminPanel';
-import { Shield, Eye } from 'lucide-react';
 import { CurrencyProvider } from './lib/currency';
 
 export default function App() {
@@ -22,9 +21,6 @@ export default function App() {
   // Authentication states
   const [adminUser, setAdminUser] = useState<string | null>(null);
   const [isAuthChecking, setIsAuthChecking] = useState(true);
-
-  // Manual evaluation helper to easily toggle layouts inside sandboxes
-  const [forceView, setForceView] = useState<'public' | 'admin' | null>(null);
 
   useEffect(() => {
     // 1. Listen to real-time site layout configurations from Firebase
@@ -112,9 +108,6 @@ export default function App() {
   // - If admin.noxafterhours.com is mapped, render Admin console.
   // - Support fallback url keywords/hashes for testing inside Vite containers.
   const checkIsAdminPath = () => {
-    if (forceView === 'admin') return true;
-    if (forceView === 'public') return false;
-
     const hostname = window.location.hostname;
     const pathname = window.location.pathname;
     const hash = window.location.hash;

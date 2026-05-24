@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ShoppingBag, X, Plus, Minus, Trash, AlertCircle } from 'lucide-react';
 import { Product } from '../types';
@@ -153,7 +153,6 @@ export default function CartDrawer({
                 ) : (
                   cart.map((item, idx) => {
                     const isItemOOS = item.product.isOutOfStock || (item.product.inventory <= 0);
-                    const isInventoryExceeded = item.quantity > (item.product.inventory ?? 0);
                     const currentPrice = item.product.salePrice > 0 && item.product.salePrice < item.product.price
                       ? item.product.salePrice
                       : item.product.price;

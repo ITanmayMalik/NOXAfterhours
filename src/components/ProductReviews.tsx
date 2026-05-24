@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { auth, db } from '../lib/firebase';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import {
@@ -12,7 +11,7 @@ import {
   updateDoc,
   serverTimestamp,
 } from 'firebase/firestore';
-import { Star, StarOff, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Star, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { navigateTo } from '../lib/navigation';
 
 interface ProductReviewsProps {
