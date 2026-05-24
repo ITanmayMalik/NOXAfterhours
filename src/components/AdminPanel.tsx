@@ -43,6 +43,10 @@ interface TrafficAnalyticsData {
     pageViews: number;
     events: number;
   };
+  realtime?: {
+    activeUsers: number;
+    pages: Array<{ page: string; activeUsers: number }>;
+  };
   daily?: Array<{
     date: string;
     activeUsers: number;
@@ -63,6 +67,23 @@ const ImageRatioNote = ({ title, body }: { title: string; body: string }) => (
     <span>{body}</span>
   </div>
 );
+
+const formatDateInputValue = (date: Date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const getDefaultDateRange = () => {
+  const end = new Date();
+  const start = new Date();
+  start.setDate(end.getDate() - 30);
+  return {
+    startDate: formatDateInputValue(start),
+    endDate: formatDateInputValue(end)
+  };
+};
 
 async function compressImageForUpload(file: File, folder: string) {
   if (!file.type.startsWith('image/') || file.type === 'image/svg+xml' || file.type === 'image/gif') {
@@ -98,6 +119,7 @@ async function compressImageForUpload(file: File, folder: string) {
 
 export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const auth = getFirebaseAuth();
+  const defaultDateRange = getDefaultDateRange();
   const [activeTab, setActiveTab] = useState<'dashboard' | 'modes' | 'products' | 'categories' | 'drops' | 'discounts' | 'orders' | 'revenue' | 'traffic' | 'customers' | 'reviews' | 'emails' | 'faq' | 'settings'>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -144,15 +166,15 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [manualEmailCarrier, setManualEmailCarrier] = useState('');
   const [manualEmailTrackingNumber, setManualEmailTrackingNumber] = useState('');
   const [manualEmailSending, setManualEmailSending] = useState(false);
-  const [revenueStartDate, setRevenueStartDate] = useState('');
-  const [revenueEndDate, setRevenueEndDate] = useState('');
-  const [trafficStartDate, setTrafficStartDate] = useState('');
-  const [trafficEndDate, setTrafficEndDate] = useState('');
+  const [revenueStartDate, setRevenueStartDate] = useState(defaultDateRange.startDate);
+  const [revenueEndDate, setRevenueEndDate] = useState(defaultDateRange.endDate);
+  const [trafficStartDate, setTrafficStartDate] = useState(defaultDateRange.startDate);
+  const [trafficEndDate, setTrafficEndDate] = useState(defaultDateRange.endDate);
   const [trafficData, setTrafficData] = useState<TrafficAnalyticsData | null>(null);
   const [trafficLoading, setTrafficLoading] = useState(false);
   const [trafficError, setTrafficError] = useState<string | null>(null);
-  const [orderExportStartDate, setOrderExportStartDate] = useState('');
-  const [orderExportEndDate, setOrderExportEndDate] = useState('');
+  const [orderExportStartDate, setOrderExportStartDate] = useState(defaultDateRange.startDate);
+  const [orderExportEndDate, setOrderExportEndDate] = useState(defaultDateRange.endDate);
 
   // Modals & form submissions
   const [productFormOpen, setProductFormOpen] = useState(false);
@@ -2207,8 +2229,9 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <button
                       type="button"
                       onClick={() => {
-                        setRevenueStartDate('');
-                        setRevenueEndDate('');
+                        const nextRange = getDefaultDateRange();
+                        setRevenueStartDate(nextRange.startDate);
+                        setRevenueEndDate(nextRange.endDate);
                       }}
                       className="w-full bg-black/40 hover:bg-white/10 border border-white/5 hover:border-white/20 text-white/60 hover:text-white px-4 py-3 rounded text-xs font-mono uppercase tracking-[0.18em] font-semibold cursor-pointer transition self-end"
                     >
@@ -2340,10 +2363,11 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <button
                       type="button"
                       onClick={() => {
-                        setTrafficStartDate('');
-                        setTrafficEndDate('');
+                        const nextRange = getDefaultDateRange();
+                        setTrafficStartDate(nextRange.startDate);
+                        setTrafficEndDate(nextRange.endDate);
                         setTrafficData(null);
-                        fetchTrafficAnalytics({ startDate: '', endDate: '' });
+                        fetchTrafficAnalytics(nextRange);
                       }}
                       className="w-full bg-black/40 hover:bg-white/10 border border-white/5 hover:border-white/20 text-white/60 hover:text-white px-4 py-3 rounded text-xs font-mono uppercase tracking-[0.18em] font-semibold cursor-pointer transition self-end"
                     >
@@ -2373,11 +2397,11 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
                     {[
+                      ['Right Now', trafficData.realtime?.activeUsers || 0],
                       ['Active Users', trafficData.totals?.activeUsers || 0],
                       ['New Users', trafficData.totals?.newUsers || 0],
                       ['Sessions', trafficData.totals?.sessions || 0],
-                      ['Page Views', trafficData.totals?.pageViews || 0],
-                      ['Events', trafficData.totals?.events || 0]
+                      ['Page Views', trafficData.totals?.pageViews || 0]
                     ].map(([label, value]) => (
                       <div key={String(label)} className="bg-brand-gray border border-white/5 p-5 rounded">
                         <span className="font-mono text-[9px] uppercase tracking-widest text-white/40">{label}</span>
@@ -2399,26 +2423,52 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       </p>
                     </div>
                     <div className="h-80 w-full pt-4">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={trafficData.daily || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                          <defs>
-                            <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#ffffff" stopOpacity={0.18}/>
-                              <stop offset="95%" stopColor="#ffffff" stopOpacity={0}/>
-                            </linearGradient>
-                          </defs>
-                          <XAxis dataKey="date" stroke="#ffffff" strokeOpacity={0.15} fontSize={10} fontFamily="monospace" />
-                          <YAxis stroke="#ffffff" strokeOpacity={0.15} fontSize={10} fontFamily="monospace" />
-                          <Tooltip contentStyle={{ backgroundColor: '#151515', borderColor: '#333', borderRadius: '4px', fontFamily: 'monospace', fontSize: '11px' }} />
-                          <Area type="monotone" dataKey="activeUsers" name="Active users" stroke="#ffffff" strokeWidth={1.2} fillOpacity={1} fill="url(#colorUsers)" />
-                          <Area type="monotone" dataKey="sessions" name="Sessions" stroke="#a3a3a3" strokeWidth={1} fillOpacity={0} />
-                          <Area type="monotone" dataKey="pageViews" name="Page views" stroke="#666666" strokeWidth={1} fillOpacity={0} />
-                        </AreaChart>
-                      </ResponsiveContainer>
+                      {(trafficData.daily || []).length > 0 ? (
+                        <ResponsiveContainer width="100%" height="100%">
+                          <AreaChart data={trafficData.daily || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                            <defs>
+                              <linearGradient id="colorUsers" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#ffffff" stopOpacity={0.18}/>
+                                <stop offset="95%" stopColor="#ffffff" stopOpacity={0}/>
+                              </linearGradient>
+                            </defs>
+                            <XAxis dataKey="date" stroke="#ffffff" strokeOpacity={0.15} fontSize={10} fontFamily="monospace" />
+                            <YAxis stroke="#ffffff" strokeOpacity={0.15} fontSize={10} fontFamily="monospace" />
+                            <Tooltip contentStyle={{ backgroundColor: '#151515', borderColor: '#333', borderRadius: '4px', fontFamily: 'monospace', fontSize: '11px' }} />
+                            <Area type="monotone" dataKey="activeUsers" name="Active users" stroke="#ffffff" strokeWidth={1.2} fillOpacity={1} fill="url(#colorUsers)" />
+                            <Area type="monotone" dataKey="sessions" name="Sessions" stroke="#a3a3a3" strokeWidth={1} fillOpacity={0} />
+                            <Area type="monotone" dataKey="pageViews" name="Page views" stroke="#666666" strokeWidth={1} fillOpacity={0} />
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      ) : (
+                        <div className="h-full flex items-center justify-center border border-white/5 rounded bg-black/20 text-center px-4">
+                          <p className="font-mono text-[10px] uppercase tracking-widest text-white/35 leading-relaxed">
+                            No processed daily GA4 data yet. Realtime users can appear first; standard reports may take several hours after the tag starts firing.
+                          </p>
+                        </div>
+                      )}
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
+                      <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Realtime Pages</h3>
+                      <div className="space-y-2">
+                        {(trafficData.realtime?.pages || []).length > 0 ? (
+                          (trafficData.realtime?.pages || []).map((item) => (
+                            <div key={item.page} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
+                              <span className="text-sm text-white/80 truncate">{item.page}</span>
+                              <span className="font-mono text-[10px] uppercase tracking-widest text-white/45">{item.activeUsers.toLocaleString()} live</span>
+                            </div>
+                          ))
+                        ) : (
+                          <p className="font-mono text-[10px] uppercase tracking-widest text-white/35 leading-relaxed">
+                            No realtime visitors right now. Open the main site in an incognito window, then refresh this tab after one minute.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
                     <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
                       <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Top Countries</h3>
                       <div className="space-y-2">

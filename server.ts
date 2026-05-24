@@ -35,19 +35,27 @@ const firebaseFirestoreDatabaseId =
 function parseFirebaseServiceAccount() {
   const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT;
   const rawBase64 = process.env.FIREBASE_SERVICE_ACCOUNT_BASE64;
+  return parseServiceAccountSource(rawJson, rawBase64);
+}
 
-  if (!rawJson && !rawBase64) {
+function parseServiceAccountSource(rawJson?: string, rawBase64?: string) {
+  const cleanJson = rawJson?.trim().replace(/^['"]|['"]$/g, '');
+  const cleanBase64 = rawBase64?.trim().replace(/^['"]|['"]$/g, '').replace(/\s/g, '');
+
+  if (!cleanJson && !cleanBase64) {
     return null;
   }
 
-  const source = rawBase64
-    ? Buffer.from(rawBase64, 'base64').toString('utf8')
-    : rawJson || '';
+  const source = cleanBase64
+    ? Buffer.from(cleanBase64, 'base64').toString('utf8')
+    : cleanJson || '';
 
   const serviceAccount = JSON.parse(source);
-
   if (typeof serviceAccount.private_key === 'string') {
-    serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n');
+    serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, '\n').trim();
+  }
+  if (typeof serviceAccount.client_email === 'string') {
+    serviceAccount.client_email = serviceAccount.client_email.trim();
   }
 
   return serviceAccount;
@@ -248,15 +256,7 @@ function getEmailLogoUrl() {
 function parseGoogleAnalyticsServiceAccount() {
   const rawJson = process.env.GA_SERVICE_ACCOUNT || process.env.GOOGLE_ANALYTICS_SERVICE_ACCOUNT;
   const rawBase64 = process.env.GA_SERVICE_ACCOUNT_BASE64 || process.env.GOOGLE_ANALYTICS_SERVICE_ACCOUNT_BASE64;
-  const fallback = parseFirebaseServiceAccount();
-
-  if (rawJson) {
-    return JSON.parse(rawJson);
-  }
-  if (rawBase64) {
-    return JSON.parse(Buffer.from(rawBase64, 'base64').toString('utf8'));
-  }
-  return fallback;
+  return parseServiceAccountSource(rawJson, rawBase64) || parseFirebaseServiceAccount();
 }
 
 function getAccountUrl() {
@@ -442,6 +442,22 @@ async function runGaReport(propertyId: string, token: string, body: any) {
   return data;
 }
 
+async function runGaRealtimeReport(propertyId: string, token: string, body: any) {
+  const response = await fetch(`https://analyticsdata.googleapis.com/v1beta/properties/${propertyId}:runRealtimeReport`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data?.error?.message || 'Google Analytics realtime report request failed.');
+  }
+  return data;
+}
+
 app.get('/api/admin/analytics/traffic', requireAdminUser, async (req, res) => {
   try {
     const propertyId = String(process.env.GA4_PROPERTY_ID || process.env.GOOGLE_ANALYTICS_PROPERTY_ID || '').trim();
@@ -469,7 +485,7 @@ app.get('/api/admin/analytics/traffic', requireAdminUser, async (req, res) => {
       { name: 'eventCount' }
     ];
 
-    const [summary, daily, countries, channels, pages, devices] = await Promise.all([
+    const [summary, daily, countries, channels, pages, devices, realtime] = await Promise.all([
       runGaReport(propertyId, token, { dateRanges, metrics: commonMetrics }),
       runGaReport(propertyId, token, {
         dateRanges,
@@ -505,6 +521,12 @@ app.get('/api/admin/analytics/traffic', requireAdminUser, async (req, res) => {
         metrics: [{ name: 'activeUsers' }, { name: 'sessions' }],
         orderBys: [{ metric: { metricName: 'activeUsers' }, desc: true }],
         limit: 5
+      }),
+      runGaRealtimeReport(propertyId, token, {
+        dimensions: [{ name: 'unifiedScreenName' }],
+        metrics: [{ name: 'activeUsers' }],
+        orderBys: [{ metric: { metricName: 'activeUsers' }, desc: true }],
+        limit: 5
       })
     ]);
 
@@ -524,6 +546,13 @@ app.get('/api/admin/analytics/traffic', requireAdminUser, async (req, res) => {
         sessions: metricValue(summaryRow, 2),
         pageViews: metricValue(summaryRow, 3),
         events: metricValue(summaryRow, 4)
+      },
+      realtime: {
+        activeUsers: (realtime.rows || []).reduce((sum: number, row: any) => sum + metricValue(row, 0), 0),
+        pages: (realtime.rows || []).map((row: any) => ({
+          page: dimensionValue(row, 0) || 'Unknown',
+          activeUsers: metricValue(row, 0)
+        }))
       },
       daily: (daily.rows || []).map((row: any) => ({
         date: formatDate(dimensionValue(row, 0)),
