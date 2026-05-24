@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {PostHogProvider} from '@posthog/react';
 import App from './App.tsx';
 import './index.css';
+import {startLivePresence} from './lib/livePresence';
 
 const env = ((import.meta as any).env || {}) as Record<string, string | undefined>;
 
@@ -28,6 +29,10 @@ const checkIsAdminPath = () => {
 };
 
 const posthogToken = env.VITE_POSTHOG_TOKEN || '';
+if (!checkIsAdminPath()) {
+  startLivePresence();
+}
+
 const app = posthogToken && !checkIsAdminPath()
   ? (
     <PostHogProvider apiKey={posthogToken} options={posthogOptions}>

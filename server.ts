@@ -424,7 +424,6 @@ app.get('/api/admin/posthog/stats', requireAdminUser, async (req, res) => {
         SELECT
           countIf(event = '$pageview') AS pageviews,
           uniqIf(distinct_id, event = '$pageview') AS visitors,
-          count() AS total_events,
           uniq(distinct_id) AS unique_users
         FROM events
         WHERE ${whereRange}
@@ -433,8 +432,7 @@ app.get('/api/admin/posthog/stats', requireAdminUser, async (req, res) => {
         SELECT
           formatDateTime(timestamp, '%Y-%m-%d') AS date,
           countIf(event = '$pageview') AS pageviews,
-          uniqIf(distinct_id, event = '$pageview') AS visitors,
-          count() AS events
+          uniqIf(distinct_id, event = '$pageview') AS visitors
         FROM events
         WHERE ${whereRange}
         GROUP BY date
@@ -466,8 +464,7 @@ app.get('/api/admin/posthog/stats', requireAdminUser, async (req, res) => {
       runPostHogQuery(projectId, personalApiKey, `
         SELECT
           uniq(distinct_id) AS active_users,
-          countIf(event = '$pageview') AS pageviews,
-          count() AS events
+          countIf(event = '$pageview') AS pageviews
         FROM events
         WHERE timestamp >= now() - INTERVAL 30 MINUTE
       `)
@@ -486,19 +483,16 @@ app.get('/api/admin/posthog/stats', requireAdminUser, async (req, res) => {
       totals: {
         pageviews: Number(summaryRow[0] || 0),
         visitors: Number(summaryRow[1] || 0),
-        events: Number(summaryRow[2] || 0),
-        uniqueUsers: Number(summaryRow[3] || 0)
+        uniqueUsers: Number(summaryRow[2] || 0)
       },
       realtime: {
         activeUsers: Number(realtimeRow[0] || 0),
-        pageviews: Number(realtimeRow[1] || 0),
-        events: Number(realtimeRow[2] || 0)
+        pageviews: Number(realtimeRow[1] || 0)
       },
       daily: rows(daily).map((row: any[]) => ({
         date: String(row[0] || ''),
         pageviews: Number(row[1] || 0),
-        visitors: Number(row[2] || 0),
-        events: Number(row[3] || 0)
+        visitors: Number(row[2] || 0)
       })),
       pages: rows(pages).map((row: any[]) => ({
         path: String(row[0] || 'Unknown'),

@@ -147,5 +147,15 @@ service cloud.firestore {
       allow get, list: if true;
       allow write: if isAdmin();
     }
+
+    // --- Public Live Presence ---
+    match /livePresence/{presenceId} {
+      allow get, list, delete: if isAdmin();
+      allow create, update: if isValidId(presenceId) &&
+                              incoming().id == presenceId &&
+                              incoming().lastSeenAt == request.time &&
+                              incoming().updatedAt == request.time &&
+                              incoming().keys().hasOnly(['id', 'path', 'title', 'hostname', 'userAgent', 'lastSeenAt', 'updatedAt']);
+    }
   }
 }

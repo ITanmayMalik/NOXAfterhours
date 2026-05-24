@@ -38,17 +38,23 @@ interface PostHogStatsData {
   totals?: {
     pageviews: number;
     visitors: number;
-    events: number;
     uniqueUsers: number;
   };
   realtime?: {
     activeUsers: number;
     pageviews: number;
-    events: number;
   };
-  daily?: Array<{ date: string; pageviews: number; visitors: number; events: number }>;
+  daily?: Array<{ date: string; pageviews: number; visitors: number }>;
   pages?: Array<{ path: string; pageviews: number; visitors: number }>;
   cities?: Array<{ city: string; country: string; pageviews: number; visitors: number }>;
+}
+
+interface LivePresenceVisitor {
+  id: string;
+  path?: string;
+  title?: string;
+  hostname?: string;
+  lastSeenAt?: any;
 }
 
 const ImageRatioNote = ({ title, body }: { title: string; body: string }) => (
@@ -163,6 +169,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [posthogStats, setPosthogStats] = useState<PostHogStatsData | null>(null);
   const [posthogLoading, setPosthogLoading] = useState(false);
   const [posthogError, setPosthogError] = useState<string | null>(null);
+  const [liveVisitors, setLiveVisitors] = useState<LivePresenceVisitor[]>([]);
   const [orderExportStartDate, setOrderExportStartDate] = useState(defaultDateRange.startDate);
   const [orderExportEndDate, setOrderExportEndDate] = useState(defaultDateRange.endDate);
 
@@ -487,6 +494,28 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       setNewsletterUsers(items);
     }, (err) => console.error("Newsletter error", err));
 
+    const unsubLivePresence = onSnapshot(collection(db, 'livePresence'), (snap) => {
+      const cutoff = Date.now() - 45_000;
+      const items: LivePresenceVisitor[] = [];
+      snap.forEach(d => {
+        const data = d.data();
+        const lastSeenAt = data.lastSeenAt;
+        const millis = typeof lastSeenAt?.toMillis === 'function'
+          ? lastSeenAt.toMillis()
+          : typeof lastSeenAt?.seconds === 'number'
+            ? lastSeenAt.seconds * 1000
+            : 0;
+        if (millis >= cutoff) {
+          items.push({ id: d.id, ...data } as LivePresenceVisitor);
+        }
+      });
+      setLiveVisitors(items.sort((a, b) => {
+        const aMillis = typeof a.lastSeenAt?.toMillis === 'function' ? a.lastSeenAt.toMillis() : 0;
+        const bMillis = typeof b.lastSeenAt?.toMillis === 'function' ? b.lastSeenAt.toMillis() : 0;
+        return bMillis - aMillis;
+      }));
+    }, (err) => console.error("livePresence error", err));
+
     return () => {
       unsubSettings();
       unsubProducts();
@@ -501,6 +530,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       unsubWait();
       unsubRestock();
       unsubNews();
+      unsubLivePresence();
     };
   }, [adminEmail]);
 
@@ -2405,9 +2435,9 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
                     {[
                       ['Live 30 Min', posthogStats.realtime?.activeUsers || 0],
+                      ['Live Now', liveVisitors.length],
                       ['Visitors', posthogStats.totals?.visitors || 0],
                       ['Page Views', posthogStats.totals?.pageviews || 0],
-                      ['Events', posthogStats.totals?.events || 0],
                       ['Unique Users', posthogStats.totals?.uniqueUsers || 0]
                     ].map(([label, value]) => (
                       <div key={String(label)} className="bg-brand-gray border border-white/5 p-5 rounded">
@@ -2422,7 +2452,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       <div>
                         <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Traffic Trend</h3>
                         <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest">
-                          Visitors, page views, and event volume by day.
+                          Visitors and page views by day.
                         </p>
                       </div>
                       <p className="font-mono text-[9px] text-white/25 uppercase tracking-widest">
@@ -2444,13 +2474,12 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                             <Tooltip contentStyle={{ backgroundColor: '#151515', borderColor: '#333', borderRadius: '4px', fontFamily: 'monospace', fontSize: '11px' }} />
                             <Area type="monotone" dataKey="visitors" name="Visitors" stroke="#ffffff" strokeWidth={1.2} fillOpacity={1} fill="url(#colorPosthogVisitors)" />
                             <Area type="monotone" dataKey="pageviews" name="Page views" stroke="#a3a3a3" strokeWidth={1} fillOpacity={0} />
-                            <Area type="monotone" dataKey="events" name="Events" stroke="#666666" strokeWidth={1} fillOpacity={0} />
                           </AreaChart>
                         </ResponsiveContainer>
                       ) : (
                         <div className="h-full flex items-center justify-center border border-white/5 rounded bg-black/20 text-center px-4">
                           <p className="font-mono text-[10px] uppercase tracking-widest text-white/35 leading-relaxed">
-                            No PostHog events found for this date range yet. Open the public site after deploying and this panel will refresh automatically.
+                            No PostHog traffic found for this date range yet. Open the public site after deploying and this panel will refresh automatically.
                           </p>
                         </div>
                       )}
@@ -2458,6 +2487,26 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   </div>
 
                   <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
+                      <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Live Viewers Now</h3>
+                      <div className="space-y-2">
+                        {liveVisitors.length > 0 ? liveVisitors.map((visitor) => {
+                          const millis = typeof visitor.lastSeenAt?.toMillis === 'function' ? visitor.lastSeenAt.toMillis() : Date.now();
+                          const secondsAgo = Math.max(0, Math.round((Date.now() - millis) / 1000));
+                          return (
+                            <div key={visitor.id} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
+                              <span className="text-sm text-white/80 truncate">{visitor.path || '/'}</span>
+                              <span className="font-mono text-[10px] uppercase tracking-widest text-white/45">{secondsAgo}s ago</span>
+                            </div>
+                          );
+                        }) : (
+                          <p className="font-mono text-[10px] uppercase tracking-widest text-white/35 leading-relaxed">
+                            No active browser heartbeat in the last 45 seconds.
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
                     <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
                       <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Top Pages</h3>
                       <div className="space-y-2">
