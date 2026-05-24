@@ -243,8 +243,13 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     return data;
   };
 
-  const fetchTrafficAnalytics = async (override?: { startDate?: string; endDate?: string }) => {
-    setTrafficLoading(true);
+  const fetchTrafficAnalytics = async (
+    override?: { startDate?: string; endDate?: string },
+    options?: { silent?: boolean }
+  ) => {
+    if (!options?.silent) {
+      setTrafficLoading(true);
+    }
     setTrafficError(null);
     try {
       const params = new URLSearchParams();
@@ -258,7 +263,9 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     } catch (err: any) {
       setTrafficError(err.message || 'Traffic analytics could not be loaded.');
     } finally {
-      setTrafficLoading(false);
+      if (!options?.silent) {
+        setTrafficLoading(false);
+      }
     }
   };
 
@@ -512,6 +519,16 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       fetchTrafficAnalytics();
     }
   }, [activeTab]);
+
+  useEffect(() => {
+    if (activeTab !== 'traffic') return;
+
+    const intervalId = window.setInterval(() => {
+      fetchTrafficAnalytics(undefined, { silent: true });
+    }, 30_000);
+
+    return () => window.clearInterval(intervalId);
+  }, [activeTab, trafficStartDate, trafficEndDate]);
 
   // TOGGLING MODES EXCLUSIVELY
   const updateSiteMode = async (mode: 'waitlist' | 'restocking' | 'ecommerce') => {
@@ -2397,7 +2414,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                 <>
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
                     {[
-                      ['Right Now', trafficData.realtime?.activeUsers || 0],
+                      ['Live 30 Min', trafficData.realtime?.activeUsers || 0],
                       ['Active Users', trafficData.totals?.activeUsers || 0],
                       ['New Users', trafficData.totals?.newUsers || 0],
                       ['Sessions', trafficData.totals?.sessions || 0],
@@ -2419,7 +2436,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                         </p>
                       </div>
                       <p className="font-mono text-[9px] text-white/25 uppercase tracking-widest">
-                        Updated {trafficData.fetchedAt ? new Date(trafficData.fetchedAt).toLocaleString() : 'recently'}
+                        Auto-refreshes every 30 seconds / updated {trafficData.fetchedAt ? new Date(trafficData.fetchedAt).toLocaleString() : 'recently'}
                       </p>
                     </div>
                     <div className="h-80 w-full pt-4">
@@ -2463,7 +2480,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                           ))
                         ) : (
                           <p className="font-mono text-[10px] uppercase tracking-widest text-white/35 leading-relaxed">
-                            No realtime visitors right now. Open the main site in an incognito window, then refresh this tab after one minute.
+                            No realtime visitors in GA4's last-30-minute window. Open the main site in an incognito window and this panel will refresh automatically.
                           </p>
                         )}
                       </div>

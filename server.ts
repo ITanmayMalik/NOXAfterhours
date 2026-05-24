@@ -585,7 +585,7 @@ app.get('/api/admin/analytics/traffic', requireAdminUser, async (req, res) => {
       fetchedAt: new Date().toISOString()
     };
 
-    gaTrafficCache = { key: cacheKey, expiresAt: Date.now() + 5 * 60 * 1000, payload };
+    gaTrafficCache = { key: cacheKey, expiresAt: Date.now() + 15 * 1000, payload };
     res.json(payload);
   } catch (err: any) {
     console.error('Google Analytics traffic endpoint failed:', err);
