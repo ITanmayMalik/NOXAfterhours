@@ -233,6 +233,10 @@ export default function Storefront() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [currentPath]);
+
   // Derive active view from URL path
   const getDerivedViewFromPath = (path: string): string => {
     const parts = path.split('/').filter(Boolean);
@@ -1091,7 +1095,7 @@ export default function Storefront() {
                     
                     <div className="absolute inset-0 p-6 flex flex-col justify-end">
                       <span className="font-sans text-[8px] text-white/40 uppercase tracking-widest block mb-1">Shop 0{idx + 1}</span>
-                      <h4 className="font-display text-base font-light tracking-wide uppercase text-white/95 group-hover:underline">{cat.name}</h4>
+                      <h3 className="font-display text-base font-light tracking-wide uppercase text-white/95 group-hover:underline">{cat.name}</h3>
                       <p className="font-sans text-[9px] text-white/30 mt-1 uppercase tracking-wider group-hover:text-white/60 transition duration-150 line-clamp-1">{cat.description}</p>
                     </div>
                   </div>
@@ -2541,7 +2545,7 @@ export default function Storefront() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1.85fr] border-b border-white/10">
           <div className="px-6 sm:px-10 lg:px-14 py-8 border-b md:border-r xl:border-b-0 border-white/10 space-y-4">
-            <h4 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Sitemap</h4>
+            <h3 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Sitemap</h3>
             <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white font-bold">
               <a href="/" onClick={(e) => { e.preventDefault(); setView('home'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Home</a>
               <a href="/shop" onClick={(e) => { e.preventDefault(); setView('shop'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Shop</a>
@@ -2553,7 +2557,7 @@ export default function Storefront() {
           </div>
 
           <div className="px-6 sm:px-10 py-8 border-b xl:border-b-0 xl:border-r border-white/10 space-y-4">
-            <h4 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Shop By Category</h4>
+            <h3 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Shop By Category</h3>
             <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white/65 font-bold">
               <a href="/sale" onClick={(e) => { e.preventDefault(); setView('shop-sale'); }} className="hover:text-white cursor-pointer text-left pl-0">Sale</a>
               {activeCategories.length === 0 ? (
@@ -2569,7 +2573,7 @@ export default function Storefront() {
           </div>
 
           <div className="px-6 sm:px-10 py-8 border-b md:border-r xl:border-b-0 border-white/10 space-y-4">
-            <h4 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Customer Care</h4>
+            <h3 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Customer Care</h3>
             <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white/65 font-bold">
               <a href="/account" onClick={(e) => { e.preventDefault(); setView('account'); }} className="hover:text-white cursor-pointer text-left pl-0">Account</a>
               <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); setView('privacy-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Privacy Policy</a>
@@ -2582,13 +2586,13 @@ export default function Storefront() {
 
           <div className="px-6 sm:px-10 py-8 space-y-8 flex flex-col justify-between">
             <div className="space-y-4">
-              <h4 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Brand Statement</h4>
+              <h3 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Brand Statement</h3>
               <p className="text-sm sm:text-base leading-relaxed text-white font-semibold max-w-xl">
                 Limited-run streetwear built for late nights, heavy rotation, and clean everyday silhouettes. Designed in Alberta for the ones who move after hours.
               </p>
             </div>
             <div className="space-y-2">
-              <p className="text-[9px] uppercase tracking-[0.28em] text-white/35">NOX. Afterhours by THE NOX PROJECTS © 2026</p>
+              <p className="text-[9px] uppercase tracking-[0.28em] text-white/35">NOX. Afterhours by THE NOX PROJECTS &copy; 2026</p>
               <a
                 href="/terms-of-service"
                 onClick={(e) => { e.preventDefault(); setView('terms-of-service'); }}

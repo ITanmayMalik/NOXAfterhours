@@ -15,16 +15,46 @@ import { CurrencyProvider } from './lib/currency';
 const AdminLogin = lazy(() => import('./components/AdminLogin'));
 const AdminPanel = lazy(() => import('./components/AdminPanel'));
 
+const defaultSiteSettings: SiteSettings = {
+  waitlistMode: false,
+  restockingMode: false,
+  ecommerceMode: true,
+  updatedAt: null,
+  updatedBy: ''
+};
+
+const checkIsAdminPath = () => {
+  const hostname = window.location.hostname;
+  const pathname = window.location.pathname;
+  const hash = window.location.hash;
+
+  const isMainProdDomain = hostname === 'noxafterhours.com' || hostname === 'www.noxafterhours.com';
+
+  if (isMainProdDomain) {
+    // Main site should only redirect, never build/render admin module inside main route
+    return false;
+  }
+
+  return (
+    hostname === 'admin.noxafterhours.com' ||
+    pathname === '/admin' ||
+    pathname.startsWith('/admin/') ||
+    hash === '#admin'
+  );
+};
+
 export default function App() {
-  const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [siteSettings, setSiteSettings] = useState<SiteSettings>(defaultSiteSettings);
+  const [loading, setLoading] = useState(false);
+  const [settingsReady, setSettingsReady] = useState(false);
   
   // Authentication states
   const [adminUser, setAdminUser] = useState<string | null>(null);
-  const [isAuthChecking, setIsAuthChecking] = useState(true);
+  const [isAuthChecking, setIsAuthChecking] = useState(() => checkIsAdminPath());
+  const isAdminRoute = checkIsAdminPath();
 
   useEffect(() => {
-    // 1. Listen to real-time site layout configurations from Firebase
+    // Keep the public storefront paint fast, then let Firebase override the default mode.
     const unsubSettings = onSnapshot(doc(db, 'siteSettings', 'main'), (dSnap) => {
       if (dSnap.exists()) {
         setSiteSettings(dSnap.data() as SiteSettings);
@@ -43,20 +73,27 @@ export default function App() {
         setSiteSettings(defaultSettings);
       }
       setLoading(false);
+      setSettingsReady(true);
     }, (err) => {
       console.warn("Settings listener restriction (using local state count fallbacks):", err);
-      // Client safe default layout
-      setSiteSettings({
-        waitlistMode: true,
-        restockingMode: false,
-        ecommerceMode: false,
-        updatedAt: null,
-        updatedBy: ''
-      });
+      setSiteSettings(defaultSiteSettings);
       setLoading(false);
+      setSettingsReady(true);
     });
 
-    // 2. Listen to authenticated administrators
+    return () => {
+      unsubSettings();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isAdminRoute) {
+      setAdminUser(null);
+      setIsAuthChecking(false);
+      return;
+    }
+
+    setIsAuthChecking(true);
     const unsubAuth = onAuthStateChanged(auth, (user) => {
       if (user && user.email) {
         setAdminUser(user.email);
@@ -67,10 +104,9 @@ export default function App() {
     });
 
     return () => {
-      unsubSettings();
       unsubAuth();
     };
-  }, []);
+  }, [isAdminRoute]);
 
   useEffect(() => {
     const handleRedirect = () => {
@@ -105,34 +141,9 @@ export default function App() {
     };
   }, []);
 
-  // Hostname matching for domain boundaries:
-  // - If admin.noxafterhours.com is mapped, render Admin console.
-  // - Support fallback url keywords/hashes for testing inside Vite containers.
-  const checkIsAdminPath = () => {
-    const hostname = window.location.hostname;
-    const pathname = window.location.pathname;
-    const hash = window.location.hash;
-
-    const isMainProdDomain = hostname === 'noxafterhours.com' || hostname === 'www.noxafterhours.com';
-
-    if (isMainProdDomain) {
-      // Main site should only redirect, never build/render admin module inside main route
-      return false;
-    }
-
-    return (
-      hostname === 'admin.noxafterhours.com' ||
-      pathname === '/admin' ||
-      pathname.startsWith('/admin/') ||
-      hash === '#admin'
-    );
-  };
-
-  const isAdminRoute = checkIsAdminPath();
-
   // Redirect logic based on active layout modes (Waitlist, Restock, Ecommerce)
   useEffect(() => {
-    if (loading) return;
+    if (!settingsReady) return;
     if (isAdminRoute) return;
 
     const pathname = window.location.pathname;
@@ -174,9 +185,9 @@ export default function App() {
         window.location.href = '/';
       }
     }
-  }, [siteSettings, loading, isAdminRoute]);
+  }, [siteSettings, settingsReady, isAdminRoute]);
 
-  if (loading || isAuthChecking) {
+  if (loading || (isAdminRoute && isAuthChecking)) {
     return (
       <div id="loading" className="min-h-screen bg-[#050505] text-white flex flex-col items-center justify-center font-mono text-xs gap-3">
         <div className="grain pointer-events-none" />

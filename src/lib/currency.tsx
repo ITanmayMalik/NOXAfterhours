@@ -65,13 +65,14 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    loadLiveRates();
+    const startupTimeout = window.setTimeout(loadLiveRates, 2200);
     const refreshInterval = window.setInterval(loadLiveRates, 10 * 60 * 1000);
     const handleFocus = () => loadLiveRates();
     window.addEventListener('focus', handleFocus);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(startupTimeout);
       window.clearInterval(refreshInterval);
       window.removeEventListener('focus', handleFocus);
     };
