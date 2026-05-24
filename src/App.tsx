@@ -10,7 +10,6 @@ import Restocking from './components/Restocking';
 import Storefront from './components/Storefront';
 import ModePolicyPage, { type PolicyKey } from './components/ModePolicyPage';
 import { CurrencyProvider } from './lib/currency';
-import { getAnalyticsMeasurementId, initializeAnalytics, trackPageView } from './lib/analytics';
 
 const AdminLogin = lazy(() => import('./components/AdminLogin'));
 const AdminPanel = lazy(() => import('./components/AdminPanel'));
@@ -126,26 +125,7 @@ export default function App() {
       document.title = 'ADMIN | NOX. Afterhours';
       const description = document.querySelector('meta[name="description"]');
       description?.setAttribute('content', 'ADMIN');
-      return;
     }
-
-    const measurementId = getAnalyticsMeasurementId(isAdminRoute);
-    if (!measurementId) return;
-
-    initializeAnalytics(measurementId);
-    trackPageView(measurementId);
-
-    const handleRouteChange = () => {
-      window.setTimeout(() => trackPageView(measurementId), 0);
-    };
-
-    window.addEventListener('popstate', handleRouteChange);
-    window.addEventListener('hashchange', handleRouteChange);
-
-    return () => {
-      window.removeEventListener('popstate', handleRouteChange);
-      window.removeEventListener('hashchange', handleRouteChange);
-    };
   }, [isAdminRoute]);
 
   useEffect(() => {
