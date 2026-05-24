@@ -7,11 +7,6 @@ declare global {
 
 const loadedMeasurementIds = new Set<string>();
 
-const isTrackingDisabled = () => {
-  const nav = navigator as Navigator & { msDoNotTrack?: string };
-  return navigator.doNotTrack === '1' || nav.msDoNotTrack === '1';
-};
-
 export function getAnalyticsMeasurementId(isAdminRoute: boolean) {
   const env = ((import.meta as any).env || {}) as Record<string, string | undefined>;
   const websiteId = env.VITE_GA_MEASUREMENT_ID || env.VITE_GOOGLE_ANALYTICS_ID || 'G-7C21BPLZXD';
@@ -20,7 +15,7 @@ export function getAnalyticsMeasurementId(isAdminRoute: boolean) {
 }
 
 export function initializeAnalytics(measurementId: string) {
-  if (!measurementId || isTrackingDisabled()) return;
+  if (!measurementId) return;
 
   window.dataLayer = window.dataLayer || [];
   window.gtag = window.gtag || function gtagFallback(...args: unknown[]) {
@@ -29,17 +24,22 @@ export function initializeAnalytics(measurementId: string) {
 
   if (!loadedMeasurementIds.has(measurementId)) {
     loadedMeasurementIds.add(measurementId);
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
-    document.head.appendChild(script);
+    const existingScript = Array.from(document.scripts).some((script) =>
+      script.src.includes(`gtag/js?id=${measurementId}`)
+    );
+    if (!existingScript) {
+      const script = document.createElement('script');
+      script.async = true;
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
+      document.head.appendChild(script);
+    }
     window.gtag('js', new Date());
     window.gtag('config', measurementId, { send_page_view: false });
   }
 }
 
 export function trackPageView(measurementId: string, path = window.location.pathname + window.location.search) {
-  if (!measurementId || isTrackingDisabled()) return;
+  if (!measurementId) return;
   initializeAnalytics(measurementId);
   window.gtag?.('event', 'page_view', {
     page_title: document.title,
