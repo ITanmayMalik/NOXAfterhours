@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { db } from '../lib/firebase';
 import { getFirebaseAuth } from '../lib/firebaseAuth';
@@ -87,6 +87,8 @@ export default function CustomerAccount() {
   const [addrPostal, setAddrPostal] = useState('');
   const [addrCountry, setAddrCountry] = useState('Canada');
   const [addrPhone, setAddrPhone] = useState('');
+  const [addressAutocompleteStatus, setAddressAutocompleteStatus] = useState('');
+  const accountStreetInputRef = useRef<HTMLInputElement | null>(null);
   const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
   const [editReviewRating, setEditReviewRating] = useState(5);
   const [editReviewComment, setEditReviewComment] = useState('');
@@ -208,6 +210,81 @@ export default function CustomerAccount() {
       setEmailPreferencesLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!editingAddress) return;
+
+    const googleMapsApiKey = ((import.meta as any).env || {}).VITE_GOOGLE_MAPS_API_KEY || '';
+    if (!googleMapsApiKey || !accountStreetInputRef.current) {
+      setAddressAutocompleteStatus(googleMapsApiKey ? '' : 'Address autocomplete activates when VITE_GOOGLE_MAPS_API_KEY is configured.');
+      return;
+    }
+
+    let autocomplete: any = null;
+    let listener: any = null;
+
+    const getComponent = (components: any[], type: string, useShortName = false) => {
+      const match = components.find((component) => component.types?.includes(type));
+      return match ? (useShortName ? match.short_name : match.long_name) : '';
+    };
+
+    const initAutocomplete = () => {
+      const google = (window as any).google;
+      if (!google?.maps?.places || !accountStreetInputRef.current) return;
+
+      autocomplete = new google.maps.places.Autocomplete(accountStreetInputRef.current, {
+        fields: ['address_components', 'formatted_address'],
+        types: ['address']
+      });
+
+      listener = autocomplete.addListener('place_changed', () => {
+        const place = autocomplete.getPlace();
+        const components = place.address_components || [];
+        const streetNumber = getComponent(components, 'street_number');
+        const route = getComponent(components, 'route');
+        const locality =
+          getComponent(components, 'locality') ||
+          getComponent(components, 'postal_town') ||
+          getComponent(components, 'sublocality');
+        const adminArea = getComponent(components, 'administrative_area_level_1');
+        const postalCode = getComponent(components, 'postal_code');
+        const selectedCountry = getComponent(components, 'country');
+
+        setAddrStreet([streetNumber, route].filter(Boolean).join(' ') || place.formatted_address || addrStreet);
+        setAddrCity(locality);
+        setAddrState(adminArea);
+        setAddrPostal(postalCode);
+        setAddrCountry(selectedCountry);
+      });
+
+      setAddressAutocompleteStatus('');
+    };
+
+    const existingScript = document.querySelector<HTMLScriptElement>('script[data-google-maps-places="true"]');
+    if ((window as any).google?.maps?.places) {
+      initAutocomplete();
+    } else if (existingScript) {
+      existingScript.addEventListener('load', initAutocomplete, { once: true });
+      existingScript.addEventListener('error', () => {
+        setAddressAutocompleteStatus('Google address autocomplete failed to load. Check your API key, allowed domains, billing, and enabled Maps JavaScript + Places APIs.');
+      }, { once: true });
+    } else {
+      const script = document.createElement('script');
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(googleMapsApiKey)}&libraries=places&loading=async`;
+      script.async = true;
+      script.defer = true;
+      script.dataset.googleMapsPlaces = 'true';
+      script.addEventListener('load', initAutocomplete, { once: true });
+      script.addEventListener('error', () => {
+        setAddressAutocompleteStatus('Google address autocomplete failed to load. Check your API key, allowed domains, billing, and enabled Maps JavaScript + Places APIs.');
+      });
+      document.head.appendChild(script);
+    }
+
+    return () => {
+      if (listener?.remove) listener.remove();
+    };
+  }, [editingAddress]);
 
   const updateEmailPreference = async (list: 'newsletter' | 'waitlist' | 'restock', subscribed: boolean) => {
     if (!user) return;
@@ -1192,12 +1269,18 @@ export default function CustomerAccount() {
                 <div>
                   <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Street Address</label>
                   <input
+                    ref={accountStreetInputRef}
                     type="text"
                     required
                     value={addrStreet}
                     onChange={(e) => setAddrStreet(e.target.value)}
                     className="w-full bg-black/60 border border-white/10 rounded px-2.5 py-2 text-[10px] focus:outline-none focus:border-white/30 text-white"
                   />
+                  {addressAutocompleteStatus && (
+                    <span className="block mt-1 text-[8px] uppercase tracking-wider text-white/30">
+                      {addressAutocompleteStatus}
+                    </span>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">

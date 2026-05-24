@@ -137,13 +137,13 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
   const googleMapsApiKey = ((import.meta as any).env || {}).VITE_GOOGLE_MAPS_API_KEY || '';
 
   const applyAddress = (address: any) => {
-    setName(address.name || name);
-    setStreet1(address.street || address.addressLine1 || '');
-    setCity(address.city || '');
-    setState(address.state || '');
-    setPostal(address.postal || address.postalCode || '');
-    setCountry(address.country || '');
-    setPhone(address.phone || phone);
+    setName(address?.name || name);
+    setStreet1(address?.street || address?.addressLine1 || '');
+    setCity(address?.city || '');
+    setState(address?.state || address?.province || address?.region || '');
+    setPostal(address?.postal || address?.postalCode || address?.zip || '');
+    setCountry(address?.country || '');
+    setPhone(address?.phone || phone);
   };
 
   useEffect(() => {
@@ -498,15 +498,14 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-white/5 pb-1.5">
                 <h4 className="text-[10px] text-white/40 uppercase tracking-[0.25em] font-semibold break-words">2. SHIPPING ADDRESS</h4>
-                {savedAddress && (
-                  <button
-                    type="button"
-                    onClick={() => applyAddress(savedAddress)}
-                    className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc] hover:text-white underline cursor-pointer bg-transparent border-0"
-                  >
-                    Use Saved Address
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => savedAddress && applyAddress(savedAddress)}
+                  disabled={!savedAddress}
+                  className="rounded border border-white/10 bg-white/5 px-3 py-2 text-[8.5px] uppercase tracking-widest text-[#d6cbbc] hover:border-white/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer"
+                >
+                  Use Default Shipping Address
+                </button>
               </div>
               
               <div className="space-y-4">
