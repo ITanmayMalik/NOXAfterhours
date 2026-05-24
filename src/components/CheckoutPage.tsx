@@ -191,8 +191,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
 
       autocomplete = new google.maps.places.Autocomplete(streetInputRef.current, {
         fields: ['address_components', 'formatted_address'],
-        types: ['address'],
-        componentRestrictions: { country: ['ca', 'us'] }
+        types: ['address']
       });
 
       listener = autocomplete.addListener('place_changed', () => {
@@ -223,6 +222,9 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
       initAutocomplete();
     } else if (existingScript) {
       existingScript.addEventListener('load', initAutocomplete, { once: true });
+      existingScript.addEventListener('error', () => {
+        setAddressAutocompleteStatus('Google address autocomplete failed to load. Check your API key, allowed domains, billing, and enabled Maps JavaScript + Places APIs.');
+      }, { once: true });
     } else {
       const script = document.createElement('script');
       script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(googleMapsApiKey)}&libraries=places&loading=async`;
@@ -231,7 +233,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
       script.dataset.googleMapsPlaces = 'true';
       script.addEventListener('load', initAutocomplete, { once: true });
       script.addEventListener('error', () => {
-        setAddressAutocompleteStatus('Google address autocomplete failed to load. Check your API key and enabled Maps JavaScript + Places APIs.');
+        setAddressAutocompleteStatus('Google address autocomplete failed to load. Check your API key, allowed domains, billing, and enabled Maps JavaScript + Places APIs.');
       });
       document.head.appendChild(script);
     }
