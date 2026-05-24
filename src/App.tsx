@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { db, auth } from './lib/firebase';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -10,9 +10,10 @@ import Waitlist from './components/Waitlist';
 import Restocking from './components/Restocking';
 import Storefront from './components/Storefront';
 import ModePolicyPage, { type PolicyKey } from './components/ModePolicyPage';
-import AdminLogin from './components/AdminLogin';
-import AdminPanel from './components/AdminPanel';
 import { CurrencyProvider } from './lib/currency';
+
+const AdminLogin = lazy(() => import('./components/AdminLogin'));
+const AdminPanel = lazy(() => import('./components/AdminPanel'));
 
 export default function App() {
   const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(null);
@@ -179,7 +180,7 @@ export default function App() {
     return (
       <div id="loading" className="min-h-screen bg-[#050505] text-white flex flex-col items-center justify-center font-mono text-xs gap-3">
         <div className="grain pointer-events-none" />
-        <img src="/nox-logo.png" alt="NOX." className="h-10 w-auto nox-logo-on-dark animate-pulse object-contain" />
+        <img src="/nox-logo-small.png" alt="NOX." className="h-10 w-auto nox-logo-on-dark animate-pulse object-contain" width="420" height="175" decoding="async" />
         <span className="uppercase tracking-[0.2em] text-white/30 text-[10px]">SYNCHRONIZING SECURE NODE...</span>
       </div>
     );
@@ -192,11 +193,15 @@ export default function App() {
         <AnimatePresence mode="wait">
           {adminUser ? (
             <motion.div key="panel" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <AdminPanel adminEmail={adminUser} />
+              <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white/40 text-[10px] uppercase tracking-widest">Loading admin panel...</div>}>
+                <AdminPanel adminEmail={adminUser} />
+              </Suspense>
             </motion.div>
           ) : (
             <motion.div key="login" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <AdminLogin onSuccess={(email) => setAdminUser(email)} />
+              <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white/40 text-[10px] uppercase tracking-widest">Loading secure login...</div>}>
+                <AdminLogin onSuccess={(email) => setAdminUser(email)} />
+              </Suspense>
             </motion.div>
           )}
         </AnimatePresence>

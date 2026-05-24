@@ -64,6 +64,8 @@ export default function ProductCard({ product, onClick, isWishlisted = false, on
           alt={product.name}
           className="h-full w-full object-contain p-1.5 sm:p-4 transition-opacity duration-300"
           referrerPolicy="no-referrer"
+          loading="lazy"
+          decoding="async"
         />
 
         {/* Float tags */}

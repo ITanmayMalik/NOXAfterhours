@@ -133,9 +133,13 @@ export default function Waitlist() {
           className="flex flex-col items-center"
         >
           <img 
-            src="/nox-logo.png" 
+            src="/nox-logo-small.png" 
             alt="NOX." 
             className="h-10 sm:h-12 md:h-14 lg:h-16 w-auto nox-logo-on-dark object-contain animate-pulse" 
+            width="420"
+            height="175"
+            fetchPriority="high"
+            decoding="async"
             id="waitlist-logo"
           />
         </motion.div>
@@ -144,16 +148,16 @@ export default function Waitlist() {
       {/* Hero Section */}
       <Section id="top" className="overflow-hidden">
         <div className="absolute inset-0 z-0 w-full h-full pointer-events-none select-none bg-black">
-          <img 
-            src="/backgroundmobile.png" 
-            alt="" 
-            className="w-full h-full object-cover opacity-80 block md:hidden"
-          />
-          <img 
-            src="/backgrounddesktop.png" 
-            alt="" 
-            className="w-full h-full object-cover opacity-80 hidden md:block"
-          />
+          <picture className="block h-full w-full">
+            <source media="(min-width: 768px)" srcSet="/backgrounddesktop-optimized.jpg" />
+            <img
+              src="/backgroundmobile-optimized.jpg"
+              alt=""
+              className="w-full h-full object-cover opacity-80"
+              fetchPriority="high"
+              decoding="async"
+            />
+          </picture>
           <div className="absolute inset-0 bg-black/40 mix-blend-multiply" />
           <div className="absolute inset-0 bg-gradient-to-b from-black via-transparent to-black" />
         </div>

@@ -146,6 +146,20 @@ function rateLimit(name: string, max: number, windowMs: number) {
 
 app.disable('x-powered-by');
 
+const staticAssetOptions = {
+  maxAge: '30d',
+  setHeaders: (res: express.Response, filePath: string) => {
+    if (filePath.endsWith('index.html')) {
+      res.setHeader('Cache-Control', 'no-cache');
+      return;
+    }
+
+    if (/\.(?:js|css|png|jpe?g|webp|avif|svg|ico|woff2?)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+    }
+  }
+};
+
 app.use((req, res, next) => {
   res.header('X-Content-Type-Options', 'nosniff');
   res.header('X-Frame-Options', 'DENY');
@@ -222,8 +236,8 @@ app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ limit: '1mb', extended: true }));
 
 // Keep legacy uploaded files available. New product images use Firebase Storage.
-app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads')));
-app.use('/uploads', express.static(path.join(process.cwd(), 'dist', 'uploads')));
+app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads'), staticAssetOptions));
+app.use('/uploads', express.static(path.join(process.cwd(), 'dist', 'uploads'), staticAssetOptions));
 
 function getEmailLogoUrl() {
   const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
@@ -1972,7 +1986,7 @@ async function startServer() {
     console.log('Vite middleware coupled successfully for hot reloading.');
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    app.use(express.static(distPath, staticAssetOptions));
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });

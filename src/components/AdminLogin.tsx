@@ -149,9 +149,12 @@ export default function AdminLogin({ onSuccess }: AdminLoginProps) {
         {/* Crest */}
         <div className="flex flex-col items-center mb-8 text-center">
           <img 
-            src="/nox-logo.png" 
+            src="/nox-logo-small.png" 
             alt="NOX." 
             className="h-10 sm:h-12 w-auto nox-logo-on-dark mb-6 object-contain" 
+            width="420"
+            height="175"
+            decoding="async"
             id="login-logo"
           />
           <h2 className="text-xs uppercase tracking-[0.3em] font-display font-light text-white/50">

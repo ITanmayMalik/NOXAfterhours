@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Mail, Instagram, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon } from 'lucide-react';
 import { auth, db } from '../lib/firebase';
@@ -13,10 +13,11 @@ import { useCurrency } from '../lib/currency';
 import Navbar from './Navbar';
 import ProductCard from './ProductCard';
 import CartDrawer, { CartItem } from './CartDrawer';
-import CheckoutPage from './CheckoutPage';
-import CustomerAccount from './CustomerAccount';
-import ProductReviews from './ProductReviews';
 import SEO from './SEO';
+
+const CheckoutPage = lazy(() => import('./CheckoutPage'));
+const CustomerAccount = lazy(() => import('./CustomerAccount'));
+const ProductReviews = lazy(() => import('./ProductReviews'));
 
 // Default dynamic categories when database is empty
 const BOOTSTRAP_CATEGORIES: Category[] = [
@@ -909,10 +910,12 @@ export default function Storefront() {
               Checking account access...
             </div>
           ) : checkoutCustomer ? (
-            <CheckoutPage
-              cart={cart}
-              onBack={() => setView('shop')}
-            />
+            <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-white/40 text-[10px] uppercase tracking-widest">Loading secure checkout...</div>}>
+              <CheckoutPage
+                cart={cart}
+                onBack={() => setView('shop')}
+              />
+            </Suspense>
           ) : (
             <div className="max-w-xl mx-auto px-6 py-24 min-h-[60vh] text-center font-sans">
               <div className="border border-white/10 bg-[#080808]/80 rounded p-8 space-y-6">
@@ -944,7 +947,9 @@ export default function Storefront() {
             </div>
           )
         ) : currentView === 'account' ? (
-          <CustomerAccount />
+          <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-white/40 text-[10px] uppercase tracking-widest">Loading account...</div>}>
+            <CustomerAccount />
+          </Suspense>
         ) : currentView === 'home' ? (
           /* HOMEPAGE VIEW DESIGN */
           <div className="space-y-24">
@@ -952,16 +957,16 @@ export default function Storefront() {
             {/* HERO HERO CONTAINER */}
             <section className="relative h-[90vh] md:h-[95vh] w-full flex items-center justify-center overflow-hidden px-6 text-center border-b border-white/5">
               <div className="absolute inset-0 z-0 w-full h-full pointer-events-none select-none bg-black">
-                <img 
-                  src="/backgroundmobile.png" 
-                  alt="" 
-                  className="w-full h-full object-cover opacity-80 block md:hidden"
-                />
-                <img 
-                  src="/backgrounddesktop.png" 
-                  alt="" 
-                  className="w-full h-full object-cover opacity-80 hidden md:block"
-                />
+                <picture className="block h-full w-full">
+                  <source media="(min-width: 768px)" srcSet="/backgrounddesktop-optimized.jpg" />
+                  <img
+                    src="/backgroundmobile-optimized.jpg"
+                    alt=""
+                    className="w-full h-full object-cover opacity-80"
+                    fetchPriority="high"
+                    decoding="async"
+                  />
+                </picture>
                 <div className="absolute inset-0 bg-black/40 mix-blend-multiply" />
                 <div className="absolute inset-0 bg-gradient-to-t from-brand-black via-brand-black/40 to-transparent" />
               </div>
@@ -1079,6 +1084,8 @@ export default function Storefront() {
                       alt={cat.name}
                       className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-105 opacity-40 mix-blend-luminosity"
                       referrerPolicy="no-referrer"
+                      loading="lazy"
+                      decoding="async"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
                     
@@ -1345,7 +1352,9 @@ export default function Storefront() {
                     )}
                   </div>
                 </div>
-                <ProductReviews productId={productToRender.id} productToRender={productToRender} />
+                <Suspense fallback={<div className="text-[10px] uppercase tracking-widest text-white/30">Loading reviews...</div>}>
+                  <ProductReviews productId={productToRender.id} productToRender={productToRender} />
+                </Suspense>
                 <nav className="mt-14 border-t border-white/5 pt-8 text-left" aria-label="Related NOX Afterhours pages">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-xs uppercase tracking-wider">
                     <div className="space-y-3">
@@ -2493,7 +2502,7 @@ export default function Storefront() {
               </button>
             </div>
             <div>
-              <img src="/nox-logo.png" alt="NOX" className="h-8 w-auto nox-logo-on-dark" />
+              <img src="/nox-logo-small.png" alt="NOX" className="h-8 w-auto nox-logo-on-dark" width="420" height="175" loading="lazy" decoding="async" />
             </div>
           </div>
 

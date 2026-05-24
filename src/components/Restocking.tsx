@@ -63,9 +63,13 @@ export default function Restocking() {
           className="flex flex-col items-center"
         >
           <img 
-            src="/nox-logo.png" 
+            src="/nox-logo-small.png" 
             alt="NOX." 
             className="h-10 sm:h-12 md:h-14 lg:h-16 w-auto nox-logo-on-dark object-contain animate-pulse" 
+            width="420"
+            height="175"
+            fetchPriority="high"
+            decoding="async"
             id="restock-logo"
           />
         </motion.div>
@@ -74,16 +78,16 @@ export default function Restocking() {
       {/* Hero Section */}
       <section className="min-h-[100svh] w-full flex flex-col items-center justify-center py-20 px-4 sm:px-6 md:px-8 relative overflow-hidden">
         <div className="absolute inset-0 z-0 w-full h-full pointer-events-none select-none bg-black">
-          <img 
-            src="/backgroundmobile.png" 
-            alt="" 
-            className="w-full h-full object-cover opacity-80 block md:hidden"
-          />
-          <img 
-            src="/backgrounddesktop.png" 
-            alt="" 
-            className="w-full h-full object-cover opacity-80 hidden md:block"
-          />
+          <picture className="block h-full w-full">
+            <source media="(min-width: 768px)" srcSet="/backgrounddesktop-optimized.jpg" />
+            <img
+              src="/backgroundmobile-optimized.jpg"
+              alt=""
+              className="w-full h-full object-cover opacity-80"
+              fetchPriority="high"
+              decoding="async"
+            />
+          </picture>
           <div className="absolute inset-0 bg-black/40 mix-blend-multiply" />
           <div className="absolute inset-0 bg-gradient-to-b from-black via-transparent to-black" />
         </div>

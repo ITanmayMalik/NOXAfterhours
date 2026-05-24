@@ -97,7 +97,7 @@ export default function Navbar({
           onClick={() => handleLinkClick('home')} 
           className="flex items-center gap-1 cursor-pointer bg-transparent border-0 animate-fade-in"
         >
-          <img src="/nox-logo.png" alt="NOX AFTERHOURS." className="h-12 lg:h-14 w-auto nox-logo-on-dark" />
+          <img src="/nox-logo-small.png" alt="NOX AFTERHOURS." className="h-12 lg:h-14 w-auto nox-logo-on-dark" width="420" height="175" fetchPriority="high" decoding="async" />
         </button>
 
         {/* Desktop Nav Items */}

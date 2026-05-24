@@ -36,6 +36,38 @@ const ImageRatioNote = ({ title, body }: { title: string; body: string }) => (
   </div>
 );
 
+async function compressImageForUpload(file: File, folder: string) {
+  if (!file.type.startsWith('image/') || file.type === 'image/svg+xml' || file.type === 'image/gif') {
+    return file;
+  }
+
+  const image = await createImageBitmap(file);
+  try {
+    const bounds = folder === 'products'
+      ? { width: 1600, height: 2000, quality: 0.84 }
+      : { width: 1920, height: 1080, quality: 0.82 };
+    const scale = Math.min(1, bounds.width / image.width, bounds.height / image.height);
+    const width = Math.max(1, Math.round(image.width * scale));
+    const height = Math.max(1, Math.round(image.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(image, 0, 0, width, height);
+
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, 'image/webp', bounds.quality);
+    });
+    if (!blob || blob.size >= file.size) return file;
+
+    const baseName = file.name.replace(/\.[^.]+$/, '');
+    return new File([blob], `${baseName}.webp`, { type: 'image/webp' });
+  } finally {
+    image.close();
+  }
+}
+
 export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [activeTab, setActiveTab] = useState<'dashboard' | 'modes' | 'products' | 'categories' | 'drops' | 'discounts' | 'orders' | 'revenue' | 'customers' | 'reviews' | 'emails' | 'faq' | 'settings'>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -532,16 +564,17 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     try {
       const { ref, uploadBytes, getDownloadURL } = await import('firebase/storage');
       const { storage } = await import('../lib/firebase');
-      const cleanedName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
+      const uploadFile = await compressImageForUpload(file, folder);
+      const cleanedName = uploadFile.name.replace(/[^a-zA-Z0-9.-]/g, '_');
       const storageRef = ref(storage, `${folder}/${Date.now()}_${cleanedName}`);
 
-      await uploadBytes(storageRef, file, {
-        contentType: file.type || 'application/octet-stream'
+      await uploadBytes(storageRef, uploadFile, {
+        contentType: uploadFile.type || 'application/octet-stream'
       });
 
       const downloadURL = await getDownloadURL(storageRef);
       onUploadComplete(downloadURL);
-      triggerToast('Image uploaded successfully to Firebase Storage.');
+      triggerToast('Image optimized and uploaded successfully to Firebase Storage.');
     } catch (err: any) {
       console.error('Firebase Storage upload failed:', err);
       triggerToast(`Image upload failed: ${err.message || String(err)}`, 'error');
@@ -1270,7 +1303,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
           {/* Logo Identity */}
           <div className={`px-4 py-5 border-b border-white/5 flex items-center gap-3 ${sidebarCollapsed ? 'justify-center' : 'justify-between'}`}>
             <div className={`min-w-0 ${sidebarCollapsed ? 'hidden' : 'block'}`}>
-              <img src="/nox-logo.png" alt="NOX." className="h-6 w-auto nox-logo-on-dark object-contain" />
+              <img src="/nox-logo-small.png" alt="NOX." className="h-6 w-auto nox-logo-on-dark object-contain" width="420" height="175" decoding="async" />
               <span className="font-mono text-[8px] uppercase tracking-[0.3em] text-white/30 block mt-2">ADMIN PANEL v1.2</span>
             </div>
             <button
