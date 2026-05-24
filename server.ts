@@ -425,12 +425,23 @@ app.post('/api/contact', rateLimit('contact', 5, 15 * 60 * 1000), async (req, re
         subject,
         from_name: 'NOX. Afterhours Contact Form',
         replyto: email,
+        botcheck: false,
       }),
     });
 
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.success) {
-      return res.status(502).json({ error: result.message || 'Web3Forms could not send the message.' });
+      const web3FormsMessage =
+        result?.message ||
+        result?.body?.message ||
+        result?.error ||
+        `Web3Forms returned HTTP ${response.status}.`;
+      console.error('Web3Forms contact failure:', {
+        status: response.status,
+        statusText: response.statusText,
+        result
+      });
+      return res.status(502).json({ error: web3FormsMessage });
     }
 
     res.json({ success: true });
