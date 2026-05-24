@@ -170,17 +170,26 @@ export default function Storefront() {
     setContactStatus({ type: 'loading', message: '' });
 
     try {
-      const response = await fetch(getApiUrl('/api/contact'), {
+      const web3FormsAccessKey = ((import.meta as any).env || {}).VITE_WEB3FORMS_ACCESS_KEY || '';
+      if (!web3FormsAccessKey) {
+        throw new Error('Contact form is not configured. Add VITE_WEB3FORMS_ACCESS_KEY in Hostinger environment variables.');
+      }
+
+      const response = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         },
         body: JSON.stringify({
+          access_key: web3FormsAccessKey,
           name: contactName,
           email: contactEmail,
           message: contactReason,
-          subject: 'New Contact Request: NOX AFTERHOURS'
+          subject: 'New Contact Request: NOX AFTERHOURS',
+          from_name: 'NOX. Afterhours Contact Form',
+          replyto: contactEmail,
+          botcheck: false
         })
       });
 
@@ -191,11 +200,11 @@ export default function Storefront() {
         setContactEmail('');
         setContactReason('');
       } else {
-        setContactStatus({ type: 'error', message: result.error || result.message || 'Failed to send message.' });
+        setContactStatus({ type: 'error', message: result.error || result.message || result?.body?.message || `Web3Forms returned HTTP ${response.status}.` });
       }
     } catch (error) {
       console.error('Contact form error:', error);
-      setContactStatus({ type: 'error', message: 'A network error occurred. Please try again later.' });
+      setContactStatus({ type: 'error', message: error instanceof Error ? error.message : 'A network error occurred. Please try again later.' });
     }
   };
 

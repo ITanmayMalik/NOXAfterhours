@@ -391,68 +391,6 @@ app.get('/api/currency/rates', rateLimit('currency-rates', 120, 15 * 60 * 1000),
   }
 });
 
-app.post('/api/contact', rateLimit('contact', 5, 15 * 60 * 1000), async (req, res) => {
-  try {
-    const accessKey = process.env.WEB3FORMS_ACCESS_KEY;
-    if (!accessKey) {
-      return res.status(503).json({ error: 'Contact form is not configured yet. Add WEB3FORMS_ACCESS_KEY in Hostinger environment variables.' });
-    }
-
-    const name = String(req.body.name || '').trim();
-    const email = String(req.body.email || '').trim();
-    const message = String(req.body.message || '').trim();
-    const subject = String(req.body.subject || 'New Contact Request: NOX AFTERHOURS').trim();
-
-    if (!name || !email || !message) {
-      return res.status(400).json({ error: 'Name, email, and message are required.' });
-    }
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ error: 'Enter a valid email address.' });
-    }
-
-    const response = await fetch('https://api.web3forms.com/submit', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      },
-      body: JSON.stringify({
-        access_key: accessKey,
-        name,
-        email,
-        message,
-        subject,
-        from_name: 'NOX. Afterhours Contact Form',
-        replyto: email,
-        botcheck: false,
-      }),
-    });
-
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok || !result.success) {
-      const web3FormsMessage =
-        result?.message ||
-        result?.body?.message ||
-        result?.error ||
-        `Web3Forms returned HTTP ${response.status}.`;
-      console.error('Web3Forms contact failure:', {
-        status: response.status,
-        statusText: response.statusText,
-        result
-      });
-      return res.status(502).json({ error: web3FormsMessage });
-    }
-
-    res.json({ success: true });
-  } catch (err: any) {
-    console.error('Contact form error:', err);
-    res.status(500).json({
-      error: err.message || 'A network error occurred. Please try again later.'
-    });
-  }
-});
-
 // API: Send authentication code for email validation
 app.post('/api/auth/send-code', rateLimit('auth-send-code', 5, 15 * 60 * 1000), async (req, res) => {
   try {
