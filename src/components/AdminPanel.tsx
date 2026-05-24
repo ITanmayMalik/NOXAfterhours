@@ -29,6 +29,13 @@ interface AdminPanelProps {
   adminEmail: string;
 }
 
+const ImageRatioNote = ({ title, body }: { title: string; body: string }) => (
+  <div className="rounded border border-white/10 bg-black/30 px-3 py-2 text-[9px] uppercase tracking-[0.14em] leading-relaxed text-white/45">
+    <span className="block text-white/70 font-semibold mb-1">{title}</span>
+    <span>{body}</span>
+  </div>
+);
+
 export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [activeTab, setActiveTab] = useState<'dashboard' | 'modes' | 'products' | 'categories' | 'drops' | 'discounts' | 'orders' | 'revenue' | 'customers' | 'reviews' | 'emails' | 'faq' | 'settings'>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -2812,6 +2819,12 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     placeholder="Image URLs separated by commas"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                   />
+                  <div className="mt-2">
+                    <ImageRatioNote
+                      title="Product image ratio: 4:5 portrait"
+                      body="Recommended upload size: 1600 x 2000 px. Product cards use a fixed 4:5 frame and product pages fit images inside the frame without stretching, so transparent empty space stays transparent."
+                    />
+                  </div>
                   {uploadingImage === 'products' && <span className="text-[10px] text-yellow-400 block mt-1 animate-pulse">Uploading file to storage...</span>}
                 </div>
 
@@ -3011,6 +3024,12 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     placeholder="Image URL"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                   />
+                  <div className="mt-2">
+                    <ImageRatioNote
+                      title="Category image ratio: 16:9 landscape"
+                      body="Recommended upload size: 1920 x 1080 px. Category tiles use responsive cover cropping, so keep the main subject centered with extra room near the edges."
+                    />
+                  </div>
                   {uploadingImage === 'categories' && <span className="text-[10px] text-yellow-400 block mt-1 animate-pulse">Uploading file to storage...</span>}
                 </div>
 
@@ -3412,6 +3431,12 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     placeholder="Image URL"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                   />
+                  <div className="mt-2">
+                    <ImageRatioNote
+                      title="Drop image ratio: 16:9 landscape"
+                      body="Recommended upload size: 1920 x 1080 px. Drop artwork is best as a wide campaign/banner image with centered text or product focus."
+                    />
+                  </div>
                   {uploadingImage === 'collections' && <span className="text-[10px] text-yellow-400 block mt-1 animate-pulse">Uploading file to storage...</span>}
                 </div>
 
