@@ -221,7 +221,7 @@ export default function Navbar({
             ))}
           </select>
 
-          <div className={`relative flex items-center transition-all ${searchOpen ? 'w-[170px] sm:w-[240px]' : 'w-12 sm:w-auto'}`}>
+          <div className={`relative flex items-center transition-all ${searchOpen ? 'w-[150px] sm:w-[240px]' : 'w-10 sm:w-12 lg:w-auto'}`}>
             {searchOpen ? (
               <div className="relative w-full">
                 <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-white/45">
@@ -233,7 +233,7 @@ export default function Navbar({
                   onChange={(e) => handleSearchChange(e.target.value)}
                   autoFocus
                   placeholder="Search"
-                  className="w-full h-12 rounded-full bg-black/70 border border-white/15 pl-9 pr-9 text-xs uppercase tracking-wider text-white placeholder-white/35 focus:outline-none focus:border-white/35"
+                  className="w-full h-10 sm:h-12 rounded-full bg-black/70 border border-white/15 pl-9 pr-9 text-xs uppercase tracking-wider text-white placeholder-white/35 focus:outline-none focus:border-white/35"
                 />
                 <button
                   type="button"
@@ -251,7 +251,7 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="h-12 w-12 border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full hidden lg:flex items-center justify-center cursor-pointer bg-transparent text-white/75 hover:text-white transition"
+                className="h-10 w-10 sm:h-12 sm:w-12 border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full flex items-center justify-center cursor-pointer bg-transparent text-white/75 hover:text-white transition"
                 aria-label="Open product search"
                 title="Search"
               >
@@ -291,7 +291,7 @@ export default function Navbar({
           {/* Cart button */}
           <button
             onClick={() => handleLinkClick('cart')}
-            className="group relative h-12 w-12 hidden lg:flex items-center justify-center border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full transition cursor-pointer bg-transparent text-white"
+            className="group relative h-10 w-10 sm:h-12 sm:w-12 flex items-center justify-center border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full transition cursor-pointer bg-transparent text-white"
             aria-label={`Cart with ${cartCount} item${cartCount === 1 ? '' : 's'}`}
             title="Cart"
           >

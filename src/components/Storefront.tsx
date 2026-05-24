@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Mail, Instagram, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon } from 'lucide-react';
 import { db } from '../lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
-import { collection, onSnapshot, doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, onSnapshot, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { Product, Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
 import { getApiUrl } from '../lib/api';
@@ -335,7 +335,10 @@ export default function Storefront() {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [wishlistIds, setWishlistIds] = useState<string[]>([]);
+  const [cartSyncUser, setCartSyncUser] = useState<FirebaseUser | null>(null);
   const customerCartLoadedRef = useRef(false);
+  const applyingRemoteCartRef = useRef(false);
+  const lastSavedCartSnapshotRef = useRef('');
 
   const parseSavedCart = (value: string | null): CartItem[] => {
     if (!value) return [];
@@ -383,6 +386,16 @@ export default function Storefront() {
     return Array.from(map.values());
   };
 
+  const getCartSyncSnapshot = (nextCart: CartItem[], nextWishlistIds: string[]) => JSON.stringify({
+    cart: nextCart.map(item => ({
+      productId: item.product?.id || '',
+      size: item.size || '',
+      color: item.color || '',
+      quantity: Number(item.quantity || 0)
+    })).sort((a, b) => `${a.productId}-${a.size}-${a.color}`.localeCompare(`${b.productId}-${b.size}-${b.color}`)),
+    wishlistIds: [...nextWishlistIds].sort()
+  });
+
   const saveCustomerCartAndWishlist = async (customerId: string, nextCart: CartItem[], nextWishlistIds: string[]) => {
     if (!customerId) return;
     try {
@@ -393,35 +406,6 @@ export default function Storefront() {
       }, { merge: true });
     } catch (error) {
       console.error('Failed to save customer cart/wishlist:', error);
-    }
-  };
-
-  const loadCustomerCartAndWishlist = async (customerId: string) => {
-    const savedLocalCart = parseSavedCart(localStorage.getItem('nox_cart_list'));
-    const savedLocalWishlist = parseSavedWishlist(localStorage.getItem('nox_wishlist_ids'));
-
-    try {
-      const customerDoc = await getDoc(doc(db, 'customers', customerId));
-      const remoteData = customerDoc.exists() ? customerDoc.data() : {};
-      const remoteCart = Array.isArray(remoteData?.savedCart) ? remoteData.savedCart as CartItem[] : [];
-      const remoteWishlist = Array.isArray(remoteData?.wishlistIds) ? remoteData.wishlistIds as string[] : [];
-
-      const mergedCart = mergeCartItems(remoteCart, savedLocalCart, 'max');
-      const mergedWishlist = Array.from(new Set([...remoteWishlist, ...savedLocalWishlist]));
-
-      setCart(mergedCart);
-      setWishlistIds(mergedWishlist);
-
-      localStorage.setItem('nox_cart_list', JSON.stringify(mergedCart));
-      localStorage.setItem('nox_wishlist_ids', JSON.stringify(mergedWishlist));
-
-      if (mergedCart.length !== remoteCart.length || mergedWishlist.length !== remoteWishlist.length) {
-        await saveCustomerCartAndWishlist(customerId, mergedCart, mergedWishlist);
-      }
-    } catch (error) {
-      console.error('Failed to load customer cart/wishlist from Firestore:', error);
-    } finally {
-      customerCartLoadedRef.current = true;
     }
   };
 
@@ -564,18 +548,85 @@ export default function Storefront() {
   }, []);
 
   useEffect(() => {
-    if (!checkoutAuthReady) return;
-    if (checkoutCustomer) {
-      loadCustomerCartAndWishlist(checkoutCustomer.uid);
-    } else {
-      customerCartLoadedRef.current = false;
-    }
-  }, [checkoutAuthReady, checkoutCustomer]);
+    let unsubscribeAuth: (() => void) | undefined;
+    let active = true;
+
+    Promise.all([
+      import('firebase/auth'),
+      import('../lib/firebaseAuth')
+    ]).then(([{ onAuthStateChanged }, { getFirebaseAuth: getAuthInstance }]) => {
+      if (!active) return;
+      unsubscribeAuth = onAuthStateChanged(getAuthInstance(), (currentUser) => {
+        setCartSyncUser(currentUser);
+        if (currentView === 'checkout' || currentView === 'order-confirmation') {
+          setCheckoutCustomer(currentUser);
+          setCheckoutAuthReady(true);
+        }
+      });
+    }).catch((error) => {
+      console.error('Cart sync auth listener failed:', error);
+      setCartSyncUser(null);
+    });
+
+    return () => {
+      active = false;
+      unsubscribeAuth?.();
+    };
+  }, [currentView]);
 
   useEffect(() => {
-    if (!checkoutCustomer || !customerCartLoadedRef.current) return;
-    saveCustomerCartAndWishlist(checkoutCustomer.uid, cart, wishlistIds);
-  }, [checkoutCustomer, cart, wishlistIds]);
+    if (!cartSyncUser) {
+      customerCartLoadedRef.current = false;
+      lastSavedCartSnapshotRef.current = '';
+      return;
+    }
+
+    const savedLocalCart = parseSavedCart(localStorage.getItem('nox_cart_list'));
+    const savedLocalWishlist = parseSavedWishlist(localStorage.getItem('nox_wishlist_ids'));
+    let isFirstSnapshot = true;
+
+    const unsubscribeCustomer = onSnapshot(doc(db, 'customers', cartSyncUser.uid), (customerDoc) => {
+      const remoteData = customerDoc.exists() ? customerDoc.data() : {};
+      const remoteCart = Array.isArray(remoteData?.savedCart) ? remoteData.savedCart as CartItem[] : [];
+      const remoteWishlist = Array.isArray(remoteData?.wishlistIds) ? remoteData.wishlistIds as string[] : [];
+      const nextCart = isFirstSnapshot ? mergeCartItems(remoteCart, savedLocalCart, 'max') : remoteCart;
+      const nextWishlist = isFirstSnapshot ? Array.from(new Set([...remoteWishlist, ...savedLocalWishlist])) : remoteWishlist;
+      const nextSnapshot = getCartSyncSnapshot(nextCart, nextWishlist);
+      const remoteSnapshot = getCartSyncSnapshot(remoteCart, remoteWishlist);
+
+      applyingRemoteCartRef.current = true;
+      setCart(nextCart);
+      setWishlistIds(nextWishlist);
+      localStorage.setItem('nox_cart_list', JSON.stringify(nextCart));
+      localStorage.setItem('nox_wishlist_ids', JSON.stringify(nextWishlist));
+      lastSavedCartSnapshotRef.current = nextSnapshot;
+      customerCartLoadedRef.current = true;
+      window.setTimeout(() => {
+        applyingRemoteCartRef.current = false;
+      }, 0);
+
+      if (isFirstSnapshot && nextSnapshot !== remoteSnapshot) {
+        saveCustomerCartAndWishlist(cartSyncUser.uid, nextCart, nextWishlist);
+      }
+
+      isFirstSnapshot = false;
+    }, (error) => {
+      console.error('Customer cart/wishlist sync failed:', error);
+      customerCartLoadedRef.current = true;
+    });
+
+    return () => {
+      unsubscribeCustomer();
+    };
+  }, [cartSyncUser]);
+
+  useEffect(() => {
+    if (!cartSyncUser || !customerCartLoadedRef.current || applyingRemoteCartRef.current) return;
+    const nextSnapshot = getCartSyncSnapshot(cart, wishlistIds);
+    if (nextSnapshot === lastSavedCartSnapshotRef.current) return;
+    lastSavedCartSnapshotRef.current = nextSnapshot;
+    saveCustomerCartAndWishlist(cartSyncUser.uid, cart, wishlistIds);
+  }, [cartSyncUser, cart, wishlistIds]);
 
   // Real-time catalog subscription from database
   useEffect(() => {
@@ -1258,11 +1309,11 @@ export default function Storefront() {
 
               return (
                 <>
-                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.35fr)_minmax(420px,0.75fr)] gap-14 sm:gap-20 pt-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.9fr)_minmax(420px,0.85fr)] gap-12 sm:gap-16 pt-6">
                   
                   {/* Images and back path links */}
                   <div className="space-y-4">
-                    <div className="aspect-[4/5] sm:aspect-square w-full rounded-lg overflow-hidden border border-white/5 bg-transparent relative group">
+                    <div className="aspect-[4/5] w-full max-w-[620px] mx-auto rounded-lg overflow-hidden border border-white/5 bg-transparent relative group">
                       <img 
                         src={productImages[safeImageIndex]} 
                         alt={productToRender.name}
@@ -1326,21 +1377,6 @@ export default function Storefront() {
                       )}
                     </div>
 
-                    <div className="text-2xl font-bold tracking-tight text-white border-b border-white/5 pb-4">
-                      {productToRender.salePrice > 0 && productToRender.salePrice < productToRender.price ? (
-                        <div className="flex items-baseline gap-2.5">
-                          <span className="text-red-400 font-bold text-2xl">{formatCurrency(productToRender.salePrice, { showCadNote: true })}</span>
-                          <span className="text-xs text-white/30 line-through">{formatCurrency(productToRender.price)}</span>
-                        </div>
-                      ) : (
-                        <span className="font-bold text-2xl">{formatCurrency(productToRender.price, { showCadNote: true })}</span>
-                      )}
-                    </div>
-
-                    <p className="text-base text-white/60 leading-relaxed tracking-wide">
-                      {productToRender.description}
-                    </p>
-
                     {sizeOptions.length > 0 && (
                       <div className="space-y-2.5 border-t border-white/5 pt-4">
                         <span className="text-[10px] uppercase tracking-widest text-[#d6cbbc] font-bold block">Size</span>
@@ -1361,6 +1397,23 @@ export default function Storefront() {
                         </div>
                       </div>
                     )}
+
+                    {productToRender.shortDescription && (
+                      <p className="text-sm text-white/65 leading-relaxed tracking-wide uppercase">
+                        {productToRender.shortDescription}
+                      </p>
+                    )}
+
+                    <div className="text-2xl font-bold tracking-tight text-white border-t border-white/5 pt-4">
+                      {productToRender.salePrice > 0 && productToRender.salePrice < productToRender.price ? (
+                        <div className="flex items-baseline gap-2.5">
+                          <span className="text-red-400 font-bold text-2xl">{formatCurrency(productToRender.salePrice, { showCadNote: true })}</span>
+                          <span className="text-xs text-white/30 line-through">{formatCurrency(productToRender.price)}</span>
+                        </div>
+                      ) : (
+                        <span className="font-bold text-2xl">{formatCurrency(productToRender.price, { showCadNote: true })}</span>
+                      )}
+                    </div>
 
                     {colorOptions.length > 0 && (
                       <div className="space-y-2.5 border-t border-white/5 pt-4">
@@ -1417,6 +1470,13 @@ export default function Storefront() {
                       <p className="text-[10px] uppercase tracking-widest text-white/35">
                         Choose your size and color before adding this piece to your cart.
                       </p>
+                    )}
+                    {productToRender.description && (
+                      <div className="border-t border-white/5 pt-4">
+                        <p className="text-base text-white/60 leading-relaxed tracking-wide">
+                          {productToRender.description}
+                        </p>
+                      </div>
                     )}
                   </div>
                 </div>
