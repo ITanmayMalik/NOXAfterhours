@@ -83,8 +83,6 @@ export default function CustomerAccount() {
   const [orders, setOrders] = useState<any[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
-  const [savedAddress, setSavedAddress] = useState<any | null>(null);
-  const [editingAddress, setEditingAddress] = useState(false);
   const [addressSubmitting, setAddressSubmitting] = useState(false);
 
   // Address Form State
@@ -128,7 +126,6 @@ export default function CustomerAccount() {
       } else {
         setOrders([]);
         setReviews([]);
-        setSavedAddress(null);
         setEmailPreferences({ newsletter: false, waitlist: false, restock: false });
       }
     });
@@ -209,7 +206,6 @@ export default function CustomerAccount() {
       const docSnap = await getDoc(docRef);
       if (docSnap.exists()) {
         const data = docSnap.data();
-        setSavedAddress(data.shippingAddress || null);
         if (data.shippingAddress) {
           setAddrName(data.shippingAddress.name || '');
           setAddrStreet(data.shippingAddress.street || '');
@@ -317,7 +313,7 @@ export default function CustomerAccount() {
     return () => {
       if (listener?.remove) listener.remove();
     };
-  }, [editingAddress, currentAccountPath]);
+  }, [currentAccountPath]);
 
   const updateEmailPreference = async (list: 'newsletter' | 'waitlist' | 'restock', subscribed: boolean) => {
     if (!user) return;
@@ -555,8 +551,6 @@ export default function CustomerAccount() {
         updatedAt: new Date().toISOString()
       }, { merge: true });
 
-      setSavedAddress(shippingAddress);
-      setEditingAddress(false);
     } catch (e) {
       console.error('Error saving address:', e);
       alert('Failed to save address details.');
@@ -1419,147 +1413,6 @@ export default function CustomerAccount() {
               <Settings className="h-4.5 w-4.5" />
             </button>
           </div>
-
-          <AnimatePresence mode="wait">
-            {editingAddress ? (
-              <motion.form
-                key="edit-addr"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                onSubmit={handleSaveAddress}
-                className="border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4 text-left"
-              >
-                <div>
-                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Recipient Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={addrName}
-                    onChange={(e) => setAddrName(e.target.value)}
-                    className="w-full bg-black/60 border border-white/10 rounded px-2.5 py-2 text-[10px] focus:outline-none focus:border-white/30 text-white"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Street Address</label>
-                  <input
-                    ref={accountStreetInputRef}
-                    type="text"
-                    required
-                    value={addrStreet}
-                    onChange={(e) => setAddrStreet(e.target.value)}
-                    className="w-full bg-black/60 border border-white/10 rounded px-2.5 py-2 text-[10px] focus:outline-none focus:border-white/30 text-white"
-                  />
-                  {addressAutocompleteStatus && (
-                    <span className="block mt-1 text-[8px] uppercase tracking-wider text-white/30">
-                      {addressAutocompleteStatus}
-                    </span>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">City</label>
-                    <input
-                      type="text"
-                      required
-                      value={addrCity}
-                      onChange={(e) => setAddrCity(e.target.value)}
-                      className="w-full bg-black/60 border border-white/10 rounded px-2.5 py-2 text-[10px] focus:outline-none focus:border-white/30 text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Province/State</label>
-                    <input
-                      type="text"
-                      required
-                      value={addrState}
-                      onChange={(e) => setAddrState(e.target.value)}
-                      className="w-full bg-black/60 border border-white/10 rounded px-2.5 py-2 text-[10px] focus:outline-none focus:border-white/30 text-white"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Postal/ZIP Code</label>
-                    <input
-                      type="text"
-                      required
-                      value={addrPostal}
-                      onChange={(e) => setAddrPostal(e.target.value)}
-                      className="w-full bg-black/60 border border-white/10 rounded px-2.5 py-2 text-[10px] focus:outline-none focus:border-white/30 text-white"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Country</label>
-                    <input
-                      type="text"
-                      required
-                      value={addrCountry}
-                      onChange={(e) => setAddrCountry(e.target.value)}
-                      className="w-full bg-black/60 border border-white/10 rounded px-2.5 py-2 text-[10px] focus:outline-none focus:border-white/30 text-white"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Phone Number</label>
-                  <input
-                    type="tel"
-                    value={addrPhone}
-                    onChange={(e) => setAddrPhone(e.target.value)}
-                    className="w-full bg-black/60 border border-white/10 rounded px-2.5 py-2 text-[10px] focus:outline-none focus:border-white/30 text-white"
-                  />
-                </div>
-
-                <div className="flex gap-2 pt-2">
-                  <button
-                    type="submit"
-                    disabled={addressSubmitting}
-                    className="flex-1 bg-white hover:bg-neutral-200 text-black py-2.5 rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition border-0"
-                  >
-                    {addressSubmitting ? 'SAVING...' : 'SAVE DETAILS'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingAddress(false)}
-                    className="px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition border border-white/10"
-                  >
-                    CANCEL
-                  </button>
-                </div>
-              </motion.form>
-            ) : (
-              <motion.div
-                key="view-addr"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4 text-left"
-              >
-                {savedAddress ? (
-                  <div className="space-y-2 text-[10.5px] uppercase tracking-wider text-white/60 font-sans">
-                    <p className="text-white font-bold font-mono">{savedAddress.name}</p>
-                    <p>{savedAddress.street}</p>
-                    <p>{savedAddress.city}, {savedAddress.state} {savedAddress.postal}</p>
-                    <p>{savedAddress.country}</p>
-                    {savedAddress.phone && <p className="mt-2 text-white/40">PHONE: {savedAddress.phone}</p>}
-                  </div>
-                ) : (
-                  <p className="text-[10px] text-white/30 uppercase tracking-wider">No default shipping address saved yet.</p>
-                )}
-
-                <button
-                  onClick={() => setEditingAddress(true)}
-                  className="w-full py-2.5 border border-white/10 hover:border-white/30 hover:bg-white/5 text-white/80 hover:text-white rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition bg-transparent"
-                >
-                  {savedAddress ? 'EDIT SHIPPING INFO' : 'ADD SHIPPING INFO'}
-                </button>
-              </motion.div>
-            )}
-          </AnimatePresence>
 
         </div>
 
