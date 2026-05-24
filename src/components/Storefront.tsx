@@ -1377,6 +1377,23 @@ export default function Storefront() {
                       )}
                     </div>
 
+                    {productToRender.shortDescription && (
+                      <p className="text-sm text-white/65 leading-relaxed tracking-wide uppercase">
+                        {productToRender.shortDescription}
+                      </p>
+                    )}
+
+                    <div className="text-2xl font-bold tracking-tight text-white border-t border-white/5 pt-4">
+                      {productToRender.salePrice > 0 && productToRender.salePrice < productToRender.price ? (
+                        <div className="flex items-baseline gap-2.5">
+                          <span className="text-red-400 font-bold text-2xl">{formatCurrency(productToRender.salePrice, { showCadNote: true })}</span>
+                          <span className="text-xs text-white/30 line-through">{formatCurrency(productToRender.price)}</span>
+                        </div>
+                      ) : (
+                        <span className="font-bold text-2xl">{formatCurrency(productToRender.price, { showCadNote: true })}</span>
+                      )}
+                    </div>
+
                     {sizeOptions.length > 0 && (
                       <div className="space-y-2.5 border-t border-white/5 pt-4">
                         <span className="text-[10px] uppercase tracking-widest text-[#d6cbbc] font-bold block">Size</span>
@@ -1397,23 +1414,6 @@ export default function Storefront() {
                         </div>
                       </div>
                     )}
-
-                    {productToRender.shortDescription && (
-                      <p className="text-sm text-white/65 leading-relaxed tracking-wide uppercase">
-                        {productToRender.shortDescription}
-                      </p>
-                    )}
-
-                    <div className="text-2xl font-bold tracking-tight text-white border-t border-white/5 pt-4">
-                      {productToRender.salePrice > 0 && productToRender.salePrice < productToRender.price ? (
-                        <div className="flex items-baseline gap-2.5">
-                          <span className="text-red-400 font-bold text-2xl">{formatCurrency(productToRender.salePrice, { showCadNote: true })}</span>
-                          <span className="text-xs text-white/30 line-through">{formatCurrency(productToRender.price)}</span>
-                        </div>
-                      ) : (
-                        <span className="font-bold text-2xl">{formatCurrency(productToRender.price, { showCadNote: true })}</span>
-                      )}
-                    </div>
 
                     {colorOptions.length > 0 && (
                       <div className="space-y-2.5 border-t border-white/5 pt-4">
