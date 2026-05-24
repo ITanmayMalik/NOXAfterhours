@@ -360,6 +360,160 @@ async function requireAdminUser(req: express.Request, res: express.Response, nex
   });
 }
 
+function getPostHogApiHost() {
+  const configured = String(process.env.POSTHOG_API_HOST || process.env.POSTHOG_HOST || process.env.VITE_POSTHOG_HOST || 'https://us.posthog.com').replace(/\/$/, '');
+  return configured
+    .replace('https://us.i.posthog.com', 'https://us.posthog.com')
+    .replace('https://eu.i.posthog.com', 'https://eu.posthog.com');
+}
+
+function normalizePostHogDate(input: any, fallback: string) {
+  const value = String(input || '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : fallback;
+}
+
+function formatSqlDateTime(date: string, endOfDay = false) {
+  return `${date} ${endOfDay ? '23:59:59' : '00:00:00'}`;
+}
+
+async function runPostHogQuery(projectId: string, personalApiKey: string, query: string) {
+  const response = await fetch(`${getPostHogApiHost()}/api/projects/${encodeURIComponent(projectId)}/query/`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${personalApiKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      query: {
+        kind: 'HogQLQuery',
+        query
+      }
+    })
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data?.detail || data?.error || data?.message || 'PostHog query failed.');
+  }
+  return data;
+}
+
+app.get('/api/admin/posthog/stats', requireAdminUser, async (req, res) => {
+  try {
+    const personalApiKey = String(process.env.POSTHOG_PERSONAL_API_KEY || process.env.POSTHOG_API_KEY || '').trim();
+    const projectId = String(process.env.POSTHOG_PROJECT_ID || '').trim();
+    if (!personalApiKey || !projectId) {
+      return res.status(501).json({
+        configured: false,
+        error: 'POSTHOG_PERSONAL_API_KEY and POSTHOG_PROJECT_ID are required on the server.'
+      });
+    }
+
+    const now = new Date();
+    const defaultEnd = now.toISOString().slice(0, 10);
+    const defaultStartDate = new Date(now);
+    defaultStartDate.setDate(now.getDate() - 30);
+    const defaultStart = defaultStartDate.toISOString().slice(0, 10);
+    const startDate = normalizePostHogDate(req.query.startDate, defaultStart);
+    const endDate = normalizePostHogDate(req.query.endDate, defaultEnd);
+    const startSql = formatSqlDateTime(startDate);
+    const endSql = formatSqlDateTime(endDate, true);
+    const whereRange = `timestamp >= toDateTime('${startSql}') AND timestamp <= toDateTime('${endSql}')`;
+
+    const [summary, daily, pages, events, realtime] = await Promise.all([
+      runPostHogQuery(projectId, personalApiKey, `
+        SELECT
+          countIf(event = '$pageview') AS pageviews,
+          uniqIf(distinct_id, event = '$pageview') AS visitors,
+          count() AS total_events,
+          uniq(distinct_id) AS unique_users
+        FROM events
+        WHERE ${whereRange}
+      `),
+      runPostHogQuery(projectId, personalApiKey, `
+        SELECT
+          formatDateTime(timestamp, '%Y-%m-%d') AS date,
+          countIf(event = '$pageview') AS pageviews,
+          uniqIf(distinct_id, event = '$pageview') AS visitors,
+          count() AS events
+        FROM events
+        WHERE ${whereRange}
+        GROUP BY date
+        ORDER BY date ASC
+      `),
+      runPostHogQuery(projectId, personalApiKey, `
+        SELECT
+          coalesce(nullIf(properties.$pathname, ''), nullIf(properties.$current_url, ''), 'Unknown') AS path,
+          countIf(event = '$pageview') AS pageviews,
+          uniqIf(distinct_id, event = '$pageview') AS visitors
+        FROM events
+        WHERE ${whereRange} AND event = '$pageview'
+        GROUP BY path
+        ORDER BY pageviews DESC
+        LIMIT 10
+      `),
+      runPostHogQuery(projectId, personalApiKey, `
+        SELECT
+          event,
+          count() AS count
+        FROM events
+        WHERE ${whereRange}
+        GROUP BY event
+        ORDER BY count DESC
+        LIMIT 10
+      `),
+      runPostHogQuery(projectId, personalApiKey, `
+        SELECT
+          uniq(distinct_id) AS active_users,
+          countIf(event = '$pageview') AS pageviews,
+          count() AS events
+        FROM events
+        WHERE timestamp >= now() - INTERVAL 30 MINUTE
+      `)
+    ]);
+
+    const firstRow = (data: any) => data?.results?.[0] || [];
+    const rows = (data: any) => data?.results || [];
+    const summaryRow = firstRow(summary);
+    const realtimeRow = firstRow(realtime);
+
+    res.json({
+      configured: true,
+      startDate,
+      endDate,
+      fetchedAt: new Date().toISOString(),
+      totals: {
+        pageviews: Number(summaryRow[0] || 0),
+        visitors: Number(summaryRow[1] || 0),
+        events: Number(summaryRow[2] || 0),
+        uniqueUsers: Number(summaryRow[3] || 0)
+      },
+      realtime: {
+        activeUsers: Number(realtimeRow[0] || 0),
+        pageviews: Number(realtimeRow[1] || 0),
+        events: Number(realtimeRow[2] || 0)
+      },
+      daily: rows(daily).map((row: any[]) => ({
+        date: String(row[0] || ''),
+        pageviews: Number(row[1] || 0),
+        visitors: Number(row[2] || 0),
+        events: Number(row[3] || 0)
+      })),
+      pages: rows(pages).map((row: any[]) => ({
+        path: String(row[0] || 'Unknown'),
+        pageviews: Number(row[1] || 0),
+        visitors: Number(row[2] || 0)
+      })),
+      events: rows(events).map((row: any[]) => ({
+        event: String(row[0] || 'Unknown'),
+        count: Number(row[1] || 0)
+      }))
+    });
+  } catch (err: any) {
+    console.error('PostHog stats endpoint failed:', err);
+    res.status(500).json({ configured: false, error: err.message || 'Failed to load PostHog stats.' });
+  }
+});
+
 // API: Health Checker
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'healthy', stripeConfigured: !!process.env.STRIPE_SECRET_KEY });
