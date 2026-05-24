@@ -48,7 +48,7 @@ interface PostHogStatsData {
   };
   daily?: Array<{ date: string; pageviews: number; visitors: number; events: number }>;
   pages?: Array<{ path: string; pageviews: number; visitors: number }>;
-  events?: Array<{ event: string; count: number }>;
+  cities?: Array<{ city: string; country: string; pageviews: number; visitors: number }>;
 }
 
 const ImageRatioNote = ({ title, body }: { title: string; body: string }) => (
@@ -2473,15 +2473,15 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     </div>
 
                     <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
-                      <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Top Events</h3>
+                      <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Cities</h3>
                       <div className="space-y-2">
-                        {(posthogStats.events || []).length > 0 ? (posthogStats.events || []).map((item) => (
-                          <div key={item.event} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
-                            <span className="text-sm text-white/80 truncate">{item.event}</span>
-                            <span className="font-mono text-[10px] uppercase tracking-widest text-white/45">{item.count.toLocaleString()} events</span>
+                        {(posthogStats.cities || []).length > 0 ? (posthogStats.cities || []).map((item) => (
+                          <div key={`${item.city}-${item.country}`} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
+                            <span className="text-sm text-white/80 truncate">{item.city}, {item.country}</span>
+                            <span className="font-mono text-[10px] uppercase tracking-widest text-white/45">{item.visitors.toLocaleString()} visitors / {item.pageviews.toLocaleString()} views</span>
                           </div>
                         )) : (
-                          <p className="font-mono text-[10px] uppercase tracking-widest text-white/35 leading-relaxed">No events in this date range.</p>
+                          <p className="font-mono text-[10px] uppercase tracking-widest text-white/35 leading-relaxed">No city data in this date range yet.</p>
                         )}
                       </div>
                     </div>

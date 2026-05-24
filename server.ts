@@ -419,7 +419,7 @@ app.get('/api/admin/posthog/stats', requireAdminUser, async (req, res) => {
     const endSql = formatSqlDateTime(endDate, true);
     const whereRange = `timestamp >= toDateTime('${startSql}') AND timestamp <= toDateTime('${endSql}')`;
 
-    const [summary, daily, pages, events, realtime] = await Promise.all([
+    const [summary, daily, pages, cities, realtime] = await Promise.all([
       runPostHogQuery(projectId, personalApiKey, `
         SELECT
           countIf(event = '$pageview') AS pageviews,
@@ -453,13 +453,15 @@ app.get('/api/admin/posthog/stats', requireAdminUser, async (req, res) => {
       `),
       runPostHogQuery(projectId, personalApiKey, `
         SELECT
-          event,
-          count() AS count
+          coalesce(nullIf(properties.$geoip_city_name, ''), 'Unknown') AS city,
+          coalesce(nullIf(properties.$geoip_country_name, ''), 'Unknown') AS country,
+          countIf(event = '$pageview') AS pageviews,
+          uniq(distinct_id) AS visitors
         FROM events
-        WHERE ${whereRange}
-        GROUP BY event
-        ORDER BY count DESC
-        LIMIT 10
+        WHERE ${whereRange} AND event = '$pageview'
+        GROUP BY city, country
+        ORDER BY visitors DESC, pageviews DESC
+        LIMIT 100
       `),
       runPostHogQuery(projectId, personalApiKey, `
         SELECT
@@ -503,9 +505,11 @@ app.get('/api/admin/posthog/stats', requireAdminUser, async (req, res) => {
         pageviews: Number(row[1] || 0),
         visitors: Number(row[2] || 0)
       })),
-      events: rows(events).map((row: any[]) => ({
-        event: String(row[0] || 'Unknown'),
-        count: Number(row[1] || 0)
+      cities: rows(cities).map((row: any[]) => ({
+        city: String(row[0] || 'Unknown'),
+        country: String(row[1] || 'Unknown'),
+        pageviews: Number(row[2] || 0),
+        visitors: Number(row[3] || 0)
       }))
     });
   } catch (err: any) {
