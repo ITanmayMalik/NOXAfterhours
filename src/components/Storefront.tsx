@@ -320,7 +320,7 @@ export default function Storefront() {
     }
   };
 
-  const mergeCartItems = (base: CartItem[], extra: CartItem[]): CartItem[] => {
+  const mergeCartItems = (base: CartItem[], extra: CartItem[], mode: 'sum' | 'max' = 'sum'): CartItem[] => {
     const map = new Map<string, CartItem>();
     const keyForItem = (item: CartItem) => `${item.product?.id || 'unknown'}::${item.size}::${item.color}`;
 
@@ -333,7 +333,10 @@ export default function Storefront() {
         return;
       }
       const maxInv = item.product.inventory ?? existing.product.inventory ?? 99;
-      existing.quantity = Math.min(existing.quantity + item.quantity, maxInv);
+      existing.quantity = Math.min(
+        mode === 'max' ? Math.max(existing.quantity, item.quantity) : existing.quantity + item.quantity,
+        maxInv
+      );
     };
 
     base.forEach(addItem);
@@ -364,7 +367,7 @@ export default function Storefront() {
       const remoteCart = Array.isArray(remoteData?.savedCart) ? remoteData.savedCart as CartItem[] : [];
       const remoteWishlist = Array.isArray(remoteData?.wishlistIds) ? remoteData.wishlistIds as string[] : [];
 
-      const mergedCart = mergeCartItems(remoteCart, savedLocalCart);
+      const mergedCart = mergeCartItems(remoteCart, savedLocalCart, 'max');
       const mergedWishlist = Array.from(new Set([...remoteWishlist, ...savedLocalWishlist]));
 
       setCart(mergedCart);
