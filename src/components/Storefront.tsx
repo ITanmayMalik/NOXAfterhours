@@ -1322,7 +1322,7 @@ export default function Storefront() {
                         href={post.permalink}
                         target="_blank"
                         rel="noreferrer"
-                        className="h-44 w-44 sm:h-56 sm:w-56 shrink-0 snap-start rounded border border-white/5 bg-[#090909] overflow-hidden cursor-pointer group"
+                        className="h-64 w-64 sm:h-80 sm:w-80 lg:h-96 lg:w-96 shrink-0 snap-start rounded border border-white/5 bg-[#090909] overflow-hidden cursor-pointer group"
                         aria-label="Open NOX Afterhours Instagram post"
                       >
                         <img
@@ -1343,7 +1343,7 @@ export default function Storefront() {
                       key={`${product.id}-${imageIndex}-${image}`}
                       type="button"
                       onClick={() => openProduct(product)}
-                      className="h-44 w-44 sm:h-56 sm:w-56 shrink-0 snap-start rounded border border-white/5 bg-[#090909] overflow-hidden cursor-pointer group"
+                      className="h-64 w-64 sm:h-80 sm:w-80 lg:h-96 lg:w-96 shrink-0 snap-start rounded border border-white/5 bg-[#090909] overflow-hidden cursor-pointer group"
                       aria-label={`Open ${product.name}`}
                     >
                       <img
