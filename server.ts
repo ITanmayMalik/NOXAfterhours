@@ -256,6 +256,30 @@ function getEmailLogoUrl() {
   return `${siteUrl}/nox-logo-email.png`;
 }
 
+function getGiftCardEmailLogoUrl() {
+  const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
+  return `${siteUrl}/TheNOXProjectsGoogleLogo.png`;
+}
+
+function noxGiftCardEmailShell(title: string, bodyHtml: string) {
+  const logoUrl = getGiftCardEmailLogoUrl();
+  return `
+    <div style="margin:0;padding:0;background:#d7d7d5;color:#111;font-family:Arial,Helvetica,sans-serif;">
+      <div style="max-width:680px;margin:0 auto;padding:30px;">
+        <div style="text-align:center;padding-bottom:24px;">
+          <img src="${logoUrl}" alt="NOX. Afterhours" style="height:54px;width:auto;display:block;margin:0 auto 16px;object-fit:contain;" />
+        </div>
+        <div style="background:#d7d7d5;border:1px solid #c8c6c2;border-radius:20px;padding:28px;">
+          <h1 style="margin:0 0 18px;font-size:26px;line-height:1.1;color:#111;">${escapeHtml(title)}</h1>
+          ${bodyHtml}
+          <div style="margin-top:24px;border-top:1px solid rgba(0,0,0,.08);padding-top:20px;color:#4c4a48;font-size:13px;line-height:1.7;">
+            <p style="margin:0;">If you have questions, reply to this email or contact <a href="mailto:info@noxafterhours.com" style="color:#111;text-decoration:underline;">info@noxafterhours.com</a>.</p>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
 function getAccountUrl() {
   const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
   return `${siteUrl}/account`;
@@ -337,37 +361,18 @@ async function sendNoxEmail(to: string, subject: string, text: string, html: str
 }
 
 async function sendGiftCardEmail(card: { customerEmail: string; cardNumber: string; pin: string; expiresAt: string; amount: number }) {
-  const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
-  const logoUrl = `${siteUrl}/TheNOXProjectsGoogleLogo.png`;
-  const cardNumberGrouped = card.cardNumber.replace(/(\d{4})(?=\d)/g, '$1 ');
-  const cardTerms = `This card is redeemable for merchandise at www.noxafterhours.com. It is non-refundable and cannot be exchanged for cash. This card is valid until the expiration date printed on the card and will not be replaced if lost or stolen. Check your balance at www.noxafterhours.com/gift-card-balance. Use of this card constitutes acceptance of these terms.`;
-  const cardHtml = `
-    <div style="background:#d7d7d5;color:#111;border-radius:14px;overflow:hidden;border:1px solid #bcb8b4;margin:22px 0;">
-      <div style="display:flex;align-items:center;justify-between;padding:24px 28px;background:#fff;border-bottom:1px solid #c1beb9;">
-        <img src="${logoUrl}" alt="The NOX Projects" style="height:46px;width:auto;display:block;object-fit:contain;" />
-        <div style="text-align:right;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:#3f3a35;">Gift Card</div>
-      </div>
-      <div style="min-height:260px;padding:42px 34px;background:#f4f2ef;">
-        <div style="font-size:12px;letter-spacing:.45em;text-transform:uppercase;color:#1a2a18;margin-bottom:10px;">THE</div>
-        <div style="font-family:Georgia,serif;font-size:74px;line-height:.8;font-weight:900;letter-spacing:-.08em;color:#10220e;">nox.</div>
-        <div style="font-size:16px;letter-spacing:.75em;text-transform:uppercase;color:#1a2a18;margin-top:18px;">PROJECTS</div>
-      </div>
-      <div style="padding:30px 34px;background:#f3f2ef;color:#111;text-align:center;">
-        <p style="font-size:20px;line-height:1.4;margin:0 auto 24px;max-width:780px;color:#1b1a18;">This card is redeemable for merchandise at <strong><u>www.noxafterhours.com</u></strong>. It is non-refundable and cannot be exchanged for cash. This card is valid until the expiration date printed on the card and will not be replaced if lost or stolen.</p>
-        <div style="text-align:left;font-size:18px;line-height:1.6;font-weight:700;max-width:520px;margin:0 auto;">
-          <div style="margin-bottom:10px;">Card Number: ${escapeHtml(cardNumberGrouped)}</div>
-          <div style="margin-bottom:10px;">PIN: ${escapeHtml(card.pin)}</div>
-          <div style="margin-bottom:10px;">Expires: ${escapeHtml(card.expiresAt)}</div>
-          <div style="margin-bottom:10px;">Value: ${formatMoney(card.amount)}</div>
-        </div>
-      </div>
+  const html = noxGiftCardEmailShell('Your NOX. Afterhours gift card', `
+    <p style="font-size:16px;line-height:1.7;margin:0 0 20px;color:#111;">Your gift card is ready for redemption at <strong>www.noxafterhours.com</strong>.</p>
+    <div style="background:#fff;padding:22px;border-radius:18px;border:1px solid #cdcbca;margin-bottom:20px;">
+      <p style="margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.22em;color:#7e7b77;">Gift card details</p>
+      <p style="margin:0 0 8px;font-size:18px;color:#111;"><strong>Card number:</strong> ${escapeHtml(card.cardNumber)}</p>
+      <p style="margin:0 0 8px;font-size:18px;color:#111;"><strong>PIN:</strong> ${escapeHtml(card.pin)}</p>
+      <p style="margin:0 0 8px;font-size:16px;color:#111;"><strong>Value:</strong> ${escapeHtml(formatMoney(card.amount))}</p>
+      <p style="margin:0;font-size:14px;color:#444;"><strong>Expires:</strong> ${escapeHtml(card.expiresAt)}</p>
     </div>
-  `;
-  const html = noxEmailShell('Your NOX. Afterhours gift card', `
-    <p style="color:#d7d7d7;font-size:14px;line-height:1.7;margin:0 0 16px;">Your NOX. Afterhours gift card is ready.</p>
-    ${cardHtml}
-    ${emailButtonHtml('Check balance', `${siteUrl}/gift-card-balance`)}
-  `, 'a NOX. Afterhours gift card or store credit was issued to your email address');
+    <p style="font-size:14px;line-height:1.7;margin:0 0 14px;color:#111;">This card is redeemable for merchandise at <strong><u>www.noxafterhours.com</u></strong>. It is non-refundable, cannot be exchanged for cash, and will not be replaced if lost or stolen.</p>
+    <p style="margin:0;font-size:13px;line-height:1.7;color:#444;">Check your balance at <a href="https://www.noxafterhours.com/gift-card-balance" style="color:#111;text-decoration:underline;">www.noxafterhours.com/gift-card-balance</a>.</p>
+  `);
   const text = [
     'Your NOX. Afterhours gift card is ready.',
     '',
@@ -376,7 +381,7 @@ async function sendGiftCardEmail(card: { customerEmail: string; cardNumber: stri
     `Expires: ${card.expiresAt}`,
     `Value: ${formatMoney(card.amount)}`,
     '',
-    cardTerms
+    'This card is redeemable for merchandise at www.noxafterhours.com. It is non-refundable, cannot be exchanged for cash, and will not be replaced if lost or stolen. Check your balance at www.noxafterhours.com/gift-card-balance.'
   ].join('\n');
   await sendNoxEmail(card.customerEmail, 'Your NOX. Afterhours gift card', text, html);
 }
@@ -1129,7 +1134,7 @@ app.post('/api/checkout/create-payment-intent', rateLimit('checkout-create-payme
     const totalBeforeDiscounts = Math.round((taxableBase + taxTotal) * 100) / 100;
 
     if (activePromoCode) {
-      const discountVal = await validateDiscountCode(activePromoCode, validation.subtotal, totalBeforeDiscounts);
+      const discountVal = await validateDiscountCode(activePromoCode, validation.subtotal);
       if (!discountVal.valid) {
         return res.status(400).json({ error: discountVal.reason });
       }
@@ -2060,11 +2065,20 @@ app.patch('/api/admin/gift-credits/:cardNumber', requireAdminUser, async (req, r
       const delta = Math.round((newBalance - currentBalance) * 100) / 100;
       const direction = delta >= 0 ? 'credited' : 'debited';
       const amountText = formatMoney(Math.abs(delta));
-      const html = noxEmailShell('Your NOX. Afterhours gift card was updated', `
-        <p style="color:#d7d7d7;font-size:14px;line-height:1.7;margin:0 0 16px;">Your store credit card ending ${escapeHtml(String(cardNumber).slice(-4))} was ${direction} by ${escapeHtml(amountText)}.</p>
-        <p style="color:#d7d7d7;font-size:14px;line-height:1.7;margin:0 0 16px;">${escapeHtml(note || 'A change was made to your gift card balance. Please contact info@noxafterhours.com if you have any questions.')}</p>
-      `, 'your NOX. Afterhours gift card balance was updated');
+      const changeColor = delta >= 0 ? '#1b7f2a' : '#b70f1b';
+      const html = noxGiftCardEmailShell('Your NOX. Afterhours gift card was updated', `
+        <p style="font-size:15px;line-height:1.7;margin:0 0 16px;color:#111;">Your gift card ending ${escapeHtml(String(cardNumber).slice(-4))} was ${direction} by <span style="color:${changeColor};font-weight:700;">${escapeHtml(amountText)}</span>.</p>
+        <div style="background:#fff;padding:18px;border-radius:16px;border:1px solid #cdcbca;margin-bottom:20px;">
+          <p style="margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.2em;color:#7e7b77;">Gift card details</p>
+          <p style="margin:0;font-size:16px;color:#111;"><strong>Card number:</strong> **** **** **** ${escapeHtml(String(cardNumber).slice(-4))}</p>
+          <p style="margin:0;font-size:16px;color:#111;"><strong>New balance:</strong> ${escapeHtml(formatMoney(newBalance))}</p>
+        </div>
+        <p style="font-size:14px;line-height:1.7;margin:0 0 16px;color:#111;">${escapeHtml(note || 'A change was made to your gift card balance. Please reply to this email if you have questions.')}</p>
+        <p style="margin:0;font-size:13px;line-height:1.7;color:#444;">Redeem this gift card at <a href="https://www.noxafterhours.com" style="color:#111;text-decoration:underline;">www.noxafterhours.com</a>.</p>
+      `);
       const text = `Your NOX. Afterhours gift card ending ${String(cardNumber).slice(-4)} was ${direction} by ${amountText}.
+
+New balance: ${formatMoney(newBalance)}
 
 ${note || 'A change was made to your gift card balance. Please contact info@noxafterhours.com if you have any questions.'}`;
       await sendNoxEmail(email, 'Your NOX. Afterhours gift card was updated', text, html);
@@ -2262,7 +2276,9 @@ async function validateDiscountCode(code: string, subtotal: number, totalBeforeG
     }
   }
 
-  const eligibleAmount = totalBeforeGift !== undefined ? totalBeforeGift : subtotal;
+  const eligibleAmount = ['fixed', 'percentage'].includes(String(discount.type))
+    ? subtotal
+    : (totalBeforeGift !== undefined ? totalBeforeGift : subtotal);
   let discountAmount = 0;
   if (discount.type === 'percentage') {
     discountAmount = Math.round((eligibleAmount * (discount.value / 100)) * 100) / 100;

@@ -225,8 +225,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
   const [viewingOrder, setViewingOrder] = useState<Order | null>(null);
   const [trackingNumberForm, setTrackingNumberForm] = useState({ number: '', carrier: '' });
-  const [refundForm, setRefundForm] = useState({ amount: '', reason: 'requested_by_customer', adminNote: '' });
-  const [orderEditForm, setOrderEditForm] = useState({ fulfillmentStatus: '', paymentStatus: '', adminNotes: '', fulfillmentHoldReason: '', partiallyFulfilledQuantity: '' });
   const [draftOrderOpen, setDraftOrderOpen] = useState(false);
   const [giftCreditOpen, setGiftCreditOpen] = useState(false);
   const [editingGiftCard, setEditingGiftCard] = useState<{ cardNumber: string; balance: string; note: string; customerEmail: string } | null>(null);
@@ -1249,21 +1247,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     }
   };
 
-  const createStripeRefund = async (orderId: string) => {
-    try {
-      const result = await postAdminJson(`/admin/orders/${orderId}/stripe-refund`, {
-        amount: Number(refundForm.amount || 0),
-        reason: refundForm.reason,
-        adminNote: refundForm.adminNote
-      });
-      triggerToast(`Stripe refund created. Status: ${result.paymentStatus}.`);
-      setRefundForm({ amount: '', reason: 'requested_by_customer', adminNote: '' });
-      setViewingOrder(prev => prev ? { ...prev, paymentStatus: result.paymentStatus, amountRefunded: result.amountRefunded } : null);
-    } catch (err: any) {
-      triggerToast(err.message || 'Failed to create Stripe refund.', 'error');
-    }
-  };
-
   const refreshStripeRisk = async (orderId: string) => {
     try {
       const result = await postAdminJson(`/admin/orders/${orderId}/risk-refresh`, {});
@@ -1271,29 +1254,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       setViewingOrder(prev => prev ? { ...prev, ...result.risk } : null);
     } catch (err: any) {
       triggerToast(err.message || 'Failed to refresh risk details.', 'error');
-    }
-  };
-
-  const saveOrderEdits = async (orderId: string) => {
-    try {
-      await postAdminJson(`/admin/orders/${orderId}/edit`, {
-        fulfillmentStatus: orderEditForm.fulfillmentStatus,
-        paymentStatus: orderEditForm.paymentStatus,
-        adminNotes: orderEditForm.adminNotes,
-        fulfillmentHoldReason: orderEditForm.fulfillmentHoldReason,
-        partiallyFulfilledQuantity: Number(orderEditForm.partiallyFulfilledQuantity || 0)
-      });
-      triggerToast('Order edits saved.');
-      setViewingOrder(prev => prev ? {
-        ...prev,
-        fulfillmentStatus: orderEditForm.fulfillmentStatus as any,
-        paymentStatus: orderEditForm.paymentStatus as any,
-        adminNotes: orderEditForm.adminNotes,
-        fulfillmentHoldReason: orderEditForm.fulfillmentHoldReason,
-        partiallyFulfilledQuantity: Number(orderEditForm.partiallyFulfilledQuantity || 0)
-      } : null);
-    } catch (err: any) {
-      triggerToast(err.message || 'Failed to save order edits.', 'error');
     }
   };
 
@@ -2848,15 +2808,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                               id={`view-order-btn-${o.orderNumber}`}
                               onClick={() => {
                                 setViewingOrder(o);
-                                setTrackingNumberForm({ number: o.trackingNumber || '', carrier: o.carrier || '' });
-                                setRefundForm({ amount: '', reason: 'requested_by_customer', adminNote: '' });
-                                setOrderEditForm({
-                                  fulfillmentStatus: o.fulfillmentStatus || 'unfulfilled',
-                                  paymentStatus: o.paymentStatus || 'pending',
-                                  adminNotes: o.adminNotes || '',
-                                  fulfillmentHoldReason: o.fulfillmentHoldReason || '',
-                                  partiallyFulfilledQuantity: String(o.partiallyFulfilledQuantity || '')
-                                });
+                              setTrackingNumberForm({ number: o.trackingNumber || '', carrier: o.carrier || '' });
                               }}
                               className="bg-white/5 border border-white/10 hover:bg-white/15 px-3 py-1.5 rounded text-[10px] uppercase tracking-[0.15em] text-white/80 transition cursor-pointer"
                             >
@@ -4330,12 +4282,14 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   <div className="space-y-2 pt-2 border-t border-white/5">
                     <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">Payment update</span>
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        onClick={() => createStripeRefund(viewingOrder.id!)}
-                        className="px-3 py-1 bg-amber-950/20 rounded font-mono text-[9px] uppercase tracking-wider border border-amber-500/20 text-amber-200 hover:border-amber-300 transition cursor-pointer"
-                      >
-                        Stripe Refund
-                      </button>
+                      {viewingOrder.paymentStatus === 'paid' && (
+                        <button
+                          onClick={() => updateOrderStatus(viewingOrder.id!, viewingOrder.fulfillmentStatus, 'refunded')}
+                          className="px-3 py-1 bg-black rounded font-mono text-[9px] uppercase tracking-wider border border-white/10 text-white hover:text-white hover:border-white/30 transition cursor-pointer"
+                        >
+                          Mark Refunded
+                        </button>
+                      )}
                       {viewingOrder.invoiceStatus !== 'paid' && (
                         <button
                           onClick={() => sendInvoice(viewingOrder.id!)}
@@ -4352,23 +4306,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                           Mark Paid
                         </button>
                       )}
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2">
-                      <input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={refundForm.amount}
-                        onChange={(e) => setRefundForm(prev => ({ ...prev, amount: e.target.value }))}
-                        placeholder={`Refund amount (max $${Math.max(0, Number(viewingOrder.total || 0) - Number(viewingOrder.amountRefunded || 0)).toFixed(2)})`}
-                        className="bg-black/70 border border-white/10 rounded px-3 py-2 text-[10px] text-white"
-                      />
-                      <select value={refundForm.reason} onChange={(e) => setRefundForm(prev => ({ ...prev, reason: e.target.value }))} className="bg-black/70 border border-white/10 rounded px-3 py-2 text-[10px] text-white">
-                        <option value="requested_by_customer">Customer Request</option>
-                        <option value="duplicate">Duplicate</option>
-                        <option value="fraudulent">Fraudulent</option>
-                      </select>
-                      <input value={refundForm.adminNote} onChange={(e) => setRefundForm(prev => ({ ...prev, adminNote: e.target.value }))} placeholder="Refund note" className="bg-black/70 border border-white/10 rounded px-3 py-2 text-[10px] text-white" />
                     </div>
                     <p className="text-[9px] uppercase tracking-widest text-white/35">
                       Refunded: ${Number(viewingOrder.amountRefunded || 0).toFixed(2)} / ${Number(viewingOrder.total || 0).toFixed(2)} CAD
@@ -4430,21 +4367,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   <p className="text-[10px] leading-relaxed text-white/45">{viewingOrder.stripeRiskReason || 'Open Refresh after payment to pull Stripe charge risk indicators.'}</p>
                 </div>
 
-                <div className="rounded border border-white/10 bg-black/25 p-4 space-y-3">
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/40">Order editing / partial fulfillment</span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <select value={orderEditForm.fulfillmentStatus} onChange={(e) => setOrderEditForm(prev => ({ ...prev, fulfillmentStatus: e.target.value }))} className="bg-black/70 border border-white/10 rounded px-3 py-2 text-[10px] text-white">
-                      {['draft', 'unfulfilled', 'on_hold', 'partially_fulfilled', 'processing', 'shipped', 'delivered', 'cancelled'].map(status => <option key={status} value={status}>{status.replace(/_/g, ' ')}</option>)}
-                    </select>
-                    <select value={orderEditForm.paymentStatus} onChange={(e) => setOrderEditForm(prev => ({ ...prev, paymentStatus: e.target.value }))} className="bg-black/70 border border-white/10 rounded px-3 py-2 text-[10px] text-white">
-                      {['pending', 'paid', 'failed', 'partially_refunded', 'refunded'].map(status => <option key={status} value={status}>{status.replace(/_/g, ' ')}</option>)}
-                    </select>
-                    <input value={orderEditForm.partiallyFulfilledQuantity} onChange={(e) => setOrderEditForm(prev => ({ ...prev, partiallyFulfilledQuantity: e.target.value }))} placeholder="Partial fulfilled qty" className="bg-black/70 border border-white/10 rounded px-3 py-2 text-[10px] text-white" />
-                    <input value={orderEditForm.fulfillmentHoldReason} onChange={(e) => setOrderEditForm(prev => ({ ...prev, fulfillmentHoldReason: e.target.value }))} placeholder="Hold reason" className="bg-black/70 border border-white/10 rounded px-3 py-2 text-[10px] text-white" />
-                    <textarea value={orderEditForm.adminNotes} onChange={(e) => setOrderEditForm(prev => ({ ...prev, adminNotes: e.target.value }))} placeholder="Admin notes / exchange / return details" className="sm:col-span-2 min-h-16 bg-black/70 border border-white/10 rounded px-3 py-2 text-[10px] text-white" />
-                    <button onClick={() => saveOrderEdits(viewingOrder.id!)} className="sm:col-span-2 bg-white text-black rounded px-4 py-2 text-[9px] uppercase tracking-widest font-bold cursor-pointer">Save Order Edits</button>
-                  </div>
-                </div>
               </div>
 
               {/* COURIER ATTACH FORM */}
