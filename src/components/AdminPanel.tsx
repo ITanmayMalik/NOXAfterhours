@@ -167,7 +167,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [returnRequests, setReturnRequests] = useState<ReturnRequest[]>([]);
-  const [giftCredits, setGiftCredits] = useState<GiftCardCredit[]>([]);
+  const [adminGiftCards, setAdminGiftCards] = useState<Array<GiftCardCredit & { pin?: string; pinRecoverable?: boolean }>>([]);
   const [admins, setAdmins] = useState<any[]>([]);
   
   const [waitlistUsers, setWaitlistUsers] = useState<any[]>([]);
@@ -492,13 +492,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       setReturnRequests(items);
     }, (err) => handleFirestoreError(err, OperationType.LIST, returnsPath));
 
-    const giftCreditsPath = 'giftCredits';
-    const unsubGiftCredits = onSnapshot(query(collection(db, giftCreditsPath), orderBy('createdAt', 'desc')), (snap) => {
-      const items: GiftCardCredit[] = [];
-      snap.forEach(d => items.push({ id: d.id, ...d.data() } as GiftCardCredit));
-      setGiftCredits(items);
-    }, (err) => handleFirestoreError(err, OperationType.LIST, giftCreditsPath));
-
     // 6. Customers list listener
     const cuPath = 'customers';
     const unsubCustomers = onSnapshot(query(collection(db, cuPath), orderBy('createdAt', 'desc')), (snap) => {
@@ -594,7 +587,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       unsubDiscounts();
       unsubOrders();
       unsubReturns();
-      unsubGiftCredits();
       unsubCustomers();
       unsubAdmins();
       unsubCollections();
@@ -610,6 +602,9 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   useEffect(() => {
     if (activeTab === 'traffic' && !posthogStats && !posthogLoading) {
       fetchPostHogStats();
+    }
+    if (activeTab === 'discounts') {
+      fetchAdminGiftCards();
     }
   }, [activeTab]);
 
@@ -1095,6 +1090,15 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     }
   };
 
+  const fetchAdminGiftCards = async () => {
+    try {
+      const data = await fetchAdminJson('/admin/gift-credits');
+      setAdminGiftCards(Array.isArray(data.cards) ? data.cards : []);
+    } catch (err: any) {
+      triggerToast(err.message || 'Failed to load gift cards.', 'error');
+    }
+  };
+
   const parseDraftItems = () => draftOrderForm.itemsText
     .split('\n')
     .map(line => line.trim())
@@ -1196,8 +1200,9 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
         note: giftCreditForm.note
       });
       setLastGiftCard({ cardNumber: result.cardNumber, pin: result.pin, expiresAt: result.expiresAt });
-      triggerToast(`Gift card ${result.cardNumber} created. Save the PIN now.`);
+      triggerToast(result.emailSent ? `Gift card ${result.cardNumber} created and emailed.` : `Gift card ${result.cardNumber} created. ${result.emailError ? 'Email failed; PIN is shown below.' : 'Save the PIN now.'}`, result.emailError ? 'error' : 'success');
       setGiftCreditForm({ customerEmail: '', amount: '', note: '' });
+      fetchAdminGiftCards();
     } catch (err: any) {
       triggerToast(err.message || 'Failed to create gift card/store credit.', 'error');
     }
@@ -2427,6 +2432,76 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   </tbody>
                 </table>
               </div>
+
+              <div className="bg-brand-gray border border-white/5 rounded p-4 space-y-4">
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                  <div>
+                    <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Gift Cards / Store Credit</h3>
+                    <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest mt-1">
+                      Active cards with card number, PIN, balance, expiry, and customer email.
+                    </p>
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <button onClick={fetchAdminGiftCards} className="px-4 py-2 rounded bg-white/5 border border-white/10 text-white text-[9px] uppercase tracking-widest font-bold cursor-pointer">Refresh</button>
+                    <button onClick={() => setGiftCreditOpen(prev => !prev)} className="px-4 py-2 rounded bg-white text-black text-[9px] uppercase tracking-widest font-bold cursor-pointer">
+                      {giftCreditOpen ? 'Close Creator' : 'Create Gift Card'}
+                    </button>
+                  </div>
+                </div>
+
+                {giftCreditOpen && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 rounded border border-white/10 bg-black/25 p-4">
+                    <input value={giftCreditForm.amount} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="Amount CAD" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                    <input value={giftCreditForm.customerEmail} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, customerEmail: e.target.value }))} placeholder="Customer email to send card" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                    <input value={giftCreditForm.note} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, note: e.target.value }))} placeholder="Note optional" className="md:col-span-2 bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                    <button onClick={createGiftCredit} className="md:col-span-2 bg-white text-black rounded px-4 py-2 text-[9px] uppercase tracking-widest font-bold cursor-pointer">Create And Email Gift Card</button>
+                    {lastGiftCard && (
+                      <div className="md:col-span-2 rounded border border-amber-400/20 bg-amber-950/10 p-4 text-[10px] uppercase tracking-widest text-amber-100/80 space-y-2">
+                        <p className="text-amber-200 font-bold">PIN is recoverable for admins only through the secure server endpoint.</p>
+                        <p>Card: <span className="select-all text-white">{lastGiftCard.cardNumber.replace(/(\d{4})(?=\d)/g, '$1 ')}</span></p>
+                        <p>PIN: <span className="select-all text-white">{lastGiftCard.pin}</span></p>
+                        <p>EXP: <span className="text-white">{lastGiftCard.expiresAt}</span></p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[980px] table-fixed text-left font-mono text-xs text-white/50">
+                    <thead>
+                      <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
+                        <th className="py-4 px-4 font-semibold">Card Number</th>
+                        <th className="py-4 px-4 font-semibold">PIN</th>
+                        <th className="py-4 px-4 font-semibold">Customer</th>
+                        <th className="py-4 px-4 font-semibold text-right">Initial</th>
+                        <th className="py-4 px-4 font-semibold text-right">Balance</th>
+                        <th className="py-4 px-4 font-semibold text-center">Expires</th>
+                        <th className="py-4 px-4 font-semibold text-center">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5">
+                      {adminGiftCards.map(card => (
+                        <tr key={card.id || card.cardNumber} className="hover:bg-white/5">
+                          <td className="py-4 px-4 text-white font-semibold select-all">{String(card.cardNumber || card.code).replace(/(\d{4})(?=\d)/g, '$1 ')}</td>
+                          <td className="py-4 px-4 text-white select-all">{card.pin || 'Unavailable'}</td>
+                          <td className="py-4 px-4 text-white/70 truncate">{card.customerEmail || 'No email attached'}</td>
+                          <td className="py-4 px-4 text-right text-white">${Number(card.initialValue || 0).toFixed(2)}</td>
+                          <td className="py-4 px-4 text-right text-white">${Number(card.balance || 0).toFixed(2)}</td>
+                          <td className="py-4 px-4 text-center text-white/70">{card.expiresAt || 'N/A'}</td>
+                          <td className="py-4 px-4 text-center">
+                            <span className="px-2 py-1 rounded-full text-[9px] uppercase tracking-wider font-semibold bg-green-950/30 text-green-300 border border-green-500/15">{card.status}</span>
+                          </td>
+                        </tr>
+                      ))}
+                      {adminGiftCards.length === 0 && (
+                        <tr>
+                          <td colSpan={7} className="py-8 text-center text-white/30 uppercase tracking-widest text-[10px]">No active gift cards or store credits found.</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </motion.div>
           )}
 
@@ -2518,35 +2593,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       <input value={draftOrderForm.discountTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, discountTotal: e.target.value }))} placeholder="Discount" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <input value={draftOrderForm.taxTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, taxTotal: e.target.value }))} placeholder="Tax" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <button onClick={createDraftOrder} className="bg-white text-black rounded px-4 py-2 text-[9px] uppercase tracking-widest font-bold cursor-pointer">Create Draft</button>
-                    </div>
-                  )}
-                </div>
-
-                <div className="bg-brand-gray border border-white/5 rounded p-4 space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <div>
-                      <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Gift Cards / Store Credit</h3>
-                      <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest mt-1">{giftCredits.length} active credit records. Create manual credit for support cases or gifts.</p>
-                    </div>
-                    <button onClick={() => setGiftCreditOpen(prev => !prev)} className="px-4 py-2 rounded bg-white/5 border border-white/10 text-white text-[9px] uppercase tracking-widest font-bold cursor-pointer">
-                      {giftCreditOpen ? 'Close' : 'New Credit'}
-                    </button>
-                  </div>
-                  {giftCreditOpen && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <input value={giftCreditForm.amount} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="Amount CAD" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                      <input value={giftCreditForm.customerEmail} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, customerEmail: e.target.value }))} placeholder="Customer email optional" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                      <input value={giftCreditForm.note} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, note: e.target.value }))} placeholder="Note optional" className="md:col-span-2 bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                      <button onClick={createGiftCredit} className="md:col-span-2 bg-white text-black rounded px-4 py-2 text-[9px] uppercase tracking-widest font-bold cursor-pointer">Create Gift / Credit</button>
-                      {lastGiftCard && (
-                        <div className="md:col-span-2 rounded border border-amber-400/20 bg-amber-950/10 p-4 text-[10px] uppercase tracking-widest text-amber-100/80 space-y-2">
-                          <p className="text-amber-200 font-bold">Save this now. The PIN is shown one time only.</p>
-                          <p>Card: <span className="select-all text-white">{lastGiftCard.cardNumber.replace(/(\d{4})(?=\d)/g, '$1 ')}</span></p>
-                          <p>PIN: <span className="select-all text-white">{lastGiftCard.pin}</span></p>
-                          <p>EXP: <span className="text-white">{lastGiftCard.expiresAt}</span></p>
-                          <p className="text-white/35">Customers can redeem as: card number + PIN, for example 1234567890123456-123.</p>
-                        </div>
-                      )}
                     </div>
                   )}
                 </div>

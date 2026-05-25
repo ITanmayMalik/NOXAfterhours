@@ -336,6 +336,46 @@ async function sendNoxEmail(to: string, subject: string, text: string, html: str
   });
 }
 
+async function sendGiftCardEmail(card: { customerEmail: string; cardNumber: string; pin: string; expiresAt: string; amount: number }) {
+  const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
+  const cardNumberGrouped = card.cardNumber.replace(/(\d{4})(?=\d)/g, '$1 ');
+  const cardTerms = `This card is redeemable for merchandise at www.noxafterhours.com. It is non-refundable and cannot be exchanged for cash. This card is valid until the expiration date printed on the card and will not be replaced if lost or stolen. Check your balance at www.noxafterhours.com/gift-card-balance. Use of this card constitutes acceptance of these terms.`;
+  const cardHtml = `
+    <div style="background:#e9e8e4;color:#111;border-radius:10px;overflow:hidden;border:1px solid #d5d2ca;margin:22px 0;">
+      <div style="min-height:260px;padding:42px 34px;background:linear-gradient(135deg,#f2f1ee 0%,#e3e1dc 58%,#cad7c5 100%);">
+        <div style="font-size:12px;letter-spacing:.55em;text-transform:uppercase;color:#1a2a18;margin-bottom:10px;">THE</div>
+        <div style="font-family:Georgia,serif;font-size:74px;line-height:.8;font-weight:900;letter-spacing:-.08em;color:#10220e;">nox.</div>
+        <div style="font-size:16px;letter-spacing:.75em;text-transform:uppercase;color:#1a2a18;margin-top:18px;">PROJECTS</div>
+      </div>
+      <div style="padding:30px 34px;background:#f3f2ef;color:#111;text-align:center;">
+        <p style="font-size:24px;line-height:1.45;margin:0 auto 32px;max-width:850px;">This card is redeemable for merchandise at <strong><u>www.noxafterhours.com</u></strong>.<br />It is non-refundable and cannot be exchanged for cash. This card is valid until the expiration date printed on the card and will not be replaced if lost or stolen. Check your balance at <strong><u>www.noxafterhours.com/gift-card-balance</u></strong>. Use of this card constitutes acceptance of these terms.</p>
+        <div style="text-align:left;font-size:24px;line-height:1.7;font-weight:800;max-width:520px;">
+          <div>${escapeHtml(cardNumberGrouped)}</div>
+          <div>PIN: ${escapeHtml(card.pin)}</div>
+          <div>Expires: ${escapeHtml(card.expiresAt)}</div>
+          <div>Value: ${formatMoney(card.amount)}</div>
+        </div>
+      </div>
+    </div>
+  `;
+  const html = noxEmailShell('Your NOX. Afterhours gift card', `
+    <p style="color:#d7d7d7;font-size:14px;line-height:1.7;margin:0 0 16px;">Your NOX. Afterhours gift card is ready.</p>
+    ${cardHtml}
+    ${emailButtonHtml('Check balance', `${siteUrl}/gift-card-balance`)}
+  `, 'a NOX. Afterhours gift card or store credit was issued to your email address');
+  const text = [
+    'Your NOX. Afterhours gift card is ready.',
+    '',
+    `Card number: ${card.cardNumber}`,
+    `PIN: ${card.pin}`,
+    `Expires: ${card.expiresAt}`,
+    `Value: ${formatMoney(card.amount)}`,
+    '',
+    cardTerms
+  ].join('\n');
+  await sendNoxEmail(card.customerEmail, 'Your NOX. Afterhours gift card', text, html);
+}
+
 async function requireFirebaseUser(req: express.Request, res: express.Response, next: express.NextFunction) {
   try {
     const authHeader = String(req.headers.authorization || '');
@@ -1530,7 +1570,7 @@ app.post('/api/admin/orders/:orderId/stripe-refund', requireAdminUser, async (re
       statusTimeline: admin.firestore.FieldValue.arrayUnion({
         status: fullyRefunded ? 'refunded' : 'partially_refunded',
         label: `${fullyRefunded ? 'Full' : 'Partial'} Stripe refund created (${formatMoney(refundAmount)})`,
-        at: admin.firestore.FieldValue.serverTimestamp(),
+        at: admin.firestore.Timestamp.now(),
         note: adminNote
       }),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
@@ -1589,7 +1629,7 @@ app.post('/api/admin/orders/:orderId/edit', requireAdminUser, async (req, res) =
     updatePayload.statusTimeline = admin.firestore.FieldValue.arrayUnion({
       status: fulfillmentStatus || paymentStatus || 'edited',
       label: 'Order edited by admin',
-      at: admin.firestore.FieldValue.serverTimestamp(),
+      at: admin.firestore.Timestamp.now(),
       note: adminNotes
     });
 
@@ -1643,7 +1683,7 @@ app.post('/api/admin/draft-orders', requireAdminUser, async (req, res) => {
       paymentStatus: 'pending',
       fulfillmentStatus: 'draft',
       adminNotes: String(req.body?.adminNotes || '').trim(),
-      statusTimeline: [{ status: 'draft', label: 'Draft order created', at: admin.firestore.FieldValue.serverTimestamp() }],
+      statusTimeline: [{ status: 'draft', label: 'Draft order created', at: admin.firestore.Timestamp.now() }],
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     };
@@ -1707,7 +1747,7 @@ app.post('/api/admin/orders/:orderId/send-invoice', requireAdminUser, async (req
       statusTimeline: admin.firestore.FieldValue.arrayUnion({
         status: 'invoice_sent',
         label: 'Stripe invoice checkout link sent',
-        at: admin.firestore.FieldValue.serverTimestamp()
+        at: admin.firestore.Timestamp.now()
       }),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
@@ -1739,6 +1779,7 @@ app.post('/api/admin/gift-credits', requireAdminUser, async (req, res) => {
       cardNumber,
       cardLast4: cardNumber.slice(-4),
       pinHash: hashGiftCardPin(pin),
+      pinEncrypted: encryptGiftCardPin(pin),
       expiresAt,
       customerEmail,
       initialValue: amount,
@@ -1748,10 +1789,54 @@ app.post('/api/admin/gift-credits', requireAdminUser, async (req, res) => {
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
-    res.json({ success: true, code: cardNumber, cardNumber, pin, expiresAt });
+    let emailSent = false;
+    let emailError = '';
+    if (customerEmail) {
+      try {
+        await sendGiftCardEmail({ customerEmail, cardNumber, pin, expiresAt, amount });
+        emailSent = true;
+      } catch (err: any) {
+        emailError = err.message || String(err);
+        await db.collection('giftCredits').doc(cardNumber).update({
+          emailError,
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+      }
+    }
+    res.json({ success: true, code: cardNumber, cardNumber, pin, expiresAt, emailSent, emailError });
   } catch (err: any) {
     console.error('Gift credit error:', err);
     res.status(500).json({ error: err.message || 'Failed to create gift card/store credit.' });
+  }
+});
+
+app.get('/api/admin/gift-credits', requireAdminUser, async (_req, res) => {
+  try {
+    const snap = await db.collection('giftCredits').orderBy('createdAt', 'desc').get();
+    const cards = snap.docs
+      .map(docSnap => {
+        const data = docSnap.data() || {};
+        const pin = data.pinEncrypted ? decryptGiftCardPin(String(data.pinEncrypted || '')) : '';
+        return {
+          id: docSnap.id,
+          code: data.code || docSnap.id,
+          cardNumber: data.cardNumber || docSnap.id,
+          cardLast4: data.cardLast4 || String(docSnap.id).slice(-4),
+          pin,
+          pinRecoverable: Boolean(pin),
+          customerEmail: data.customerEmail || '',
+          initialValue: Number(data.initialValue || 0),
+          balance: Number(data.balance || 0),
+          status: getGiftCardRuntimeStatus(data),
+          expiresAt: data.expiresAt || '',
+          note: data.note || ''
+        };
+      })
+      .filter(card => card.status === 'active');
+    res.json({ success: true, cards });
+  } catch (err: any) {
+    console.error('Admin gift cards list error:', err);
+    res.status(500).json({ error: err.message || 'Failed to load gift cards.' });
   }
 });
 
@@ -1972,11 +2057,35 @@ function getGiftCardPinSecret() {
   return process.env.GIFT_CARD_PIN_SECRET || process.env.STRIPE_SECRET_KEY || process.env.FIREBASE_PROJECT_ID || 'nox-afterhours-gift-card-secret';
 }
 
+function getGiftCardEncryptionKey() {
+  return crypto.createHash('sha256').update(getGiftCardPinSecret()).digest();
+}
+
 function hashGiftCardPin(pin: string) {
   return crypto
     .createHmac('sha256', getGiftCardPinSecret())
     .update(pin)
     .digest('hex');
+}
+
+function encryptGiftCardPin(pin: string) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', getGiftCardEncryptionKey(), iv);
+  const encrypted = Buffer.concat([cipher.update(pin, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${iv.toString('base64')}.${tag.toString('base64')}.${encrypted.toString('base64')}`;
+}
+
+function decryptGiftCardPin(value: string) {
+  try {
+    const [ivRaw, tagRaw, encryptedRaw] = value.split('.');
+    if (!ivRaw || !tagRaw || !encryptedRaw) return '';
+    const decipher = crypto.createDecipheriv('aes-256-gcm', getGiftCardEncryptionKey(), Buffer.from(ivRaw, 'base64'));
+    decipher.setAuthTag(Buffer.from(tagRaw, 'base64'));
+    return Buffer.concat([decipher.update(Buffer.from(encryptedRaw, 'base64')), decipher.final()]).toString('utf8');
+  } catch {
+    return '';
+  }
 }
 
 function verifyGiftCardPin(pin: string, pinHash: string) {
@@ -2463,8 +2572,8 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
     refundableAmount: Number(pending.total || (paymentIntent.amount_received / 100)),
     ...stripeRisk,
     statusTimeline: [
-      { status: 'placed', label: 'Order placed', at: admin.firestore.FieldValue.serverTimestamp() },
-      { status: 'paid', label: 'Payment confirmed', at: admin.firestore.FieldValue.serverTimestamp() }
+      { status: 'placed', label: 'Order placed', at: admin.firestore.Timestamp.now() },
+      { status: 'paid', label: 'Payment confirmed', at: admin.firestore.Timestamp.now() }
     ],
     emailConsent: pending.emailConsent === true,
     confirmationEmailSent: false,
@@ -2587,7 +2696,7 @@ async function finalizeDraftCheckoutSession(session: Stripe.Checkout.Session) {
     statusTimeline: admin.firestore.FieldValue.arrayUnion({
       status: 'paid',
       label: 'Draft invoice paid through Stripe',
-      at: admin.firestore.FieldValue.serverTimestamp()
+      at: admin.firestore.Timestamp.now()
     }),
     updatedAt: admin.firestore.FieldValue.serverTimestamp()
   });
