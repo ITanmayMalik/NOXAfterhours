@@ -21,6 +21,7 @@ import {
   getDocs,
   doc,
   getDoc,
+  addDoc,
   setDoc,
   updateDoc,
   serverTimestamp
@@ -84,6 +85,9 @@ export default function CustomerAccount() {
   const [reviews, setReviews] = useState<any[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [addressSubmitting, setAddressSubmitting] = useState(false);
+  const [returnReasonByOrder, setReturnReasonByOrder] = useState<Record<string, string>>({});
+  const [returnTypeByOrder, setReturnTypeByOrder] = useState<Record<string, 'return' | 'exchange'>>({});
+  const [returnSubmittingOrder, setReturnSubmittingOrder] = useState<string | null>(null);
 
   // Address Form State
   const [addrName, setAddrName] = useState('');
@@ -623,6 +627,39 @@ export default function CustomerAccount() {
     } catch (err) {
       console.error('Failed to edit review:', err);
       setAuthError('Failed to update review. Please try again.');
+    }
+  };
+
+  const handleReturnRequest = async (order: any) => {
+    if (!user || !order?.id) return;
+    const reason = (returnReasonByOrder[order.id] || '').trim();
+    if (!reason) {
+      setAuthError('Add a short reason before sending the return or exchange request.');
+      return;
+    }
+
+    setReturnSubmittingOrder(order.id);
+    setAuthError(null);
+    setAuthSuccess(null);
+    try {
+      await addDoc(collection(db, 'returnRequests'), {
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        customerId: user.uid,
+        customerEmail: (user.email || '').toLowerCase().trim(),
+        requestType: returnTypeByOrder[order.id] || 'return',
+        reason,
+        status: 'requested',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+      setReturnReasonByOrder((current) => ({ ...current, [order.id]: '' }));
+      setAuthSuccess('Request sent. NOX. Afterhours will review it and follow up by email.');
+    } catch (err) {
+      console.error('Return request failed:', err);
+      setAuthError('Could not submit the request. Please try again.');
+    } finally {
+      setReturnSubmittingOrder(null);
     }
   };
 
@@ -1303,6 +1340,64 @@ export default function CustomerAccount() {
                       <div>
                         DELIVERY: <span className={`${order.fulfillmentStatus === 'shipped' || order.fulfillmentStatus === 'delivered' ? 'text-green-400' : 'text-[#d6cbbc]'} font-bold`}>{order.fulfillmentStatus}</span>
                       </div>
+                    </div>
+
+                    <div className="border-t border-white/5 pt-4">
+                      <span className="block text-[10px] uppercase tracking-widest text-white font-bold mb-3">Order Timeline</span>
+                      <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                        {['placed', 'paid', 'processing', 'shipped', 'delivered'].map((status) => {
+                          const timelineHit = (order.statusTimeline || []).find((entry: any) => entry.status === status);
+                          const active =
+                            Boolean(timelineHit) ||
+                            (status === 'placed' && order.createdAt) ||
+                            (status === 'paid' && order.paymentStatus === 'paid') ||
+                            (status === 'processing' && ['processing', 'shipped', 'delivered'].includes(order.fulfillmentStatus)) ||
+                            (status === 'shipped' && ['shipped', 'delivered'].includes(order.fulfillmentStatus)) ||
+                            (status === 'delivered' && order.fulfillmentStatus === 'delivered');
+                          return (
+                            <div key={status} className={`rounded border px-3 py-2 text-[8px] uppercase tracking-widest ${active ? 'border-[#d6cbbc]/35 bg-[#d6cbbc]/10 text-[#d6cbbc]' : 'border-white/10 bg-black/30 text-white/25'}`}>
+                              {status}
+                            </div>
+                          );
+                        })}
+                        {order.paymentStatus === 'refunded' && (
+                          <div className="rounded border border-amber-400/30 bg-amber-950/20 px-3 py-2 text-[8px] uppercase tracking-widest text-amber-200">
+                            refunded
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="border-t border-white/5 pt-4 space-y-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                        <div>
+                          <span className="block text-[10px] uppercase tracking-widest text-white font-bold">Return / Exchange Request</span>
+                          <span className="block text-[9px] uppercase tracking-wider text-white/35 mt-1">Send a request for this order. Final sale items may be denied after review.</span>
+                        </div>
+                        <select
+                          value={returnTypeByOrder[order.id] || 'return'}
+                          onChange={(e) => setReturnTypeByOrder((current) => ({ ...current, [order.id]: e.target.value as 'return' | 'exchange' }))}
+                          className="bg-black/60 border border-white/10 rounded px-3 py-2 text-[9px] uppercase tracking-widest text-white focus:outline-none focus:border-white/30"
+                        >
+                          <option value="return">Return</option>
+                          <option value="exchange">Exchange</option>
+                        </select>
+                      </div>
+                      <textarea
+                        value={returnReasonByOrder[order.id] || ''}
+                        onChange={(e) => setReturnReasonByOrder((current) => ({ ...current, [order.id]: e.target.value }))}
+                        rows={3}
+                        placeholder="Tell us what happened"
+                        className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white resize-y"
+                      />
+                      <button
+                        type="button"
+                        disabled={returnSubmittingOrder === order.id}
+                        onClick={() => handleReturnRequest(order)}
+                        className="w-full sm:w-auto px-5 py-2.5 bg-white hover:bg-neutral-200 text-black rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition border-0 disabled:opacity-50"
+                      >
+                        {returnSubmittingOrder === order.id ? 'Sending request...' : 'Send Request'}
+                      </button>
                     </div>
 
                   </div>

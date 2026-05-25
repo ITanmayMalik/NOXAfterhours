@@ -20,6 +20,10 @@ export interface Product {
   sizes: string[];
   colors: string[];
   inventory: number;
+  variantInventory?: Record<string, number>;
+  sizeChart?: string;
+  stockLabel?: 'permanent' | 'limited-drop' | 'restock-coming' | 'sold-out';
+  earlyAccessUrl?: string;
   sku: string;
   status: 'active' | 'inactive';
   featured: boolean;
@@ -59,6 +63,7 @@ export interface Category {
   image: string;
   status: 'active' | 'inactive';
   sortOrder: number;
+  sizeChart?: string;
   createdAt: any;
   updatedAt: any;
 }
@@ -112,6 +117,12 @@ export interface Order {
   total: number;
   paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
   fulfillmentStatus: 'unfulfilled' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  statusTimeline?: Array<{
+    status: string;
+    label: string;
+    at: any;
+    note?: string;
+  }>;
   trackingNumber?: string;
   carrier?: string;
   createdAt: any;
@@ -127,6 +138,9 @@ export interface Customer {
   totalSpent: number;
   lastOrderAt: any;
   createdAt: any;
+  emailConsent?: boolean;
+  marketingConsent?: boolean;
+  savedCart?: any[];
 }
 
 export interface AdminUser {
@@ -143,7 +157,23 @@ export interface Review {
   customerName: string;
   rating: number;
   comment: string;
+  imageUrl?: string;
+  verifiedBuyer?: boolean;
   createdAt: any;
+}
+
+export interface ReturnRequest {
+  id?: string;
+  orderId: string;
+  orderNumber: string;
+  customerId: string;
+  customerEmail: string;
+  requestType: 'return' | 'exchange';
+  reason: string;
+  status: 'requested' | 'approved' | 'denied' | 'received' | 'refunded' | 'closed';
+  adminNote?: string;
+  createdAt: any;
+  updatedAt: any;
 }
 
 export interface FAQ {

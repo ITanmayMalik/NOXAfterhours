@@ -991,6 +991,7 @@ app.post('/api/checkout/create-payment-intent', rateLimit('checkout-create-payme
       shippingTotal,
       taxTotal,
       taxLabel: taxInfo.label,
+      emailConsent: customerInfo.emailConsent === true,
       total: finalTotal,
       currency: 'CAD',
       status: 'pending',
@@ -1411,10 +1412,17 @@ async function validateCartItems(items: any[]): Promise<CartValidation> {
       return { valid: false, reason: `Product ${item.name} is currently out of stock or inactive.`, subtotal: 0, items: [] };
     }
 
-    if (item.quantity > product.inventory) {
+    const size = item.size || 'OS';
+    const color = item.color || 'Default';
+    const variantKey = `${size}__${color}`;
+    const variantInventory = product.variantInventory || {};
+    const hasVariantInventory = Object.prototype.hasOwnProperty.call(variantInventory, variantKey);
+    const availableInventory = hasVariantInventory ? Number(variantInventory[variantKey] || 0) : Number(product.inventory || 0);
+
+    if (item.quantity > availableInventory) {
       return {
         valid: false,
-        reason: `Insufficient inventory for ${item.name}. Only ${product.inventory} items remaining.`,
+        reason: `Insufficient inventory for ${item.name}. Only ${availableInventory} items remaining for ${size} / ${color}.`,
         subtotal: 0,
         items: []
       };
@@ -1430,8 +1438,9 @@ async function validateCartItems(items: any[]): Promise<CartValidation> {
       slug: product.slug,
       price: realPrice,
       quantity: item.quantity,
-      size: item.size || 'M',
-      color: item.color || 'Black',
+      size,
+      color,
+      variantKey,
       image: product.images?.[0] || '',
       sku: product.sku || ''
     });
@@ -1595,6 +1604,16 @@ function buildManualEmailContent(template: string, subjectOverride: string, body
       title: 'NOX. Afterhours Update',
       subject: subjectOverride || 'NOX. Afterhours update',
       body: body || '# NOX. Afterhours update\n\nHere is the latest from NOX. Afterhours.'
+    },
+    'abandoned-cart': {
+      title: 'Your cart is still saved',
+      subject: subjectOverride || 'Your NOX. Afterhours cart is still saved',
+      body: body || 'Hi {customerName},\n\nYou left a few pieces in your cart. If you still want them, your saved cart is waiting in your account.\n\n[button:Return to cart|{siteUrl}/cart]'
+    },
+    'post-purchase': {
+      title: 'Thanks for your order',
+      subject: subjectOverride || 'How did your NOX. Afterhours order feel?',
+      body: body || 'Hi {customerName},\n\nThanks again for ordering from NOX. Afterhours. Once you have had a chance to wear your piece, we would love your feedback.\n\n[button:Review your pieces|{siteUrl}/account]'
     }
   };
 
@@ -1604,6 +1623,8 @@ function buildManualEmailContent(template: string, subjectOverride: string, body
     'auth-code': 'you requested a verification code for a NOX. Afterhours customer account',
     'order-confirmation': 'you placed an order with NOX. Afterhours',
     'tracking-update': 'tracking information was added to your NOX. Afterhours order',
+    'abandoned-cart': 'you created a NOX. Afterhours account and left items saved in your cart',
+    'post-purchase': 'you placed an order with NOX. Afterhours',
     waitlist: 'you joined the NOX. Afterhours waitlist email list',
     restock: 'you signed up to receive NOX. Afterhours restock alert emails',
     newsletter: 'you are signed up to receive NOX. Afterhours newsletter emails'
@@ -1613,9 +1634,9 @@ function buildManualEmailContent(template: string, subjectOverride: string, body
   const renderedSubject = replaceManualEmailTokens(subjectOverride || preset.subject, tokenValues);
   const html = noxEmailShell(preset.title, `
     <div style="color:#d7d7d7;font-size:14px;line-height:1.75;">${renderManualEmailBody(renderedBody)}</div>
-    ${['waitlist', 'restock', 'newsletter'].includes(template) ? emailPreferencesButtonHtml() : ''}
+    ${['waitlist', 'restock', 'newsletter', 'abandoned-cart', 'post-purchase'].includes(template) ? emailPreferencesButtonHtml() : ''}
   `, reason);
-  const text = `NOX. Afterhours by The NOX Projects\n\n${stripManualEmailMarkup(renderedBody)}${['waitlist', 'restock', 'newsletter'].includes(template) ? `\n\nManage email preferences: ${getAccountUrl()}` : ''}\n\nYou've received this email because ${reason}.\nTerms & Conditions: ${getSitePageUrl('/terms-of-service')}\nPrivacy Policy: ${getSitePageUrl('/privacy-policy')}\n\ninfo@noxafterhours.com`;
+  const text = `NOX. Afterhours by The NOX Projects\n\n${stripManualEmailMarkup(renderedBody)}${['waitlist', 'restock', 'newsletter', 'abandoned-cart', 'post-purchase'].includes(template) ? `\n\nManage email preferences: ${getAccountUrl()}` : ''}\n\nYou've received this email because ${reason}.\nTerms & Conditions: ${getSitePageUrl('/terms-of-service')}\nPrivacy Policy: ${getSitePageUrl('/privacy-policy')}\n\ninfo@noxafterhours.com`;
 
   return {
     subject: renderedSubject,
@@ -1871,6 +1892,11 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
     currency: 'CAD',
     paymentStatus: 'paid',
     fulfillmentStatus: 'unfulfilled',
+    statusTimeline: [
+      { status: 'placed', label: 'Order placed', at: admin.firestore.FieldValue.serverTimestamp() },
+      { status: 'paid', label: 'Payment confirmed', at: admin.firestore.FieldValue.serverTimestamp() }
+    ],
+    emailConsent: pending.emailConsent === true,
     confirmationEmailSent: false,
     confirmationEmailError: '',
     createdAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -1887,10 +1913,14 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
 
   for (const item of items) {
     const productRef = db.collection('products').doc(item.productId);
-    batch.update(productRef, {
+    const updatePayload: Record<string, any> = {
       inventory: admin.firestore.FieldValue.increment(-item.quantity),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+    };
+    if (item.variantKey) {
+      updatePayload[`variantInventory.${item.variantKey}`] = admin.firestore.FieldValue.increment(-item.quantity);
+    }
+    batch.update(productRef, updatePayload);
   }
 
   if (pending.discountCode) {

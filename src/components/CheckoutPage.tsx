@@ -121,6 +121,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
   const [submittingCheckout, setSubmittingCheckout] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [acceptedLegalTerms, setAcceptedLegalTerms] = useState(false);
+  const [emailConsent, setEmailConsent] = useState(false);
   const [clientSecret, setClientSecret] = useState('');
   const [paymentIntentId, setPaymentIntentId] = useState('');
 
@@ -324,6 +325,13 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
   const taxableBase = Math.max(0, subtotal - discountAmount + shippingTotal);
   const taxTotal = taxInfo ? Math.round(taxableBase * taxInfo.rate * 100) / 100 : 0;
   const finalTotal = Math.round((taxableBase + taxTotal) * 100) / 100;
+  const estimatedDelivery = (() => {
+    const start = new Date();
+    const end = new Date();
+    start.setDate(start.getDate() + 5);
+    end.setDate(end.getDate() + 10);
+    return `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+  })();
 
   useEffect(() => {
     if (clientSecret) {
@@ -379,7 +387,8 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
           state,
           postalCode: postal,
           country,
-          legalAccepted: acceptedLegalTerms
+          legalAccepted: acceptedLegalTerms,
+          emailConsent
         }
       };
 
@@ -619,6 +628,22 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
                   of The NOX Projects.
                 </span>
               </label>
+              <label className="mb-4 flex items-start gap-3 rounded border border-white/10 bg-white/[0.03] p-4 text-[10px] leading-relaxed tracking-wider text-white/60">
+                <input
+                  type="checkbox"
+                  checked={emailConsent}
+                  onChange={(e) => setEmailConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-white"
+                />
+                <span>
+                  Send me NOX. Afterhours drop notes, early access links, restock alerts, and post-purchase updates. I can unsubscribe anytime.
+                </span>
+              </label>
+              <div className="mb-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-[9px] uppercase tracking-widest text-white/45">
+                <div className="rounded border border-white/10 bg-white/[0.03] p-3">Secure Stripe payment</div>
+                <div className="rounded border border-white/10 bg-white/[0.03] p-3">$25 CAD flat shipping</div>
+                <div className="rounded border border-white/10 bg-white/[0.03] p-3">Estimated delivery {estimatedDelivery}</div>
+              </div>
               <button
                 type="submit"
                 disabled={submittingCheckout || !acceptedLegalTerms}

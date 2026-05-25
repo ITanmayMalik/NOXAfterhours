@@ -48,7 +48,8 @@ service cloud.firestore {
     match /RestockUsers/{email} {
       allow get, list: if isAdmin();
       allow create: if isValidId(email) && 
-                      incoming().email == email &&
+                      incoming().email is string &&
+                      incoming().email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
                       incoming().createdAt == request.time;
       allow update, delete: if isAdmin();
     }
@@ -118,6 +119,22 @@ service cloud.firestore {
       );
       allow update: if isAdmin() && incoming().updatedAt == request.time;
       allow delete: if isAdmin();
+    }
+
+    // --- Return / Exchange Requests Collection ---
+    match /returnRequests/{requestId} {
+      allow get, list: if isAdmin() || (
+        isSignedIn() &&
+        resource.data.customerId == request.auth.uid
+      );
+      allow create: if isSignedIn() &&
+                    incoming().customerId == request.auth.uid &&
+                    incoming().customerEmail == request.auth.token.email.lower() &&
+                    incoming().status == 'requested' &&
+                    incoming().requestType in ['return', 'exchange'] &&
+                    incoming().createdAt == request.time &&
+                    incoming().updatedAt == request.time;
+      allow update, delete: if isAdmin();
     }
 
     // --- Customers Collection ---

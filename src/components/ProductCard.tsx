@@ -4,6 +4,7 @@ import { Product } from '../types';
 import { navigateTo } from '../lib/navigation';
 import { Heart } from 'lucide-react';
 import { useCurrency } from '../lib/currency';
+import { getTotalStock } from '../lib/productVariants';
 
 interface ProductCardProps {
   product: Product;
@@ -17,13 +18,26 @@ export default function ProductCard({ product, onClick, isWishlisted = false, on
   const mainImage = product.images?.[0] || 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80';
   const hasSalePrice = product.salePrice > 0 && product.salePrice < product.price;
   const { formatCurrency } = useCurrency();
+  const totalStock = getTotalStock(product);
 
   // Determine badges to display
   const badges: { text: string; bg: string; textCol: string }[] = [];
 
-  if (product.isOutOfStock || product.inventory <= 0) {
+  if (product.isOutOfStock || totalStock <= 0 || product.stockLabel === 'sold-out') {
     badges.push({ text: 'OUT OF STOCK', bg: 'bg-zinc-900 border border-white/20', textCol: 'text-white/60' });
   } else {
+    if (totalStock <= 3) {
+      badges.push({ text: `ONLY ${totalStock} LEFT`, bg: 'bg-[#d6cbbc]', textCol: 'text-black' });
+    }
+    if (product.stockLabel === 'permanent') {
+      badges.push({ text: 'PERMANENT', bg: 'bg-white/10 border border-white/10', textCol: 'text-white/80' });
+    }
+    if (product.stockLabel === 'limited-drop') {
+      badges.push({ text: 'LIMITED DROP', bg: 'bg-black/80 border border-white/20', textCol: 'text-white' });
+    }
+    if (product.stockLabel === 'restock-coming') {
+      badges.push({ text: 'RESTOCK COMING', bg: 'bg-blue-950/70 border border-blue-400/20', textCol: 'text-blue-200' });
+    }
     if (product.isFinalSale) {
       badges.push({ text: 'FINAL SALE', bg: 'bg-red-950/80 border border-red-500/20', textCol: 'text-red-400' });
     }

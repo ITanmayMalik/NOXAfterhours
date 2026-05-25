@@ -8,6 +8,7 @@ import { Product, Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
 import { getApiUrl } from '../lib/api';
 import { useCurrency } from '../lib/currency';
+import { getTotalStock, getVariantStock, isLowStock, variantKey } from '../lib/productVariants';
 
 // Import our custom modular sub-components
 import Navbar from './Navbar';
@@ -165,11 +166,16 @@ export default function Storefront() {
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [contactReason, setContactReason] = useState('');
+  const [contactWebsite, setContactWebsite] = useState('');
   const [contactStatus, setContactStatus] = useState<{ type: 'idle' | 'loading' | 'success' | 'error'; message: string }>({ type: 'idle', message: '' });
 
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setContactStatus({ type: 'loading', message: '' });
+    if (contactWebsite.trim()) {
+      setContactStatus({ type: 'success', message: 'Message sent successfully. We will be in touch.' });
+      return;
+    }
 
     try {
       const web3FormsAccessKey = ((import.meta as any).env || {}).VITE_WEB3FORMS_ACCESS_KEY || '';
@@ -374,7 +380,7 @@ export default function Storefront() {
         map.set(key, { ...item });
         return;
       }
-      const maxInv = item.product.inventory ?? existing.product.inventory ?? 99;
+      const maxInv = getVariantStock(item.product, item.size, item.color) || getVariantStock(existing.product, existing.size, existing.color) || 99;
       existing.quantity = Math.min(
         mode === 'max' ? Math.max(existing.quantity, item.quantity) : existing.quantity + item.quantity,
         maxInv
@@ -412,6 +418,7 @@ export default function Storefront() {
   // Product selection state
   const [chosenSize, setChosenSize] = useState('');
   const [chosenColor, setChosenColor] = useState('');
+  const [cookieConsent, setCookieConsent] = useState(() => localStorage.getItem('nox_cookie_consent') === 'accepted');
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
   const resolveCheckoutCustomer = async () => {
@@ -703,7 +710,8 @@ export default function Storefront() {
   };
 
   const addToCart = (product: Product, size: string, color: string) => {
-    if (product.isOutOfStock || product.inventory <= 0) return;
+    const stock = getVariantStock(product, size, color);
+    if (product.isOutOfStock || stock <= 0) return;
 
     const existingId = cart.findIndex(
       item => item.product.id === product.id && item.size === size && item.color === color
@@ -712,7 +720,7 @@ export default function Storefront() {
     let nextCart = [...cart];
     if (existingId >= 0) {
       const nextQty = nextCart[existingId].quantity + 1;
-      const maxInv = product.inventory ?? 99;
+      const maxInv = stock ?? 99;
       if (nextQty <= maxInv) {
         nextCart[existingId].quantity = nextQty;
       }
@@ -738,6 +746,25 @@ export default function Storefront() {
       : [...wishlistIds, product.id];
     setWishlistIds(next);
     localStorage.setItem('nox_wishlist_ids', JSON.stringify(next));
+  };
+
+  const requestVariantRestock = async (product: Product, size: string, color: string) => {
+    const currentUser = await resolveCheckoutCustomer();
+    const email = currentUser?.email;
+    if (!email || !product.id) {
+      setCheckoutAccountPromptOpen(true);
+      return;
+    }
+    await setDoc(doc(db, 'RestockUsers', `${email.toLowerCase()}_${product.id}_${variantKey(size, color)}`), {
+      email: email.toLowerCase(),
+      productId: product.id,
+      productName: product.name,
+      productSlug: product.slug || product.id,
+      size: size || 'OS',
+      color: color || 'Default',
+      variantKey: variantKey(size, color),
+      createdAt: serverTimestamp()
+    });
   };
 
   // Cart count utility
@@ -919,6 +946,7 @@ export default function Storefront() {
   const productStructuredData = (product: Product) => {
     const price = product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price;
     const productPath = `/product/${product.slug || product.id}`;
+    const totalStock = getTotalStock(product);
     return {
       '@context': 'https://schema.org',
       '@type': 'Product',
@@ -934,11 +962,20 @@ export default function Storefront() {
         url: pageUrl(productPath),
         priceCurrency: 'CAD',
         price,
-        availability: product.isOutOfStock || product.inventory <= 0 ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
+        availability: product.isOutOfStock || totalStock <= 0 ? 'https://schema.org/OutOfStock' : 'https://schema.org/InStock',
         itemCondition: 'https://schema.org/NewCondition',
         seller: { '@type': 'Organization', name: 'NOX AFTERHOURS' }
       }
     };
+  };
+
+  const getDropCountdown = (launchDate?: string) => {
+    if (!launchDate) return '';
+    const launch = new Date(`${launchDate}T00:00:00`);
+    const diff = launch.getTime() - Date.now();
+    if (!Number.isFinite(diff) || diff <= 0) return '';
+    const days = Math.ceil(diff / 86_400_000);
+    return days === 1 ? 'Launches tomorrow' : `Launches in ${days} days`;
   };
 
   return (
@@ -1228,6 +1265,42 @@ export default function Storefront() {
               <span className="font-sans text-[8.5px] tracking-widest text-white/20 uppercase block">Designed in Alberta. Released in small runs.</span>
             </section>
 
+            <section className="max-w-6xl mx-auto px-6 py-10 text-center space-y-6">
+              <div className="flex items-center justify-center gap-3 text-[#d6cbbc]">
+                <Instagram className="h-4 w-4" />
+                <span className="font-sans text-[9px] tracking-[0.3em] uppercase">@noxafterhour</span>
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                {activeProducts.slice(0, 4).map((product) => (
+                  <button
+                    key={product.id}
+                    type="button"
+                    onClick={() => openProduct(product)}
+                    className="aspect-square rounded border border-white/5 bg-[#090909] overflow-hidden cursor-pointer group"
+                    aria-label={`Open ${product.name}`}
+                  >
+                    <img
+                      src={product.images?.[0]}
+                      alt={product.name}
+                      className="h-full w-full object-contain p-3 opacity-80 group-hover:opacity-100 transition"
+                      loading="lazy"
+                      decoding="async"
+                      referrerPolicy="no-referrer"
+                    />
+                  </button>
+                ))}
+              </div>
+              <a
+                href="https://www.instagram.com/noxafterhour/"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center gap-2 text-[9px] uppercase tracking-[0.25em] text-white/50 hover:text-white"
+              >
+                Follow on Instagram
+                <ArrowRight className="h-3 w-3" />
+              </a>
+            </section>
+
             {/* WAITLIST / NEWSLETTER NEWS SUBSCRIPTION */}
             <section id="waitlist-join-home" className="max-w-4xl mx-auto px-6 py-16">
               <div className="bg-[#090909] border border-white/5 p-8 sm:p-12 rounded relative overflow-hidden backdrop-blur-md text-center space-y-6">
@@ -1298,9 +1371,13 @@ export default function Storefront() {
               const colorOptions = productToRender.colors || [];
               const needsSize = sizeOptions.length > 0;
               const needsColor = colorOptions.length > 0;
+              const selectedStock = getVariantStock(productToRender, chosenSize || 'OS', chosenColor || 'Default');
+              const totalStock = getTotalStock(productToRender);
+              const categorySizeChart = categories.find(category => category.id === productToRender.categoryId)?.sizeChart || '';
+              const sizeChartText = productToRender.sizeChart || categorySizeChart;
               const canAddProductToCart =
                 !productToRender.isOutOfStock &&
-                productToRender.inventory > 0 &&
+                selectedStock > 0 &&
                 (!needsSize || Boolean(chosenSize)) &&
                 (!needsColor || Boolean(chosenColor));
               const nextImage = (delta: number) => {
@@ -1436,8 +1513,14 @@ export default function Storefront() {
                       </div>
                     )}
 
-                    <div className="text-[8.5px] font-sans tracking-widest text-white/30 uppercase mt-2">
-                      Availability: {(productToRender.isOutOfStock || productToRender.inventory <= 0) ? 'OUT OF STOCK' : 'IN STOCK'}
+                    <div className="text-[8.5px] font-sans tracking-widest text-white/30 uppercase mt-2 space-y-1">
+                      <div>Availability: {(productToRender.isOutOfStock || totalStock <= 0) ? 'OUT OF STOCK' : selectedStock > 0 ? 'IN STOCK' : 'SELECTED VARIANT SOLD OUT'}</div>
+                      {isLowStock(productToRender, chosenSize || 'OS', chosenColor || 'Default') && (
+                        <div className="text-[#d6cbbc]">Only {selectedStock} left in this size/color.</div>
+                      )}
+                      {productToRender.stockLabel && (
+                        <div>Stock type: {String(productToRender.stockLabel).replace(/-/g, ' ')}</div>
+                      )}
                     </div>
 
                     <div className="grid grid-cols-[1fr_auto] gap-3 mt-4">
@@ -1451,7 +1534,7 @@ export default function Storefront() {
                         className="w-full bg-white hover:bg-neutral-200 text-black font-sans text-[9.5px] uppercase font-bold tracking-[0.2em] py-4 rounded duration-150 cursor-pointer disabled:bg-white/10 disabled:text-white/20 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                       >
                         <ShoppingBag className="h-3.5 w-3.5" />
-                        {(productToRender.isOutOfStock || productToRender.inventory <= 0) ? 'OUT OF STOCK' : 'ADD TO CART'}
+                        {(productToRender.isOutOfStock || totalStock <= 0) ? 'OUT OF STOCK' : selectedStock <= 0 ? 'VARIANT SOLD OUT' : 'ADD TO CART'}
                       </button>
                       <button
                         type="button"
@@ -1466,10 +1549,40 @@ export default function Storefront() {
                         <Heart className={`h-4 w-4 ${productToRender.id && wishlistIds.includes(productToRender.id) ? 'fill-current' : ''}`} />
                       </button>
                     </div>
-                    {!canAddProductToCart && !(productToRender.isOutOfStock || productToRender.inventory <= 0) && (
+                    {!canAddProductToCart && !(productToRender.isOutOfStock || totalStock <= 0) && (
                       <p className="text-[10px] uppercase tracking-widest text-white/35">
                         Choose your size and color before adding this piece to your cart.
                       </p>
+                    )}
+                    {productToRender.earlyAccessUrl && (
+                      <a
+                        href={productToRender.earlyAccessUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="w-full bg-[#d6cbbc] hover:bg-white text-black rounded py-3 text-[9.5px] uppercase tracking-[0.18em] font-bold text-center"
+                      >
+                        Open Early Access Link
+                      </a>
+                    )}
+                    {selectedStock <= 0 && totalStock > 0 && chosenSize && chosenColor && (
+                      <button
+                        type="button"
+                        onClick={() => requestVariantRestock(productToRender, chosenSize, chosenColor)}
+                        className="w-full bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded py-3 text-[9.5px] uppercase tracking-[0.18em] font-bold"
+                      >
+                        Notify me when this size/color restocks
+                      </button>
+                    )}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[9px] uppercase tracking-widest text-white/45">
+                      <div className="border border-white/5 rounded p-3">Secure Stripe payment</div>
+                      <div className="border border-white/5 rounded p-3">$25 CAD flat shipping</div>
+                      <div className="border border-white/5 rounded p-3">Returns reviewed within 14 days</div>
+                    </div>
+                    {sizeChartText && (
+                      <div className="border border-white/5 rounded p-4 text-[10px] text-white/55 leading-relaxed">
+                        <span className="block text-[9px] uppercase tracking-widest text-[#d6cbbc] mb-2">Size Chart</span>
+                        <p className="whitespace-pre-wrap">{sizeChartText}</p>
+                      </div>
                     )}
                     {productToRender.description && (
                       <div className="border-t border-white/5 pt-4">
@@ -1727,7 +1840,7 @@ export default function Storefront() {
                             <span className="block text-[8px] text-white/35 mt-0.5">{formatCurrency(product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price, { showCadNote: true })}</span>
                             <button
                               type="button"
-                              disabled={product.isOutOfStock || product.inventory <= 0}
+                              disabled={product.isOutOfStock || getTotalStock(product) <= 0}
                         onClick={() => openProductForSelection(product)}
                         className="mt-2 text-[8px] uppercase tracking-widest text-white hover:text-[#d6cbbc] disabled:text-white/20 cursor-pointer disabled:cursor-not-allowed bg-transparent border-0 p-0"
                       >
@@ -2324,6 +2437,7 @@ export default function Storefront() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-left">
               {collections.map((drop) => {
                 const dropProds = products.filter(p => p.dropId === drop.id && p.status === 'active');
+                const countdown = getDropCountdown(drop.launchDate);
                 return (
                   <div
                     key={drop.id}
@@ -2334,6 +2448,11 @@ export default function Storefront() {
                       <span className="font-sans text-[8px] uppercase tracking-[0.2em] text-[#d6cbbc] px-2.5 py-1 bg-white/5 rounded border border-white/5 w-fit block font-bold">
                         COLLECTION
                       </span>
+                      {countdown && (
+                        <span className="font-sans text-[8px] uppercase tracking-[0.2em] text-white px-2.5 py-1 bg-[#d6cbbc]/10 rounded border border-[#d6cbbc]/20 w-fit block font-bold">
+                          {countdown}
+                        </span>
+                      )}
                       <h3 className="font-display font-light text-2xl tracking-normal text-white uppercase group-hover:underline decoration-white/30">{drop.name}</h3>
                       <p className="font-sans text-[10.5px] text-white/45 leading-relaxed tracking-wider uppercase">{drop.description}</p>
                     </div>
@@ -2400,6 +2519,16 @@ export default function Storefront() {
             </div>
 
             <form onSubmit={handleContactSubmit} className="space-y-4">
+              <input
+                type="text"
+                value={contactWebsite}
+                onChange={(e) => setContactWebsite(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+                className="hidden"
+                aria-hidden="true"
+                name="website"
+              />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Full Name</label>
@@ -2729,6 +2858,26 @@ export default function Storefront() {
           </div>
         </div>
       </footer>
+
+      {!cookieConsent && (
+        <div className="fixed bottom-4 left-4 right-4 z-[88] mx-auto max-w-3xl rounded border border-white/10 bg-black/95 p-4 shadow-2xl">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <p className="flex-1 text-[10px] uppercase tracking-widest leading-relaxed text-white/55">
+              NOX. Afterhours uses functional cookies for cart/account checkout and analytics cookies to understand site traffic. You can accept or keep browsing with browser-level controls.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.setItem('nox_cookie_consent', 'accepted');
+                setCookieConsent(true);
+              }}
+              className="rounded bg-white px-4 py-2 text-[9px] font-bold uppercase tracking-widest text-black"
+            >
+              Accept
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* SECURE CART SYSTEM SLIDEOUT DRAWER */}
       <CartDrawer

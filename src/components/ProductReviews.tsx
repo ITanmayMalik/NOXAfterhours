@@ -29,6 +29,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
   // Review Form state
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
+  const [photoUrl, setPhotoUrl] = useState('');
   const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,10 +86,20 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
     setSuccess(false);
 
     try {
+      let verifiedBuyer = false;
+      if (user.email) {
+        const orderSnap = await getDocs(query(collection(db, 'orders'), where('customerEmail', '==', user.email.toLowerCase().trim())));
+        verifiedBuyer = orderSnap.docs.some(orderDoc => {
+          const order = orderDoc.data();
+          return (order.items || []).some((item: any) => item.productId === productId);
+        });
+      }
+
       if (editingReviewId) {
         await updateDoc(doc(db, 'reviews', editingReviewId), {
           rating,
           comment: comment.trim(),
+          imageUrl: photoUrl.trim(),
           edited: true,
           editedAt: serverTimestamp(),
           updatedAt: serverTimestamp()
@@ -103,12 +114,17 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
           userEmail: user.email,
           rating,
           comment: comment.trim(),
+          imageUrl: photoUrl.trim(),
+          productImage: productToRender.images?.[0] || '',
+          productSlug: productToRender.slug || productToRender.id || productId,
+          verifiedBuyer,
           edited: false,
           createdAt: serverTimestamp()
         });
       }
 
       setComment('');
+      setPhotoUrl('');
       setRating(5);
       setEditingReviewId(null);
       setSuccess(true);
@@ -125,6 +141,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
     setEditingReviewId(review.id);
     setRating(Number(review.rating || 5));
     setComment(review.comment || '');
+    setPhotoUrl(review.imageUrl || '');
     setSuccess(false);
     setError(null);
   };
@@ -219,6 +236,17 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
                   />
                 </div>
 
+                <div className="space-y-2">
+                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40">Review Photo URL</label>
+                  <input
+                    type="url"
+                    value={photoUrl}
+                    onChange={(e) => setPhotoUrl(e.target.value)}
+                    placeholder="Optional photo URL"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white font-mono"
+                  />
+                </div>
+
                 <button
                   type="submit"
                   disabled={submitting}
@@ -290,6 +318,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
                         <div className="flex items-center gap-2">
                           {renderStars(rev.rating)}
                           <span className="text-[8px] text-white/30 uppercase tracking-widest">{dateStr}{rev.edited ? ' / Edited' : ''}</span>
+                          {rev.verifiedBuyer && <span className="text-[8px] text-green-300 uppercase tracking-widest">Verified buyer</span>}
                         </div>
                       </div>
                       {user?.uid === rev.userId && (
@@ -305,6 +334,15 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
                     <p className="text-[10px] text-white/60 leading-relaxed uppercase tracking-wider whitespace-pre-wrap">
                       {rev.comment}
                     </p>
+                    {rev.imageUrl && (
+                      <img
+                        src={rev.imageUrl}
+                        alt="Customer review"
+                        className="max-h-48 max-w-full rounded border border-white/10 object-contain bg-black/30"
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                      />
+                    )}
                   </div>
                 );
               })}
