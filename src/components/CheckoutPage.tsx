@@ -124,6 +124,11 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
   const [emailConsent, setEmailConsent] = useState(false);
   const [clientSecret, setClientSecret] = useState('');
   const [paymentIntentId, setPaymentIntentId] = useState('');
+  const [giftCardNumber, setGiftCardNumber] = useState('');
+  const [giftCardPin, setGiftCardPin] = useState('');
+  const [giftCardStatus, setGiftCardStatus] = useState<{ type: 'success' | 'error' | null; message: string } | null>(null);
+  const [appliedGiftCard, setAppliedGiftCard] = useState<{ code: string; cardLast4: string; balance: number; discount: number; status: string; expiresAt: string } | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<'stripe' | 'giftcard'>('stripe');
 
   const getSubtotal = () => {
     return cart.reduce((acc, item) => {
@@ -259,7 +264,9 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
         },
         body: JSON.stringify({
           code: promoCode,
-          cartSubtotal: subtotal
+          cartSubtotal: subtotal,
+          shippingTotal,
+          taxTotal
         })
       });
 
@@ -285,6 +292,69 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
   const handleRemovePromo = () => {
     setAppliedPromo(null);
     setPromoError(null);
+  };
+
+  const handleApplyGiftCard = async () => {
+    setGiftCardStatus(null);
+    setCheckoutError(null);
+
+    const normalizedNumber = String(giftCardNumber || '').replace(/\D/g, '');
+    const normalizedPin = String(giftCardPin || '').replace(/\D/g, '');
+    if (!normalizedNumber || normalizedNumber.length !== 16) {
+      setGiftCardStatus({ type: 'error', message: 'Enter a valid 16-digit gift card number.' });
+      return;
+    }
+    if (!normalizedPin || normalizedPin.length !== 3) {
+      setGiftCardStatus({ type: 'error', message: 'Enter a valid 3-digit gift card PIN.' });
+      return;
+    }
+
+    const cardCode = `${normalizedNumber}-${normalizedPin}`;
+    try {
+      const targetUrl = getApiUrl('/api/checkout/validate-discount');
+      const res = await fetch(targetUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          code: cardCode,
+          cartSubtotal: subtotal,
+          shippingTotal,
+          taxTotal
+        })
+      });
+
+      const text = await res.text();
+      const data = JSON.parse(text);
+      if (!res.ok) {
+        throw new Error(data.error || 'Gift card validation failed.');
+      }
+      if (data.codeType !== 'gift_credit' && data.type !== 'store_credit') {
+        throw new Error('This code is not a gift card. Use the promo field instead.');
+      }
+
+      setAppliedGiftCard({
+        code: cardCode,
+        cardLast4: String(normalizedNumber).slice(-4),
+        balance: Number(data.value || 0),
+        discount: Number(data.discount || 0),
+        status: String(data.status || 'active'),
+        expiresAt: String(data.expiresAt || 'N/A')
+      });
+      setGiftCardStatus({ type: 'success', message: `Gift card ending ${normalizedNumber.slice(-4)} is ready to apply. ${formatCurrency(Number(data.discount || 0), { showCadNote: true })} will be applied to the final order total.` });
+      setPaymentMethod('stripe');
+    } catch (err: any) {
+      setGiftCardStatus({ type: 'error', message: err.message || 'Gift card could not be applied.' });
+      setAppliedGiftCard(null);
+    }
+  };
+
+  const handleRemoveGiftCard = () => {
+    setAppliedGiftCard(null);
+    setGiftCardNumber('');
+    setGiftCardPin('');
+    setGiftCardStatus(null);
   };
 
   const getCanadianClothingTaxRateAndLabel = (stateStr: string, countryStr: string) => {
@@ -319,12 +389,14 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
 
   // Calculations
   const discountAmount = appliedPromo?.discount || 0;
+  const giftCardDiscount = appliedGiftCard?.discount || 0;
   const shippingTotal = 25; // Flat shipping cost of $25
   const hasTaxAddress = !!state.trim() && !!country.trim();
   const taxInfo = hasTaxAddress ? getCanadianClothingTaxRateAndLabel(state, country) : null;
   const taxableBase = Math.max(0, subtotal - discountAmount + shippingTotal);
   const taxTotal = taxInfo ? Math.round(taxableBase * taxInfo.rate * 100) / 100 : 0;
   const finalTotal = Math.round((taxableBase + taxTotal) * 100) / 100;
+  const giftTotalDue = Math.max(0, finalTotal - giftCardDiscount);
   const addBusinessDays = (date: Date, days: number) => {
     const next = new Date(date);
     let added = 0;
@@ -349,7 +421,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
       setClientSecret('');
       setPaymentIntentId('');
     }
-  }, [name, email, phone, street1, city, state, postal, country, acceptedLegalTerms, appliedPromo, cart.length]);
+  }, [name, email, phone, street1, city, state, postal, country, acceptedLegalTerms, appliedPromo, appliedGiftCard, cart.length]);
 
   // Submit checkout creates a Stripe PaymentIntent and renders the secure Payment Element on this page.
   const handleStripeCheckout = async (e: React.FormEvent) => {
@@ -378,7 +450,6 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
     setSubmittingCheckout(true);
 
     try {
-      // Create body payload
       const payload = {
         items: cart.map(item => ({
           productId: item.product.id || '',
@@ -388,7 +459,8 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
           name: item.product.name,
           sku: item.product.sku || ''
         })),
-        discountCode: appliedPromo?.code || null,
+        promoCode: appliedPromo?.code || null,
+        giftCardCode: appliedGiftCard?.code || null,
         customerInfo: {
           name,
           email,
@@ -404,7 +476,8 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
       };
 
       const idToken = await currentUser.getIdToken();
-      const targetUrl = getApiUrl('/api/checkout/create-payment-intent');
+      const endpoint = giftTotalDue <= 0 ? '/api/checkout/redeem-gift-card' : '/api/checkout/create-payment-intent';
+      const targetUrl = getApiUrl(endpoint);
       const res = await fetch(targetUrl, {
         method: 'POST',
         headers: {
@@ -415,23 +488,27 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
       });
 
       const text = await res.text();
-      console.log("Checkout status:", res.status);
-      console.log("Checkout raw response:", text);
+      console.log('Checkout status:', res.status);
+      console.log('Checkout raw response:', text);
 
       const data = JSON.parse(text);
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to initialize embedded checkout.');
+        throw new Error(data.error || 'Failed to initialize checkout.');
       }
 
-      if (data.clientSecret && data.paymentIntentId) {
-        setClientSecret(data.clientSecret);
-        setPaymentIntentId(data.paymentIntentId);
-        setSubmittingCheckout(false);
+      if (endpoint === '/api/checkout/create-payment-intent') {
+        if (data.clientSecret && data.paymentIntentId) {
+          setClientSecret(data.clientSecret);
+          setPaymentIntentId(data.paymentIntentId);
+          setSubmittingCheckout(false);
+        } else {
+          throw new Error('No embedded payment details received from server.');
+        }
       } else {
-        throw new Error('No embedded payment details received from server.');
+        window.location.href = `/order-confirmation?payment_success=true&order_id=${encodeURIComponent(data.orderNumber || '')}`;
       }
     } catch (err: any) {
-      console.error('Stripe request failure:', err);
+      console.error('Checkout request failure:', err);
       setCheckoutError(err.message);
       setSubmittingCheckout(false);
     }
@@ -760,8 +837,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
 
           {/* Coupon Code Input */}
           <div className="pt-4 border-t border-white/5 space-y-3">
-            <span className="block text-[8.5px] uppercase tracking-wider text-white/40 font-semibold">APPLY PROMO / GIFT CARD</span>
-            
+            <span className="block text-[8.5px] uppercase tracking-wider text-white/40 font-semibold">APPLY PROMO</span>
             {appliedPromo ? (
               <div className="bg-green-950/20 border border-green-500/20 p-3 rounded flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-[10px] text-green-400 font-bold uppercase tracking-wider min-w-0">
@@ -782,7 +858,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
                   type="text"
                   value={promoCode}
                   onChange={(e) => setPromoCode(e.target.value)}
-                  placeholder="Promo code or gift card number-pin"
+                  placeholder="Promo code"
                   className="flex-1 min-w-0 bg-black/60 border border-white/10 rounded px-3 py-2 text-[10px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
                 />
                 <button
@@ -803,6 +879,64 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
                 {promoError}
               </p>
             )}
+
+            <span className="block text-[8.5px] uppercase tracking-wider text-white/40 font-semibold">APPLY GIFT CARD</span>
+
+            {appliedGiftCard ? (
+              <div className="bg-green-950/20 border border-green-500/20 p-3 rounded space-y-3">
+                <div className="flex items-center gap-2 text-[10px] text-green-400 font-bold uppercase tracking-wider">
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>Gift card ending {appliedGiftCard.cardLast4} applied</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-[10px] text-white/70">
+                  <div>Available balance: {formatCurrency(appliedGiftCard.balance, { showCadNote: true })}</div>
+                  <div>Applied amount: {formatCurrency(appliedGiftCard.discount, { showCadNote: true })}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRemoveGiftCard}
+                  className="text-[8.5px] uppercase text-white/40 hover:text-white underline cursor-pointer"
+                >
+                  REMOVE GIFT CARD
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1.8fr_0.8fr_0.8fr]">
+                <input
+                  type="text"
+                  value={giftCardNumber}
+                  onChange={(e) => setGiftCardNumber(e.target.value)}
+                  placeholder="Gift card number"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                />
+                <input
+                  type="text"
+                  value={giftCardPin}
+                  onChange={(e) => setGiftCardPin(e.target.value)}
+                  placeholder="PIN"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                />
+                <button
+                  type="button"
+                  onClick={handleApplyGiftCard}
+                  className="bg-white/5 hover:bg-white/10 text-white px-4 py-2 border border-white/10 text-[9px] uppercase tracking-widest font-bold rounded flex items-center justify-center gap-1 cursor-pointer transition"
+                >
+                  <Ticket className="h-3.5 w-3.5" />
+                  APPLY
+                </button>
+              </div>
+            )}
+
+            {giftCardStatus && (
+              <p className={`text-[9px] font-semibold uppercase tracking-wider flex items-center gap-1 ${giftCardStatus.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
+                {giftCardStatus.type === 'error' ? <AlertCircle className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
+                {giftCardStatus.message}
+              </p>
+            )}
+
+            <p className="text-[8px] text-white/30 leading-relaxed">
+              Gift cards apply to the final total after tax and shipping. If the gift card covers the full order, no Stripe payment is required.
+            </p>
           </div>
 
           {/* Totals Summary */}
@@ -836,10 +970,22 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
               </div>
             )}
 
+            {giftCardDiscount > 0 && (
+              <div className="flex flex-wrap justify-between gap-2 text-green-400">
+                <span>GIFT CARD</span>
+                <span>-{formatCurrency(giftCardDiscount, { showCadNote: true })}</span>
+              </div>
+            )}
+
             <div className="flex flex-wrap justify-between gap-2 text-xs text-white border-t border-white/5 pt-3 font-semibold tracking-widest">
-              <span>TOTAL</span>
-              <span className="font-display font-bold text-sm text-white">{formatCurrency(finalTotal, { showCadNote: true })}</span>
+              <span>{giftCardDiscount > 0 ? 'TOTAL DUE' : 'TOTAL'}</span>
+              <span className="font-display font-bold text-sm text-white">
+                {formatCurrency(giftTotalDue, { showCadNote: true })}
+              </span>
             </div>
+            {giftCardDiscount > 0 && giftTotalDue <= 0 && (
+              <p className="text-[9px] text-green-400 uppercase tracking-wider">Gift card covers the full order total.</p>
+            )}
             {currency !== 'CAD' && (
               <p className="text-[8px] leading-relaxed text-white/25">
                 Display currency is estimated. Your card is charged in CAD by Stripe.

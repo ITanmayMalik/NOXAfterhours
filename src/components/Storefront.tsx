@@ -259,8 +259,13 @@ export default function Storefront() {
           headers: { Accept: 'application/json' }
         });
         const payload = await response.json().catch(() => ({}));
-        if (!active || !response.ok || !Array.isArray(payload?.posts)) return;
-        setInstagramPosts(payload.posts);
+        if (!active) return;
+        if (Array.isArray(payload?.posts)) {
+          setInstagramPosts(payload.posts);
+        }
+        if (!response.ok) {
+          console.error('Instagram feed load failed:', payload?.error || 'Unexpected response');
+        }
       } catch (error) {
         console.error('Instagram feed load failed:', error);
       }

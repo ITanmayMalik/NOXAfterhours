@@ -229,13 +229,18 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [orderEditForm, setOrderEditForm] = useState({ fulfillmentStatus: '', paymentStatus: '', adminNotes: '', fulfillmentHoldReason: '', partiallyFulfilledQuantity: '' });
   const [draftOrderOpen, setDraftOrderOpen] = useState(false);
   const [giftCreditOpen, setGiftCreditOpen] = useState(false);
+  const [editingGiftCard, setEditingGiftCard] = useState<{ cardNumber: string; balance: string; note: string; customerEmail: string } | null>(null);
   const [draftOrderForm, setDraftOrderForm] = useState({
     customerName: '',
     customerEmail: '',
     itemsText: 'Hoodie | 1 | 75 | M | Black',
     shippingTotal: '25',
     discountTotal: '0',
-    taxTotal: '0',
+    shippingAddressLine1: '',
+    shippingCity: '',
+    shippingState: '',
+    shippingPostal: '',
+    shippingCountry: 'Canada',
     adminNotes: ''
   });
   const [giftCreditForm, setGiftCreditForm] = useState({ customerEmail: '', amount: '', note: '' });
@@ -1099,6 +1104,41 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     }
   };
 
+  const updateGiftCard = async () => {
+    if (!editingGiftCard) return;
+    try {
+      const result = await postAdminJson(`/admin/gift-credits/${editingGiftCard.cardNumber}`, {
+        balance: Number(editingGiftCard.balance || 0),
+        note: editingGiftCard.note,
+        customerEmail: editingGiftCard.customerEmail,
+        emailCustomer: true
+      });
+      triggerToast(`Gift card ${result.cardNumber} updated.`);
+      setEditingGiftCard(null);
+      fetchAdminGiftCards();
+    } catch (err: any) {
+      triggerToast(err.message || 'Failed to update gift card.', 'error');
+    }
+  };
+
+  const deleteGiftCard = async (cardNumber: string) => {
+    try {
+      const idToken = await getAdminIdToken();
+      const response = await fetch(getApiUrl(`/admin/gift-credits/${cardNumber}`), {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${idToken}`
+        }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Failed to delete gift card.');
+      triggerToast(`Gift card ${String(cardNumber).replace(/(\d{4})(?=\d)/g, '$1 ')} deleted.`);
+      fetchAdminGiftCards();
+    } catch (err: any) {
+      triggerToast(err.message || 'Failed to delete gift card.', 'error');
+    }
+  };
+
   const parseDraftItems = () => draftOrderForm.itemsText
     .split('\n')
     .map(line => line.trim())
@@ -1117,15 +1157,80 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       };
     });
 
+  const getDraftSubtotal = () => parseDraftItems().reduce((total, item) => {
+    return total + (Number(item.price || 0) * Number(item.quantity || 1));
+  }, 0);
+
+  const getCanadianClothingTaxRateAndLabel = (stateStr: string, countryStr: string) => {
+    const normCountry = (countryStr || '').trim().toLowerCase();
+    const normState = (stateStr || '').trim().toUpperCase();
+    const isCanada = normCountry === 'canada' || normCountry === 'ca' || normCountry === '';
+
+    if (!isCanada) {
+      return { rate: 0, label: 'Export zero-rated (0%)' };
+    }
+
+    switch (normState) {
+      case 'ON': case 'ONTARIO':
+        return { rate: 0.13, label: 'HST (13%)' };
+      case 'NB': case 'NEW BRUNSWICK':
+      case 'NL': case 'NEWFOUNDLAND': case 'NEWFOUNDLAND AND LABRADOR':
+      case 'NS': case 'NOVA SCOTIA':
+      case 'PE': case 'PEI': case 'PRINCE EDWARD ISLAND':
+        return { rate: 0.15, label: 'HST (15%)' };
+      case 'AB': case 'ALBERTA':
+      case 'BC': case 'BRITISH COLUMBIA':
+      case 'SK': case 'SASKATCHEWAN':
+      case 'MB': case 'MANITOBA':
+      case 'QC': case 'QUEBEC': case 'QUÉBEC':
+      case 'YT': case 'YUKON':
+      case 'NT': case 'NORTHWEST TERRITORIES':
+      case 'NU': case 'NUNAVUT':
+      default:
+        return { rate: 0.05, label: 'GST (5%)' };
+    }
+  };
+
+  const draftTaxInfo = getCanadianClothingTaxRateAndLabel(draftOrderForm.shippingState, draftOrderForm.shippingCountry);
+  const draftTaxTotal = Math.round(Math.max(0, getDraftSubtotal() - Number(draftOrderForm.discountTotal || 0) + Number(draftOrderForm.shippingTotal || 0)) * draftTaxInfo.rate * 100) / 100;
+
   const createDraftOrder = async () => {
+    const items = parseDraftItems();
+    if (items.length === 0) {
+      triggerToast('At least one draft order item is required.', 'error');
+      return;
+    }
+    if (!draftOrderForm.customerEmail.trim()) {
+      triggerToast('Customer email is required.', 'error');
+      return;
+    }
+
+    const shippingAddressRequired = !draftOrderForm.shippingAddressLine1.trim() ||
+      !draftOrderForm.shippingCity.trim() ||
+      !draftOrderForm.shippingState.trim() ||
+      !draftOrderForm.shippingPostal.trim() ||
+      !draftOrderForm.shippingCountry.trim();
+
+    if (shippingAddressRequired) {
+      triggerToast('Shipping address is required for draft invoices.', 'error');
+      return;
+    }
+
     try {
       const result = await postAdminJson('/admin/draft-orders', {
         customerName: draftOrderForm.customerName,
         customerEmail: draftOrderForm.customerEmail,
-        items: parseDraftItems(),
+        items,
         shippingTotal: Number(draftOrderForm.shippingTotal || 0),
         discountTotal: Number(draftOrderForm.discountTotal || 0),
-        taxTotal: Number(draftOrderForm.taxTotal || 0),
+        taxTotal: draftTaxTotal,
+        shippingAddress: {
+          addressLine1: draftOrderForm.shippingAddressLine1,
+          city: draftOrderForm.shippingCity,
+          state: draftOrderForm.shippingState,
+          postalCode: draftOrderForm.shippingPostal,
+          country: draftOrderForm.shippingCountry
+        },
         adminNotes: draftOrderForm.adminNotes
       });
       triggerToast(`Draft order ${result.orderNumber} created.`);
@@ -2477,6 +2582,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                         <th className="py-4 px-4 font-semibold text-right">Balance</th>
                         <th className="py-4 px-4 font-semibold text-center">Expires</th>
                         <th className="py-4 px-4 font-semibold text-center">Status</th>
+                        <th className="py-4 px-4 font-semibold text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5">
@@ -2491,16 +2597,59 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                           <td className="py-4 px-4 text-center">
                             <span className="px-2 py-1 rounded-full text-[9px] uppercase tracking-wider font-semibold bg-green-950/30 text-green-300 border border-green-500/15">{card.status}</span>
                           </td>
+                          <td className="py-4 px-4 text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setEditingGiftCard({ cardNumber: card.cardNumber, balance: Number(card.balance || 0).toFixed(2), note: card.note || '', customerEmail: card.customerEmail || '' })}
+                                className="px-2 py-1 rounded bg-white/5 text-white/70 hover:bg-white/10 hover:text-white text-[9px] uppercase tracking-widest"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (window.confirm(`Delete gift card ${String(card.cardNumber).replace(/(\d{4})(?=\d)/g, '$1 ')}?`)) {
+                                    deleteGiftCard(card.cardNumber);
+                                  }
+                                }}
+                                className="px-2 py-1 rounded bg-red-950/30 text-red-300 hover:bg-red-900/30 text-[9px] uppercase tracking-widest"
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </td>
                         </tr>
                       ))}
                       {adminGiftCards.length === 0 && (
                         <tr>
-                          <td colSpan={7} className="py-8 text-center text-white/30 uppercase tracking-widest text-[10px]">No active gift cards or store credits found.</td>
+                          <td colSpan={8} className="py-8 text-center text-white/30 uppercase tracking-widest text-[10px]">No active gift cards or store credits found.</td>
                         </tr>
                       )}
                     </tbody>
                   </table>
                 </div>
+                {editingGiftCard && (
+                  <div className="rounded border border-white/10 bg-black/25 p-4 space-y-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <h4 className="text-[10px] uppercase tracking-[0.2em] text-white/70 font-semibold">Adjust Gift Card</h4>
+                        <p className="text-[9px] text-white/30">Update balance, email customer, or disable a gift card.</p>
+                      </div>
+                      <button type="button" onClick={() => setEditingGiftCard(null)} className="text-[9px] uppercase tracking-widest text-white/50 hover:text-white">Cancel</button>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                      <div className="bg-white/5 rounded px-3 py-2 text-[10px] text-white">Card: {String(editingGiftCard.cardNumber).replace(/(\d{4})(?=\d)/g, '$1 ')}</div>
+                      <input value={editingGiftCard.customerEmail} onChange={(e) => setEditingGiftCard(prev => prev ? { ...prev, customerEmail: e.target.value } : prev)} placeholder="Customer email" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={editingGiftCard.balance} onChange={(e) => setEditingGiftCard(prev => prev ? { ...prev, balance: e.target.value } : prev)} placeholder="New balance" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                    </div>
+                    <textarea value={editingGiftCard.note} onChange={(e) => setEditingGiftCard(prev => prev ? { ...prev, note: e.target.value } : prev)} placeholder="Adjustment note or email message" className="min-h-24 w-full bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={() => updateGiftCard()} className="bg-white text-black rounded px-4 py-2 text-[9px] uppercase tracking-widest font-bold">Save Changes</button>
+                      <button type="button" onClick={() => setEditingGiftCard(null)} className="bg-white/5 text-white rounded px-4 py-2 text-[9px] uppercase tracking-widest">Cancel</button>
+                    </div>
+                  </div>
+                )}
               </div>
             </motion.div>
           )}
@@ -2589,9 +2738,17 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       <input value={draftOrderForm.customerName} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, customerName: e.target.value }))} placeholder="Customer name" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <input value={draftOrderForm.customerEmail} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, customerEmail: e.target.value }))} placeholder="Customer email" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <textarea value={draftOrderForm.itemsText} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, itemsText: e.target.value }))} placeholder="Item | Qty | Price | Size | Color" className="md:col-span-2 min-h-24 bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={draftOrderForm.shippingAddressLine1} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingAddressLine1: e.target.value }))} placeholder="Shipping street address" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={draftOrderForm.shippingCity} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingCity: e.target.value }))} placeholder="Shipping city" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={draftOrderForm.shippingState} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingState: e.target.value }))} placeholder="Shipping province / state" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={draftOrderForm.shippingPostal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingPostal: e.target.value }))} placeholder="Shipping postal / ZIP" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={draftOrderForm.shippingCountry} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingCountry: e.target.value }))} placeholder="Shipping country" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <input value={draftOrderForm.shippingTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingTotal: e.target.value }))} placeholder="Shipping" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <input value={draftOrderForm.discountTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, discountTotal: e.target.value }))} placeholder="Discount" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                      <input value={draftOrderForm.taxTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, taxTotal: e.target.value }))} placeholder="Tax" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <div className="p-3 rounded border border-white/10 bg-white/5 text-white text-xs">
+                        <div className="font-semibold uppercase tracking-[0.2em] mb-2">Tax ({draftTaxInfo.label})</div>
+                        <div className="text-[11px] font-medium">${draftTaxTotal.toFixed(2)} CAD</div>
+                      </div>
                       <button onClick={createDraftOrder} className="bg-white text-black rounded px-4 py-2 text-[9px] uppercase tracking-widest font-bold cursor-pointer">Create Draft</button>
                     </div>
                   )}
