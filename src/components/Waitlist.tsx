@@ -56,9 +56,9 @@ export default function Waitlist() {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<{ type: 'idle' | 'loading' | 'success' | 'error'; message: string }>({ type: 'idle', message: '' });
 
-  // Target date: September 30, 2026
+  // Target date: July 30, 2026
   useEffect(() => {
-    const targetDate = new Date('2026-09-30T00:00:00');
+    const targetDate = new Date('2026-07-30T00:00:00');
 
     const timer = setInterval(() => {
       const now = new Date().getTime();
