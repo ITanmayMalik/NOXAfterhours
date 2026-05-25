@@ -122,6 +122,16 @@ const DEFAULT_FAQS = [
   { id: 'faq-contact', question: 'Who do I contact for order help?', answer: 'Email info@noxafterhours.com with your order number, account email, and a short description of the issue so support can review it faster.' }
 ];
 
+type InstagramFeedPost = {
+  id: string;
+  caption?: string;
+  mediaType: string;
+  mediaUrl: string;
+  thumbnailUrl?: string;
+  permalink: string;
+  timestamp?: string;
+};
+
 export default function Storefront() {
   const { currency, formatCurrency } = useCurrency();
   const [products, setProducts] = useState<Product[]>([]);
@@ -133,6 +143,7 @@ export default function Storefront() {
   const [checkoutAuthReady, setCheckoutAuthReady] = useState(false);
   const [checkoutAccountPromptOpen, setCheckoutAccountPromptOpen] = useState(false);
   const [loadHomeCategoryImages, setLoadHomeCategoryImages] = useState(false);
+  const [instagramPosts, setInstagramPosts] = useState<InstagramFeedPost[]>([]);
 
   // Newsletter State
   const [newsletterEmail, setNewsletterEmail] = useState('');
@@ -215,6 +226,30 @@ export default function Storefront() {
       setContactStatus({ type: 'error', message: error instanceof Error ? error.message : 'A network error occurred. Please try again later.' });
     }
   };
+
+  useEffect(() => {
+    let active = true;
+
+    const loadInstagramFeed = async () => {
+      try {
+        const response = await fetch(getApiUrl('/instagram/feed'), {
+          headers: { Accept: 'application/json' }
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!active || !response.ok || !Array.isArray(payload?.posts)) return;
+        setInstagramPosts(payload.posts);
+      } catch (error) {
+        console.error('Instagram feed load failed:', error);
+      }
+    };
+
+    loadInstagramFeed();
+    const timer = window.setInterval(loadInstagramFeed, 30 * 1000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
 
   // Real-path router system
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
@@ -334,7 +369,7 @@ export default function Storefront() {
   const [filterDrop, setFilterDrop] = useState<string>('all');
   const [filterPriceRange, setFilterPriceRange] = useState<number>(300);
   const [filterStatus, setFilterStatus] = useState<string>('all'); // 'all', 'featured', 'sale', 'new'
-  const [sortBy, setSortBy] = useState<string>('newest'); // 'newest', 'price-low', 'price-high', 'best-seller'
+  const [sortBy, setSortBy] = useState<string>('newest'); // 'newest', 'price-low', 'price-high', 'best-seller', 'drop-name'
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
   // Cart operations
@@ -842,6 +877,13 @@ export default function Storefront() {
       });
     } else if (sortBy === 'best-seller') {
       list.sort((a, b) => (b.inventory_sold ?? 0) - (a.inventory_sold ?? 0));
+    } else if (sortBy === 'drop-name') {
+      const dropNameById = new Map(collections.map(drop => [drop.id, drop.name]));
+      list.sort((a, b) => {
+        const dropA = (a.dropName || dropNameById.get(a.dropId || '') || '').toLowerCase();
+        const dropB = (b.dropName || dropNameById.get(b.dropId || '') || '').toLowerCase();
+        return dropA.localeCompare(dropB) || a.name.localeCompare(b.name);
+      });
     } else if (sortBy === 'newest') {
       list.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     }
@@ -1271,8 +1313,32 @@ export default function Storefront() {
                 <span className="font-sans text-[9px] tracking-[0.3em] uppercase">@noxafterhour</span>
               </div>
               <div className="flex gap-3 overflow-x-auto pb-3 snap-x snap-mandatory">
-                {activeProducts.flatMap((product) =>
-                  (product.images?.length ? product.images : []).map((image, imageIndex) => (
+                {instagramPosts.length > 0 ? (
+                  instagramPosts.map((post) => {
+                    const image = post.mediaType === 'VIDEO' ? post.thumbnailUrl || post.mediaUrl : post.mediaUrl;
+                    return (
+                      <a
+                        key={post.id}
+                        href={post.permalink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="h-44 w-44 sm:h-56 sm:w-56 shrink-0 snap-start rounded border border-white/5 bg-[#090909] overflow-hidden cursor-pointer group"
+                        aria-label="Open NOX Afterhours Instagram post"
+                      >
+                        <img
+                          src={image}
+                          alt={post.caption || '@noxafterhour Instagram post'}
+                          className="h-full w-full object-cover opacity-80 group-hover:opacity-100 transition"
+                          loading="lazy"
+                          decoding="async"
+                          referrerPolicy="no-referrer"
+                        />
+                      </a>
+                    );
+                  })
+                ) : (
+                  activeProducts.flatMap((product) =>
+                    (product.images?.length ? product.images : []).map((image, imageIndex) => (
                     <button
                       key={`${product.id}-${imageIndex}-${image}`}
                       type="button"
@@ -1289,7 +1355,8 @@ export default function Storefront() {
                         referrerPolicy="no-referrer"
                       />
                     </button>
-                  ))
+                    ))
+                  )
                 )}
               </div>
               <a
@@ -2673,6 +2740,7 @@ export default function Storefront() {
                   <option value="newest">Newest</option>
                   <option value="price-low">Price: Low to High</option>
                   <option value="price-high">Price: High to Low</option>
+                  <option value="drop-name">Drop Name</option>
                   <option value="best-seller">Best Sellers</option>
                 </select>
               </div>
