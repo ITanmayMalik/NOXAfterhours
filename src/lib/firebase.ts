@@ -12,7 +12,6 @@ const firebaseConfig = {
   storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET || firebaseConfigFile.storageBucket,
   messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID || firebaseConfigFile.messagingSenderId,
   appId: env.VITE_FIREBASE_APP_ID || firebaseConfigFile.appId,
-  measurementId: env.VITE_FIREBASE_MEASUREMENT_ID || firebaseConfigFile.measurementId,
   firestoreDatabaseId: env.VITE_FIREBASE_FIRESTORE_DATABASE_ID || firebaseConfigFile.firestoreDatabaseId,
 };
 

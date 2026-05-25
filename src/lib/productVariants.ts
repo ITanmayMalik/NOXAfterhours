@@ -4,7 +4,7 @@ export function variantKey(size = 'OS', color = 'Default') {
   return `${size || 'OS'}__${color || 'Default'}`;
 }
 
-export function getVariantStock(product: Product, size?: string, color?: string) {
+export function getVariantStock(product: Product) {
   return Number(product.inventory || 0);
 }
 
@@ -12,7 +12,7 @@ export function getTotalStock(product: Product) {
   return Number(product.inventory || 0);
 }
 
-export function isLowStock(product: Product, size?: string, color?: string) {
-  const stock = getVariantStock(product, size, color);
+export function isLowStock(product: Product) {
+  const stock = getVariantStock(product);
   return stock > 0 && stock <= 3;
 }

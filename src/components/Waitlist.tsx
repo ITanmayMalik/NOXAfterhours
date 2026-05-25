@@ -270,7 +270,7 @@ export default function Waitlist() {
         <nav className="flex flex-wrap justify-center gap-x-6 gap-y-3 font-mono text-[9px] uppercase tracking-[0.22em] text-white/35">
           <a href="/waitlist/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</a>
           <a href="/waitlist/terms-of-service" className="hover:text-white transition-colors">Terms of Service</a>
-          <a href="/waitlist/shipping-policy" className="hover:text-white transition-colors">Shipping & Returns Policy</a>
+          <a href="/waitlist/shipping-policy" className="hover:text-white transition-colors">Shipping Policy</a>
           <a href="/waitlist/cookie-notice" className="hover:text-white transition-colors">Cookie Notice</a>
         </nav>
 

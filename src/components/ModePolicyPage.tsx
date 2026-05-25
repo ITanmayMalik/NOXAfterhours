@@ -19,7 +19,7 @@ const POLICY_META: Record<PolicyKey, { title: string; subtitle: string }> = {
     subtitle: 'The basic rules for using NOX. Afterhours launch pages, restock lists, and customer signups.'
   },
   'shipping-policy': {
-    title: 'Shipping & Returns Policy',
+    title: 'Shipping Policy',
     subtitle: 'What to expect once clothing is available to order, ship, return, or exchange.'
   },
   'cookie-notice': {
@@ -145,7 +145,7 @@ export default function ModePolicyPage({ mode, policy }: ModePolicyPageProps) {
           <nav className="flex flex-wrap gap-x-6 gap-y-3 font-mono text-[9px] uppercase tracking-[0.22em] text-white/40">
             <a href={`${modeCopy.basePath}/privacy-policy`} className="hover:text-white">Privacy Policy</a>
             <a href={`${modeCopy.basePath}/terms-of-service`} className="hover:text-white">Terms of Service</a>
-            <a href={`${modeCopy.basePath}/shipping-policy`} className="hover:text-white">Shipping & Returns Policy</a>
+            <a href={`${modeCopy.basePath}/shipping-policy`} className="hover:text-white">Shipping Policy</a>
             <a href={`${modeCopy.basePath}/cookie-notice`} className="hover:text-white">Cookie Notice</a>
           </nav>
           <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-white/25">

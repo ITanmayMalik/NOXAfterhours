@@ -286,7 +286,7 @@ export default function Storefront() {
     const first = parts[0];
     if (first === 'shop') return 'shop';
     if (first === 'sale') return 'shop-sale';
-    if (first === 'account' || first === 'login' || first === 'register') return 'account';
+    if (first === 'account') return 'account';
     if (first === 'product') return 'product-detail';
     if (first === 'category' && parts[1]) return `category-${parts[1]}`;
     if (first === 'collections') {
@@ -300,7 +300,6 @@ export default function Storefront() {
     if (first === 'contact') return 'contact';
     if (first === 'faq') return 'faq';
     if (first === 'shipping-policy') return 'shipping-policy';
-    if (first === 'return-policy') return 'return-policy';
     if (first === 'refund-policy') return 'refund-policy';
     if (first === 'privacy-policy') return 'privacy-policy';
     if (first === 'terms-of-service') return 'terms-of-service';
@@ -344,11 +343,9 @@ export default function Storefront() {
     else if (view === 'checkout') navigateTo('/checkout');
     else if (view === 'cart') navigateTo('/cart');
     else if (view === 'wishlist') navigateTo('/wishlist');
-    else if (view === 'about') navigateTo('/faq');
     else if (view === 'shop-sale') navigateTo('/sale');
     else if (view === 'account') navigateTo('/account');
     else if (view === 'shipping-policy') navigateTo('/shipping-policy');
-    else if (view === 'return-policy') navigateTo('/return-policy');
     else if (view === 'refund-policy') navigateTo('/refund-policy');
     else if (view === 'privacy-policy') navigateTo('/privacy-policy');
     else if (view === 'terms-of-service') navigateTo('/terms-of-service');
@@ -415,7 +412,7 @@ export default function Storefront() {
         map.set(key, { ...item });
         return;
       }
-      const maxInv = getVariantStock(item.product, item.size, item.color) || getVariantStock(existing.product, existing.size, existing.color) || 99;
+      const maxInv = getVariantStock(item.product) || getVariantStock(existing.product) || 99;
       existing.quantity = Math.min(
         mode === 'max' ? Math.max(existing.quantity, item.quantity) : existing.quantity + item.quantity,
         maxInv
@@ -745,7 +742,7 @@ export default function Storefront() {
   };
 
   const addToCart = (product: Product, size: string, color: string) => {
-    const stock = getVariantStock(product, size, color);
+    const stock = getVariantStock(product);
     if (product.isOutOfStock || stock <= 0) return;
 
     const existingId = cart.findIndex(
@@ -1045,8 +1042,7 @@ export default function Storefront() {
         {(() => {
           const shopItemUrls = activeProducts.map(p => pageUrl(`/product/${p.slug || p.id}`));
           const policyDescriptions: Record<string, { title: string; description: string; path: string }> = {
-            'shipping-policy': { title: 'Shipping & Returns Policy | NOX AFTERHOURS', description: 'NOX AFTERHOURS shipping and returns policy with $25 CAD flat-rate shipping, fulfillment details, delivery expectations, and clothing return conditions.', path: '/shipping-policy' },
-            'return-policy': { title: 'Return Policy | NOX AFTERHOURS', description: 'Review the NOX AFTERHOURS return policy for defective items, approval requirements, and return timelines.', path: '/return-policy' },
+            'shipping-policy': { title: 'Shipping Policy | NOX AFTERHOURS', description: 'NOX AFTERHOURS shipping policy with $25 CAD flat-rate shipping, fulfillment details, delivery expectations, and clothing order support.', path: '/shipping-policy' },
             'refund-policy': { title: 'Refund Policy | NOX AFTERHOURS', description: 'NOX AFTERHOURS refund policy covering payment credits, refund eligibility, and post-purchase support.', path: '/refund-policy' },
             'privacy-policy': { title: 'Privacy Policy | NOX AFTERHOURS', description: 'Read how NOX AFTERHOURS handles customer account, order, checkout, and contact information.', path: '/privacy-policy' },
             'terms-of-service': { title: 'Terms of Service | NOX AFTERHOURS', description: 'NOX AFTERHOURS terms of service for shopping, product availability, limited drops, accounts, and site use.', path: '/terms-of-service' },
@@ -1440,7 +1436,7 @@ export default function Storefront() {
               const colorOptions = productToRender.colors || [];
               const needsSize = sizeOptions.length > 0;
               const needsColor = colorOptions.length > 0;
-              const selectedStock = getVariantStock(productToRender, chosenSize || 'OS', chosenColor || 'Default');
+              const selectedStock = getVariantStock(productToRender);
               const totalStock = getTotalStock(productToRender);
               const canAddProductToCart =
                 !productToRender.isOutOfStock &&
@@ -1582,7 +1578,7 @@ export default function Storefront() {
 
                     <div className="text-[8.5px] font-sans tracking-widest text-white/30 uppercase mt-2 space-y-1">
                       <div>Availability: {(productToRender.isOutOfStock || totalStock <= 0) ? 'OUT OF STOCK' : selectedStock > 0 ? 'IN STOCK' : 'SELECTED VARIANT SOLD OUT'}</div>
-                      {isLowStock(productToRender, chosenSize || 'OS', chosenColor || 'Default') && (
+                      {isLowStock(productToRender) && (
                         <div className="text-[#d6cbbc]">Only {selectedStock} left in this size/color.</div>
                       )}
                       {productToRender.stockLabel && (
@@ -1989,23 +1985,21 @@ export default function Storefront() {
               </>
             )}
           </div>
-        ) : ['shipping-policy', 'return-policy', 'refund-policy', 'privacy-policy', 'terms-of-service', 'cookie-notice', 'faq'].includes(currentView) ? (
+        ) : ['shipping-policy', 'refund-policy', 'privacy-policy', 'terms-of-service', 'cookie-notice', 'faq'].includes(currentView) ? (
           /* DEDICATED INFO/POLICY INLINE ROUTE PAGES */
           <div className="max-w-7xl mx-auto px-6 py-12 text-left font-sans animate-fade-in">
             {/* Header section with brand watermark */}
             <div className="border-b border-white/5 pb-6 mb-10">
               <span className="text-[9px] tracking-[0.25em] text-[#d6cbbc]/60 uppercase block font-mono font-semibold">NOX AFTERHOURS CUSTOMER CARE</span>
               <h1 className="font-display font-light text-3xl uppercase tracking-wider text-white mt-1">
-                {currentView === 'shipping-policy' ? 'SHIPPING & RETURNS POLICY' :
-                 currentView === 'return-policy' ? 'RETURN POLICY' :
+                {currentView === 'shipping-policy' ? 'SHIPPING POLICY' :
                  currentView === 'refund-policy' ? 'REFUND POLICY' :
                  currentView === 'privacy-policy' ? 'PRIVACY POLICY' :
                  currentView === 'terms-of-service' ? 'TERMS OF SERVICE' :
                  currentView === 'cookie-notice' ? 'COOKIE NOTICE' : 'FAQ'}
               </h1>
               <p className="text-[10px] uppercase tracking-wider text-white/40 block mt-2 font-mono">
-                {currentView === 'shipping-policy' ? 'Clear expectations for shipping, delivery timing, returns, and clothing order support.' :
-                 currentView === 'return-policy' ? 'What qualifies for a return, how to request one, and what condition items need to be in.' :
+                {currentView === 'shipping-policy' ? 'Clear expectations for shipping, delivery timing, and clothing order support.' :
                  currentView === 'refund-policy' ? 'How eligible refunds are reviewed, approved, and sent back to your payment method.' :
                  currentView === 'privacy-policy' ? 'How we collect, use, and protect the information needed to run your order and account.' :
                  currentView === 'terms-of-service' ? 'The terms that keep purchases, accounts, and site use clear for everyone.' :
@@ -2022,7 +2016,7 @@ export default function Storefront() {
                   {[
                     { label: 'PRIVACY POLICY', view: 'privacy-policy', desc: 'How customer data is handled' },
                     { label: 'TERMS OF SERVICE', view: 'terms-of-service', desc: 'The rules for shopping with us' },
-                    { label: 'SHIPPING & RETURNS', view: 'shipping-policy', desc: 'Delivery, returns, and support' },
+                    { label: 'SHIPPING POLICY', view: 'shipping-policy', desc: 'Delivery timing and support' },
                     { label: 'COOKIE NOTICE', view: 'cookie-notice', desc: 'Checkout, analytics, and ads' },
                     { label: 'FAQ', view: 'faq', desc: 'Quick answers before you order' },
                   ].map((item) => {
@@ -2127,79 +2121,6 @@ export default function Storefront() {
                     <div className="pt-4 border-t border-white/5">
                       <p className="text-white/40 font-mono text-[8.5px] uppercase tracking-widest font-bold">Contact Information</p>
                       <p className="text-neutral-400 mt-2 font-sans normal-case">If you have questions about an order, shipment, or return request, email <span className="text-white select-all">info@noxafterhours.com</span>.</p>
-                    </div>
-                  </div>
-                )}
-
-                {currentView === 'return-policy' && (
-                  <div className="space-y-6 text-[11px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
-                    <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
-
-                    <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">1. Return Window</p>
-                      <p className="mt-2 text-neutral-300">
-                        Return requests must be made within <strong>14 days of delivery</strong>. Requests made after this 14-day window will not be accepted or processed under any circumstances.
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">2. Return Eligibility</p>
-                      <p className="mt-2 text-neutral-300">
-                        Returns are only accepted if:
-                      </p>
-                      <ul className="list-disc pl-5 mt-2 space-y-1.5 text-neutral-300">
-                        <li>The item is defective upon arrival.</li>
-                        <li>The wrong item was packaged and sent.</li>
-                        <li>The wrong size was sent by NOX. Afterhours.</li>
-                      </ul>
-                      <p className="text-red-400 font-bold font-mono text-[9.5px] uppercase tracking-wider mt-5">We do not accept returns for:</p>
-                      <ul className="list-disc pl-5 mt-1.5 space-y-1 text-red-300/80">
-                        <li>Change of mind, buyer's remorse, or personal styling preference.</li>
-                        <li>Customer ordering the wrong size or wrong item at checkout.</li>
-                        <li>Carrier shipping delays or missed logistics events.</li>
-                        <li>Items purchased on sale, with promotional discount codes, or marked as final sale.</li>
-                        <li>Gift cards.</li>
-                        <li>Worn, washed, altered, or customer-damaged garments.</li>
-                      </ul>
-                    </div>
-
-                    <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">3. Customer Responsibility for Return Shipping</p>
-                      <p className="mt-2 text-neutral-300">
-                        All approved returns must be shipped back at the <strong>customer's expense</strong>. NOX. Afterhours does not cover return shipping costs or provide complimentary return address labels. Original shipping fees are completely non-refundable unless otherwise required by law.
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">4. Item Condition</p>
-                      <p className="mt-2 text-neutral-300">
-                        To qualify for a return or exchange, the item must be unworn, unwashed, unaltered, free from stains, cosmetics, deodorant marks, odors, pet hair, or customer-caused damage. It must be returned in its original condition and packaging where possible. Items that do not meet these conditions may be rejected upon arrival.
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">5. Proof Required</p>
-                      <p className="mt-2 text-neutral-300">
-                        To request a return, customers must provide proof of the issue. This must include:
-                      </p>
-                      <ul className="list-disc pl-5 mt-2 space-y-1.5 text-neutral-300">
-                        <li>Your original order identifier number.</li>
-                        <li>Full name utilized on the order checkout.</li>
-                        <li>Clear, high-quality photos of the defective item or incorrect size received.</li>
-                        <li>Photo of the packing slip if available.</li>
-                      </ul>
-                    </div>
-
-                    <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">6. Return Approvals</p>
-                      <p className="mt-2 text-neutral-300">
-                        All returns must be explicitly approved by NOX. Afterhours before being sent back. Items sent back without authorization and tracking confirmation will not be accepted or refunded.
-                      </p>
-                    </div>
-
-                    <div className="pt-4 border-t border-white/5">
-                      <p className="text-white/40 font-mono text-[8.5px] uppercase tracking-widest font-bold">How to Initiate a Request</p>
-                      <p className="text-neutral-400 mt-2 font-sans normal-case">Email <span className="text-white select-all">info@noxafterhours.com</span> with your order number, account email, and clear photos if the item arrived damaged or incorrect.</p>
                     </div>
                   </div>
                 )}
@@ -2543,29 +2464,6 @@ export default function Storefront() {
               })}
             </div>
           </div>
-        ) : currentView === 'about' ? (
-          /* ABOUT PAGE */
-          <div className="max-w-4xl mx-auto px-6 py-16 space-y-12 text-left font-sans">
-            <div className="border-b border-white/5 pb-4">
-              <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block font-semibold">The label</span>
-              <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">ABOUT NOX</h2>
-            </div>
-
-            <div className="space-y-6 text-[10.5px] leading-relaxed uppercase tracking-wider text-white/50">
-              <p className="text-white font-semibold">1. Why NOX. Afterhours exists</p>
-              <p>
-                NOX. Afterhours is built around the clothes people actually reach for after the day is supposed to be over: heavier layers, clean graphics, and pieces that work in regular rotation.
-              </p>
-              <p className="text-white font-semibold">2. Fit, fabric, and feeling</p>
-              <p>
-                We care about weight, proportion, and wearability. Every product page should help you understand the piece clearly before it lands in your cart.
-              </p>
-              <p className="text-white font-semibold">3. Small drops, less noise</p>
-              <p>
-                Drops are kept focused so the brand can grow with intention. When something sells out, it may not return the same way again.
-              </p>
-            </div>
-          </div>
         ) : currentView === 'contact' ? (
           /* CONTACT PAGE */
           <div className="max-w-2xl mx-auto px-6 py-16 space-y-8 text-left font-sans">
@@ -2906,7 +2804,8 @@ export default function Storefront() {
               <a href="/account" onClick={(e) => { e.preventDefault(); setView('account'); }} className="hover:text-white cursor-pointer text-left pl-0">Account</a>
               <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); setView('privacy-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Privacy Policy</a>
               <a href="/terms-of-service" onClick={(e) => { e.preventDefault(); setView('terms-of-service'); }} className="hover:text-white cursor-pointer text-left pl-0">Terms of Service</a>
-              <a href="/shipping-policy" onClick={(e) => { e.preventDefault(); setView('shipping-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Shipping & Returns Policy</a>
+              <a href="/shipping-policy" onClick={(e) => { e.preventDefault(); setView('shipping-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Shipping Policy</a>
+              <a href="/refund-policy" onClick={(e) => { e.preventDefault(); setView('refund-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Refund Policy</a>
               <a href="/cookie-notice" onClick={(e) => { e.preventDefault(); setView('cookie-notice'); }} className="hover:text-white cursor-pointer text-left pl-0">Cookie Notice</a>
               <a href="/faq" onClick={(e) => { e.preventDefault(); setView('faq'); }} className="hover:text-white cursor-pointer text-left pl-0">FAQ</a>
             </div>

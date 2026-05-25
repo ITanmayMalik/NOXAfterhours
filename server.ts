@@ -826,7 +826,6 @@ const baseSitemapUrls = [
   sitemapUrl('https://www.noxafterhours.com/contact', 'monthly', '0.6'),
   sitemapUrl('https://www.noxafterhours.com/account', 'monthly', '0.5'),
   sitemapUrl('https://www.noxafterhours.com/shipping-policy', 'monthly', '0.4'),
-  sitemapUrl('https://www.noxafterhours.com/return-policy', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/refund-policy', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/privacy-policy', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/terms-of-service', 'monthly', '0.4'),

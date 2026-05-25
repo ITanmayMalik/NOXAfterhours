@@ -64,7 +64,6 @@ export default function Navbar({
     if (view === 'home') navigateTo('/');
     else if (view === 'shop') navigateTo('/shop');
     else if (view === 'collections') navigateTo('/collections');
-    else if (view === 'faq') navigateTo('/faq');
     else if (view === 'contact') navigateTo('/contact');
     else if (view === 'shop-sale') navigateTo('/sale');
     else if (view === 'account') navigateTo('/account');

@@ -5,6 +5,5 @@
   "authDomain": "noxprojects.firebaseapp.com",
   "firestoreDatabaseId": "ai-studio-513aae5b-8ef3-40e7-9dc8-611a199f487f",
   "storageBucket": "noxprojects.firebasestorage.app",
-  "messagingSenderId": "507661575114",
-  "measurementId": ""
+  "messagingSenderId": "507661575114"
 }
