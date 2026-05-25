@@ -71,6 +71,11 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://www.noxafterhours.com/gift-card-balance</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
     <loc>https://www.noxafterhours.com/account</loc>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>

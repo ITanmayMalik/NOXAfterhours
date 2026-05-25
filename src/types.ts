@@ -111,8 +111,21 @@ export interface Order {
   shippingTotal: number;
   taxTotal: number;
   total: number;
-  paymentStatus: 'pending' | 'paid' | 'failed' | 'refunded';
-  fulfillmentStatus: 'unfulfilled' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  paymentStatus: 'pending' | 'paid' | 'failed' | 'partially_refunded' | 'refunded';
+  fulfillmentStatus: 'draft' | 'unfulfilled' | 'on_hold' | 'partially_fulfilled' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  orderType?: 'checkout' | 'draft' | 'manual';
+  invoiceStatus?: 'draft' | 'sent' | 'paid' | 'cancelled';
+  invoiceUrl?: string;
+  amountRefunded?: number;
+  refundableAmount?: number;
+  stripeRefundIds?: string[];
+  stripeRiskLevel?: string;
+  stripeRiskScore?: number;
+  stripeRiskReason?: string;
+  stripeChargeId?: string;
+  adminNotes?: string;
+  fulfillmentHoldReason?: string;
+  partiallyFulfilledQuantity?: number;
   statusTimeline?: Array<{
     status: string;
     label: string;
@@ -137,6 +150,21 @@ export interface Customer {
   emailConsent?: boolean;
   marketingConsent?: boolean;
   savedCart?: any[];
+}
+
+export interface GiftCardCredit {
+  id?: string;
+  code: string;
+  cardNumber?: string;
+  cardLast4?: string;
+  expiresAt?: string;
+  customerEmail?: string;
+  initialValue: number;
+  balance: number;
+  status: 'active' | 'disabled' | 'redeemed' | 'expired';
+  note?: string;
+  createdAt: any;
+  updatedAt: any;
 }
 
 export interface AdminUser {

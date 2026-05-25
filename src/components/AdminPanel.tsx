@@ -22,7 +22,7 @@ import {
 } from 'recharts';
 import { 
   Product, Category, Discount, Order, 
-  Customer, SiteSettings, Collection, FAQ, ReturnRequest
+  Customer, SiteSettings, Collection, FAQ, ReturnRequest, GiftCardCredit
 } from '../types';
 import { getApiUrl } from '../lib/api';
 import { getTotalStock } from '../lib/productVariants';
@@ -167,6 +167,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [orders, setOrders] = useState<Order[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [returnRequests, setReturnRequests] = useState<ReturnRequest[]>([]);
+  const [giftCredits, setGiftCredits] = useState<GiftCardCredit[]>([]);
   const [admins, setAdmins] = useState<any[]>([]);
   
   const [waitlistUsers, setWaitlistUsers] = useState<any[]>([]);
@@ -224,6 +225,21 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
   const [viewingOrder, setViewingOrder] = useState<Order | null>(null);
   const [trackingNumberForm, setTrackingNumberForm] = useState({ number: '', carrier: '' });
+  const [refundForm, setRefundForm] = useState({ amount: '', reason: 'requested_by_customer', adminNote: '' });
+  const [orderEditForm, setOrderEditForm] = useState({ fulfillmentStatus: '', paymentStatus: '', adminNotes: '', fulfillmentHoldReason: '', partiallyFulfilledQuantity: '' });
+  const [draftOrderOpen, setDraftOrderOpen] = useState(false);
+  const [giftCreditOpen, setGiftCreditOpen] = useState(false);
+  const [draftOrderForm, setDraftOrderForm] = useState({
+    customerName: '',
+    customerEmail: '',
+    itemsText: 'Hoodie | 1 | 75 | M | Black',
+    shippingTotal: '25',
+    discountTotal: '0',
+    taxTotal: '0',
+    adminNotes: ''
+  });
+  const [giftCreditForm, setGiftCreditForm] = useState({ customerEmail: '', amount: '', note: '' });
+  const [lastGiftCard, setLastGiftCard] = useState<{ cardNumber: string; pin: string; expiresAt: string } | null>(null);
   const manualEmailBodyRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Notifications
@@ -476,6 +492,13 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       setReturnRequests(items);
     }, (err) => handleFirestoreError(err, OperationType.LIST, returnsPath));
 
+    const giftCreditsPath = 'giftCredits';
+    const unsubGiftCredits = onSnapshot(query(collection(db, giftCreditsPath), orderBy('createdAt', 'desc')), (snap) => {
+      const items: GiftCardCredit[] = [];
+      snap.forEach(d => items.push({ id: d.id, ...d.data() } as GiftCardCredit));
+      setGiftCredits(items);
+    }, (err) => handleFirestoreError(err, OperationType.LIST, giftCreditsPath));
+
     // 6. Customers list listener
     const cuPath = 'customers';
     const unsubCustomers = onSnapshot(query(collection(db, cuPath), orderBy('createdAt', 'desc')), (snap) => {
@@ -571,6 +594,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       unsubDiscounts();
       unsubOrders();
       unsubReturns();
+      unsubGiftCredits();
       unsubCustomers();
       unsubAdmins();
       unsubCollections();
@@ -1071,6 +1095,114 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     }
   };
 
+  const parseDraftItems = () => draftOrderForm.itemsText
+    .split('\n')
+    .map(line => line.trim())
+    .filter(Boolean)
+    .map((line, index) => {
+      const [name, quantity, price, size, color, productId, slug, image] = line.split('|').map(part => part.trim());
+      return {
+        name: name || `Manual item ${index + 1}`,
+        quantity: Number(quantity || 1),
+        price: Number(price || 0),
+        size: size || '',
+        color: color || '',
+        productId: productId || 'manual-item',
+        slug: slug || '',
+        image: image || ''
+      };
+    });
+
+  const createDraftOrder = async () => {
+    try {
+      const result = await postAdminJson('/admin/draft-orders', {
+        customerName: draftOrderForm.customerName,
+        customerEmail: draftOrderForm.customerEmail,
+        items: parseDraftItems(),
+        shippingTotal: Number(draftOrderForm.shippingTotal || 0),
+        discountTotal: Number(draftOrderForm.discountTotal || 0),
+        taxTotal: Number(draftOrderForm.taxTotal || 0),
+        adminNotes: draftOrderForm.adminNotes
+      });
+      triggerToast(`Draft order ${result.orderNumber} created.`);
+      setDraftOrderOpen(false);
+    } catch (err: any) {
+      triggerToast(err.message || 'Failed to create draft order.', 'error');
+    }
+  };
+
+  const sendInvoice = async (orderId: string) => {
+    try {
+      const result = await postAdminJson(`/admin/orders/${orderId}/send-invoice`, {});
+      triggerToast(result.invoiceUrl ? 'Stripe invoice link sent to customer.' : 'Invoice sent.');
+    } catch (err: any) {
+      triggerToast(err.message || 'Failed to send invoice.', 'error');
+    }
+  };
+
+  const createStripeRefund = async (orderId: string) => {
+    try {
+      const result = await postAdminJson(`/admin/orders/${orderId}/stripe-refund`, {
+        amount: Number(refundForm.amount || 0),
+        reason: refundForm.reason,
+        adminNote: refundForm.adminNote
+      });
+      triggerToast(`Stripe refund created. Status: ${result.paymentStatus}.`);
+      setRefundForm({ amount: '', reason: 'requested_by_customer', adminNote: '' });
+      setViewingOrder(prev => prev ? { ...prev, paymentStatus: result.paymentStatus, amountRefunded: result.amountRefunded } : null);
+    } catch (err: any) {
+      triggerToast(err.message || 'Failed to create Stripe refund.', 'error');
+    }
+  };
+
+  const refreshStripeRisk = async (orderId: string) => {
+    try {
+      const result = await postAdminJson(`/admin/orders/${orderId}/risk-refresh`, {});
+      triggerToast('Stripe fraud/risk details refreshed.');
+      setViewingOrder(prev => prev ? { ...prev, ...result.risk } : null);
+    } catch (err: any) {
+      triggerToast(err.message || 'Failed to refresh risk details.', 'error');
+    }
+  };
+
+  const saveOrderEdits = async (orderId: string) => {
+    try {
+      await postAdminJson(`/admin/orders/${orderId}/edit`, {
+        fulfillmentStatus: orderEditForm.fulfillmentStatus,
+        paymentStatus: orderEditForm.paymentStatus,
+        adminNotes: orderEditForm.adminNotes,
+        fulfillmentHoldReason: orderEditForm.fulfillmentHoldReason,
+        partiallyFulfilledQuantity: Number(orderEditForm.partiallyFulfilledQuantity || 0)
+      });
+      triggerToast('Order edits saved.');
+      setViewingOrder(prev => prev ? {
+        ...prev,
+        fulfillmentStatus: orderEditForm.fulfillmentStatus as any,
+        paymentStatus: orderEditForm.paymentStatus as any,
+        adminNotes: orderEditForm.adminNotes,
+        fulfillmentHoldReason: orderEditForm.fulfillmentHoldReason,
+        partiallyFulfilledQuantity: Number(orderEditForm.partiallyFulfilledQuantity || 0)
+      } : null);
+    } catch (err: any) {
+      triggerToast(err.message || 'Failed to save order edits.', 'error');
+    }
+  };
+
+  const createGiftCredit = async () => {
+    try {
+      const result = await postAdminJson('/admin/gift-credits', {
+        customerEmail: giftCreditForm.customerEmail,
+        amount: Number(giftCreditForm.amount || 0),
+        note: giftCreditForm.note
+      });
+      setLastGiftCard({ cardNumber: result.cardNumber, pin: result.pin, expiresAt: result.expiresAt });
+      triggerToast(`Gift card ${result.cardNumber} created. Save the PIN now.`);
+      setGiftCreditForm({ customerEmail: '', amount: '', note: '' });
+    } catch (err: any) {
+      triggerToast(err.message || 'Failed to create gift card/store credit.', 'error');
+    }
+  };
+
   const deleteCustomerAccount = (customer: Customer) => {
     showConfirm(
       'Delete customer account',
@@ -1216,7 +1348,12 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     return true;
   };
 
-  const isRevenueOrder = (order: Order) => order.paymentStatus === 'paid';
+  const getOrderNetRevenue = (order: Order) => {
+    if (!['paid', 'partially_refunded'].includes(order.paymentStatus)) return 0;
+    return Math.max(0, Number(order.total || 0) - Number(order.amountRefunded || 0));
+  };
+
+  const isRevenueOrder = (order: Order) => getOrderNetRevenue(order) > 0;
 
   const escapeCsvValue = (value: unknown) => {
     const normalized = value === null || value === undefined ? '' : String(value);
@@ -1273,8 +1410,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
         .join(' | ');
       const orderDate = getOrderDate(order);
       const grossTotal = order.total || 0;
-      const refundedTotal = order.paymentStatus === 'refunded' ? grossTotal : 0;
-      const netRevenue = isRevenueOrder(order) ? grossTotal : 0;
+      const refundedTotal = Number(order.amountRefunded || (order.paymentStatus === 'refunded' ? grossTotal : 0));
+      const netRevenue = getOrderNetRevenue(order);
 
       return [
         order.orderNumber,
@@ -1346,12 +1483,11 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const getRevenueAnalytics = () => {
     const rangedOrders = orders.filter(order => isOrderInDateRange(order, revenueStartDate, revenueEndDate));
     const revenueOrders = rangedOrders.filter(isRevenueOrder);
-    const totalRev = revenueOrders.reduce((sum, o) => sum + (o.total || 0), 0);
+    const totalRev = revenueOrders.reduce((sum, o) => sum + getOrderNetRevenue(o), 0);
     const totalOrdersCount = revenueOrders.length;
-    const refundedOrdersCount = rangedOrders.filter(o => o.paymentStatus === 'refunded').length;
+    const refundedOrdersCount = rangedOrders.filter(o => o.paymentStatus === 'refunded' || o.paymentStatus === 'partially_refunded').length;
     const refundedTotal = rangedOrders
-      .filter(o => o.paymentStatus === 'refunded')
-      .reduce((sum, o) => sum + (o.total || 0), 0);
+      .reduce((sum, o) => sum + Number(o.amountRefunded || (o.paymentStatus === 'refunded' ? o.total || 0 : 0)), 0);
     const avgOrderVal = totalOrdersCount > 0 ? (totalRev / totalOrdersCount) : 0;
     
     // Revenue categories
@@ -1374,17 +1510,18 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     revenueOrders.forEach(o => {
       const oDate = getOrderDate(o);
       if (!oDate) return;
+      const net = getOrderNetRevenue(o);
 
       if (oDate >= today) {
-        revToday += o.total || 0;
+        revToday += net;
         ordersToday += 1;
       }
       if (oDate >= oneWeekAgo) {
-        revWeek += o.total || 0;
+        revWeek += net;
         ordersWeek += 1;
       }
       if (oDate >= oneMonthAgo) {
-        revMonth += o.total || 0;
+        revMonth += net;
         ordersMonth += 1;
       }
     });
@@ -1424,7 +1561,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       
       const key = makeDateKey(oDate);
       if (dailyMap[key]) {
-        dailyMap[key].revenue += o.total || 0;
+        dailyMap[key].revenue += getOrderNetRevenue(o);
         dailyMap[key].orders += 1;
       }
     });
@@ -2320,7 +2457,10 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     className="w-full bg-brand-gray border border-white/5 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none"
                   >
                     <option value="">ALL FULFILLMENT STATUS</option>
+                    <option value="draft">Draft</option>
                     <option value="unfulfilled">Unfulfilled</option>
+                    <option value="on_hold">On Hold</option>
+                    <option value="partially_fulfilled">Partially Fulfilled</option>
                     <option value="processing">Processing</option>
                     <option value="shipped">Shipped</option>
                     <option value="delivered">Delivered</option>
@@ -2355,6 +2495,60 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <Download className="h-4 w-4" />
                     Export CSV
                   </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                <div className="bg-brand-gray border border-white/5 rounded p-4 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                      <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Draft Orders & Invoices</h3>
+                      <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest mt-1">Create a manual order, then send a secure Stripe invoice link.</p>
+                    </div>
+                    <button onClick={() => setDraftOrderOpen(prev => !prev)} className="px-4 py-2 rounded bg-white text-black text-[9px] uppercase tracking-widest font-bold cursor-pointer">
+                      {draftOrderOpen ? 'Close' : 'New Draft'}
+                    </button>
+                  </div>
+                  {draftOrderOpen && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <input value={draftOrderForm.customerName} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, customerName: e.target.value }))} placeholder="Customer name" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={draftOrderForm.customerEmail} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, customerEmail: e.target.value }))} placeholder="Customer email" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <textarea value={draftOrderForm.itemsText} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, itemsText: e.target.value }))} placeholder="Item | Qty | Price | Size | Color" className="md:col-span-2 min-h-24 bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={draftOrderForm.shippingTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingTotal: e.target.value }))} placeholder="Shipping" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={draftOrderForm.discountTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, discountTotal: e.target.value }))} placeholder="Discount" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={draftOrderForm.taxTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, taxTotal: e.target.value }))} placeholder="Tax" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <button onClick={createDraftOrder} className="bg-white text-black rounded px-4 py-2 text-[9px] uppercase tracking-widest font-bold cursor-pointer">Create Draft</button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-brand-gray border border-white/5 rounded p-4 space-y-4">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div>
+                      <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Gift Cards / Store Credit</h3>
+                      <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest mt-1">{giftCredits.length} active credit records. Create manual credit for support cases or gifts.</p>
+                    </div>
+                    <button onClick={() => setGiftCreditOpen(prev => !prev)} className="px-4 py-2 rounded bg-white/5 border border-white/10 text-white text-[9px] uppercase tracking-widest font-bold cursor-pointer">
+                      {giftCreditOpen ? 'Close' : 'New Credit'}
+                    </button>
+                  </div>
+                  {giftCreditOpen && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <input value={giftCreditForm.amount} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="Amount CAD" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={giftCreditForm.customerEmail} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, customerEmail: e.target.value }))} placeholder="Customer email optional" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={giftCreditForm.note} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, note: e.target.value }))} placeholder="Note optional" className="md:col-span-2 bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <button onClick={createGiftCredit} className="md:col-span-2 bg-white text-black rounded px-4 py-2 text-[9px] uppercase tracking-widest font-bold cursor-pointer">Create Gift / Credit</button>
+                      {lastGiftCard && (
+                        <div className="md:col-span-2 rounded border border-amber-400/20 bg-amber-950/10 p-4 text-[10px] uppercase tracking-widest text-amber-100/80 space-y-2">
+                          <p className="text-amber-200 font-bold">Save this now. The PIN is shown one time only.</p>
+                          <p>Card: <span className="select-all text-white">{lastGiftCard.cardNumber.replace(/(\d{4})(?=\d)/g, '$1 ')}</span></p>
+                          <p>PIN: <span className="select-all text-white">{lastGiftCard.pin}</span></p>
+                          <p>EXP: <span className="text-white">{lastGiftCard.expiresAt}</span></p>
+                          <p className="text-white/35">Customers can redeem as: card number + PIN, for example 1234567890123456-123.</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -2434,7 +2628,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                             <span className={`px-2 py-1 rounded-full text-[9px] uppercase tracking-wider font-semibold ${
                               o.paymentStatus === 'paid'
                                 ? 'bg-green-950/30 text-green-400'
-                                : o.paymentStatus === 'refunded'
+                                : o.paymentStatus === 'refunded' || o.paymentStatus === 'partially_refunded'
                                   ? 'bg-amber-950/40 text-amber-300 border border-amber-500/20'
                                   : 'bg-zinc-800 text-zinc-400'
                             }`}>
@@ -2452,6 +2646,14 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                               onClick={() => {
                                 setViewingOrder(o);
                                 setTrackingNumberForm({ number: o.trackingNumber || '', carrier: o.carrier || '' });
+                                setRefundForm({ amount: '', reason: 'requested_by_customer', adminNote: '' });
+                                setOrderEditForm({
+                                  fulfillmentStatus: o.fulfillmentStatus || 'unfulfilled',
+                                  paymentStatus: o.paymentStatus || 'pending',
+                                  adminNotes: o.adminNotes || '',
+                                  fulfillmentHoldReason: o.fulfillmentHoldReason || '',
+                                  partiallyFulfilledQuantity: String(o.partiallyFulfilledQuantity || '')
+                                });
                               }}
                               className="bg-white/5 border border-white/10 hover:bg-white/15 px-3 py-1.5 rounded text-[10px] uppercase tracking-[0.15em] text-white/80 transition cursor-pointer"
                             >
@@ -3926,11 +4128,19 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">Payment update</span>
                     <div className="flex flex-wrap gap-2">
                       <button
-                        onClick={() => updateOrderStatus(viewingOrder.id!, viewingOrder.fulfillmentStatus, 'refunded')}
-                        className={`px-3 py-1 bg-amber-950/20 rounded font-mono text-[9px] uppercase tracking-wider border hover:text-amber-200 transition cursor-pointer ${viewingOrder.paymentStatus === 'refunded' ? 'border-amber-300 text-amber-200 font-bold' : 'border-amber-500/15 text-amber-300/70'}`}
+                        onClick={() => createStripeRefund(viewingOrder.id!)}
+                        className="px-3 py-1 bg-amber-950/20 rounded font-mono text-[9px] uppercase tracking-wider border border-amber-500/20 text-amber-200 hover:border-amber-300 transition cursor-pointer"
                       >
-                        Mark Refunded
+                        Stripe Refund
                       </button>
+                      {viewingOrder.invoiceStatus !== 'paid' && (
+                        <button
+                          onClick={() => sendInvoice(viewingOrder.id!)}
+                          className="px-3 py-1 bg-white text-black rounded font-mono text-[9px] uppercase tracking-wider border border-white transition cursor-pointer font-bold"
+                        >
+                          Send Invoice
+                        </button>
+                      )}
                       {viewingOrder.paymentStatus === 'refunded' && (
                         <button
                           onClick={() => updateOrderStatus(viewingOrder.id!, viewingOrder.fulfillmentStatus, 'paid')}
@@ -3940,6 +4150,26 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                         </button>
                       )}
                     </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2">
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={refundForm.amount}
+                        onChange={(e) => setRefundForm(prev => ({ ...prev, amount: e.target.value }))}
+                        placeholder={`Refund amount (max $${Math.max(0, Number(viewingOrder.total || 0) - Number(viewingOrder.amountRefunded || 0)).toFixed(2)})`}
+                        className="bg-black/70 border border-white/10 rounded px-3 py-2 text-[10px] text-white"
+                      />
+                      <select value={refundForm.reason} onChange={(e) => setRefundForm(prev => ({ ...prev, reason: e.target.value }))} className="bg-black/70 border border-white/10 rounded px-3 py-2 text-[10px] text-white">
+                        <option value="requested_by_customer">Customer Request</option>
+                        <option value="duplicate">Duplicate</option>
+                        <option value="fraudulent">Fraudulent</option>
+                      </select>
+                      <input value={refundForm.adminNote} onChange={(e) => setRefundForm(prev => ({ ...prev, adminNote: e.target.value }))} placeholder="Refund note" className="bg-black/70 border border-white/10 rounded px-3 py-2 text-[10px] text-white" />
+                    </div>
+                    <p className="text-[9px] uppercase tracking-widest text-white/35">
+                      Refunded: ${Number(viewingOrder.amountRefunded || 0).toFixed(2)} / ${Number(viewingOrder.total || 0).toFixed(2)} CAD
+                    </p>
                   </div>
                 </div>
 
@@ -3976,6 +4206,42 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   </div>
                 </div>
 
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-white/5 pt-4">
+                <div className="rounded border border-white/10 bg-black/25 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40">Stripe fraud / risk</span>
+                    <button onClick={() => refreshStripeRisk(viewingOrder.id!)} className="px-3 py-1 rounded bg-white/5 border border-white/10 text-[8px] uppercase tracking-widest text-white/70 cursor-pointer">Refresh</button>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-[10px] uppercase tracking-wider">
+                    <div className="rounded bg-black/40 p-3">
+                      <span className="block text-white/30">Risk Level</span>
+                      <span className="text-white font-bold">{viewingOrder.stripeRiskLevel || 'Not loaded'}</span>
+                    </div>
+                    <div className="rounded bg-black/40 p-3">
+                      <span className="block text-white/30">Risk Score</span>
+                      <span className="text-white font-bold">{viewingOrder.stripeRiskScore ?? 'N/A'}</span>
+                    </div>
+                  </div>
+                  <p className="text-[10px] leading-relaxed text-white/45">{viewingOrder.stripeRiskReason || 'Open Refresh after payment to pull Stripe charge risk indicators.'}</p>
+                </div>
+
+                <div className="rounded border border-white/10 bg-black/25 p-4 space-y-3">
+                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/40">Order editing / partial fulfillment</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <select value={orderEditForm.fulfillmentStatus} onChange={(e) => setOrderEditForm(prev => ({ ...prev, fulfillmentStatus: e.target.value }))} className="bg-black/70 border border-white/10 rounded px-3 py-2 text-[10px] text-white">
+                      {['draft', 'unfulfilled', 'on_hold', 'partially_fulfilled', 'processing', 'shipped', 'delivered', 'cancelled'].map(status => <option key={status} value={status}>{status.replace(/_/g, ' ')}</option>)}
+                    </select>
+                    <select value={orderEditForm.paymentStatus} onChange={(e) => setOrderEditForm(prev => ({ ...prev, paymentStatus: e.target.value }))} className="bg-black/70 border border-white/10 rounded px-3 py-2 text-[10px] text-white">
+                      {['pending', 'paid', 'failed', 'partially_refunded', 'refunded'].map(status => <option key={status} value={status}>{status.replace(/_/g, ' ')}</option>)}
+                    </select>
+                    <input value={orderEditForm.partiallyFulfilledQuantity} onChange={(e) => setOrderEditForm(prev => ({ ...prev, partiallyFulfilledQuantity: e.target.value }))} placeholder="Partial fulfilled qty" className="bg-black/70 border border-white/10 rounded px-3 py-2 text-[10px] text-white" />
+                    <input value={orderEditForm.fulfillmentHoldReason} onChange={(e) => setOrderEditForm(prev => ({ ...prev, fulfillmentHoldReason: e.target.value }))} placeholder="Hold reason" className="bg-black/70 border border-white/10 rounded px-3 py-2 text-[10px] text-white" />
+                    <textarea value={orderEditForm.adminNotes} onChange={(e) => setOrderEditForm(prev => ({ ...prev, adminNotes: e.target.value }))} placeholder="Admin notes / exchange / return details" className="sm:col-span-2 min-h-16 bg-black/70 border border-white/10 rounded px-3 py-2 text-[10px] text-white" />
+                    <button onClick={() => saveOrderEdits(viewingOrder.id!)} className="sm:col-span-2 bg-white text-black rounded px-4 py-2 text-[9px] uppercase tracking-widest font-bold cursor-pointer">Save Order Edits</button>
+                  </div>
+                </div>
               </div>
 
               {/* COURIER ATTACH FORM */}

@@ -760,7 +760,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
 
           {/* Coupon Code Input */}
           <div className="pt-4 border-t border-white/5 space-y-3">
-            <span className="block text-[8.5px] uppercase tracking-wider text-white/40 font-semibold">APPLY PROMO CODE</span>
+            <span className="block text-[8.5px] uppercase tracking-wider text-white/40 font-semibold">APPLY PROMO / GIFT CARD</span>
             
             {appliedPromo ? (
               <div className="bg-green-950/20 border border-green-500/20 p-3 rounded flex flex-wrap items-center justify-between gap-3">
@@ -782,7 +782,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
                   type="text"
                   value={promoCode}
                   onChange={(e) => setPromoCode(e.target.value)}
-                  placeholder="Promo code"
+                  placeholder="Promo code or gift card number-pin"
                   className="flex-1 min-w-0 bg-black/60 border border-white/10 rounded px-3 py-2 text-[10px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
                 />
                 <button

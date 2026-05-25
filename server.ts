@@ -5,6 +5,7 @@ import admin from 'firebase-admin';
 import Stripe from 'stripe';
 import dotenv from 'dotenv';
 import fs from 'fs';
+import crypto from 'crypto';
 import { onRequest } from 'firebase-functions/v2/https';
 
 dotenv.config();
@@ -227,9 +228,12 @@ async function handleStripeWebhook(req: express.Request, res: express.Response) 
     const event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
     console.log('Stripe Webhook Event Verified:', event.type);
 
-if (event.type === 'payment_intent.succeeded') {
+    if (event.type === 'payment_intent.succeeded') {
       const paymentIntent = event.data.object as Stripe.PaymentIntent;
       await finalizePaidPaymentIntent(paymentIntent);
+    } else if (event.type === 'checkout.session.completed') {
+      const session = event.data.object as Stripe.Checkout.Session;
+      await finalizeDraftCheckoutSession(session);
     }
 
     res.json({ received: true, verified: true });
@@ -824,6 +828,7 @@ const baseSitemapUrls = [
   sitemapUrl('https://www.noxafterhours.com/cart', 'monthly', '0.5'),
   sitemapUrl('https://www.noxafterhours.com/faq', 'monthly', '0.6'),
   sitemapUrl('https://www.noxafterhours.com/contact', 'monthly', '0.6'),
+  sitemapUrl('https://www.noxafterhours.com/gift-card-balance', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/account', 'monthly', '0.5'),
   sitemapUrl('https://www.noxafterhours.com/shipping-policy', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/refund-policy', 'monthly', '0.4'),
@@ -998,6 +1003,39 @@ app.post('/api/account/delete', rateLimit('account-delete', 5, 15 * 60 * 1000), 
   }
 });
 
+app.post('/api/gift-card/balance', rateLimit('gift-card-balance', 10, 15 * 60 * 1000), async (req, res) => {
+  try {
+    const cardNumber = normalizeGiftCardNumber(req.body?.cardNumber || req.body?.code || '');
+    const pin = normalizeGiftCardPin(req.body?.pin || '');
+    if (!cardNumber || !pin) {
+      return res.status(400).json({ error: 'Gift card number and PIN are required.' });
+    }
+
+    const snap = await db.collection('giftCredits').doc(cardNumber).get();
+    if (!snap.exists) {
+      return res.status(404).json({ error: 'Gift card was not found.' });
+    }
+
+    const card = snap.data() || {};
+    if (!verifyGiftCardPin(pin, String(card.pinHash || ''))) {
+      return res.status(403).json({ error: 'Gift card PIN is incorrect.' });
+    }
+
+    const status = getGiftCardRuntimeStatus(card);
+    res.json({
+      success: true,
+      cardLast4: String(card.cardLast4 || cardNumber.slice(-4)),
+      balance: Number(card.balance || 0),
+      initialValue: Number(card.initialValue || 0),
+      status,
+      expiresAt: card.expiresAt || ''
+    });
+  } catch (err: any) {
+    console.error('Gift card balance error:', err);
+    res.status(500).json({ error: err.message || 'Failed to check gift card balance.' });
+  }
+});
+
 app.post('/api/checkout/create-payment-intent', rateLimit('checkout-create-payment-intent', 15, 15 * 60 * 1000), async (req, res) => {
   try {
     const { items, discountCode } = req.body;
@@ -1030,10 +1068,12 @@ app.post('/api/checkout/create-payment-intent', rateLimit('checkout-create-payme
     }
 
     let discountAmount = 0;
+    let discountCodeType = '';
     if (discountCode) {
       const discountVal = await validateDiscountCode(discountCode, validation.subtotal);
       if (discountVal.valid && discountVal.discount) {
         discountAmount = discountVal.discount;
+        discountCodeType = String(discountVal.codeType || 'discount');
       }
     }
 
@@ -1092,6 +1132,7 @@ app.post('/api/checkout/create-payment-intent', rateLimit('checkout-create-payme
       items: validation.items,
       subtotal: validation.subtotal,
       discountCode: discountCode || '',
+      discountCodeType,
       discountTotal: discountAmount,
       shippingTotal,
       taxTotal,
@@ -1443,6 +1484,277 @@ app.post('/api/checkout/verify-payment-intent', rateLimit('checkout-verify-payme
   }
 });
 
+app.post('/api/admin/orders/:orderId/stripe-refund', requireAdminUser, async (req, res) => {
+  try {
+    const orderId = String(req.params.orderId || '').trim();
+    const amount = Number(req.body?.amount || 0);
+    const reason = String(req.body?.reason || 'requested_by_customer').trim() || 'requested_by_customer';
+    const adminNote = String(req.body?.adminNote || '').trim();
+
+    const orderRef = db.collection('orders').doc(orderId);
+    const orderSnap = await orderRef.get();
+    if (!orderSnap.exists) return res.status(404).json({ error: 'Order not found.' });
+
+    const orderData = orderSnap.data() || {};
+    const paymentIntentId = String(orderData.stripePaymentIntentId || '').trim();
+    if (!paymentIntentId) {
+      return res.status(400).json({ error: 'This order has no Stripe PaymentIntent attached. Use manual status only for non-Stripe draft orders.' });
+    }
+
+    const total = Number(orderData.total || 0);
+    const alreadyRefunded = Number(orderData.amountRefunded || 0);
+    const refundable = Math.max(0, Math.round((total - alreadyRefunded) * 100) / 100);
+    if (refundable <= 0) return res.status(400).json({ error: 'This order is already fully refunded.' });
+
+    const refundAmount = amount > 0 ? Math.min(amount, refundable) : refundable;
+    const stripe = getStripe();
+    const refund = await stripe.refunds.create({
+      payment_intent: paymentIntentId,
+      amount: Math.round(refundAmount * 100),
+      reason: ['duplicate', 'fraudulent', 'requested_by_customer'].includes(reason) ? reason as any : 'requested_by_customer',
+      metadata: {
+        orderId,
+        orderNumber: String(orderData.orderNumber || ''),
+        adminNote
+      }
+    });
+
+    const nextRefunded = Math.round((alreadyRefunded + refundAmount) * 100) / 100;
+    const fullyRefunded = nextRefunded >= total - 0.005;
+    await orderRef.update({
+      amountRefunded: nextRefunded,
+      refundableAmount: Math.max(0, Math.round((total - nextRefunded) * 100) / 100),
+      paymentStatus: fullyRefunded ? 'refunded' : 'partially_refunded',
+      stripeRefundIds: admin.firestore.FieldValue.arrayUnion(refund.id),
+      adminNotes: adminNote || orderData.adminNotes || '',
+      statusTimeline: admin.firestore.FieldValue.arrayUnion({
+        status: fullyRefunded ? 'refunded' : 'partially_refunded',
+        label: `${fullyRefunded ? 'Full' : 'Partial'} Stripe refund created (${formatMoney(refundAmount)})`,
+        at: admin.firestore.FieldValue.serverTimestamp(),
+        note: adminNote
+      }),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    res.json({ success: true, refundId: refund.id, amountRefunded: nextRefunded, paymentStatus: fullyRefunded ? 'refunded' : 'partially_refunded' });
+  } catch (err: any) {
+    console.error('Stripe refund error:', err);
+    res.status(500).json({ error: err.message || 'Failed to create Stripe refund.' });
+  }
+});
+
+app.post('/api/admin/orders/:orderId/risk-refresh', requireAdminUser, async (req, res) => {
+  try {
+    const orderId = String(req.params.orderId || '').trim();
+    const orderRef = db.collection('orders').doc(orderId);
+    const orderSnap = await orderRef.get();
+    if (!orderSnap.exists) return res.status(404).json({ error: 'Order not found.' });
+
+    const orderData = orderSnap.data() || {};
+    const risk = await getStripePaymentRisk(String(orderData.stripePaymentIntentId || ''));
+    await orderRef.update({
+      ...risk,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    res.json({ success: true, risk });
+  } catch (err: any) {
+    console.error('Stripe risk refresh error:', err);
+    res.status(500).json({ error: err.message || 'Failed to refresh Stripe risk details.' });
+  }
+});
+
+app.post('/api/admin/orders/:orderId/edit', requireAdminUser, async (req, res) => {
+  try {
+    const orderId = String(req.params.orderId || '').trim();
+    const orderRef = db.collection('orders').doc(orderId);
+    const orderSnap = await orderRef.get();
+    if (!orderSnap.exists) return res.status(404).json({ error: 'Order not found.' });
+
+    const fulfillmentStatus = String(req.body?.fulfillmentStatus || '').trim();
+    const paymentStatus = String(req.body?.paymentStatus || '').trim();
+    const adminNotes = String(req.body?.adminNotes || '').trim();
+    const fulfillmentHoldReason = String(req.body?.fulfillmentHoldReason || '').trim();
+    const partiallyFulfilledQuantity = Math.max(0, Number(req.body?.partiallyFulfilledQuantity || 0));
+    const allowedFulfillment = new Set(['draft', 'unfulfilled', 'on_hold', 'partially_fulfilled', 'processing', 'shipped', 'delivered', 'cancelled']);
+    const allowedPayment = new Set(['pending', 'paid', 'failed', 'partially_refunded', 'refunded']);
+
+    const updatePayload: Record<string, any> = {
+      adminNotes,
+      fulfillmentHoldReason,
+      partiallyFulfilledQuantity,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    };
+    if (allowedFulfillment.has(fulfillmentStatus)) updatePayload.fulfillmentStatus = fulfillmentStatus;
+    if (allowedPayment.has(paymentStatus)) updatePayload.paymentStatus = paymentStatus;
+    updatePayload.statusTimeline = admin.firestore.FieldValue.arrayUnion({
+      status: fulfillmentStatus || paymentStatus || 'edited',
+      label: 'Order edited by admin',
+      at: admin.firestore.FieldValue.serverTimestamp(),
+      note: adminNotes
+    });
+
+    await orderRef.update(updatePayload);
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('Order edit error:', err);
+    res.status(500).json({ error: err.message || 'Failed to edit order.' });
+  }
+});
+
+app.post('/api/admin/draft-orders', requireAdminUser, async (req, res) => {
+  try {
+    const customerName = String(req.body?.customerName || '').trim() || 'NOX Customer';
+    const customerEmail = String(req.body?.customerEmail || '').toLowerCase().trim();
+    const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
+    if (!customerEmail) return res.status(400).json({ error: 'Customer email is required.' });
+    if (rawItems.length === 0) return res.status(400).json({ error: 'At least one draft order item is required.' });
+
+    const items = rawItems.map((item: any) => ({
+      productId: String(item.productId || 'manual-item'),
+      name: String(item.name || 'Manual item'),
+      slug: String(item.slug || ''),
+      price: Math.max(0, Number(item.price || 0)),
+      quantity: Math.max(1, Number(item.quantity || 1)),
+      size: String(item.size || ''),
+      color: String(item.color || ''),
+      image: String(item.image || '')
+    }));
+    const subtotal = Math.round(items.reduce((sum: number, item: any) => sum + item.price * item.quantity, 0) * 100) / 100;
+    const discountTotal = Math.max(0, Number(req.body?.discountTotal || 0));
+    const shippingTotal = Math.max(0, Number(req.body?.shippingTotal ?? 25));
+    const taxTotal = Math.max(0, Number(req.body?.taxTotal || 0));
+    const total = Math.max(0, Math.round((subtotal - discountTotal + shippingTotal + taxTotal) * 100) / 100);
+    const orderNumber = await generateUniqueOrderNumber();
+    const orderData = {
+      orderNumber,
+      orderType: 'draft',
+      invoiceStatus: 'draft',
+      customerName,
+      customerEmail,
+      shippingAddress: req.body?.shippingAddress || { addressLine1: '', city: '', state: '', postalCode: '', country: 'Canada' },
+      billingAddress: req.body?.shippingAddress || {},
+      items,
+      subtotal,
+      discountTotal,
+      shippingTotal,
+      taxTotal,
+      total,
+      currency: 'CAD',
+      paymentStatus: 'pending',
+      fulfillmentStatus: 'draft',
+      adminNotes: String(req.body?.adminNotes || '').trim(),
+      statusTimeline: [{ status: 'draft', label: 'Draft order created', at: admin.firestore.FieldValue.serverTimestamp() }],
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    };
+
+    const orderRef = await db.collection('orders').add(orderData);
+    res.json({ success: true, orderId: orderRef.id, orderNumber });
+  } catch (err: any) {
+    console.error('Draft order create error:', err);
+    res.status(500).json({ error: err.message || 'Failed to create draft order.' });
+  }
+});
+
+app.post('/api/admin/orders/:orderId/send-invoice', requireAdminUser, async (req, res) => {
+  try {
+    const orderId = String(req.params.orderId || '').trim();
+    const orderRef = db.collection('orders').doc(orderId);
+    const orderSnap = await orderRef.get();
+    if (!orderSnap.exists) return res.status(404).json({ error: 'Order not found.' });
+    const orderData = { id: orderSnap.id, ...orderSnap.data() } as any;
+    const email = String(orderData.customerEmail || '').toLowerCase().trim();
+    if (!email) return res.status(400).json({ error: 'Order is missing customer email.' });
+    if (Number(orderData.total || 0) <= 0) return res.status(400).json({ error: 'Order total must be greater than zero.' });
+
+    const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
+    const stripe = getStripe();
+    const session = await stripe.checkout.sessions.create({
+      mode: 'payment',
+      customer_email: email,
+      payment_method_types: ['card'],
+      line_items: [{
+        quantity: 1,
+        price_data: {
+          currency: 'cad',
+          unit_amount: Math.round(Number(orderData.total || 0) * 100),
+          product_data: {
+            name: `NOX. Afterhours invoice ${orderData.orderNumber}`,
+            description: `${(orderData.items || []).length} item(s), shipping and taxes included`
+          }
+        }
+      }],
+      success_url: `${siteUrl}/account?invoice=${encodeURIComponent(orderData.orderNumber)}&status=paid`,
+      cancel_url: `${siteUrl}/account?invoice=${encodeURIComponent(orderData.orderNumber)}&status=cancelled`,
+      metadata: {
+        noxCheckoutType: 'draft_invoice',
+        orderId,
+        orderNumber: String(orderData.orderNumber || '')
+      },
+      payment_intent_data: {
+        metadata: {
+          noxCheckoutType: 'draft_invoice',
+          orderId,
+          orderNumber: String(orderData.orderNumber || '')
+        }
+      }
+    });
+
+    await orderRef.update({
+      invoiceStatus: 'sent',
+      invoiceUrl: session.url,
+      stripeCheckoutSessionId: session.id,
+      statusTimeline: admin.firestore.FieldValue.arrayUnion({
+        status: 'invoice_sent',
+        label: 'Stripe invoice checkout link sent',
+        at: admin.firestore.FieldValue.serverTimestamp()
+      }),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    const html = noxEmailShell('Your NOX. Afterhours invoice is ready', `
+      <p style="color:#d7d7d7;font-size:14px;line-height:1.7;margin:0 0 16px;">Hi ${escapeHtml(orderData.customerName || 'NOX Customer')},</p>
+      <p style="color:#d7d7d7;font-size:14px;line-height:1.7;margin:0 0 16px;">Your manual order invoice <strong>${escapeHtml(orderData.orderNumber)}</strong> is ready for secure payment.</p>
+      ${emailButtonHtml('Pay secure invoice', session.url || siteUrl)}
+      <p style="color:#888;font-size:12px;line-height:1.6;margin-top:20px;">Total due: ${formatMoney(orderData.total)} CAD.</p>
+    `, 'a NOX. Afterhours manual invoice was created for your order');
+    const text = `Hi ${orderData.customerName || 'NOX Customer'},\n\nYour NOX. Afterhours invoice ${orderData.orderNumber} is ready.\nPay securely: ${session.url}\n\nTotal due: ${formatMoney(orderData.total)} CAD.`;
+    await sendNoxEmail(email, `Invoice ${orderData.orderNumber} from NOX. Afterhours`, text, html);
+    res.json({ success: true, invoiceUrl: session.url });
+  } catch (err: any) {
+    console.error('Send invoice error:', err);
+    res.status(500).json({ error: err.message || 'Failed to send invoice.' });
+  }
+});
+
+app.post('/api/admin/gift-credits', requireAdminUser, async (req, res) => {
+  try {
+    const amount = Math.max(0, Number(req.body?.amount || 0));
+    const customerEmail = String(req.body?.customerEmail || '').toLowerCase().trim();
+    const note = String(req.body?.note || '').trim();
+    if (amount <= 0) return res.status(400).json({ error: 'Gift card/store credit amount must be greater than zero.' });
+    const { cardNumber, pin, expiresAt } = await generateUniqueGiftCardCredential();
+    await db.collection('giftCredits').doc(cardNumber).create({
+      code: cardNumber,
+      cardNumber,
+      cardLast4: cardNumber.slice(-4),
+      pinHash: hashGiftCardPin(pin),
+      expiresAt,
+      customerEmail,
+      initialValue: amount,
+      balance: amount,
+      status: 'active',
+      note,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    res.json({ success: true, code: cardNumber, cardNumber, pin, expiresAt });
+  } catch (err: any) {
+    console.error('Gift credit error:', err);
+    res.status(500).json({ error: err.message || 'Failed to create gift card/store credit.' });
+  }
+});
+
 // --- HELPER DATABASE UTILITIES ---
 
 interface CartValidation {
@@ -1564,7 +1876,28 @@ async function validateDiscountCode(code: string, subtotal: number) {
   if (!dSnap.exists) {
     const codeQuery = await db.collection('discounts').where('code', '==', normCode).limit(1).get();
     if (codeQuery.empty) {
-      return { valid: false, reason: 'Discount coupon code is invalid.' };
+      const giftCredential = parseGiftCardCredential(code);
+      const giftSnap = await db.collection('giftCredits').doc(giftCredential.cardNumber).get();
+      if (!giftSnap.exists) {
+        return { valid: false, reason: 'Discount coupon code is invalid.' };
+      }
+      const credit = giftSnap.data() || {};
+      if (credit.pinHash && !verifyGiftCardPin(giftCredential.pin, String(credit.pinHash || ''))) {
+        return { valid: false, reason: 'Gift card PIN is required or incorrect. Enter it as 16-digit-card-PIN.' };
+      }
+      const cardStatus = getGiftCardRuntimeStatus(credit);
+      if (cardStatus !== 'active' || Number(credit.balance || 0) <= 0) {
+        return { valid: false, reason: 'Gift card or store credit is not active.' };
+      }
+      const creditAmount = Math.min(Number(credit.balance || 0), subtotal);
+      return {
+        valid: true,
+        discount: Math.round(creditAmount * 100) / 100,
+        type: 'store_credit',
+        value: Number(credit.balance || 0),
+        code: giftCredential.cardNumber,
+        codeType: 'gift_credit'
+      };
     }
     dSnap = codeQuery.docs[0];
   }
@@ -1597,7 +1930,8 @@ async function validateDiscountCode(code: string, subtotal: number) {
     discount: discountAmount,
     type: discount.type,
     value: discount.value,
-    code: normCode
+    code: normCode,
+    codeType: 'discount'
   };
 }
 
@@ -1613,6 +1947,96 @@ function escapeHtml(value: any) {
 function formatMoney(value: any) {
   const amount = Number(value || 0);
   return `$${amount.toFixed(2)} CAD`;
+}
+
+function normalizeGiftCardNumber(value: any) {
+  const digits = String(value || '').replace(/\D/g, '');
+  return digits.length === 16 ? digits : '';
+}
+
+function normalizeGiftCardPin(value: any) {
+  const digits = String(value || '').replace(/\D/g, '');
+  return digits.length === 3 ? digits : '';
+}
+
+function parseGiftCardCredential(value: any) {
+  const raw = String(value || '').trim();
+  const digits = raw.replace(/\D/g, '');
+  return {
+    cardNumber: digits.slice(0, 16),
+    pin: digits.length >= 19 ? digits.slice(16, 19) : normalizeGiftCardPin(raw.split(/[-:\s|/]+/).pop() || '')
+  };
+}
+
+function getGiftCardPinSecret() {
+  return process.env.GIFT_CARD_PIN_SECRET || process.env.STRIPE_SECRET_KEY || process.env.FIREBASE_PROJECT_ID || 'nox-afterhours-gift-card-secret';
+}
+
+function hashGiftCardPin(pin: string) {
+  return crypto
+    .createHmac('sha256', getGiftCardPinSecret())
+    .update(pin)
+    .digest('hex');
+}
+
+function verifyGiftCardPin(pin: string, pinHash: string) {
+  if (!pin || !pinHash) return false;
+  const expected = hashGiftCardPin(pin);
+  if (expected.length !== pinHash.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(pinHash));
+}
+
+function getGiftCardRuntimeStatus(card: any) {
+  if (card.status !== 'active') return card.status || 'disabled';
+  if (Number(card.balance || 0) <= 0) return 'redeemed';
+  if (card.expiresAt && new Date(`${card.expiresAt}T23:59:59.999`).getTime() < Date.now()) return 'expired';
+  return 'active';
+}
+
+async function generateUniqueGiftCardCredential() {
+  const expires = new Date();
+  expires.setFullYear(expires.getFullYear() + 5);
+  const expiresAt = `${expires.getFullYear()}-${String(expires.getMonth() + 1).padStart(2, '0')}-${String(expires.getDate()).padStart(2, '0')}`;
+
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const first = crypto.randomInt(1, 10).toString();
+    let rest = '';
+    for (let i = 0; i < 15; i += 1) rest += crypto.randomInt(0, 10).toString();
+    const cardNumber = `${first}${rest}`;
+    const exists = await db.collection('giftCredits').doc(cardNumber).get();
+    if (!exists.exists) {
+      return {
+        cardNumber,
+        pin: String(crypto.randomInt(0, 1000)).padStart(3, '0'),
+        expiresAt
+      };
+    }
+  }
+  throw new Error('Could not generate a unique gift card number. Try again.');
+}
+
+function emailButtonHtml(label: string, href: string) {
+  return `<div style="margin:22px 0;"><a href="${escapeHtml(href)}" style="display:inline-block;background:#fff;color:#000;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">${escapeHtml(label)}</a></div>`;
+}
+
+async function getStripePaymentRisk(paymentIntentId: string) {
+  if (!paymentIntentId) {
+    return {
+      stripeRiskLevel: 'not_available',
+      stripeRiskReason: 'No Stripe PaymentIntent is attached to this order.'
+    };
+  }
+
+  const stripe = getStripe();
+  const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId, { expand: ['latest_charge'] });
+  const charge = (paymentIntent.latest_charge || null) as any;
+  const outcome = charge?.outcome || {};
+  return {
+    stripeChargeId: charge?.id || '',
+    stripeRiskLevel: outcome.risk_level || 'normal',
+    stripeRiskScore: typeof outcome.risk_score === 'number' ? outcome.risk_score : null,
+    stripeRiskReason: outcome.seller_message || outcome.network_status || paymentIntent.status || 'Stripe risk detail unavailable.'
+  };
 }
 
 function formatAddress(address: any) {
@@ -2004,6 +2428,11 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
   }
 
   const orderNumber = await generateUniqueOrderNumber();
+  const stripeRisk = await getStripePaymentRisk(paymentIntent.id).catch((err) => {
+    console.warn('Stripe risk lookup failed:', err.message || err);
+    return {};
+  });
+
   const orderData = {
     orderNumber,
     stripeSessionId: '',
@@ -2030,6 +2459,9 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
     currency: 'CAD',
     paymentStatus: 'paid',
     fulfillmentStatus: 'unfulfilled',
+    amountRefunded: 0,
+    refundableAmount: Number(pending.total || (paymentIntent.amount_received / 100)),
+    ...stripeRisk,
     statusTimeline: [
       { status: 'placed', label: 'Order placed', at: admin.firestore.FieldValue.serverTimestamp() },
       { status: 'paid', label: 'Payment confirmed', at: admin.firestore.FieldValue.serverTimestamp() }
@@ -2058,7 +2490,14 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
     batch.update(productRef, updatePayload);
   }
 
-  if (pending.discountCode) {
+  if (pending.discountCode && pending.discountCodeType === 'gift_credit') {
+    const creditRef = db.collection('giftCredits').doc(String(pending.discountCode).toUpperCase().trim());
+    batch.update(creditRef, {
+      balance: admin.firestore.FieldValue.increment(-Number(pending.discountTotal || 0)),
+      lastUsedOrderNumber: orderNumber,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+  } else if (pending.discountCode) {
     const discountRef = db.collection('discounts').doc(String(pending.discountCode).toUpperCase().trim());
     batch.update(discountRef, {
       usageCount: admin.firestore.FieldValue.increment(1),
@@ -2119,6 +2558,39 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
   }
 
   return { id: orderRef.id, ...orderData };
+}
+
+async function finalizeDraftCheckoutSession(session: Stripe.Checkout.Session) {
+  const orderId = String(session.metadata?.orderId || '').trim();
+  if (!orderId) return;
+
+  const orderRef = db.collection('orders').doc(orderId);
+  const orderSnap = await orderRef.get();
+  if (!orderSnap.exists) return;
+
+  const paymentIntentId = typeof session.payment_intent === 'string'
+    ? session.payment_intent
+    : (session.payment_intent as any)?.id || '';
+  const risk = paymentIntentId
+    ? await getStripePaymentRisk(paymentIntentId).catch(() => ({}))
+    : {};
+
+  await orderRef.update({
+    stripeCheckoutSessionId: session.id,
+    stripePaymentIntentId: paymentIntentId,
+    paymentStatus: 'paid',
+    invoiceStatus: 'paid',
+    fulfillmentStatus: 'unfulfilled',
+    amountRefunded: 0,
+    refundableAmount: Number((orderSnap.data() || {}).total || 0),
+    ...risk,
+    statusTimeline: admin.firestore.FieldValue.arrayUnion({
+      status: 'paid',
+      label: 'Draft invoice paid through Stripe',
+      at: admin.firestore.FieldValue.serverTimestamp()
+    }),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  });
 }
 
 // Seeding and Data Cleanup Script on startup

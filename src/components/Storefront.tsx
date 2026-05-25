@@ -179,6 +179,9 @@ export default function Storefront() {
   const [contactReason, setContactReason] = useState('');
   const [contactWebsite, setContactWebsite] = useState('');
   const [contactStatus, setContactStatus] = useState<{ type: 'idle' | 'loading' | 'success' | 'error'; message: string }>({ type: 'idle', message: '' });
+  const [giftCardNumber, setGiftCardNumber] = useState('');
+  const [giftCardPin, setGiftCardPin] = useState('');
+  const [giftCardStatus, setGiftCardStatus] = useState<{ type: 'idle' | 'loading' | 'success' | 'error'; message: string }>({ type: 'idle', message: '' });
 
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -224,6 +227,26 @@ export default function Storefront() {
     } catch (error) {
       console.error('Contact form error:', error);
       setContactStatus({ type: 'error', message: error instanceof Error ? error.message : 'A network error occurred. Please try again later.' });
+    }
+  };
+
+  const handleGiftCardBalanceCheck = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setGiftCardStatus({ type: 'loading', message: '' });
+    try {
+      const response = await fetch(getApiUrl('/api/gift-card/balance'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cardNumber: giftCardNumber, pin: giftCardPin })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Gift card balance could not be checked.');
+      setGiftCardStatus({
+        type: 'success',
+        message: `Card ending ${data.cardLast4} has $${Number(data.balance || 0).toFixed(2)} CAD remaining. Status: ${String(data.status || '').toUpperCase()}. Expires: ${data.expiresAt || 'N/A'}.`
+      });
+    } catch (err: any) {
+      setGiftCardStatus({ type: 'error', message: err.message || 'Gift card balance could not be checked.' });
     }
   };
 
@@ -298,6 +321,7 @@ export default function Storefront() {
     if (first === 'checkout') return 'checkout';
     if (first === 'order-confirmation') return 'order-confirmation';
     if (first === 'contact') return 'contact';
+    if (first === 'gift-card-balance') return 'gift-card-balance';
     if (first === 'faq') return 'faq';
     if (first === 'shipping-policy') return 'shipping-policy';
     if (first === 'refund-policy') return 'refund-policy';
@@ -340,6 +364,7 @@ export default function Storefront() {
     else if (view === 'shop') navigateTo('/shop');
     else if (view === 'collections') navigateTo('/collections');
     else if (view === 'contact') navigateTo('/contact');
+    else if (view === 'gift-card-balance') navigateTo('/gift-card-balance');
     else if (view === 'checkout') navigateTo('/checkout');
     else if (view === 'cart') navigateTo('/cart');
     else if (view === 'wishlist') navigateTo('/wishlist');
@@ -1055,6 +1080,7 @@ export default function Storefront() {
           if (currentView === 'checkout') return <SEO title="Checkout | NOX AFTERHOURS" description="Secure NOX AFTERHOURS checkout with Stripe payments, saved account addresses, customer account verification, and $25 CAD flat-rate shipping." canonical={pageUrl('/checkout')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Checkout', url: pageUrl('/checkout') }])} />;
           if (currentView === 'account') return <SEO title="Customer Account | NOX AFTERHOURS" description="Access your NOX AFTERHOURS customer account, saved address, order history, product images, and checkout profile." canonical={pageUrl('/account')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Account', url: pageUrl('/account') }])} />;
           if (currentView === 'contact') return <SEO title="Contact NOX AFTERHOURS | Order Help & Product Questions" description="Contact NOX AFTERHOURS for order help, product questions, clothing drop information, customer support, and brand inquiries at info@noxafterhours.com." canonical={pageUrl('/contact')} keywords="contact NOX Afterhours, Calgary clothing support, NOX order help" structuredData={[brandStructuredData, breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Contact', url: pageUrl('/contact') }])]} />;
+          if (currentView === 'gift-card-balance') return <SEO title="Gift Card Balance | NOX AFTERHOURS" description="Check the remaining balance and expiry status of a NOX AFTERHOURS gift card or store credit." canonical={pageUrl('/gift-card-balance')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Gift Card Balance', url: pageUrl('/gift-card-balance') }])} />;
           if (currentView === 'faq') return <SEO title="FAQ | NOX AFTERHOURS Shipping, Drops & Checkout" description="Find answers about NOX AFTERHOURS shipping, sizing, limited clothing drops, returns, refunds, customer accounts, and secure checkout." canonical={pageUrl('/faq')} keywords="NOX Afterhours FAQ, shipping policy, clothing drops, Calgary streetwear questions" structuredData={[breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'FAQ', url: pageUrl('/faq') }]), faqStructuredData(faqs.length > 0 ? faqs : DEFAULT_FAQS)]} />;
           if (currentView === 'collections') return <SEO title="Collections & Limited Drops | NOX AFTERHOURS" description="Explore NOX AFTERHOURS clothing collections and limited drops featuring exclusive streetwear, activewear, hoodies, tees, pants, and accessories." canonical={pageUrl('/collections')} image={pageUrl('/og-image.jpg')} keywords="NOX Afterhours collections, limited clothing drops, Calgary streetwear drops" structuredData={[collectionPageStructuredData('NOX AFTERHOURS Collections', pageUrl('/collections'), activeCollections.map(c => pageUrl(`/collections/${c.slug || c.id}`))), itemListStructuredData('NOX AFTERHOURS Collections', pageUrl('/collections'), activeCollections.map(c => pageUrl(`/collections/${c.slug || c.id}`))), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Collections', url: pageUrl('/collections') }])]} />;
           if (currentView === 'shop-sale') return <SEO title="Sale Clothing | NOX AFTERHOURS" description="Shop discounted NOX AFTERHOURS clothing, limited stock sale items, hoodies, tees, pants, activewear, and accessories before they sell out." canonical={pageUrl('/sale')} keywords="NOX Afterhours sale, streetwear sale Canada, discounted hoodies, clothing sale Calgary" structuredData={[collectionPageStructuredData('NOX AFTERHOURS Sale', pageUrl('/sale'), activeProducts.filter(p => p.isSale || (p.salePrice > 0 && p.salePrice < p.price)).map(p => pageUrl(`/product/${p.slug || p.id}`))), itemListStructuredData('NOX AFTERHOURS Sale Products', pageUrl('/sale'), activeProducts.filter(p => p.isSale || (p.salePrice > 0 && p.salePrice < p.price)).map(p => pageUrl(`/product/${p.slug || p.id}`))), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Sale', url: pageUrl('/sale') }])]} />;
@@ -2017,6 +2043,7 @@ export default function Storefront() {
                     { label: 'PRIVACY POLICY', view: 'privacy-policy', desc: 'How customer data is handled' },
                     { label: 'TERMS OF SERVICE', view: 'terms-of-service', desc: 'The rules for shopping with us' },
                     { label: 'SHIPPING POLICY', view: 'shipping-policy', desc: 'Delivery timing and support' },
+                    { label: 'REFUND POLICY', view: 'refund-policy', desc: 'Refund review and payment return details' },
                     { label: 'COOKIE NOTICE', view: 'cookie-notice', desc: 'Checkout, analytics, and ads' },
                     { label: 'FAQ', view: 'faq', desc: 'Quick answers before you order' },
                   ].map((item) => {
@@ -2464,6 +2491,51 @@ export default function Storefront() {
               })}
             </div>
           </div>
+        ) : currentView === 'gift-card-balance' ? (
+          <section className="px-4 sm:px-6 lg:px-10 py-28 min-h-[70vh] max-w-2xl mx-auto">
+            <div className="mb-8">
+              <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Gift cards</span>
+              <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">BALANCE CHECKER</h2>
+              <p className="text-[10.5px] uppercase tracking-wider text-white/45 mt-3 leading-relaxed">
+                Enter the 16-digit card number and 3-digit PIN to view the remaining balance.
+              </p>
+            </div>
+            <form onSubmit={handleGiftCardBalanceCheck} className="bg-[#090909] border border-white/5 p-6 rounded space-y-4">
+              <div>
+                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Gift Card Number</label>
+                <input
+                  value={giftCardNumber}
+                  onChange={(e) => setGiftCardNumber(e.target.value)}
+                  inputMode="numeric"
+                  placeholder="16 digit card number"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
+                />
+              </div>
+              <div>
+                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">PIN</label>
+                <input
+                  value={giftCardPin}
+                  onChange={(e) => setGiftCardPin(e.target.value)}
+                  inputMode="numeric"
+                  maxLength={3}
+                  placeholder="3 digit PIN"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={giftCardStatus.type === 'loading'}
+                className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/50 disabled:cursor-not-allowed text-black py-3 rounded font-sans text-[9.5px] uppercase tracking-[0.2em] font-bold duration-150 cursor-pointer"
+              >
+                {giftCardStatus.type === 'loading' ? 'CHECKING...' : 'CHECK BALANCE'}
+              </button>
+              {giftCardStatus.message && (
+                <div className={`text-[10px] uppercase tracking-widest mt-4 text-center leading-relaxed ${giftCardStatus.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
+                  {giftCardStatus.message}
+                </div>
+              )}
+            </form>
+          </section>
         ) : currentView === 'contact' ? (
           /* CONTACT PAGE */
           <div className="max-w-2xl mx-auto px-6 py-16 space-y-8 text-left font-sans">
@@ -2806,6 +2878,7 @@ export default function Storefront() {
               <a href="/terms-of-service" onClick={(e) => { e.preventDefault(); setView('terms-of-service'); }} className="hover:text-white cursor-pointer text-left pl-0">Terms of Service</a>
               <a href="/shipping-policy" onClick={(e) => { e.preventDefault(); setView('shipping-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Shipping Policy</a>
               <a href="/refund-policy" onClick={(e) => { e.preventDefault(); setView('refund-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Refund Policy</a>
+              <a href="/gift-card-balance" onClick={(e) => { e.preventDefault(); setView('gift-card-balance'); }} className="hover:text-white cursor-pointer text-left pl-0">Gift Card Balance</a>
               <a href="/cookie-notice" onClick={(e) => { e.preventDefault(); setView('cookie-notice'); }} className="hover:text-white cursor-pointer text-left pl-0">Cookie Notice</a>
               <a href="/faq" onClick={(e) => { e.preventDefault(); setView('faq'); }} className="hover:text-white cursor-pointer text-left pl-0">FAQ</a>
             </div>
