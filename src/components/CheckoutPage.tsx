@@ -792,7 +792,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px] text-white/70">
                           <div>Balance: {formatCurrency(appliedGiftCard.balance, { showCadNote: true })}</div>
                           <div>Applied: {formatCurrency(appliedGiftCard.discount, { showCadNote: true })}</div>
-                          <div>Remaining: {formatCurrency(giftTotalDue, { showCadNote: true })}</div>
+                          <div>Card left: {formatCurrency(Math.max(0, appliedGiftCard.balance - appliedGiftCard.discount), { showCadNote: true })}</div>
                         </div>
                         <button type="button" onClick={handleRemoveGiftCard} className="text-[8.5px] uppercase text-white/40 hover:text-white underline cursor-pointer">
                           Remove gift card
