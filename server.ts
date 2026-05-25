@@ -256,23 +256,19 @@ function getEmailLogoUrl() {
   return `${siteUrl}/nox-logo-email.png`;
 }
 
-function getGiftCardEmailLogoUrl() {
-  const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
-  return `${siteUrl}/TheNOXProjectsGoogleLogo.png`;
-}
-
 function noxGiftCardEmailShell(title: string, bodyHtml: string) {
-  const logoUrl = getGiftCardEmailLogoUrl();
+  const logoUrl = getEmailLogoUrl();
   return `
     <div style="margin:0;padding:0;background:#d7d7d5;color:#111;font-family:Arial,Helvetica,sans-serif;">
       <div style="max-width:680px;margin:0 auto;padding:30px;">
         <div style="text-align:center;padding-bottom:24px;">
-          <img src="${logoUrl}" alt="The NOX Projects" style="height:72px;width:auto;display:block;margin:0 auto 16px;object-fit:contain;" />
+          <img src="${logoUrl}" alt="NOX. Afterhours" style="height:54px;width:auto;display:block;margin:0 auto 12px;object-fit:contain;" />
+          <div style="font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#4c4a48;">NOX. Afterhours by The NOX Projects &copy; 2026</div>
         </div>
-        <div style="background:#d7d7d5;border:1px solid #c8c6c2;border-radius:20px;padding:28px;">
+        <div style="background:#d7d7d5;border:2px solid #111;border-radius:20px;padding:28px;box-shadow:0 10px 30px rgba(0,0,0,.08);">
           <h1 style="margin:0 0 18px;font-size:26px;line-height:1.1;color:#111;">${escapeHtml(title)}</h1>
           ${bodyHtml}
-          <div style="margin-top:24px;border-top:1px solid rgba(0,0,0,.08);padding-top:20px;color:#4c4a48;font-size:13px;line-height:1.7;">
+          <div style="margin-top:24px;border-top:2px solid #111;padding-top:20px;color:#4c4a48;font-size:13px;line-height:1.7;">
             <p style="margin:0;">If you have questions, reply to this email or contact <a href="mailto:info@noxafterhours.com" style="color:#111;text-decoration:underline;">info@noxafterhours.com</a>.</p>
           </div>
         </div>
@@ -293,8 +289,8 @@ function getSitePageUrl(pathname: string) {
 function emailPreferencesButtonHtml() {
   const accountUrl = getAccountUrl();
   return `
-    <div style="border-top:1px solid #222;margin-top:28px;padding-top:22px;text-align:center;">
-      <a href="${accountUrl}" style="display:inline-block;background:#fff;color:#000;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">Manage Email Preferences</a>
+    <div style="border-top:2px solid #111;margin-top:28px;padding-top:22px;text-align:center;">
+      <a href="${accountUrl}" style="display:inline-block;background:#111;color:#d7d7d5;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:2px solid #111;">Manage Email Preferences</a>
     </div>
   `;
 }
@@ -323,29 +319,43 @@ function noxEmailShell(title: string, bodyHtml: string, reason = 'you have a NOX
   const logoUrl = getEmailLogoUrl();
   const termsUrl = getSitePageUrl('/terms-of-service');
   const privacyUrl = getSitePageUrl('/privacy-policy');
+  const lightBodyHtml = normalizeEmailBodyForLightBackground(bodyHtml);
   return `
-    <div style="margin:0;padding:0;background:#000;color:#fff;font-family:Arial,Helvetica,sans-serif;">
+    <div style="margin:0;padding:0;background:#d7d7d5;color:#111;font-family:Arial,Helvetica,sans-serif;">
       <div style="max-width:680px;margin:0 auto;padding:34px 22px;">
-        <div style="text-align:center;border-bottom:1px solid #222;padding-bottom:24px;margin-bottom:26px;">
+        <div style="text-align:center;border-bottom:2px solid #111;padding-bottom:24px;margin-bottom:26px;">
           <img src="${logoUrl}" alt="NOX. Afterhours" style="height:46px;width:auto;display:block;margin:0 auto 12px;" />
-          <div style="font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#9a9a9a;">NOX. Afterhours by The NOX Projects &copy; 2026</div>
+          <div style="font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:#4c4a48;">NOX. Afterhours by The NOX Projects &copy; 2026</div>
         </div>
-        <h1 style="font-size:24px;line-height:1.2;margin:0 0 18px;color:#fff;letter-spacing:.04em;">${escapeHtml(title)}</h1>
-        ${bodyHtml}
-        <div style="border-top:1px solid #222;margin-top:30px;padding-top:18px;color:#777;font-size:12px;line-height:1.6;">
-          Questions? Reply to this email or contact <a href="mailto:info@noxafterhours.com" style="color:#fff;">info@noxafterhours.com</a>.
+        <h1 style="font-size:24px;line-height:1.2;margin:0 0 18px;color:#111;letter-spacing:.04em;">${escapeHtml(title)}</h1>
+        <div style="background:#d7d7d5;border:2px solid #111;border-radius:18px;padding:24px;box-shadow:0 10px 30px rgba(0,0,0,.08);">
+          ${lightBodyHtml}
         </div>
-        <div style="border-top:1px solid #222;margin-top:18px;padding-top:18px;color:#777;font-size:12px;line-height:1.7;">
+        <div style="border-top:2px solid #111;margin-top:30px;padding-top:18px;color:#444;font-size:12px;line-height:1.6;">
+          Questions? Reply to this email or contact <a href="mailto:info@noxafterhours.com" style="color:#111;">info@noxafterhours.com</a>.
+        </div>
+        <div style="border-top:2px solid #111;margin-top:18px;padding-top:18px;color:#444;font-size:12px;line-height:1.7;">
           <p style="margin:0 0 10px;">You&apos;ve received this email because ${escapeHtml(reason)}.</p>
           <p style="margin:0;">
-            <a href="${termsUrl}" style="color:#fff;text-decoration:underline;">Terms &amp; Conditions</a>
-            <span style="color:#555;"> | </span>
-            <a href="${privacyUrl}" style="color:#fff;text-decoration:underline;">Privacy Policy</a>
+            <a href="${termsUrl}" style="color:#111;text-decoration:underline;">Terms &amp; Conditions</a>
+            <span style="color:#777;"> | </span>
+            <a href="${privacyUrl}" style="color:#111;text-decoration:underline;">Privacy Policy</a>
           </p>
         </div>
       </div>
     </div>
   `;
+}
+
+function normalizeEmailBodyForLightBackground(bodyHtml: string) {
+  return String(bodyHtml || '')
+    .replace(/color:\s*#(?:fff|ffffff|f5f5f5|eeeeee|e5e5e5|d7d7d7|cfcfcf|ddd)\b/gi, 'color:#111')
+    .replace(/color:\s*#(?:888|777|9a9a9a|aaa|bbb)\b/gi, 'color:#444')
+    .replace(/background:\s*#(?:000|050505|080808|090909|0b0b0b|111|151515)\b/gi, 'background:#ececea')
+    .replace(/border:\s*1px solid #(?:222|252525|333|b8b6b2|c8c6c2|cdcbca|bbb8b4)\b/gi, 'border:2px solid #111')
+    .replace(/border:\s*1px solid rgba\(0,0,0,\.08\)/gi, 'border:2px solid #111')
+    .replace(/border-top:\s*1px solid #(?:222|252525|333|b8b6b2|c8c6c2|cdcbca|bbb8b4)\b/gi, 'border-top:2px solid #111')
+    .replace(/border-top:\s*1px solid rgba\(0,0,0,\.08\)/gi, 'border-top:2px solid #111');
 }
 
 async function sendNoxEmail(to: string, subject: string, text: string, html: string) {
@@ -363,7 +373,7 @@ async function sendNoxEmail(to: string, subject: string, text: string, html: str
 async function sendGiftCardEmail(card: { customerEmail: string; cardNumber: string; pin: string; expiresAt: string; amount: number }) {
   const html = noxGiftCardEmailShell('Your NOX. Afterhours gift card', `
     <p style="font-size:16px;line-height:1.7;margin:0 0 20px;color:#111;">Your gift card is ready for redemption at <strong>www.noxafterhours.com</strong>.</p>
-    <div style="background:#d7d7d5;padding:22px;border-radius:18px;border:1px solid #bbb8b4;margin-bottom:20px;">
+    <div style="background:#d7d7d5;padding:22px;border-radius:18px;border:2px solid #111;margin-bottom:20px;">
       <p style="margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.22em;color:#7e7b77;">Gift card details</p>
       <p style="margin:0 0 8px;font-size:18px;color:#111;"><strong>Card number:</strong> ${escapeHtml(card.cardNumber)}</p>
       <p style="margin:0 0 8px;font-size:18px;color:#111;"><strong>PIN:</strong> ${escapeHtml(card.pin)}</p>
@@ -2007,7 +2017,7 @@ async function updateAdminGiftCredit(req: express.Request, res: express.Response
       const html = noxGiftCardEmailShell('Your NOX. Afterhours gift card was updated', `
         <p style="font-size:15px;line-height:1.7;margin:0 0 16px;color:#111;">Your gift card ending ${escapeHtml(String(cardNumber).slice(-4))} was ${direction}.</p>
         <div style="font-size:36px;line-height:1;font-weight:800;color:${changeColor};margin:0 0 18px;">${changePrefix}${escapeHtml(amountText)}</div>
-        <div style="background:#d7d7d5;padding:18px;border-radius:16px;border:1px solid #bbb8b4;margin-bottom:20px;">
+        <div style="background:#d7d7d5;padding:18px;border-radius:16px;border:2px solid #111;margin-bottom:20px;">
           <p style="margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.2em;color:#7e7b77;">Gift card details</p>
           <p style="margin:0 0 8px;font-size:16px;color:#111;"><strong>Card number:</strong> ${escapeHtml(formatGiftCardNumberForDisplay(cardNumber))}</p>
           <p style="margin:0 0 8px;font-size:16px;color:#111;"><strong>PIN:</strong> ${escapeHtml(pin || 'Contact support')}</p>
@@ -2408,7 +2418,7 @@ async function generateUniqueGiftCardCredential() {
 }
 
 function emailButtonHtml(label: string, href: string) {
-  return `<div style="margin:22px 0;"><a href="${escapeHtml(href)}" style="display:inline-block;background:#fff;color:#000;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">${escapeHtml(label)}</a></div>`;
+  return `<div style="margin:22px 0;"><a href="${escapeHtml(href)}" style="display:inline-block;background:#111;color:#d7d7d5;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:2px solid #111;">${escapeHtml(label)}</a></div>`;
 }
 
 async function getStripePaymentRisk(paymentIntentId: string) {
@@ -2622,12 +2632,12 @@ function renderManualEmailBody(value: string) {
 
     const imageMatch = trimmed.match(/^\[image:([^|\]]+)(?:\|([^\]]+))?\]$/i);
     if (imageMatch) {
-      return `<div style="margin:18px 0;"><img src="${escapeHtml(imageMatch[1].trim())}" alt="${escapeHtml(imageMatch[2] || 'NOX. Afterhours')}" style="max-width:100%;height:auto;border:1px solid #222;display:block;" /></div>`;
+      return `<div style="margin:18px 0;"><img src="${escapeHtml(imageMatch[1].trim())}" alt="${escapeHtml(imageMatch[2] || 'NOX. Afterhours')}" style="max-width:100%;height:auto;border:2px solid #111;display:block;" /></div>`;
     }
 
     const buttonMatch = trimmed.match(/^\[button:([^|\]]+)\|([^\]]+)\]$/i);
     if (buttonMatch) {
-      return `<div style="margin:22px 0;"><a href="${escapeHtml(buttonMatch[2].trim())}" style="display:inline-block;background:#fff;color:#000;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;">${escapeInlineManualEmailMarkup(buttonMatch[1].trim())}</a></div>`;
+      return `<div style="margin:22px 0;"><a href="${escapeHtml(buttonMatch[2].trim())}" style="display:inline-block;background:#111;color:#d7d7d5;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:2px solid #111;">${escapeInlineManualEmailMarkup(buttonMatch[1].trim())}</a></div>`;
     }
 
     if (trimmed.startsWith('### ')) {
