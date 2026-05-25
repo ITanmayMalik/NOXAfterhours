@@ -20,10 +20,7 @@ export interface Product {
   sizes: string[];
   colors: string[];
   inventory: number;
-  variantInventory?: Record<string, number>;
-  sizeChart?: string;
   stockLabel?: 'permanent' | 'limited-drop' | 'restock-coming' | 'sold-out';
-  earlyAccessUrl?: string;
   sku: string;
   status: 'active' | 'inactive';
   featured: boolean;
@@ -63,7 +60,6 @@ export interface Category {
   image: string;
   status: 'active' | 'inactive';
   sortOrder: number;
-  sizeChart?: string;
   createdAt: any;
   updatedAt: any;
 }
@@ -157,7 +153,6 @@ export interface Review {
   customerName: string;
   rating: number;
   comment: string;
-  imageUrl?: string;
   verifiedBuyer?: boolean;
   createdAt: any;
 }

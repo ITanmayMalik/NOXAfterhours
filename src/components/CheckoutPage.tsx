@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CreditCard, CheckCircle2, Ticket, Loader2, AlertCircle } from 'lucide-react';
+import { ArrowLeft, CreditCard, CheckCircle2, Ticket, Loader2, AlertCircle, ShieldCheck, Truck, Clock3 } from 'lucide-react';
 import { loadStripe, type StripePaymentElementOptions } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { CartItem } from './CartDrawer';
@@ -325,11 +325,22 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
   const taxableBase = Math.max(0, subtotal - discountAmount + shippingTotal);
   const taxTotal = taxInfo ? Math.round(taxableBase * taxInfo.rate * 100) / 100 : 0;
   const finalTotal = Math.round((taxableBase + taxTotal) * 100) / 100;
+  const addBusinessDays = (date: Date, days: number) => {
+    const next = new Date(date);
+    let added = 0;
+    while (added < days) {
+      next.setDate(next.getDate() + 1);
+      const day = next.getDay();
+      if (day !== 0 && day !== 6) {
+        added += 1;
+      }
+    }
+    return next;
+  };
   const estimatedDelivery = (() => {
-    const start = new Date();
-    const end = new Date();
-    start.setDate(start.getDate() + 5);
-    end.setDate(end.getDate() + 10);
+    const now = new Date();
+    const start = addBusinessDays(now, 10);
+    const end = addBusinessDays(now, 19);
     return `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
   })();
 
@@ -639,10 +650,22 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
                   Send me NOX. Afterhours drop notes, early access links, restock alerts, and post-purchase updates. I can unsubscribe anytime.
                 </span>
               </label>
-              <div className="mb-4 grid grid-cols-1 sm:grid-cols-3 gap-3 text-[9px] uppercase tracking-widest text-white/45">
-                <div className="rounded border border-white/10 bg-white/[0.03] p-3">Secure Stripe payment</div>
-                <div className="rounded border border-white/10 bg-white/[0.03] p-3">$25 CAD flat shipping</div>
-                <div className="rounded border border-white/10 bg-white/[0.03] p-3">Estimated delivery {estimatedDelivery}</div>
+              <div className="mb-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="rounded border border-[#d6cbbc]/25 bg-[#d6cbbc]/10 p-4 text-left shadow-[0_0_24px_rgba(214,203,188,0.06)]">
+                  <ShieldCheck className="h-4 w-4 text-[#d6cbbc] mb-2" />
+                  <span className="block text-[9px] uppercase tracking-widest text-white font-bold">Secure Payment</span>
+                  <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">Protected by Stripe</span>
+                </div>
+                <div className="rounded border border-[#d6cbbc]/25 bg-[#d6cbbc]/10 p-4 text-left shadow-[0_0_24px_rgba(214,203,188,0.06)]">
+                  <Truck className="h-4 w-4 text-[#d6cbbc] mb-2" />
+                  <span className="block text-[9px] uppercase tracking-widest text-white font-bold">$25 CAD Flat Shipping</span>
+                  <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">Universal rate</span>
+                </div>
+                <div className="rounded border border-[#d6cbbc]/25 bg-[#d6cbbc]/10 p-4 text-left shadow-[0_0_24px_rgba(214,203,188,0.06)]">
+                  <Clock3 className="h-4 w-4 text-[#d6cbbc] mb-2" />
+                  <span className="block text-[9px] uppercase tracking-widest text-white font-bold">Est. Delivery {estimatedDelivery}</span>
+                  <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">3-5 processing + 7-14 shipping business days. Weekends and holidays excluded.</span>
+                </div>
               </div>
               <button
                 type="submit"

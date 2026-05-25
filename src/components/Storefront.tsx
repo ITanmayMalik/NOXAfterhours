@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Mail, Instagram, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon } from 'lucide-react';
+import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Mail, Instagram, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon, Truck, Clock3 } from 'lucide-react';
 import { db } from '../lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { collection, onSnapshot, doc, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -1270,25 +1270,27 @@ export default function Storefront() {
                 <Instagram className="h-4 w-4" />
                 <span className="font-sans text-[9px] tracking-[0.3em] uppercase">@noxafterhour</span>
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                {activeProducts.slice(0, 4).map((product) => (
-                  <button
-                    key={product.id}
-                    type="button"
-                    onClick={() => openProduct(product)}
-                    className="aspect-square rounded border border-white/5 bg-[#090909] overflow-hidden cursor-pointer group"
-                    aria-label={`Open ${product.name}`}
-                  >
-                    <img
-                      src={product.images?.[0]}
-                      alt={product.name}
-                      className="h-full w-full object-contain p-3 opacity-80 group-hover:opacity-100 transition"
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                    />
-                  </button>
-                ))}
+              <div className="flex gap-3 overflow-x-auto pb-3 snap-x snap-mandatory">
+                {activeProducts.flatMap((product) =>
+                  (product.images?.length ? product.images : []).map((image, imageIndex) => (
+                    <button
+                      key={`${product.id}-${imageIndex}-${image}`}
+                      type="button"
+                      onClick={() => openProduct(product)}
+                      className="h-44 w-44 sm:h-56 sm:w-56 shrink-0 snap-start rounded border border-white/5 bg-[#090909] overflow-hidden cursor-pointer group"
+                      aria-label={`Open ${product.name}`}
+                    >
+                      <img
+                        src={image}
+                        alt={product.name}
+                        className="h-full w-full object-contain p-3 opacity-80 group-hover:opacity-100 transition"
+                        loading="lazy"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                      />
+                    </button>
+                  ))
+                )}
               </div>
               <a
                 href="https://www.instagram.com/noxafterhour/"
@@ -1373,8 +1375,6 @@ export default function Storefront() {
               const needsColor = colorOptions.length > 0;
               const selectedStock = getVariantStock(productToRender, chosenSize || 'OS', chosenColor || 'Default');
               const totalStock = getTotalStock(productToRender);
-              const categorySizeChart = categories.find(category => category.id === productToRender.categoryId)?.sizeChart || '';
-              const sizeChartText = productToRender.sizeChart || categorySizeChart;
               const canAddProductToCart =
                 !productToRender.isOutOfStock &&
                 selectedStock > 0 &&
@@ -1554,16 +1554,6 @@ export default function Storefront() {
                         Choose your size and color before adding this piece to your cart.
                       </p>
                     )}
-                    {productToRender.earlyAccessUrl && (
-                      <a
-                        href={productToRender.earlyAccessUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="w-full bg-[#d6cbbc] hover:bg-white text-black rounded py-3 text-[9.5px] uppercase tracking-[0.18em] font-bold text-center"
-                      >
-                        Open Early Access Link
-                      </a>
-                    )}
                     {selectedStock <= 0 && totalStock > 0 && chosenSize && chosenColor && (
                       <button
                         type="button"
@@ -1573,17 +1563,23 @@ export default function Storefront() {
                         Notify me when this size/color restocks
                       </button>
                     )}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[9px] uppercase tracking-widest text-white/45">
-                      <div className="border border-white/5 rounded p-3">Secure Stripe payment</div>
-                      <div className="border border-white/5 rounded p-3">$25 CAD flat shipping</div>
-                      <div className="border border-white/5 rounded p-3">Returns reviewed within 14 days</div>
-                    </div>
-                    {sizeChartText && (
-                      <div className="border border-white/5 rounded p-4 text-[10px] text-white/55 leading-relaxed">
-                        <span className="block text-[9px] uppercase tracking-widest text-[#d6cbbc] mb-2">Size Chart</span>
-                        <p className="whitespace-pre-wrap">{sizeChartText}</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-4 shadow-[0_0_24px_rgba(214,203,188,0.05)]">
+                        <ShieldCheck className="h-4 w-4 text-[#d6cbbc] mb-2" />
+                        <span className="block text-[9px] uppercase tracking-widest text-white font-bold">Secure Stripe Payment</span>
+                        <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">Encrypted checkout</span>
                       </div>
-                    )}
+                      <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-4 shadow-[0_0_24px_rgba(214,203,188,0.05)]">
+                        <Truck className="h-4 w-4 text-[#d6cbbc] mb-2" />
+                        <span className="block text-[9px] uppercase tracking-widest text-white font-bold">$25 CAD Flat Shipping</span>
+                        <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">Universal rate</span>
+                      </div>
+                      <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-4 shadow-[0_0_24px_rgba(214,203,188,0.05)]">
+                        <Clock3 className="h-4 w-4 text-[#d6cbbc] mb-2" />
+                        <span className="block text-[9px] uppercase tracking-widest text-white font-bold">Business-Day Timing</span>
+                        <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">3-5 processing + 7-14 shipping. Weekends and holidays excluded.</span>
+                      </div>
+                    </div>
                     {productToRender.description && (
                       <div className="border-t border-white/5 pt-4">
                         <p className="text-base text-white/60 leading-relaxed tracking-wide">

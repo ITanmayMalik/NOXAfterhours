@@ -1175,6 +1175,7 @@ app.post('/api/admin/emails/send-manual', rateLimit('admin-manual-email', 30, 60
 
     for (const recipient of recipients) {
       try {
+        const customerData = await findCustomerForManualEmail(recipient);
         if (template === 'order-confirmation' && orderData) {
           await sendOrderConfirmationEmail({ ...orderData, customerEmail: recipient });
         } else if (template === 'tracking-update' && orderData) {
@@ -1182,6 +1183,8 @@ app.post('/api/admin/emails/send-manual', rateLimit('admin-manual-email', 30, 60
         } else {
           const content = buildManualEmailContent(template, subjectOverride, body, {
             orderData,
+            customerData,
+            recipient,
             carrier,
             trackingNumber
           });
@@ -1414,10 +1417,7 @@ async function validateCartItems(items: any[]): Promise<CartValidation> {
 
     const size = item.size || 'OS';
     const color = item.color || 'Default';
-    const variantKey = `${size}__${color}`;
-    const variantInventory = product.variantInventory || {};
-    const hasVariantInventory = Object.prototype.hasOwnProperty.call(variantInventory, variantKey);
-    const availableInventory = hasVariantInventory ? Number(variantInventory[variantKey] || 0) : Number(product.inventory || 0);
+    const availableInventory = Number(product.inventory || 0);
 
     if (item.quantity > availableInventory) {
       return {
@@ -1440,7 +1440,6 @@ async function validateCartItems(items: any[]): Promise<CartValidation> {
       quantity: item.quantity,
       size,
       color,
-      variantKey,
       image: product.images?.[0] || '',
       sku: product.sku || ''
     });
@@ -1549,15 +1548,49 @@ async function findOrderForManualEmail(orderLookup: string) {
   return { id: orderSnap.docs[0].id, ...orderSnap.docs[0].data() };
 }
 
+async function findCustomerForManualEmail(email: string) {
+  const cleanEmail = String(email || '').toLowerCase().trim();
+  if (!cleanEmail) return null;
+
+  const customerSnap = await db.collection('customers')
+    .where('email', '==', cleanEmail)
+    .limit(1)
+    .get();
+
+  if (!customerSnap.empty) {
+    return { id: customerSnap.docs[0].id, ...customerSnap.docs[0].data() };
+  }
+
+  const orderSnap = await db.collection('orders')
+    .where('customerEmail', '==', cleanEmail)
+    .limit(1)
+    .get()
+    .catch(() => null);
+
+  if (orderSnap && !orderSnap.empty) {
+    const orderData = orderSnap.docs[0].data();
+    return {
+      email: cleanEmail,
+      name: orderData.customerName || ''
+    };
+  }
+
+  return null;
+}
+
 function buildManualEmailContent(template: string, subjectOverride: string, body: string, context: any) {
   const orderData = context?.orderData;
+  const customerData = context?.customerData;
+  const recipient = String(context?.recipient || '').toLowerCase().trim();
+  const fallbackName = recipient ? recipient.split('@')[0].replace(/[._-]+/g, ' ') : '';
+  const customerName = orderData?.customerName || customerData?.name || customerData?.displayName || fallbackName || 'NOX Customer';
   const orderNumber = orderData?.orderNumber || 'your order';
   const trackingNumber = context?.trackingNumber || orderData?.trackingNumber || '';
   const carrier = context?.carrier || orderData?.carrier || 'the carrier';
   const tokenValues: Record<string, string> = {
     orderNumber: orderData?.orderNumber || '',
-    customerName: orderData?.customerName || '',
-    customerEmail: orderData?.customerEmail || '',
+    customerName,
+    customerEmail: orderData?.customerEmail || customerData?.email || recipient,
     total: orderData?.total != null ? formatMoney(orderData.total) : '',
     subtotal: orderData?.subtotal != null ? formatMoney(orderData.subtotal) : '',
     shippingTotal: orderData?.shippingTotal != null ? formatMoney(orderData.shippingTotal) : '',
@@ -1917,9 +1950,6 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
       inventory: admin.firestore.FieldValue.increment(-item.quantity),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     };
-    if (item.variantKey) {
-      updatePayload[`variantInventory.${item.variantKey}`] = admin.firestore.FieldValue.increment(-item.quantity);
-    }
     batch.update(productRef, updatePayload);
   }
 

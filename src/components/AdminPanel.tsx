@@ -607,22 +607,9 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     const priceVal = parseFloat(formValues.get('price') as string);
     const salePriceVal = parseFloat(formValues.get('salePrice') as string) || 0;
     const inventoryVal = parseInt(formValues.get('inventory') as string) || 0;
-    const variantInventoryRaw = String(formValues.get('variantInventory') || '').trim();
-    let variantInventory: Record<string, number> = {};
-    if (variantInventoryRaw) {
-      try {
-        variantInventory = JSON.parse(variantInventoryRaw);
-      } catch {
-        triggerToast('Variant inventory must be valid JSON like {"M__Black": 4}.', 'error');
-        return;
-      }
-    }
     
     const dropIdVal = formValues.get('dropId') as string;
     const selectedDrop = drops.find(d => d.id === dropIdVal);
-
-    const variantTotal = Object.values(variantInventory).reduce((sum, value) => sum + Number(value || 0), 0);
-    const effectiveInventory = Object.keys(variantInventory).length > 0 ? variantTotal : inventoryVal;
 
     const pData: Partial<Product> = {
       name: formValues.get('name') as string,
@@ -636,17 +623,14 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       images: imagesArray.length ? imagesArray : ['https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'],
       sizes: sizesArray,
       colors: colorsArray,
-      inventory: effectiveInventory,
-      variantInventory,
-      sizeChart: formValues.get('sizeChart') as string,
+      inventory: inventoryVal,
       stockLabel: formValues.get('stockLabel') as Product['stockLabel'],
-      earlyAccessUrl: formValues.get('earlyAccessUrl') as string,
       sku: formValues.get('sku') as string,
       status: formValues.get('status') as 'active' | 'inactive',
       featured: formValues.get('featured') === 'true',
       isFeatured: formValues.get('featured') === 'true',
       isSale: salePriceVal > 0 && salePriceVal < priceVal,
-      isOutOfStock: effectiveInventory <= 0,
+      isOutOfStock: inventoryVal <= 0,
       isNewArrival: formValues.get('isNewArrival') === 'true',
       isFinalSale: formValues.get('isFinalSale') === 'true',
       dropId: dropIdVal || '',
@@ -763,7 +747,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       slug: (formValues.get('slug') as string || formValues.get('name') as string || '').toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-_]/g, ''),
       description: formValues.get('description') as string,
       image: formValues.get('image') as string || 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=600&auto=format&fit=crop&q=80',
-      sizeChart: formValues.get('sizeChart') as string,
       status: formValues.get('status') as 'active' | 'inactive',
       featured: formValues.get('featured') === 'true',
       launchDate: formValues.get('launchDate') as string || '',
@@ -904,7 +887,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       slug: (formValues.get('slug') as string || formValues.get('name') as string || '').toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-_]/g, ''),
       description: formValues.get('description') as string,
       image: formValues.get('image') as string || 'https://images.unsplash.com/photo-1551028719-00167b16eac5?w=600&auto=format&fit=crop&q=80',
-      sizeChart: formValues.get('sizeChart') as string,
       status: formValues.get('status') as 'active' | 'inactive',
       sortOrder: parseInt(formValues.get('sortOrder') as string) || 0,
       updatedAt: serverTimestamp()
@@ -1020,7 +1002,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     }
   };
 
-  const updateReturnRequestStatus = async (requestId: string, status: 'approved' | 'denied' | 'closed') => {
+  const updateReturnRequestStatus = async (requestId: string, status: 'approved' | 'denied') => {
     try {
       await updateDoc(doc(db, 'returnRequests', requestId), {
         status,
@@ -1031,6 +1013,15 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       triggerToast(`Return request marked ${status}.`);
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `returnRequests/${requestId}`);
+    }
+  };
+
+  const closeReturnRequest = async (requestId: string) => {
+    try {
+      await deleteDoc(doc(db, 'returnRequests', requestId));
+      triggerToast('Return request removed.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `returnRequests/${requestId}`);
     }
   };
 
@@ -1298,7 +1289,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       return;
     }
 
-    const headers = ['SKU', 'Name', 'Slug', 'Category', 'Drop', 'Price CAD', 'Sale Price CAD', 'Total Stock', 'Variant Inventory JSON', 'Status', 'Stock Label'];
+    const headers = ['SKU', 'Name', 'Slug', 'Category', 'Drop', 'Price CAD', 'Sale Price CAD', 'Total Stock', 'Status', 'Stock Label'];
     const rows = products.map(product => [
       product.sku || '',
       product.name,
@@ -1308,7 +1299,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       (product.price || 0).toFixed(2),
       (product.salePrice || 0).toFixed(2),
       getTotalStock(product),
-      JSON.stringify(product.variantInventory || {}),
       product.status || '',
       product.stockLabel || ''
     ]);
@@ -1972,9 +1962,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                             </td>
                             <td className="py-4 px-6 text-center text-white">
                               {getTotalStock(p)} units
-                              {Object.keys(p.variantInventory || {}).length > 0 && (
-                                <span className="block text-[8px] uppercase tracking-widest text-[#d6cbbc] mt-1">Variant tracked</span>
-                              )}
                             </td>
                             <td className="py-4 px-6 text-center">
                               <span className={`px-2 py-1 rounded-full text-[9px] uppercase tracking-wider font-semibold ${p.status === 'active' ? 'bg-white/10 text-white' : 'bg-zinc-800 text-zinc-500'}`}>
@@ -2339,7 +2326,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                         <div className="flex flex-wrap gap-2">
                           <button onClick={() => updateReturnRequestStatus(request.id!, 'approved')} className="px-3 py-2 rounded bg-white text-black text-[8px] uppercase tracking-widest font-bold cursor-pointer">Approve</button>
                           <button onClick={() => updateReturnRequestStatus(request.id!, 'denied')} className="px-3 py-2 rounded bg-red-950/30 text-red-300 border border-red-500/20 text-[8px] uppercase tracking-widest font-bold cursor-pointer">Deny</button>
-                          <button onClick={() => updateReturnRequestStatus(request.id!, 'closed')} className="px-3 py-2 rounded bg-white/5 text-white border border-white/10 text-[8px] uppercase tracking-widest font-bold cursor-pointer">Close</button>
+                          <button onClick={() => closeReturnRequest(request.id!)} className="px-3 py-2 rounded bg-white/5 text-white border border-white/10 text-[8px] uppercase tracking-widest font-bold cursor-pointer">Close</button>
                         </div>
                       </div>
                     ))}
@@ -3412,7 +3399,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
                   <div>
                     <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Stock Label</label>
                     <select
@@ -3427,32 +3414,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       <option value="sold-out">Sold Out</option>
                     </select>
                   </div>
-                  <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Early Access URL</label>
-                    <input
-                      id="p-form-earlyAccessUrl"
-                      type="url"
-                      name="earlyAccessUrl"
-                      defaultValue={editingProduct?.earlyAccessUrl || ''}
-                      placeholder="Early access URL"
-                      className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Variant Inventory JSON</label>
-                  <textarea
-                    id="p-form-variantInventory"
-                    name="variantInventory"
-                    rows={4}
-                    defaultValue={editingProduct?.variantInventory ? JSON.stringify(editingProduct.variantInventory, null, 2) : ''}
-                    placeholder={'{"M__Black": 4, "L__Black": 2, "M__White": 0}'}
-                    className="w-full bg-black/60 border border-white/10 rounded p-3 text-white font-mono focus:border-white/30 focus:outline-none resize-none"
-                  />
-                  <p className="mt-1 text-[8px] uppercase tracking-wider text-white/30">
-                    Use keys as Size__Color. If filled, total product stock is calculated from variants.
-                  </p>
                 </div>
 
                 <div>
@@ -3580,18 +3541,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   />
                 </div>
 
-                <div>
-                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Product Size Chart</label>
-                  <textarea
-                    id="p-form-sizeChart"
-                    name="sizeChart"
-                    rows={4}
-                    defaultValue={editingProduct?.sizeChart || ''}
-                    placeholder="Fit and measurement notes for this product"
-                    className="w-full bg-black/60 border border-white/10 rounded p-3 text-white font-mono focus:border-white/30 focus:outline-none resize-none"
-                  />
-                </div>
-
                 <button
                   id="p-form-submit"
                   type="submit"
@@ -3716,18 +3665,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     rows={3}
                     defaultValue={editingCategory?.description || ''}
                     placeholder="Category description"
-                    className="w-full bg-black/60 border border-white/10 rounded p-3 text-white font-mono focus:border-white/30 focus:outline-none resize-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Category Size Chart</label>
-                  <textarea
-                    id="cat-form-sizeChart"
-                    name="sizeChart"
-                    rows={4}
-                    defaultValue={editingCategory?.sizeChart || ''}
-                    placeholder="General sizing notes for products in this category"
                     className="w-full bg-black/60 border border-white/10 rounded p-3 text-white font-mono focus:border-white/30 focus:outline-none resize-none"
                   />
                 </div>
@@ -4011,13 +3948,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     DISPATCH SIGNAL
                   </button>
                 </form>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="w-full bg-white/5 hover:bg-white/10 border border-white/10 text-white rounded px-4 py-2 text-xs font-mono uppercase tracking-widest font-semibold cursor-pointer duration-200"
-                >
-                  PRINT PACKING SLIP
-                </button>
               </div>
             </motion.div>
           </div>
