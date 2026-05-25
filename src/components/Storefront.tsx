@@ -407,6 +407,7 @@ export default function Storefront() {
   const customerCartLoadedRef = useRef(false);
   const applyingRemoteCartRef = useRef(false);
   const lastSavedCartSnapshotRef = useRef('');
+  const orderJustPlacedRef = useRef(false);
 
   const parseSavedCart = (value: string | null): CartItem[] => {
     if (!value) return [];
@@ -474,6 +475,17 @@ export default function Storefront() {
       }, { merge: true });
     } catch (error) {
       console.error('Failed to save customer cart/wishlist:', error);
+    }
+  };
+
+  const clearCartAfterOrder = () => {
+    orderJustPlacedRef.current = true;
+    setCart([]);
+    setCartOpen(false);
+    localStorage.removeItem('nox_cart_list');
+    lastSavedCartSnapshotRef.current = getCartSyncSnapshot([], wishlistIds);
+    if (cartSyncUser) {
+      saveCustomerCartAndWishlist(cartSyncUser.uid, [], wishlistIds);
     }
   };
 
@@ -573,8 +585,7 @@ export default function Storefront() {
             throw new Error(data.error || 'Failed to verify embedded payment.');
           }
           setStripeSuccessOrderNum(data.order?.orderNumber || 'NX-CONFIRMED');
-          setCart([]);
-          localStorage.removeItem('nox_cart_list');
+          clearCartAfterOrder();
           window.history.replaceState({}, document.title, window.location.pathname);
         })
         .catch((err) => {
@@ -612,6 +623,7 @@ export default function Storefront() {
     if (params.get('payment_success') === 'true' && params.get('order_id')) {
       const oid = params.get('order_id') || 'NX-STRIPE';
       setStripeSuccessOrderNum(oid);
+      clearCartAfterOrder();
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }, []);
@@ -658,7 +670,7 @@ export default function Storefront() {
       const remoteData = customerDoc.exists() ? customerDoc.data() : {};
       const remoteCart = Array.isArray(remoteData?.savedCart) ? remoteData.savedCart as CartItem[] : [];
       const remoteWishlist = Array.isArray(remoteData?.wishlistIds) ? remoteData.wishlistIds as string[] : [];
-      const nextCart = isFirstSnapshot ? mergeCartItems(remoteCart, savedLocalCart, 'max') : remoteCart;
+      const nextCart = isFirstSnapshot && orderJustPlacedRef.current ? [] : isFirstSnapshot ? mergeCartItems(remoteCart, savedLocalCart, 'max') : remoteCart;
       const nextWishlist = isFirstSnapshot ? Array.from(new Set([...remoteWishlist, ...savedLocalWishlist])) : remoteWishlist;
       const nextSnapshot = getCartSyncSnapshot(nextCart, nextWishlist);
       const remoteSnapshot = getCartSyncSnapshot(remoteCart, remoteWishlist);
@@ -676,6 +688,10 @@ export default function Storefront() {
 
       if (isFirstSnapshot && nextSnapshot !== remoteSnapshot) {
         saveCustomerCartAndWishlist(cartSyncUser.uid, nextCart, nextWishlist);
+      }
+
+      if (isFirstSnapshot && orderJustPlacedRef.current) {
+        orderJustPlacedRef.current = false;
       }
 
       isFirstSnapshot = false;
@@ -1135,6 +1151,7 @@ export default function Storefront() {
               <CheckoutPage
                 cart={cart}
                 onBack={() => setView('shop')}
+                onOrderPlaced={clearCartAfterOrder}
               />
             </Suspense>
           ) : (

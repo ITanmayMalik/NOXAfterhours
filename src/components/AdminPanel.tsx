@@ -186,11 +186,12 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [massEmailSubject, setMassEmailSubject] = useState('');
   const [massEmailBody, setMassEmailBody] = useState('');
   const [massEmailSending, setMassEmailSending] = useState(false);
-  const [manualEmailTemplate, setManualEmailTemplate] = useState<'custom' | 'auth-code' | 'order-confirmation' | 'tracking-update' | 'abandoned-cart' | 'post-purchase' | 'waitlist' | 'restock' | 'newsletter'>('custom');
+  const [manualEmailTemplate, setManualEmailTemplate] = useState<'custom' | 'auth-code' | 'order-confirmation' | 'draft-invoice' | 'tracking-update' | 'abandoned-cart' | 'post-purchase' | 'waitlist' | 'restock' | 'newsletter'>('custom');
   const [manualEmailRecipients, setManualEmailRecipients] = useState('');
   const [manualEmailSubject, setManualEmailSubject] = useState('A note from NOX. Afterhours');
   const [manualEmailBody, setManualEmailBody] = useState('Thanks for being part of NOX. Afterhours.');
   const [manualEmailOrderLookup, setManualEmailOrderLookup] = useState('');
+  const [manualEmailInvoiceUrl, setManualEmailInvoiceUrl] = useState('');
   const [manualEmailCarrier, setManualEmailCarrier] = useState('');
   const [manualEmailTrackingNumber, setManualEmailTrackingNumber] = useState('');
   const [manualEmailSending, setManualEmailSending] = useState(false);
@@ -226,6 +227,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const [viewingOrder, setViewingOrder] = useState<Order | null>(null);
   const [trackingNumberForm, setTrackingNumberForm] = useState({ number: '', carrier: '' });
   const [draftOrderOpen, setDraftOrderOpen] = useState(false);
+  const draftStreetInputRef = useRef<HTMLInputElement | null>(null);
+  const [draftAddressAutocompleteStatus, setDraftAddressAutocompleteStatus] = useState('');
   const [giftCreditOpen, setGiftCreditOpen] = useState(false);
   const [editingGiftCard, setEditingGiftCard] = useState<{ cardNumber: string; balance: string; note: string; customerEmail: string } | null>(null);
   const [draftOrderForm, setDraftOrderForm] = useState({
@@ -238,7 +241,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     shippingCity: '',
     shippingState: '',
     shippingPostal: '',
-    shippingCountry: 'Canada',
+    shippingCountry: '',
     adminNotes: ''
   });
   const [giftCreditForm, setGiftCreditForm] = useState({ customerEmail: '', amount: '', note: '' });
@@ -331,6 +334,11 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       label: 'Order Confirmation',
       subject: 'Order confirmation - NOX. Afterhours',
       body: 'Hi {customerName},\n\n# Order {orderNumber} is confirmed\n\nYour total was **{total}**.\n\nShipping to: {shippingAddress}\n\nWe will email tracking as soon as the package is ready.'
+    },
+    'draft-invoice': {
+      label: 'Draft Invoice',
+      subject: 'Your NOX. Afterhours invoice is ready',
+      body: 'Hi {customerName},\n\n# Invoice {orderNumber} is ready\n\nYour draft order total is **{total}**.\n\nShipping to: {shippingAddress}\n\n[button:Pay secure invoice|{invoiceUrl}]\n\nThis invoice includes applicable shipping and tax based on the delivery address. If anything looks off, reply to this email before paying.'
     },
     'tracking-update': {
       label: 'Tracking Update',
@@ -1121,15 +1129,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
 
   const deleteGiftCard = async (cardNumber: string) => {
     try {
-      const idToken = await getAdminIdToken();
-      const response = await fetch(getApiUrl(`/admin/gift-credits/${cardNumber}`), {
-        method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${idToken}`
-        }
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Failed to delete gift card.');
+      await postAdminJson(`/admin/gift-credits/${cardNumber}/delete`, {});
       triggerToast(`Gift card ${String(cardNumber).replace(/(\d{4})(?=\d)/g, '$1 ')} deleted.`);
       fetchAdminGiftCards();
     } catch (err: any) {
@@ -1189,8 +1189,89 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     }
   };
 
-  const draftTaxInfo = getCanadianClothingTaxRateAndLabel(draftOrderForm.shippingState, draftOrderForm.shippingCountry);
-  const draftTaxTotal = Math.round(Math.max(0, getDraftSubtotal() - Number(draftOrderForm.discountTotal || 0) + Number(draftOrderForm.shippingTotal || 0)) * draftTaxInfo.rate * 100) / 100;
+  const draftHasTaxAddress = Boolean(draftOrderForm.shippingState.trim() && draftOrderForm.shippingCountry.trim());
+  const draftTaxInfo = draftHasTaxAddress ? getCanadianClothingTaxRateAndLabel(draftOrderForm.shippingState, draftOrderForm.shippingCountry) : null;
+  const draftTaxTotal = draftTaxInfo
+    ? Math.round(Math.max(0, getDraftSubtotal() - Number(draftOrderForm.discountTotal || 0) + Number(draftOrderForm.shippingTotal || 0)) * draftTaxInfo.rate * 100) / 100
+    : 0;
+
+  useEffect(() => {
+    if (!draftOrderOpen) return;
+    const googleMapsApiKey = ((import.meta as any).env || {}).VITE_GOOGLE_MAPS_API_KEY || '';
+    if (!googleMapsApiKey || !draftStreetInputRef.current) {
+      setDraftAddressAutocompleteStatus(googleMapsApiKey ? '' : 'Address autocomplete activates when VITE_GOOGLE_MAPS_API_KEY is configured.');
+      return;
+    }
+
+    let autocomplete: any = null;
+    let listener: any = null;
+
+    const getComponent = (components: any[], type: string, useShortName = false) => {
+      const match = components.find((component) => component.types?.includes(type));
+      return match ? (useShortName ? match.short_name : match.long_name) : '';
+    };
+
+    const initAutocomplete = () => {
+      const google = (window as any).google;
+      if (!google?.maps?.places || !draftStreetInputRef.current) return;
+
+      autocomplete = new google.maps.places.Autocomplete(draftStreetInputRef.current, {
+        fields: ['address_components', 'formatted_address'],
+        types: ['address']
+      });
+
+      listener = autocomplete.addListener('place_changed', () => {
+        const place = autocomplete.getPlace();
+        const components = place.address_components || [];
+        const streetNumber = getComponent(components, 'street_number');
+        const route = getComponent(components, 'route');
+        const locality =
+          getComponent(components, 'locality') ||
+          getComponent(components, 'postal_town') ||
+          getComponent(components, 'sublocality');
+        const adminArea = getComponent(components, 'administrative_area_level_1');
+        const postalCode = getComponent(components, 'postal_code');
+        const selectedCountry = getComponent(components, 'country');
+
+        setDraftOrderForm(prev => ({
+          ...prev,
+          shippingAddressLine1: [streetNumber, route].filter(Boolean).join(' ') || place.formatted_address || prev.shippingAddressLine1,
+          shippingCity: locality,
+          shippingState: adminArea,
+          shippingPostal: postalCode,
+          shippingCountry: selectedCountry
+        }));
+      });
+
+      setDraftAddressAutocompleteStatus('');
+    };
+
+    const existingScript = document.querySelector<HTMLScriptElement>('script[data-google-maps-places="true"]');
+    if ((window as any).google?.maps?.places) {
+      initAutocomplete();
+    } else if (existingScript) {
+      existingScript.addEventListener('load', initAutocomplete, { once: true });
+      existingScript.addEventListener('error', () => {
+        setDraftAddressAutocompleteStatus('Google address autocomplete failed to load. Check API key, allowed domains, billing, and Maps JavaScript + Places APIs.');
+      }, { once: true });
+    } else {
+      const script = document.createElement('script');
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(googleMapsApiKey)}&libraries=places&loading=async`;
+      script.async = true;
+      script.defer = true;
+      script.dataset.googleMapsPlaces = 'true';
+      script.addEventListener('load', initAutocomplete, { once: true });
+      script.addEventListener('error', () => {
+        setDraftAddressAutocompleteStatus('Google address autocomplete failed to load. Check API key, allowed domains, billing, and Maps JavaScript + Places APIs.');
+      });
+      document.head.appendChild(script);
+    }
+
+    return () => {
+      if (listener?.remove) listener.remove();
+      autocomplete = null;
+    };
+  }, [draftOrderOpen]);
 
   const createDraftOrder = async () => {
     const items = parseDraftItems();
@@ -1235,15 +1316,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       setDraftOrderOpen(false);
     } catch (err: any) {
       triggerToast(err.message || 'Failed to create draft order.', 'error');
-    }
-  };
-
-  const sendInvoice = async (orderId: string) => {
-    try {
-      const result = await postAdminJson(`/admin/orders/${orderId}/send-invoice`, {});
-      triggerToast(result.invoiceUrl ? 'Stripe invoice link sent to customer.' : 'Invoice sent.');
-    } catch (err: any) {
-      triggerToast(err.message || 'Failed to send invoice.', 'error');
     }
   };
 
@@ -1353,6 +1425,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
         subject: manualEmailSubject,
         body: manualEmailBody,
         orderLookup: manualEmailOrderLookup,
+        invoiceUrl: manualEmailInvoiceUrl,
         carrier: manualEmailCarrier,
         trackingNumber: manualEmailTrackingNumber
       });
@@ -2697,7 +2770,12 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       <input value={draftOrderForm.customerName} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, customerName: e.target.value }))} placeholder="Customer name" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <input value={draftOrderForm.customerEmail} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, customerEmail: e.target.value }))} placeholder="Customer email" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <textarea value={draftOrderForm.itemsText} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, itemsText: e.target.value }))} placeholder="Item | Qty | Price | Size | Color" className="md:col-span-2 min-h-24 bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                      <input value={draftOrderForm.shippingAddressLine1} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingAddressLine1: e.target.value }))} placeholder="Shipping street address" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <div className="md:col-span-2 space-y-1">
+                        <input ref={draftStreetInputRef} value={draftOrderForm.shippingAddressLine1} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingAddressLine1: e.target.value }))} placeholder="Shipping street address" className="w-full bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                        {draftAddressAutocompleteStatus && (
+                          <p className="text-[9px] uppercase tracking-wider text-white/30">{draftAddressAutocompleteStatus}</p>
+                        )}
+                      </div>
                       <input value={draftOrderForm.shippingCity} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingCity: e.target.value }))} placeholder="Shipping city" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <input value={draftOrderForm.shippingState} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingState: e.target.value }))} placeholder="Shipping province / state" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <input value={draftOrderForm.shippingPostal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingPostal: e.target.value }))} placeholder="Shipping postal / ZIP" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
@@ -2705,8 +2783,8 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       <input value={draftOrderForm.shippingTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingTotal: e.target.value }))} placeholder="Shipping" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <input value={draftOrderForm.discountTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, discountTotal: e.target.value }))} placeholder="Discount" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <div className="p-3 rounded border border-white/10 bg-white/5 text-white text-xs">
-                        <div className="font-semibold uppercase tracking-[0.2em] mb-2">Tax ({draftTaxInfo.label})</div>
-                        <div className="text-[11px] font-medium">${draftTaxTotal.toFixed(2)} CAD</div>
+                        <div className="font-semibold uppercase tracking-[0.2em] mb-2">Tax {draftTaxInfo ? `(${draftTaxInfo.label})` : ''}</div>
+                        <div className="text-[11px] font-medium">{draftTaxInfo ? `$${draftTaxTotal.toFixed(2)} CAD` : 'Calculating after address'}</div>
                       </div>
                       <button onClick={createDraftOrder} className="bg-white text-black rounded px-4 py-2 text-[9px] uppercase tracking-widest font-bold cursor-pointer">Create Draft</button>
                     </div>
@@ -3409,7 +3487,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       </label>
                     </div>
                     <div className="flex flex-wrap gap-2 mb-2">
-                      {['{customerName}', '{orderNumber}', '{total}', '{shippingAddress}', '{carrier}', '{trackingNumber}', '{siteUrl}', '{supportEmail}'].map((token) => (
+                      {['{customerName}', '{orderNumber}', '{total}', '{shippingAddress}', '{invoiceUrl}', '{carrier}', '{trackingNumber}', '{siteUrl}', '{supportEmail}'].map((token) => (
                         <button
                           key={token}
                           type="button"
@@ -3454,6 +3532,18 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                         className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none"
                       />
                     </div>
+                  </div>
+                )}
+                {manualEmailTemplate === 'draft-invoice' && (
+                  <div>
+                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Manual Invoice Link</label>
+                    <input
+                      value={manualEmailInvoiceUrl}
+                      onChange={(e) => setManualEmailInvoiceUrl(e.target.value)}
+                      placeholder="https://checkout.stripe.com/..."
+                      className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none"
+                    />
+                    <p className="mt-2 text-[10px] text-white/35 leading-relaxed">This fills the {'{invoiceUrl}'} button in the draft invoice template.</p>
                   </div>
                 )}
                 <div className="flex justify-end">
@@ -4289,14 +4379,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                           Mark Refunded
                         </button>
                       )}
-                      {viewingOrder.invoiceStatus !== 'paid' && (
-                        <button
-                          onClick={() => sendInvoice(viewingOrder.id!)}
-                          className="px-3 py-1 bg-white text-black rounded font-mono text-[9px] uppercase tracking-wider border border-white transition cursor-pointer font-bold"
-                        >
-                          Send Invoice
-                        </button>
-                      )}
                       {viewingOrder.paymentStatus === 'refunded' && (
                         <button
                           onClick={() => updateOrderStatus(viewingOrder.id!, viewingOrder.fulfillmentStatus, 'paid')}
@@ -4306,9 +4388,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                         </button>
                       )}
                     </div>
-                    <p className="text-[9px] uppercase tracking-widest text-white/35">
-                      Refunded: ${Number(viewingOrder.amountRefunded || 0).toFixed(2)} / ${Number(viewingOrder.total || 0).toFixed(2)} CAD
-                    </p>
                   </div>
                 </div>
 

@@ -14,6 +14,7 @@ import { useCurrency } from '../lib/currency';
 interface CheckoutPageProps {
   cart: CartItem[];
   onBack: () => void;
+  onOrderPlaced?: () => void;
 }
 
 const stripePublishableKey = ((import.meta as any).env || {}).VITE_STRIPE_PUBLISHABLE_KEY || '';
@@ -95,7 +96,7 @@ function EmbeddedPaymentForm({
   );
 }
 
-export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
+export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPageProps) {
   const { currency, formatCurrency } = useCurrency();
   // Customer shipping info
   const [name, setName] = useState('');
@@ -515,6 +516,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
           throw new Error('No embedded payment details received from server.');
         }
       } else {
+        onOrderPlaced?.();
         window.location.href = `/order-confirmation?payment_success=true&order_id=${encodeURIComponent(data.orderNumber || '')}`;
       }
     } catch (err: any) {
@@ -540,6 +542,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
       throw new Error(data.error || 'Payment succeeded, but order verification failed.');
     }
     const orderNumber = data.order?.orderNumber || paidPaymentIntentId;
+    onOrderPlaced?.();
     window.location.href = `/order-confirmation?payment_success=true&order_id=${encodeURIComponent(orderNumber)}`;
   };
 

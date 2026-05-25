@@ -1204,6 +1204,7 @@ app.post('/api/checkout/create-payment-intent', rateLimit('checkout-create-payme
 
     await db.collection('pendingCheckouts').doc(paymentIntent.id).set({
       paymentIntentId: paymentIntent.id,
+      customerId: decodedToken.uid,
       customerName: customerInfo?.name || 'NOX Customer',
       customerEmail: customerInfo.email,
       customerPhone: customerInfo?.phone || '',
@@ -1318,6 +1319,7 @@ app.post('/api/checkout/redeem-gift-card', rateLimit('checkout-redeem-gift-card'
       stripeSessionId: '',
       stripePaymentIntentId: '',
       paymentMethod: 'gift_card',
+      customerId: decodedToken.uid,
       customerName: info.name || 'NOX Customer',
       customerEmail: info.email,
       customerPhone: info.phone || '',
@@ -1383,6 +1385,12 @@ app.post('/api/checkout/redeem-gift-card', rateLimit('checkout-redeem-gift-card'
     });
 
     await batch.commit();
+
+    if (activePromoCode) {
+      await incrementDiscountUsage(activePromoCode).catch((err) => console.error('Promo usage increment failed:', err));
+    }
+
+    await syncCustomerAfterOrder(orderData).catch((err) => console.error('Customer profile synchronization failed:', err));
 
     await sendOrderConfirmationEmail(orderData);
 
@@ -1531,6 +1539,7 @@ app.post('/api/admin/emails/send-manual', rateLimit('admin-manual-email', 30, 60
     const subjectOverride = String(req.body?.subject || '').trim();
     const body = String(req.body?.body || '').trim();
     const orderLookup = String(req.body?.orderLookup || '').trim();
+    const invoiceUrl = String(req.body?.invoiceUrl || '').trim();
     const carrier = String(req.body?.carrier || '').trim();
     const trackingNumber = String(req.body?.trackingNumber || '').trim();
 
@@ -1539,7 +1548,7 @@ app.post('/api/admin/emails/send-manual', rateLimit('admin-manual-email', 30, 60
     }
 
     const orderData = orderLookup ? await findOrderForManualEmail(orderLookup) : null;
-    if ((template === 'order-confirmation' || template === 'tracking-update') && !orderData) {
+    if ((template === 'order-confirmation' || template === 'draft-invoice' || template === 'tracking-update') && !orderData) {
       return res.status(400).json({ error: 'Enter a valid order number or order document id for this template.' });
     }
     if (template === 'tracking-update' && !trackingNumber) {
@@ -1561,6 +1570,7 @@ app.post('/api/admin/emails/send-manual', rateLimit('admin-manual-email', 30, 60
             orderData,
             customerData,
             recipient,
+            invoiceUrl,
             carrier,
             trackingNumber
           });
@@ -1958,7 +1968,7 @@ app.get('/api/admin/gift-credits', requireAdminUser, async (_req, res) => {
   }
 });
 
-app.patch('/api/admin/gift-credits/:cardNumber', requireAdminUser, async (req, res) => {
+async function updateAdminGiftCredit(req: express.Request, res: express.Response) {
   try {
     const cardNumber = String(req.params.cardNumber || '').replace(/\D/g, '').slice(0, 16);
     if (!cardNumber) {
@@ -2025,9 +2035,12 @@ ${note || 'A change was made to your gift card balance. Please contact info@noxa
     console.error('Admin gift card update error:', err);
     res.status(500).json({ error: err.message || 'Failed to update gift card.' });
   }
-});
+}
 
-app.delete('/api/admin/gift-credits/:cardNumber', requireAdminUser, async (req, res) => {
+app.post('/api/admin/gift-credits/:cardNumber', requireAdminUser, updateAdminGiftCredit);
+app.patch('/api/admin/gift-credits/:cardNumber', requireAdminUser, updateAdminGiftCredit);
+
+async function deleteAdminGiftCredit(req: express.Request, res: express.Response) {
   try {
     const cardNumber = String(req.params.cardNumber || '').replace(/\D/g, '').slice(0, 16);
     if (!cardNumber) {
@@ -2046,7 +2059,10 @@ app.delete('/api/admin/gift-credits/:cardNumber', requireAdminUser, async (req, 
     console.error('Admin gift card delete error:', err);
     res.status(500).json({ error: err.message || 'Failed to delete gift card.' });
   }
-});
+}
+
+app.post('/api/admin/gift-credits/:cardNumber/delete', requireAdminUser, deleteAdminGiftCredit);
+app.delete('/api/admin/gift-credits/:cardNumber', requireAdminUser, deleteAdminGiftCredit);
 
 // --- HELPER DATABASE UTILITIES ---
 
@@ -2164,36 +2180,32 @@ async function validateCartItems(items: any[]): Promise<CartValidation> {
 
 async function validateDiscountCode(code: string, subtotal: number, totalBeforeGift?: number) {
   const normCode = code.toUpperCase().trim();
-  let dSnap = await db.collection('discounts').doc(normCode).get();
+  const dSnap = await getDiscountSnapshotByCode(normCode);
 
   if (!dSnap.exists) {
-    const codeQuery = await db.collection('discounts').where('code', '==', normCode).limit(1).get();
-    if (codeQuery.empty) {
-      const giftCredential = parseGiftCardCredential(code);
-      const giftSnap = await db.collection('giftCredits').doc(giftCredential.cardNumber).get();
-      if (!giftSnap.exists) {
-        return { valid: false, reason: 'Discount coupon code is invalid.' };
-      }
-      const credit = giftSnap.data() || {};
-      if (credit.pinHash && !verifyGiftCardPin(giftCredential.pin, String(credit.pinHash || ''))) {
-        return { valid: false, reason: 'Gift card PIN is required or incorrect. Enter it as 16-digit-card-PIN.' };
-      }
-      const cardStatus = getGiftCardRuntimeStatus(credit);
-      if (cardStatus !== 'active' || Number(credit.balance || 0) <= 0) {
-        return { valid: false, reason: 'Gift card or store credit is not active.' };
-      }
-      const eligibleAmount = totalBeforeGift !== undefined ? totalBeforeGift : subtotal;
-      const creditAmount = Math.min(Number(credit.balance || 0), eligibleAmount);
-      return {
-        valid: true,
-        discount: Math.round(creditAmount * 100) / 100,
-        type: 'store_credit',
-        value: Number(credit.balance || 0),
-        code: giftCredential.cardNumber,
-        codeType: 'gift_credit'
-      };
+    const giftCredential = parseGiftCardCredential(code);
+    const giftSnap = await db.collection('giftCredits').doc(giftCredential.cardNumber).get();
+    if (!giftSnap.exists) {
+      return { valid: false, reason: 'Discount coupon code is invalid.' };
     }
-    dSnap = codeQuery.docs[0];
+    const credit = giftSnap.data() || {};
+    if (credit.pinHash && !verifyGiftCardPin(giftCredential.pin, String(credit.pinHash || ''))) {
+      return { valid: false, reason: 'Gift card PIN is required or incorrect. Enter it as 16-digit-card-PIN.' };
+    }
+    const cardStatus = getGiftCardRuntimeStatus(credit);
+    if (cardStatus !== 'active' || Number(credit.balance || 0) <= 0) {
+      return { valid: false, reason: 'Gift card or store credit is not active.' };
+    }
+    const eligibleAmount = totalBeforeGift !== undefined ? totalBeforeGift : subtotal;
+    const creditAmount = Math.min(Number(credit.balance || 0), eligibleAmount);
+    return {
+      valid: true,
+      discount: Math.round(creditAmount * 100) / 100,
+      type: 'store_credit',
+      value: Number(credit.balance || 0),
+      code: giftCredential.cardNumber,
+      codeType: 'gift_credit'
+    };
   }
 
   const discount = dSnap.data();
@@ -2227,9 +2239,64 @@ async function validateDiscountCode(code: string, subtotal: number, totalBeforeG
     discount: discountAmount,
     type: discount.type,
     value: discount.value,
-    code: normCode,
-    codeType: 'discount'
+    code: discount.code || normCode,
+    codeType: 'discount',
+    discountId: dSnap.id
   };
+}
+
+async function getDiscountSnapshotByCode(code: string) {
+  const normCode = String(code || '').toUpperCase().trim();
+  const directSnap = await db.collection('discounts').doc(normCode).get();
+  if (directSnap.exists) return directSnap;
+  const codeQuery = await db.collection('discounts').where('code', '==', normCode).limit(1).get();
+  return codeQuery.empty ? directSnap : codeQuery.docs[0];
+}
+
+async function incrementDiscountUsage(code: string) {
+  const normCode = String(code || '').toUpperCase().trim();
+  if (!normCode) return;
+  const discountSnap = await getDiscountSnapshotByCode(normCode);
+  if (!discountSnap.exists) return;
+  await discountSnap.ref.update({
+    usageCount: admin.firestore.FieldValue.increment(1),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+}
+
+async function syncCustomerAfterOrder(orderData: any) {
+  const email = String(orderData.customerEmail || '').toLowerCase().trim();
+  if (!email) return;
+  const payload = {
+    name: orderData.customerName || 'NOX Customer',
+    email,
+    phone: orderData.customerPhone || '',
+    defaultShippingAddress: orderData.shippingAddress || {},
+    emailConsent: orderData.emailConsent === true,
+    lastOrderNumber: orderData.orderNumber || '',
+    lastOrderAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  };
+  const refs = [db.collection('customers').doc(email)];
+  if (orderData.customerId) refs.push(db.collection('customers').doc(String(orderData.customerId)));
+
+  for (const customerRef of refs) {
+    const snap = await customerRef.get();
+    if (!snap.exists) {
+      await customerRef.set({
+        ...payload,
+        orderCount: 1,
+        totalSpent: Number(orderData.total || 0),
+        createdAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+    } else {
+      await customerRef.set({
+        ...payload,
+        orderCount: admin.firestore.FieldValue.increment(1),
+        totalSpent: admin.firestore.FieldValue.increment(Number(orderData.total || 0))
+      }, { merge: true });
+    }
+  }
 }
 
 function escapeHtml(value: any) {
@@ -2440,6 +2507,7 @@ function buildManualEmailContent(template: string, subjectOverride: string, body
   const customerName = orderData?.customerName || customerData?.name || customerData?.displayName || fallbackName || 'NOX Customer';
   const orderNumber = orderData?.orderNumber || 'your order';
   const trackingNumber = context?.trackingNumber || orderData?.trackingNumber || '';
+  const invoiceUrl = context?.invoiceUrl || orderData?.invoiceUrl || '';
   const carrier = context?.carrier || orderData?.carrier || 'the carrier';
   const tokenValues: Record<string, string> = {
     orderNumber: orderData?.orderNumber || '',
@@ -2449,6 +2517,7 @@ function buildManualEmailContent(template: string, subjectOverride: string, body
     subtotal: orderData?.subtotal != null ? formatMoney(orderData.subtotal) : '',
     shippingTotal: orderData?.shippingTotal != null ? formatMoney(orderData.shippingTotal) : '',
     taxTotal: orderData?.taxTotal != null ? formatMoney(orderData.taxTotal) : '',
+    invoiceUrl,
     trackingNumber,
     carrier,
     shippingAddress: formatAddress(orderData?.shippingAddress),
@@ -2471,6 +2540,11 @@ function buildManualEmailContent(template: string, subjectOverride: string, body
       title: 'Order Confirmed',
       subject: subjectOverride || `Order ${orderNumber} confirmed - NOX. Afterhours`,
       body: body || 'Hi {customerName},\n\n# Order {orderNumber} is confirmed\n\nYour total was **{total}**.\n\nShipping to: {shippingAddress}\n\nWe will email tracking as soon as the package is ready.'
+    },
+    'draft-invoice': {
+      title: 'Your invoice is ready',
+      subject: subjectOverride || `Invoice ${orderNumber} from NOX. Afterhours`,
+      body: body || 'Hi {customerName},\n\n# Invoice {orderNumber} is ready\n\nYour draft order total is **{total}**.\n\nShipping to: {shippingAddress}\n\n[button:Pay secure invoice|{invoiceUrl}]\n\nThis invoice includes applicable shipping and tax based on the delivery address. If anything looks off, reply to this email before paying.'
     },
     'tracking-update': {
       title: 'Your order tracking is ready',
@@ -2509,6 +2583,7 @@ function buildManualEmailContent(template: string, subjectOverride: string, body
     custom: 'NOX. Afterhours sent you a direct customer communication',
     'auth-code': 'you requested a verification code for a NOX. Afterhours customer account',
     'order-confirmation': 'you placed an order with NOX. Afterhours',
+    'draft-invoice': 'a NOX. Afterhours draft invoice was prepared for you',
     'tracking-update': 'tracking information was added to your NOX. Afterhours order',
     'abandoned-cart': 'you created a NOX. Afterhours account and left items saved in your cart',
     'post-purchase': 'you placed an order with NOX. Afterhours',
@@ -2824,11 +2899,8 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
   } else if (pending.discountCode) {
-    const discountRef = db.collection('discounts').doc(String(pending.discountCode).toUpperCase().trim());
-    batch.update(discountRef, {
-      usageCount: admin.firestore.FieldValue.increment(1),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+    // Promo usage is incremented after the order batch commits so codes saved under
+    // custom document IDs still resolve through the indexed `code` field.
   }
 
   batch.update(pendingRef, {
@@ -2841,27 +2913,12 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
   await batch.commit();
   console.log(`Embedded payment order ${orderNumber} securely persisted inside Firebase DB.`);
 
+  if (pending.promoCode || (pending.discountCode && pending.discountCodeType !== 'gift_credit')) {
+    await incrementDiscountUsage(pending.promoCode || pending.discountCode).catch((err) => console.error('Promo usage increment failed:', err));
+  }
+
   try {
-    const customerRef = db.collection('customers').doc(orderData.customerEmail);
-    const cSnap = await customerRef.get();
-    if (!cSnap.exists) {
-      await customerRef.set({
-        name: orderData.customerName,
-        email: orderData.customerEmail,
-        phone: orderData.customerPhone,
-        orderCount: 1,
-        totalSpent: orderData.total,
-        lastOrderAt: admin.firestore.FieldValue.serverTimestamp(),
-        createdAt: admin.firestore.FieldValue.serverTimestamp()
-      });
-    } else {
-      await customerRef.update({
-        orderCount: admin.firestore.FieldValue.increment(1),
-        totalSpent: admin.firestore.FieldValue.increment(orderData.total),
-        lastOrderAt: admin.firestore.FieldValue.serverTimestamp(),
-        phone: orderData.customerPhone || cSnap.data()?.phone || ''
-      });
-    }
+    await syncCustomerAfterOrder({ ...orderData, customerId: pending.customerId || '' });
   } catch (err) {
     console.error('Customer profile synchronization failed:', err);
   }
