@@ -154,6 +154,14 @@ export default function ModePolicyPage({ mode, policy }: ModePolicyPageProps) {
           <p className="max-w-3xl font-mono text-[8px] uppercase tracking-[0.18em] leading-relaxed text-white/20">
             NOX. Afterhours is operated by The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects.
           </p>
+          <a
+            href="https://www.noxstdio.com/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-block font-mono text-[8px] uppercase tracking-[0.18em] text-white/20 hover:text-white/45"
+          >
+            Check out NOX. Studio
+          </a>
         </footer>
       </div>
     </main>

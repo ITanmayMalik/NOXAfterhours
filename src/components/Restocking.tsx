@@ -202,6 +202,14 @@ export default function Restocking() {
           <p className="font-mono text-[8px] uppercase tracking-[0.18em] leading-relaxed text-white/20">
             NOX. Afterhours is operated by The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects.
           </p>
+          <a
+            href="https://www.noxstdio.com/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-block font-mono text-[8px] uppercase tracking-[0.18em] text-white/20 hover:text-white/45 transition-colors"
+          >
+            Check out NOX. Studio
+          </a>
           <div className="h-20 w-[1px] bg-gradient-to-b from-white/20 to-transparent mx-auto" />
         </div>
       </footer>

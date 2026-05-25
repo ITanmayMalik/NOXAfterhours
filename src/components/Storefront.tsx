@@ -2929,6 +2929,14 @@ export default function Storefront() {
               >
                 NOX. Afterhours is operated by The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects.
               </a>
+              <a
+                href="https://www.noxstdio.com/"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-block text-[8px] uppercase tracking-[0.2em] text-white/25 hover:text-white/50"
+              >
+                Check out NOX. Studio
+              </a>
             </div>
           </div>
         </div>
