@@ -29,9 +29,6 @@ export default function ProductCard({ product, onClick, isWishlisted = false, on
     if (totalStock <= 3) {
       badges.push({ text: `ONLY ${totalStock} LEFT`, bg: 'bg-[#d6cbbc]', textCol: 'text-black' });
     }
-    if (product.stockLabel === 'permanent') {
-      badges.push({ text: 'PERMANENT', bg: 'bg-white/10 border border-white/10', textCol: 'text-white/80' });
-    }
     if (product.stockLabel === 'limited-drop') {
       badges.push({ text: 'LIMITED DROP', bg: 'bg-black/80 border border-white/20', textCol: 'text-white' });
     }

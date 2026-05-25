@@ -1709,15 +1709,26 @@ export default function Storefront() {
                       key={`${item.product.id}-${item.size}-${item.color}-${idx}`} 
                       className="flex flex-col sm:flex-row gap-4 p-4 border border-white/5 bg-[#080808]/60 rounded-md relative text-left"
                     >
-                      <div className="h-24 w-24 rounded bg-transparent border border-white/5 overflow-hidden flex-shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openProductForSelection(item.product)}
+                        className="h-24 w-24 rounded bg-transparent border border-white/5 overflow-hidden flex-shrink-0 cursor-pointer hover:border-white/25 transition"
+                        aria-label={`Open ${item.product.name}`}
+                      >
                         <img 
                           src={item.product.images?.[0] || 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'} 
                           alt={item.product.name} 
                           className="h-full w-full object-contain p-1" 
                         />
-                      </div>
+                      </button>
                       <div className="flex-grow space-y-1 min-w-0">
-                        <h3 className="text-[10px] font-bold text-white uppercase break-words">{item.product.name}</h3>
+                        <button
+                          type="button"
+                          onClick={() => openProductForSelection(item.product)}
+                          className="block max-w-full text-left text-[10px] font-bold text-white uppercase break-words hover:text-[#d6cbbc] transition cursor-pointer"
+                        >
+                          {item.product.name}
+                        </button>
                         <div className="flex flex-wrap items-center gap-2.5 text-[8.5px] text-white/40 uppercase font-medium">
                           <span>Size: <span className="text-white">{item.size}</span></span>
                           <span>•</span>
@@ -2890,6 +2901,7 @@ export default function Storefront() {
         }}
         wishlistProducts={wishlistProducts}
         onAddWishlistItem={openProductForSelection}
+        onOpenProduct={openProductForSelection}
       />
 
       <AnimatePresence>

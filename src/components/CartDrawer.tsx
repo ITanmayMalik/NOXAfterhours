@@ -20,6 +20,7 @@ interface CartDrawerProps {
   onViewCart: () => void;
   wishlistProducts?: Product[];
   onAddWishlistItem?: (product: Product) => void;
+  onOpenProduct?: (product: Product) => void;
 }
 
 export default function CartDrawer({
@@ -30,7 +31,8 @@ export default function CartDrawer({
   onCheckout,
   onViewCart,
   wishlistProducts = [],
-  onAddWishlistItem
+  onAddWishlistItem,
+  onOpenProduct
 }: CartDrawerProps) {
   const { currency, formatCurrency } = useCurrency();
 
@@ -163,19 +165,30 @@ export default function CartDrawer({
                         className={`flex gap-4 border-b border-white/5 pb-4 last:border-0 last:pb-0 ${isItemOOS ? 'opacity-50' : ''}`}
                       >
                         {/* Image wrapper */}
-                        <div className="h-20 w-16 bg-transparent shrink-0 overflow-hidden rounded border border-white/5 relative">
+                        <button
+                          type="button"
+                          onClick={() => onOpenProduct?.(item.product)}
+                          className="h-20 w-16 bg-transparent shrink-0 overflow-hidden rounded border border-white/5 relative cursor-pointer hover:border-white/25 transition"
+                          aria-label={`Open ${item.product.name}`}
+                        >
                           <img src={item.product.images?.[0]} alt={item.product.name} className="h-full w-full object-contain p-1" />
                           {isItemOOS && (
                             <div className="absolute inset-0 bg-black/70 flex items-center justify-center">
                               <span className="font-mono text-[6.5px] uppercase bg-red-600 px-1 py-0.5 rounded text-white font-bold">OOS</span>
                             </div>
                           )}
-                        </div>
+                        </button>
 
                         {/* Text controls */}
                         <div className="flex-1 min-w-0 flex flex-col justify-between gap-3 py-0.5 text-left">
                           <div className="space-y-1">
-                            <h4 className="font-display font-light text-xs tracking-wide uppercase break-words">{item.product.name}</h4>
+                            <button
+                              type="button"
+                              onClick={() => onOpenProduct?.(item.product)}
+                              className="block max-w-full text-left font-display font-light text-xs tracking-wide uppercase break-words text-white hover:text-[#d6cbbc] transition cursor-pointer"
+                            >
+                              {item.product.name}
+                            </button>
                             <p className="font-mono text-[9.5px] text-white/40 tracking-wider break-words">
                               SIZE: <span className="text-white/80">{item.size}</span> &nbsp;|&nbsp; COLOR: <span className="text-white/80">{item.color}</span>
                             </p>

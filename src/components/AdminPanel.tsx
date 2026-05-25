@@ -114,6 +114,34 @@ async function compressImageForUpload(file: File, folder: string) {
   }
 }
 
+function sortProducts(products: Product[], sortType: 'name-asc' | 'name-desc' | 'price-asc' | 'price-desc' | 'stock-asc' | 'stock-desc' | 'drop') {
+  const sorted = [...products];
+  
+  switch (sortType) {
+    case 'name-asc':
+      return sorted.sort((a, b) => a.name.localeCompare(b.name));
+    case 'name-desc':
+      return sorted.sort((a, b) => b.name.localeCompare(a.name));
+    case 'price-asc':
+      return sorted.sort((a, b) => a.price - b.price);
+    case 'price-desc':
+      return sorted.sort((a, b) => b.price - a.price);
+    case 'stock-asc':
+      return sorted.sort((a, b) => getTotalStock(a) - getTotalStock(b));
+    case 'stock-desc':
+      return sorted.sort((a, b) => getTotalStock(b) - getTotalStock(a));
+    case 'drop':
+      return sorted.sort((a, b) => {
+        if (!a.dropName && !b.dropName) return 0;
+        if (!a.dropName) return 1;
+        if (!b.dropName) return -1;
+        return a.dropName.localeCompare(b.dropName);
+      });
+    default:
+      return sorted;
+  }
+}
+
 export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   const auth = getFirebaseAuth();
   const defaultDateRange = getDefaultDateRange();
@@ -148,6 +176,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
   // Search/Filters states
   const [prodSearch, setProdSearch] = useState('');
   const [prodCatFilter, setProdCatFilter] = useState('');
+  const [prodSort, setProdSort] = useState<'name-asc' | 'name-desc' | 'price-asc' | 'price-desc' | 'stock-asc' | 'stock-desc' | 'drop'>('name-asc');
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('');
   const [custSearch, setCustSearch] = useState('');
@@ -1871,6 +1900,22 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
 
+                  {/* Sort Selection */}
+                  <select
+                    id="prod-sort-select"
+                    value={prodSort}
+                    onChange={(e) => setProdSort(e.target.value as 'name-asc' | 'name-desc' | 'price-asc' | 'price-desc' | 'stock-asc' | 'stock-desc' | 'drop')}
+                    className="w-full sm:w-48 bg-brand-gray border border-white/5 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none focus:border-white/25 uppercase cursor-pointer"
+                  >
+                    <option value="name-asc">Sort: A-Z</option>
+                    <option value="name-desc">Sort: Z-A</option>
+                    <option value="price-asc">Sort: Price Low</option>
+                    <option value="price-desc">Sort: Price High</option>
+                    <option value="stock-asc">Sort: Stock Low</option>
+                    <option value="stock-desc">Sort: Stock High</option>
+                    <option value="drop">Sort by Drop</option>
+                  </select>
+
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
@@ -1928,6 +1973,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
                         <th className="py-4 px-6 font-semibold">SKU / Item Details</th>
                         <th className="py-4 px-6 font-semibold">Collection Group</th>
+                        <th className="py-4 px-6 font-semibold text-center">Drop</th>
                         <th className="py-4 px-6 font-semibold text-right">Price</th>
                         <th className="py-4 px-6 font-semibold text-center">In Stock</th>
                         <th className="py-4 px-6 font-semibold text-center">Status</th>
@@ -1935,9 +1981,12 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5">
-                      {products
-                        .filter(p => !prodSearch || p.name.toLowerCase().includes(prodSearch.toLowerCase()) || p.sku.toLowerCase().includes(prodSearch.toLowerCase()))
-                        .filter(p => !prodCatFilter || p.categoryId === prodCatFilter)
+                      {sortProducts(
+                        products
+                          .filter(p => !prodSearch || p.name.toLowerCase().includes(prodSearch.toLowerCase()) || p.sku.toLowerCase().includes(prodSearch.toLowerCase()))
+                          .filter(p => !prodCatFilter || p.categoryId === prodCatFilter),
+                        prodSort
+                      )
                         .map(p => (
                           <tr key={p.id} className="hover:bg-white/5 transition-colors">
                             <td className="py-4 px-6">
@@ -1950,6 +1999,18 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                               </div>
                             </td>
                             <td className="py-4 px-6 text-white/70 uppercase tracking-wider">{p.categoryName}</td>
+                            <td className="py-4 px-6 text-center">
+                              {p.stockLabel === 'permanent' && (
+                                <span className="inline-block px-2 py-1 rounded text-[9px] uppercase tracking-wider font-semibold bg-white/10 border border-white/10 text-white/80">
+                                  PERMANENT
+                                </span>
+                              )}
+                              {p.dropName && (
+                                <span className="inline-block px-2 py-1 rounded text-[9px] uppercase tracking-wider font-semibold bg-black/80 border border-white/20 text-white">
+                                  {p.dropName}
+                                </span>
+                              )}
+                            </td>
                             <td className="py-4 px-6 text-right font-medium text-white">
                               {p.salePrice > 0 ? (
                                 <div className="space-y-0.5">
