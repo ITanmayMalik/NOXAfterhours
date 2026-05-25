@@ -112,7 +112,7 @@ export interface Order {
   taxTotal: number;
   total: number;
   paymentStatus: 'pending' | 'paid' | 'failed' | 'partially_refunded' | 'refunded';
-  fulfillmentStatus: 'draft' | 'unfulfilled' | 'on_hold' | 'partially_fulfilled' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  fulfillmentStatus: 'draft' | 'unfulfilled' | 'on_hold' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
   orderType?: 'checkout' | 'draft' | 'manual';
   invoiceStatus?: 'draft' | 'sent' | 'paid' | 'cancelled';
   invoiceUrl?: string;

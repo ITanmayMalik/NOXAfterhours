@@ -2644,7 +2644,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <option value="draft">Draft</option>
                     <option value="unfulfilled">Unfulfilled</option>
                     <option value="on_hold">On Hold</option>
-                    <option value="partially_fulfilled">Partially Fulfilled</option>
                     <option value="processing">Processing</option>
                     <option value="shipped">Shipped</option>
                     <option value="delivered">Delivered</option>

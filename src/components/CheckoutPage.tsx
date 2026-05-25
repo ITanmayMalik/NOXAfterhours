@@ -278,9 +278,16 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
       if (!res.ok) {
         throw new Error(data.error || 'Promotion code rejection.');
       }
+      if (data.codeType === 'gift_credit' || data.type === 'store_credit') {
+        throw new Error('Gift cards go in the gift card payment section, not the promo field.');
+      }
 
       setAppliedPromo(data);
       setPromoCode('');
+      if (appliedGiftCard) {
+        handleRemoveGiftCard();
+        setGiftCardStatus({ type: 'success', message: 'Gift card removed. Re-apply it after the promo code so the final total is correct.' });
+      }
     } catch (err: any) {
       setPromoError(err.message);
       setAppliedPromo(null);
@@ -298,10 +305,12 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
     setGiftCardStatus(null);
     setCheckoutError(null);
 
-    const normalizedNumber = String(giftCardNumber || '').replace(/\D/g, '');
+    const trimmedNumber = String(giftCardNumber || '').trim();
+    const validCardPattern = /^\d{16}$|^\d{4}([ -]\d{4}){3}$/;
+    const normalizedNumber = trimmedNumber.replace(/\D/g, '');
     const normalizedPin = String(giftCardPin || '').replace(/\D/g, '');
-    if (!normalizedNumber || normalizedNumber.length !== 16) {
-      setGiftCardStatus({ type: 'error', message: 'Enter a valid 16-digit gift card number.' });
+    if (!validCardPattern.test(trimmedNumber) || normalizedNumber.length !== 16) {
+      setGiftCardStatus({ type: 'error', message: 'Enter the card as 16 digits, xxxx xxxx xxxx xxxx, or xxxx-xxxx-xxxx-xxxx.' });
       return;
     }
     if (!normalizedPin || normalizedPin.length !== 3) {
@@ -321,7 +330,8 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
           code: cardCode,
           cartSubtotal: subtotal,
           shippingTotal,
-          taxTotal
+          taxTotal,
+          promoDiscount: discountAmount
         })
       });
 
@@ -343,7 +353,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
         expiresAt: String(data.expiresAt || 'N/A')
       });
       setGiftCardStatus({ type: 'success', message: `Gift card ending ${normalizedNumber.slice(-4)} is ready to apply. ${formatCurrency(Number(data.discount || 0), { showCadNote: true })} will be applied to the final order total.` });
-      setPaymentMethod('stripe');
+      setPaymentMethod(Number(data.discount || 0) >= finalTotal ? 'giftcard' : 'stripe');
     } catch (err: any) {
       setGiftCardStatus({ type: 'error', message: err.message || 'Gift card could not be applied.' });
       setAppliedGiftCard(null);
@@ -426,7 +436,7 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
   // Submit checkout creates a Stripe PaymentIntent and renders the secure Payment Element on this page.
   const handleStripeCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!stripePromise) {
+    if (giftTotalDue > 0 && !stripePromise) {
       setCheckoutError('Stripe publishable key is missing. Add VITE_STRIPE_PUBLISHABLE_KEY in your hosting environment.');
       return;
     }
@@ -744,29 +754,127 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
                   <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">3-5 processing + 7-14 shipping business days. Weekends and holidays excluded.</span>
                 </div>
               </div>
-              <button
-                type="submit"
-                disabled={submittingCheckout || !acceptedLegalTerms}
-                className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/10 text-black py-4 rounded font-mono text-[10.5px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 cursor-pointer font-bold transition duration-200"
-              >
-                {submittingCheckout ? (
-                  <>
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    PREPARING PAYMENT...
-                  </>
-                ) : (
-                  <>
-                    <CreditCard className="h-4 w-4" />
-                    {clientSecret ? 'UPDATE SECURE PAYMENT' : 'CONTINUE TO SECURE PAYMENT'}
-                  </>
+              <div className="space-y-3">
+                <h4 className="text-[10px] text-white/40 uppercase tracking-[0.25em] font-semibold">3. PAYMENT METHOD</h4>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('stripe')}
+                    className={`rounded border p-4 text-left transition cursor-pointer ${paymentMethod === 'stripe' ? 'border-white bg-white text-black' : 'border-white/10 bg-white/[0.03] text-white hover:border-white/25'}`}
+                  >
+                    <CreditCard className="h-4 w-4 mb-3" />
+                    <span className="block text-[10px] uppercase tracking-widest font-bold">Pay with Stripe</span>
+                    <span className={`block text-[8px] uppercase tracking-wider mt-1 ${paymentMethod === 'stripe' ? 'text-black/60' : 'text-white/40'}`}>
+                      {appliedGiftCard && giftTotalDue > 0 ? `Remaining due: ${formatCurrency(giftTotalDue, { showCadNote: true })}` : 'Secure card payment'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPaymentMethod('giftcard')}
+                    className={`rounded border p-4 text-left transition cursor-pointer ${paymentMethod === 'giftcard' ? 'border-white bg-white text-black' : 'border-white/10 bg-white/[0.03] text-white hover:border-white/25'}`}
+                  >
+                    <Ticket className="h-4 w-4 mb-3" />
+                    <span className="block text-[10px] uppercase tracking-widest font-bold">Pay with Gift Card</span>
+                    <span className={`block text-[8px] uppercase tracking-wider mt-1 ${paymentMethod === 'giftcard' ? 'text-black/60' : 'text-white/40'}`}>
+                      Applies after tax and shipping
+                    </span>
+                  </button>
+                </div>
+
+                {paymentMethod === 'giftcard' && (
+                  <div className="rounded border border-white/10 bg-[#090909] p-4 space-y-3">
+                    {appliedGiftCard ? (
+                      <div className="bg-green-950/20 border border-green-500/20 p-3 rounded space-y-3">
+                        <div className="flex items-center gap-2 text-[10px] text-green-400 font-bold uppercase tracking-wider">
+                          <CheckCircle2 className="h-4 w-4" />
+                          <span>Gift card ending {appliedGiftCard.cardLast4} applied</span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px] text-white/70">
+                          <div>Balance: {formatCurrency(appliedGiftCard.balance, { showCadNote: true })}</div>
+                          <div>Applied: {formatCurrency(appliedGiftCard.discount, { showCadNote: true })}</div>
+                          <div>Remaining: {formatCurrency(giftTotalDue, { showCadNote: true })}</div>
+                        </div>
+                        <button type="button" onClick={handleRemoveGiftCard} className="text-[8.5px] uppercase text-white/40 hover:text-white underline cursor-pointer">
+                          Remove gift card
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-[1.8fr_0.8fr_auto] gap-2">
+                        <input
+                          type="text"
+                          value={giftCardNumber}
+                          onChange={(e) => setGiftCardNumber(e.target.value)}
+                          placeholder="xxxx-xxxx-xxxx-xxxx"
+                          className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                        />
+                        <input
+                          type="text"
+                          value={giftCardPin}
+                          onChange={(e) => setGiftCardPin(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                          placeholder="PIN"
+                          inputMode="numeric"
+                          maxLength={3}
+                          className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                        />
+                        <button type="button" onClick={handleApplyGiftCard} className="bg-white/5 hover:bg-white/10 text-white px-4 py-2 border border-white/10 text-[9px] uppercase tracking-widest font-bold rounded flex items-center justify-center gap-1 cursor-pointer transition">
+                          <Ticket className="h-3.5 w-3.5" />
+                          Apply
+                        </button>
+                      </div>
+                    )}
+                    {giftCardStatus && (
+                      <p className={`text-[9px] font-semibold uppercase tracking-wider flex items-center gap-1 ${giftCardStatus.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
+                        {giftCardStatus.type === 'error' ? <AlertCircle className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
+                        {giftCardStatus.message}
+                      </p>
+                    )}
+                    {appliedGiftCard && giftTotalDue > 0 && (
+                      <button type="button" onClick={() => setPaymentMethod('stripe')} className="w-full rounded border border-white/10 bg-white/5 px-4 py-3 text-[9px] uppercase tracking-widest text-white hover:bg-white/10">
+                        Pay remaining with Stripe
+                      </button>
+                    )}
+                  </div>
                 )}
-              </button>
-              <span className="block text-[8px] text-white/20 uppercase tracking-widest text-center mt-3">Secure payment fields load below and are processed by Stripe.</span>
+
+                {paymentMethod === 'stripe' && (
+                  <button
+                    type="submit"
+                    disabled={submittingCheckout || !acceptedLegalTerms}
+                    className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/10 text-black py-4 rounded font-mono text-[10.5px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 cursor-pointer font-bold transition duration-200"
+                  >
+                    {submittingCheckout ? (
+                      <>
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        PREPARING PAYMENT...
+                      </>
+                    ) : (
+                      <>
+                        <CreditCard className="h-4 w-4" />
+                        {clientSecret ? 'UPDATE SECURE PAYMENT' : appliedGiftCard && giftTotalDue > 0 ? 'PAY REMAINING WITH STRIPE' : 'CONTINUE TO SECURE PAYMENT'}
+                      </>
+                    )}
+                  </button>
+                )}
+
+                {paymentMethod === 'giftcard' && appliedGiftCard && giftTotalDue <= 0 && (
+                  <button
+                    type="submit"
+                    disabled={submittingCheckout || !acceptedLegalTerms}
+                    className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/10 text-black py-4 rounded font-mono text-[10.5px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 cursor-pointer font-bold transition duration-200"
+                  >
+                    {submittingCheckout ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Ticket className="h-4 w-4" />}
+                    PAY WITH GIFT CARD
+                  </button>
+                )}
+                <span className="block text-[8px] text-white/20 uppercase tracking-widest text-center mt-3">
+                  Stripe card details are processed by Stripe. Gift cards apply to the final total after tax and shipping.
+                </span>
+              </div>
             </div>
 
           </form>
 
-          {clientSecret && stripePromise && (
+          {paymentMethod === 'stripe' && clientSecret && stripePromise && (
             <div className="border border-white/10 bg-[#090909] rounded p-5 sm:p-6 space-y-4">
               <div>
                 <h4 className="font-display font-light text-lg tracking-wide uppercase text-white/95">PAYMENT DETAILS</h4>
@@ -880,62 +988,8 @@ export default function CheckoutPage({ cart, onBack }: CheckoutPageProps) {
               </p>
             )}
 
-            <span className="block text-[8.5px] uppercase tracking-wider text-white/40 font-semibold">APPLY GIFT CARD</span>
-
-            {appliedGiftCard ? (
-              <div className="bg-green-950/20 border border-green-500/20 p-3 rounded space-y-3">
-                <div className="flex items-center gap-2 text-[10px] text-green-400 font-bold uppercase tracking-wider">
-                  <CheckCircle2 className="h-4 w-4" />
-                  <span>Gift card ending {appliedGiftCard.cardLast4} applied</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-[10px] text-white/70">
-                  <div>Available balance: {formatCurrency(appliedGiftCard.balance, { showCadNote: true })}</div>
-                  <div>Applied amount: {formatCurrency(appliedGiftCard.discount, { showCadNote: true })}</div>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleRemoveGiftCard}
-                  className="text-[8.5px] uppercase text-white/40 hover:text-white underline cursor-pointer"
-                >
-                  REMOVE GIFT CARD
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1.8fr_0.8fr_0.8fr]">
-                <input
-                  type="text"
-                  value={giftCardNumber}
-                  onChange={(e) => setGiftCardNumber(e.target.value)}
-                  placeholder="Gift card number"
-                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
-                />
-                <input
-                  type="text"
-                  value={giftCardPin}
-                  onChange={(e) => setGiftCardPin(e.target.value)}
-                  placeholder="PIN"
-                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
-                />
-                <button
-                  type="button"
-                  onClick={handleApplyGiftCard}
-                  className="bg-white/5 hover:bg-white/10 text-white px-4 py-2 border border-white/10 text-[9px] uppercase tracking-widest font-bold rounded flex items-center justify-center gap-1 cursor-pointer transition"
-                >
-                  <Ticket className="h-3.5 w-3.5" />
-                  APPLY
-                </button>
-              </div>
-            )}
-
-            {giftCardStatus && (
-              <p className={`text-[9px] font-semibold uppercase tracking-wider flex items-center gap-1 ${giftCardStatus.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
-                {giftCardStatus.type === 'error' ? <AlertCircle className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
-                {giftCardStatus.message}
-              </p>
-            )}
-
             <p className="text-[8px] text-white/30 leading-relaxed">
-              Gift cards apply to the final total after tax and shipping. If the gift card covers the full order, no Stripe payment is required.
+              Promo codes apply to the subtotal before shipping and tax. Gift cards are entered in payment and apply to the final total.
             </p>
           </div>
 

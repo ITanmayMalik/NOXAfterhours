@@ -267,7 +267,7 @@ function noxGiftCardEmailShell(title: string, bodyHtml: string) {
     <div style="margin:0;padding:0;background:#d7d7d5;color:#111;font-family:Arial,Helvetica,sans-serif;">
       <div style="max-width:680px;margin:0 auto;padding:30px;">
         <div style="text-align:center;padding-bottom:24px;">
-          <img src="${logoUrl}" alt="NOX. Afterhours" style="height:54px;width:auto;display:block;margin:0 auto 16px;object-fit:contain;" />
+          <img src="${logoUrl}" alt="The NOX Projects" style="height:72px;width:auto;display:block;margin:0 auto 16px;object-fit:contain;" />
         </div>
         <div style="background:#d7d7d5;border:1px solid #c8c6c2;border-radius:20px;padding:28px;">
           <h1 style="margin:0 0 18px;font-size:26px;line-height:1.1;color:#111;">${escapeHtml(title)}</h1>
@@ -363,7 +363,7 @@ async function sendNoxEmail(to: string, subject: string, text: string, html: str
 async function sendGiftCardEmail(card: { customerEmail: string; cardNumber: string; pin: string; expiresAt: string; amount: number }) {
   const html = noxGiftCardEmailShell('Your NOX. Afterhours gift card', `
     <p style="font-size:16px;line-height:1.7;margin:0 0 20px;color:#111;">Your gift card is ready for redemption at <strong>www.noxafterhours.com</strong>.</p>
-    <div style="background:#fff;padding:22px;border-radius:18px;border:1px solid #cdcbca;margin-bottom:20px;">
+    <div style="background:#d7d7d5;padding:22px;border-radius:18px;border:1px solid #bbb8b4;margin-bottom:20px;">
       <p style="margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.22em;color:#7e7b77;">Gift card details</p>
       <p style="margin:0 0 8px;font-size:18px;color:#111;"><strong>Card number:</strong> ${escapeHtml(card.cardNumber)}</p>
       <p style="margin:0 0 8px;font-size:18px;color:#111;"><strong>PIN:</strong> ${escapeHtml(card.pin)}</p>
@@ -654,6 +654,7 @@ function getManualInstagramPosts(): InstagramFeedPost[] {
 }
 
 app.get('/api/instagram/feed', rateLimit('instagram-feed', 120, 15 * 60 * 1000), async (_req, res) => {
+  res.set('Cache-Control', 'no-store');
   const accessToken = process.env.INSTAGRAM_ACCESS_TOKEN?.trim();
   const instagramUserId = process.env.INSTAGRAM_USER_ID?.trim();
   const manualPosts = getManualInstagramPosts();
@@ -688,7 +689,7 @@ app.get('/api/instagram/feed', rateLimit('instagram-feed', 120, 15 * 60 * 1000),
 
     if (!response.ok) {
       console.error('Instagram feed API error:', payload);
-      return res.status(response.status).json({
+      return res.json({
         configured: true,
         posts: instagramFeedCache?.posts || manualPosts,
         error: payload?.error?.message || 'Instagram could not return media right now.'
@@ -717,7 +718,7 @@ app.get('/api/instagram/feed', rateLimit('instagram-feed', 120, 15 * 60 * 1000),
     return res.json({ configured: true, cached: false, posts });
   } catch (error) {
     console.error('Instagram feed fetch failed:', error);
-    return res.status(500).json({
+    return res.json({
       configured: true,
       posts: instagramFeedCache?.posts || manualPosts,
       error: 'Instagram feed request failed.'
@@ -959,13 +960,13 @@ app.get('/sitemap.xml', async (_req, res) => {
 // API: Validate coupon code from Firestore
 app.post('/api/checkout/validate-discount', rateLimit('checkout-discount', 30, 15 * 60 * 1000), async (req, res) => {
   try {
-    const { code, cartSubtotal, shippingTotal = 0, taxTotal = 0 } = req.body;
+    const { code, cartSubtotal, shippingTotal = 0, taxTotal = 0, promoDiscount = 0 } = req.body;
     if (!code) {
       return res.status(400).json({ error: 'Promo code is required.' });
     }
 
     const subtotal = Number(cartSubtotal || 0);
-    const totalBeforeGift = Math.round((subtotal + Number(shippingTotal || 0) + Number(taxTotal || 0)) * 100) / 100;
+    const totalBeforeGift = Math.round(Math.max(0, subtotal - Number(promoDiscount || 0) + Number(shippingTotal || 0) + Number(taxTotal || 0)) * 100) / 100;
     const valResult = await validateDiscountCode(code, subtotal, totalBeforeGift);
     if (!valResult.valid) {
       return res.status(400).json({ error: valResult.reason });
@@ -1128,21 +1129,22 @@ app.post('/api/checkout/create-payment-intent', rateLimit('checkout-create-payme
     let discountCodeType = '';
 
     const shippingTotal = 25;
-    const taxInfo = getCanadianClothingTaxRateAndLabel(customerInfo?.state, customerInfo?.country);
-    const taxableBase = Math.max(0, validation.subtotal + shippingTotal);
-    const taxTotal = Math.round(taxableBase * taxInfo.rate * 100) / 100;
-    const totalBeforeDiscounts = Math.round((taxableBase + taxTotal) * 100) / 100;
-
     if (activePromoCode) {
       const discountVal = await validateDiscountCode(activePromoCode, validation.subtotal);
       if (!discountVal.valid) {
         return res.status(400).json({ error: discountVal.reason });
       }
+      if (discountVal.codeType === 'gift_credit') {
+        return res.status(400).json({ error: 'Enter gift cards in the gift card payment section, not the promo field.' });
+      }
       promoDiscount = discountVal.discount || 0;
       discountCodeType = String(discountVal.codeType || 'discount');
     }
 
-    const totalAfterPromo = Math.round(Math.max(0, totalBeforeDiscounts - promoDiscount) * 100) / 100;
+    const taxInfo = getCanadianClothingTaxRateAndLabel(customerInfo?.state, customerInfo?.country);
+    const taxableBase = Math.max(0, validation.subtotal - promoDiscount + shippingTotal);
+    const taxTotal = Math.round(taxableBase * taxInfo.rate * 100) / 100;
+    const totalAfterPromo = Math.round((taxableBase + taxTotal) * 100) / 100;
 
     if (activeGiftCardCode) {
       const giftResult = await validateDiscountCode(activeGiftCardCode, validation.subtotal, totalAfterPromo);
@@ -1212,6 +1214,8 @@ app.post('/api/checkout/create-payment-intent', rateLimit('checkout-create-payme
       discountCode: activeGiftCardCode || activePromoCode || '',
       discountCodeType,
       discountTotal: (promoDiscount || 0) + (giftCardDiscount || 0),
+      promoDiscount,
+      giftCardDiscount,
       shippingTotal,
       taxTotal,
       taxLabel: taxInfo.label,
@@ -1231,11 +1235,12 @@ app.post('/api/checkout/create-payment-intent', rateLimit('checkout-create-payme
       totals: {
         subtotal: validation.subtotal,
         discountTotal: (promoDiscount || 0) + (giftCardDiscount || 0),
+        promoDiscount,
+        giftCardDiscount,
         shippingTotal,
         taxTotal,
         taxLabel: taxInfo.label,
-        total: amountDue,
-        giftCardDiscount: giftCardDiscount || 0
+        total: amountDue
       }
     });
   } catch (error: any) {
@@ -1246,7 +1251,7 @@ app.post('/api/checkout/create-payment-intent', rateLimit('checkout-create-payme
 
 app.post('/api/checkout/redeem-gift-card', rateLimit('checkout-redeem-gift-card', 15, 15 * 60 * 1000), async (req, res) => {
   try {
-    const { items, giftCardCode, customerInfo } = req.body;
+    const { items, giftCardCode, promoCode, discountCode, customerInfo } = req.body;
     const authHeader = String(req.headers.authorization || '');
     const idToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
 
@@ -1275,9 +1280,22 @@ app.post('/api/checkout/redeem-gift-card', rateLimit('checkout-redeem-gift-card'
       return res.status(400).json({ error: validation.reason });
     }
 
+    const activePromoCode = String(promoCode || discountCode || '').trim() || null;
+    let promoDiscount = 0;
+    if (activePromoCode) {
+      const discountVal = await validateDiscountCode(activePromoCode, validation.subtotal);
+      if (!discountVal.valid) {
+        return res.status(400).json({ error: discountVal.reason });
+      }
+      if (discountVal.codeType === 'gift_credit') {
+        return res.status(400).json({ error: 'Enter gift cards in the gift card payment section, not the promo field.' });
+      }
+      promoDiscount = discountVal.discount || 0;
+    }
+
     const shippingTotal = 25;
     const taxInfo = getCanadianClothingTaxRateAndLabel(info?.state, info?.country);
-    const taxableBase = Math.max(0, validation.subtotal + shippingTotal);
+    const taxableBase = Math.max(0, validation.subtotal - promoDiscount + shippingTotal);
     const taxTotal = Math.round(taxableBase * taxInfo.rate * 100) / 100;
     const totalBeforeGift = Math.round((taxableBase + taxTotal) * 100) / 100;
 
@@ -1323,7 +1341,11 @@ app.post('/api/checkout/redeem-gift-card', rateLimit('checkout-redeem-gift-card'
       subtotal: validation.subtotal,
       discountCode: String(giftCardCode || ''),
       discountCodeType: 'gift_credit',
-      discountTotal: giftCardDiscount,
+      discountTotal: promoDiscount + giftCardDiscount,
+      promoCode: activePromoCode || '',
+      promoDiscount,
+      giftCardCode: String(giftCardCode || ''),
+      giftCardDiscount,
       shippingTotal,
       taxTotal,
       total: 0,
@@ -1692,65 +1714,6 @@ app.post('/api/checkout/verify-payment-intent', rateLimit('checkout-verify-payme
   }
 });
 
-app.post('/api/admin/orders/:orderId/stripe-refund', requireAdminUser, async (req, res) => {
-  try {
-    const orderId = String(req.params.orderId || '').trim();
-    const amount = Number(req.body?.amount || 0);
-    const reason = String(req.body?.reason || 'requested_by_customer').trim() || 'requested_by_customer';
-    const adminNote = String(req.body?.adminNote || '').trim();
-
-    const orderRef = db.collection('orders').doc(orderId);
-    const orderSnap = await orderRef.get();
-    if (!orderSnap.exists) return res.status(404).json({ error: 'Order not found.' });
-
-    const orderData = orderSnap.data() || {};
-    const paymentIntentId = String(orderData.stripePaymentIntentId || '').trim();
-    if (!paymentIntentId) {
-      return res.status(400).json({ error: 'This order has no Stripe PaymentIntent attached. Use manual status only for non-Stripe draft orders.' });
-    }
-
-    const total = Number(orderData.total || 0);
-    const alreadyRefunded = Number(orderData.amountRefunded || 0);
-    const refundable = Math.max(0, Math.round((total - alreadyRefunded) * 100) / 100);
-    if (refundable <= 0) return res.status(400).json({ error: 'This order is already fully refunded.' });
-
-    const refundAmount = amount > 0 ? Math.min(amount, refundable) : refundable;
-    const stripe = getStripe();
-    const refund = await stripe.refunds.create({
-      payment_intent: paymentIntentId,
-      amount: Math.round(refundAmount * 100),
-      reason: ['duplicate', 'fraudulent', 'requested_by_customer'].includes(reason) ? reason as any : 'requested_by_customer',
-      metadata: {
-        orderId,
-        orderNumber: String(orderData.orderNumber || ''),
-        adminNote
-      }
-    });
-
-    const nextRefunded = Math.round((alreadyRefunded + refundAmount) * 100) / 100;
-    const fullyRefunded = nextRefunded >= total - 0.005;
-    await orderRef.update({
-      amountRefunded: nextRefunded,
-      refundableAmount: Math.max(0, Math.round((total - nextRefunded) * 100) / 100),
-      paymentStatus: fullyRefunded ? 'refunded' : 'partially_refunded',
-      stripeRefundIds: admin.firestore.FieldValue.arrayUnion(refund.id),
-      adminNotes: adminNote || orderData.adminNotes || '',
-      statusTimeline: admin.firestore.FieldValue.arrayUnion({
-        status: fullyRefunded ? 'refunded' : 'partially_refunded',
-        label: `${fullyRefunded ? 'Full' : 'Partial'} Stripe refund created (${formatMoney(refundAmount)})`,
-        at: admin.firestore.Timestamp.now(),
-        note: adminNote
-      }),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
-
-    res.json({ success: true, refundId: refund.id, amountRefunded: nextRefunded, paymentStatus: fullyRefunded ? 'refunded' : 'partially_refunded' });
-  } catch (err: any) {
-    console.error('Stripe refund error:', err);
-    res.status(500).json({ error: err.message || 'Failed to create Stripe refund.' });
-  }
-});
-
 app.post('/api/admin/orders/:orderId/risk-refresh', requireAdminUser, async (req, res) => {
   try {
     const orderId = String(req.params.orderId || '').trim();
@@ -1768,44 +1731,6 @@ app.post('/api/admin/orders/:orderId/risk-refresh', requireAdminUser, async (req
   } catch (err: any) {
     console.error('Stripe risk refresh error:', err);
     res.status(500).json({ error: err.message || 'Failed to refresh Stripe risk details.' });
-  }
-});
-
-app.post('/api/admin/orders/:orderId/edit', requireAdminUser, async (req, res) => {
-  try {
-    const orderId = String(req.params.orderId || '').trim();
-    const orderRef = db.collection('orders').doc(orderId);
-    const orderSnap = await orderRef.get();
-    if (!orderSnap.exists) return res.status(404).json({ error: 'Order not found.' });
-
-    const fulfillmentStatus = String(req.body?.fulfillmentStatus || '').trim();
-    const paymentStatus = String(req.body?.paymentStatus || '').trim();
-    const adminNotes = String(req.body?.adminNotes || '').trim();
-    const fulfillmentHoldReason = String(req.body?.fulfillmentHoldReason || '').trim();
-    const partiallyFulfilledQuantity = Math.max(0, Number(req.body?.partiallyFulfilledQuantity || 0));
-    const allowedFulfillment = new Set(['draft', 'unfulfilled', 'on_hold', 'partially_fulfilled', 'processing', 'shipped', 'delivered', 'cancelled']);
-    const allowedPayment = new Set(['pending', 'paid', 'failed', 'partially_refunded', 'refunded']);
-
-    const updatePayload: Record<string, any> = {
-      adminNotes,
-      fulfillmentHoldReason,
-      partiallyFulfilledQuantity,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    };
-    if (allowedFulfillment.has(fulfillmentStatus)) updatePayload.fulfillmentStatus = fulfillmentStatus;
-    if (allowedPayment.has(paymentStatus)) updatePayload.paymentStatus = paymentStatus;
-    updatePayload.statusTimeline = admin.firestore.FieldValue.arrayUnion({
-      status: fulfillmentStatus || paymentStatus || 'edited',
-      label: 'Order edited by admin',
-      at: admin.firestore.Timestamp.now(),
-      note: adminNotes
-    });
-
-    await orderRef.update(updatePayload);
-    res.json({ success: true });
-  } catch (err: any) {
-    console.error('Order edit error:', err);
-    res.status(500).json({ error: err.message || 'Failed to edit order.' });
   }
 });
 
@@ -2062,22 +1987,33 @@ app.patch('/api/admin/gift-credits/:cardNumber', requireAdminUser, async (req, r
     });
 
     if (emailCustomer && email) {
+      const pin = cardData.pinEncrypted ? decryptGiftCardPin(String(cardData.pinEncrypted || '')) : '';
       const delta = Math.round((newBalance - currentBalance) * 100) / 100;
       const direction = delta >= 0 ? 'credited' : 'debited';
       const amountText = formatMoney(Math.abs(delta));
       const changeColor = delta >= 0 ? '#1b7f2a' : '#b70f1b';
+      const changePrefix = delta >= 0 ? '+' : '-';
+      const expiresAt = String(cardData.expiresAt || '');
       const html = noxGiftCardEmailShell('Your NOX. Afterhours gift card was updated', `
-        <p style="font-size:15px;line-height:1.7;margin:0 0 16px;color:#111;">Your gift card ending ${escapeHtml(String(cardNumber).slice(-4))} was ${direction} by <span style="color:${changeColor};font-weight:700;">${escapeHtml(amountText)}</span>.</p>
-        <div style="background:#fff;padding:18px;border-radius:16px;border:1px solid #cdcbca;margin-bottom:20px;">
+        <p style="font-size:15px;line-height:1.7;margin:0 0 16px;color:#111;">Your gift card ending ${escapeHtml(String(cardNumber).slice(-4))} was ${direction}.</p>
+        <div style="font-size:36px;line-height:1;font-weight:800;color:${changeColor};margin:0 0 18px;">${changePrefix}${escapeHtml(amountText)}</div>
+        <div style="background:#d7d7d5;padding:18px;border-radius:16px;border:1px solid #bbb8b4;margin-bottom:20px;">
           <p style="margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.2em;color:#7e7b77;">Gift card details</p>
-          <p style="margin:0;font-size:16px;color:#111;"><strong>Card number:</strong> **** **** **** ${escapeHtml(String(cardNumber).slice(-4))}</p>
+          <p style="margin:0 0 8px;font-size:16px;color:#111;"><strong>Card number:</strong> ${escapeHtml(formatGiftCardNumberForDisplay(cardNumber))}</p>
+          <p style="margin:0 0 8px;font-size:16px;color:#111;"><strong>PIN:</strong> ${escapeHtml(pin || 'Contact support')}</p>
+          <p style="margin:0 0 8px;font-size:16px;color:#111;"><strong>Expires:</strong> ${escapeHtml(expiresAt || 'N/A')}</p>
           <p style="margin:0;font-size:16px;color:#111;"><strong>New balance:</strong> ${escapeHtml(formatMoney(newBalance))}</p>
         </div>
         <p style="font-size:14px;line-height:1.7;margin:0 0 16px;color:#111;">${escapeHtml(note || 'A change was made to your gift card balance. Please reply to this email if you have questions.')}</p>
         <p style="margin:0;font-size:13px;line-height:1.7;color:#444;">Redeem this gift card at <a href="https://www.noxafterhours.com" style="color:#111;text-decoration:underline;">www.noxafterhours.com</a>.</p>
       `);
-      const text = `Your NOX. Afterhours gift card ending ${String(cardNumber).slice(-4)} was ${direction} by ${amountText}.
+      const text = `Your NOX. Afterhours gift card ending ${String(cardNumber).slice(-4)} was ${direction}.
 
+Change: ${changePrefix}${amountText}
+
+Card number: ${formatGiftCardNumberForDisplay(cardNumber)}
+PIN: ${pin || 'Contact support'}
+Expires: ${expiresAt || 'N/A'}
 New balance: ${formatMoney(newBalance)}
 
 ${note || 'A change was made to your gift card balance. Please contact info@noxafterhours.com if you have any questions.'}`;
@@ -2362,6 +2298,10 @@ function decryptGiftCardPin(value: string) {
   } catch {
     return '';
   }
+}
+
+function formatGiftCardNumberForDisplay(cardNumber: string) {
+  return String(cardNumber || '').replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ').trim();
 }
 
 function verifyGiftCardPin(pin: string, pinHash: string) {
@@ -2876,9 +2816,10 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
   }
 
   if (pending.discountCode && pending.discountCodeType === 'gift_credit') {
-    const creditRef = db.collection('giftCredits').doc(String(pending.discountCode).toUpperCase().trim());
+    const giftCredential = parseGiftCardCredential(pending.giftCardCode || pending.discountCode);
+    const creditRef = db.collection('giftCredits').doc(giftCredential.cardNumber);
     batch.update(creditRef, {
-      balance: admin.firestore.FieldValue.increment(-Number(pending.discountTotal || 0)),
+      balance: admin.firestore.FieldValue.increment(-Number(pending.giftCardDiscount || 0)),
       lastUsedOrderNumber: orderNumber,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
@@ -3200,4 +3141,3 @@ export const api = onRequest({
 if (!process.env.FUNCTION_NAME && !process.env.FUNCTION_TARGET && !process.env.K_SERVICE) {
   startServer();
 }
-
