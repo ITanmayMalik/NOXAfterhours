@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { db } from './lib/firebase';
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { SiteSettings } from './types';
+import type { AdminSession } from './lib/adminAuth';
 
 // Custom core layouts
 import Waitlist from './components/Waitlist';
@@ -48,7 +49,7 @@ export default function App() {
   const [settingsReady, setSettingsReady] = useState(false);
   
   // Authentication states
-  const [adminUser, setAdminUser] = useState<string | null>(null);
+  const [adminUser, setAdminUser] = useState<AdminSession | null>(null);
   const [isAuthChecking, setIsAuthChecking] = useState(() => checkIsAdminPath());
   const isAdminRoute = checkIsAdminPath();
 
@@ -103,12 +104,22 @@ export default function App() {
     setIsAuthChecking(true);
     Promise.all([
       import('firebase/auth'),
-      import('./lib/firebaseAuth')
-    ]).then(([{ onAuthStateChanged }, { getFirebaseAuth }]) => {
+      import('./lib/firebaseAuth'),
+      import('./lib/adminAuth')
+    ]).then(([{ onAuthStateChanged, signOut }, { getFirebaseAuth }, { ensureAuthorizedAdmin }]) => {
       if (!active) return;
-      unsubAuth = onAuthStateChanged(getFirebaseAuth(), (user) => {
-        if (user && user.email) {
-          setAdminUser(user.email);
+      const auth = getFirebaseAuth();
+      unsubAuth = onAuthStateChanged(auth, async (user) => {
+        if (!active) return;
+        if (user) {
+          const cleanEmail = await ensureAuthorizedAdmin(user);
+          if (!active) return;
+          if (cleanEmail) {
+            setAdminUser(cleanEmail);
+          } else {
+            setAdminUser(null);
+            await signOut(auth).catch(() => {});
+          }
         } else {
           setAdminUser(null);
         }
@@ -234,7 +245,7 @@ export default function App() {
           {adminUser ? (
             <motion.div key="panel" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white/40 text-[10px] uppercase tracking-widest">Loading admin panel...</div>}>
-                <AdminPanel adminEmail={adminUser} />
+                <AdminPanel adminEmail={adminUser.email} adminRole={adminUser.role} />
               </Suspense>
             </motion.div>
           ) : (

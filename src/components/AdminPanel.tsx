@@ -29,6 +29,7 @@ import { getTotalStock } from '../lib/productVariants';
 
 interface AdminPanelProps {
   adminEmail: string;
+  adminRole: 'admin' | 'root';
 }
 
 interface PostHogStatsData {
@@ -142,7 +143,7 @@ function sortProducts(products: Product[], sortType: 'name-asc' | 'name-desc' | 
   }
 }
 
-export default function AdminPanel({ adminEmail }: AdminPanelProps) {
+export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
   const auth = getFirebaseAuth();
   const defaultDateRange = getDefaultDateRange();
   const [activeTab, setActiveTab] = useState<'dashboard' | 'modes' | 'products' | 'categories' | 'drops' | 'discounts' | 'orders' | 'revenue' | 'traffic' | 'customers' | 'reviews' | 'emails' | 'faq' | 'settings'>('dashboard');
@@ -1462,8 +1463,12 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     }
   };
 
-  const removeAdmin = (uid: string, email: string) => {
-    if (email === 'thenoxprojects@gmail.com') {
+  const removeAdmin = (uid: string, email: string, role?: string) => {
+    if (adminRole !== 'root') {
+      triggerToast('Only root administrators can revoke admin access.', 'error');
+      return;
+    }
+    if (role === 'root') {
       triggerToast('Root administrator access cannot be removed.', 'error');
       return;
     }
@@ -3767,9 +3772,9 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       <span>{a.email}</span>
                       <div className="flex items-center gap-3">
                         <span className="text-[9px] uppercase tracking-widest text-white/30 font-semibold">{a.role}</span>
-                        {a.email !== 'thenoxprojects@gmail.com' && (
+                        {adminRole === 'root' && a.role !== 'root' && (
                           <button
-                            onClick={() => removeAdmin(a.id, a.email)}
+                            onClick={() => removeAdmin(a.id, a.email, a.role)}
                             className="text-red-500/60 hover:text-red-400 transition cursor-pointer"
                           >
                             Revoke Access

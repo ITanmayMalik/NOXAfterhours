@@ -18,17 +18,14 @@ service cloud.firestore {
     function isAdmin() {
       return isSignedIn() && (
         request.auth.token.admin == true ||
-        request.auth.token.email == 'thenoxprojects@gmail.com' ||
-        request.auth.token.email == 'tanmaymalik.ml@gmail.com' ||
         exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
       );
     }
 
     function isRootAdmin() {
       return isSignedIn() && (
-        request.auth.token.admin == true ||
-        request.auth.token.email == 'thenoxprojects@gmail.com' ||
-        request.auth.token.email == 'tanmaymalik.ml@gmail.com'
+        request.auth.token.rootAdmin == true ||
+        get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.role == 'root'
       );
     }
 

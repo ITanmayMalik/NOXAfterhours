@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { Shield, AlertTriangle, ArrowRight } from 'lucide-react';
-import { db } from '../lib/firebase';
 import { getFirebaseAuth } from '../lib/firebaseAuth';
+import { ensureAuthorizedAdmin, normalizeAdminEmail, type AdminSession } from '../lib/adminAuth';
 import { 
   signInWithPopup, 
   GoogleAuthProvider, 
@@ -10,10 +10,9 @@ import {
   createUserWithEmailAndPassword,
   signOut 
 } from 'firebase/auth';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 
 interface AdminLoginProps {
-  onSuccess: (email: string) => void;
+  onSuccess: (session: AdminSession) => void;
 }
 
 export default function AdminLogin({ onSuccess }: AdminLoginProps) {
@@ -24,52 +23,15 @@ export default function AdminLogin({ onSuccess }: AdminLoginProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const checkAdminAuthorized = async (userEmail: string, uid: string): Promise<boolean> => {
-    const cleanEmail = userEmail.toLowerCase().trim();
-    
-    // Default master admin
-    if (cleanEmail === 'thenoxprojects@gmail.com') {
-      try {
-        // Automatically check/bootstrap their admin record in DB
-        const adminRef = doc(db, 'adminUsers', uid);
-        const adminSnap = await getDoc(adminRef);
-        if (!adminSnap.exists()) {
-          await setDoc(adminRef, {
-            email: cleanEmail,
-            role: 'admin',
-            createdAt: serverTimestamp()
-          });
-        }
-      } catch (e) {
-        console.warn('Bootstrapping admin record failed or rules restricted creation:', e);
-      }
-      return true;
-    }
-
-    // Check custom admins from database
-    try {
-      const adminRef = doc(db, 'adminUsers', uid);
-      const adminSnap = await getDoc(adminRef);
-      if (adminSnap.exists() && adminSnap.data()?.role === 'admin') {
-        return true;
-      }
-    } catch (e) {
-      console.error('Error fetching admin record:', e);
-    }
-
-    return false;
-  };
-
   const handleAuthResult = async (user: any) => {
     if (!user.email) {
       throw new Error('Email is missing from authentication provider metadata.');
     }
 
-    const cleanEmail = user.email.toLowerCase().trim();
-    const isAuthorized = await checkAdminAuthorized(cleanEmail, user.uid);
+    const session = await ensureAuthorizedAdmin(user);
 
-    if (isAuthorized) {
-      onSuccess(cleanEmail);
+    if (session) {
+      onSuccess(session);
     } else {
       // Evict unauthorized account immediately
       await signOut(auth);
@@ -102,14 +64,7 @@ export default function AdminLogin({ onSuccess }: AdminLoginProps) {
     setLoading(true);
     setError(null);
 
-    const cleanEmail = email.toLowerCase().trim();
-
-    // Prevent open registration for anything other than primary admin
-    if (isSignUp && cleanEmail !== 'thenoxprojects@gmail.com') {
-      setError('Registration is restricted. Admins are configured manually by the root administrator.');
-      setLoading(false);
-      return;
-    }
+    const cleanEmail = normalizeAdminEmail(email);
 
     try {
       if (isSignUp) {

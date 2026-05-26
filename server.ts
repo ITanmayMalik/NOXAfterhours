@@ -179,7 +179,7 @@ app.use((req, res, next) => {
     "font-src 'self' https://fonts.gstatic.com https://db.onlinewebfonts.com data:",
     "img-src 'self' data: blob: https:",
     "media-src 'self' https:",
-    "connect-src 'self' https://api.stripe.com https://r.stripe.com https://m.stripe.network https://firestore.googleapis.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://maps.googleapis.com https://firebasestorage.googleapis.com https://us.i.posthog.com https://us-assets.i.posthog.com https://www.google-analytics.com https://region1.google-analytics.com",
+    "connect-src 'self' https://noxafterhours.com https://www.noxafterhours.com https://admin.noxafterhours.com https://api.stripe.com https://r.stripe.com https://m.stripe.network https://firestore.googleapis.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://maps.googleapis.com https://firebasestorage.googleapis.com https://us.i.posthog.com https://us-assets.i.posthog.com https://www.google-analytics.com https://region1.google-analytics.com",
     "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://m.stripe.network https://noxprojects.firebaseapp.com https://accounts.google.com",
     "form-action 'self' https://checkout.stripe.com",
     "frame-ancestors 'none'",
@@ -439,6 +439,82 @@ async function requireFirebaseUser(req: express.Request, res: express.Response, 
   }
 }
 
+function getRootAdminEmails() {
+  const configured = String(process.env.ADMIN_ROOT_EMAILS || process.env.ADMIN_EMAILS || '')
+    .split(',')
+    .map(email => email.toLowerCase().trim())
+    .filter(Boolean);
+
+  return new Set(configured.length ? configured : [
+    'thenoxprojects@gmail.com',
+    'tanmaymalik.ml@gmail.com'
+  ]);
+}
+
+async function syncAdminClaims(uid: string, role: 'admin' | 'root') {
+  try {
+    const userRecord = await admin.auth().getUser(uid);
+    const existingClaims = userRecord.customClaims || {};
+    const nextClaims = {
+      ...existingClaims,
+      admin: true,
+      rootAdmin: role === 'root'
+    };
+
+    if (existingClaims.admin !== nextClaims.admin || existingClaims.rootAdmin !== nextClaims.rootAdmin) {
+      await admin.auth().setCustomUserClaims(uid, nextClaims);
+    }
+  } catch (err) {
+    console.error('Failed to sync admin custom claims:', err);
+  }
+}
+
+async function resolveAdminSession(decoded: admin.auth.DecodedIdToken) {
+  const email = String(decoded.email || '').toLowerCase().trim();
+  const uid = String(decoded.uid || '');
+  if (!email || !uid) return null;
+
+  const isRoot = getRootAdminEmails().has(email) || decoded.rootAdmin === true;
+  if (isRoot) {
+    await db.collection('adminUsers').doc(uid).set({
+      email,
+      role: 'root',
+      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+    await syncAdminClaims(uid, 'root');
+    return { uid, email, role: 'root' as const };
+  }
+
+  if (decoded.admin === true) {
+    await syncAdminClaims(uid, 'admin');
+    return { uid, email, role: 'admin' as const };
+  }
+
+  const adminByUid = await db.collection('adminUsers').doc(uid).get();
+  if (adminByUid.exists) {
+    const role = adminByUid.data()?.role === 'root' ? 'root' : 'admin';
+    await syncAdminClaims(uid, role);
+    return { uid, email, role };
+  }
+
+  const adminByEmail = await db.collection('adminUsers').where('email', '==', email).limit(1).get();
+  if (!adminByEmail.empty) {
+    const data = adminByEmail.docs[0].data();
+    const role = data?.role === 'root' ? 'root' : 'admin';
+    await db.collection('adminUsers').doc(uid).set({
+      ...data,
+      email,
+      role,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+    await syncAdminClaims(uid, role);
+    return { uid, email, role };
+  }
+
+  return null;
+}
+
 async function requireAppCheck(req: express.Request, res: express.Response, next: express.NextFunction) {
   try {
     const token = String(req.headers['x-firebase-appcheck'] || '').trim();
@@ -462,19 +538,24 @@ async function requireAppCheck(req: express.Request, res: express.Response, next
 async function requireAdminUser(req: express.Request, res: express.Response, next: express.NextFunction) {
   await requireFirebaseUser(req, res, async () => {
     const decoded = (req as any).firebaseUser;
-    const email = String(decoded.email || '').toLowerCase().trim();
-    const uid = String(decoded.uid || '');
-    if (decoded.admin === true || email === 'thenoxprojects@gmail.com' || email === 'tanmaymalik.ml@gmail.com') {
-      return next();
-    }
-    const adminByUid = uid ? await db.collection('adminUsers').doc(uid).get() : null;
-    const adminByEmail = email ? await db.collection('adminUsers').where('email', '==', email).limit(1).get() : null;
-    if (adminByUid?.exists || (adminByEmail && !adminByEmail.empty)) {
+    const session = await resolveAdminSession(decoded);
+    if (session) {
+      (req as any).adminSession = session;
       return next();
     }
     return res.status(403).json({ error: 'Admin access is required.' });
   });
 }
+
+app.get('/api/admin/session', requireAdminUser, async (req, res) => {
+  const session = (req as any).adminSession;
+  res.json({
+    admin: true,
+    uid: session.uid,
+    email: session.email,
+    role: session.role
+  });
+});
 
 function getPostHogApiHost() {
   const configured = String(process.env.POSTHOG_API_HOST || process.env.POSTHOG_HOST || process.env.VITE_POSTHOG_HOST || 'https://us.posthog.com').replace(/\/$/, '');
