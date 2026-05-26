@@ -469,26 +469,34 @@ async function syncAdminClaims(uid: string, role: 'admin' | 'root') {
   }
 }
 
+async function clearAdminClaims(uid: string) {
+  try {
+    const userRecord = await admin.auth().getUser(uid);
+    const existingClaims = userRecord.customClaims || {};
+    const { admin: _adminClaim, rootAdmin: _rootAdminClaim, ...nextClaims } = existingClaims;
+    await admin.auth().setCustomUserClaims(uid, nextClaims);
+  } catch (err) {
+    console.error('Failed to clear admin custom claims:', err);
+  }
+}
+
 async function resolveAdminSession(decoded: admin.auth.DecodedIdToken) {
   const email = String(decoded.email || '').toLowerCase().trim();
   const uid = String(decoded.uid || '');
   if (!email || !uid) return null;
 
-  const isRoot = getRootAdminEmails().has(email) || decoded.rootAdmin === true;
+  const isRoot = getRootAdminEmails().has(email);
   if (isRoot) {
+    const adminRef = db.collection('adminUsers').doc(uid);
+    const adminSnap = await adminRef.get();
     await db.collection('adminUsers').doc(uid).set({
       email,
       role: 'root',
       updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      createdAt: admin.firestore.FieldValue.serverTimestamp()
+      ...(adminSnap.exists ? {} : { createdAt: admin.firestore.FieldValue.serverTimestamp() })
     }, { merge: true });
     await syncAdminClaims(uid, 'root');
     return { uid, email, role: 'root' as const };
-  }
-
-  if (decoded.admin === true) {
-    await syncAdminClaims(uid, 'admin');
-    return { uid, email, role: 'admin' as const };
   }
 
   const adminByUid = await db.collection('adminUsers').doc(uid).get();
@@ -555,6 +563,31 @@ app.get('/api/admin/session', requireAdminUser, async (req, res) => {
     email: session.email,
     role: session.role
   });
+});
+
+app.post('/api/admin/users/:uid/revoke', requireAdminUser, async (req, res) => {
+  const session = (req as any).adminSession;
+  if (session.role !== 'root') {
+    return res.status(403).json({ error: 'Root administrator access is required.' });
+  }
+
+  const uid = String(req.params.uid || '').trim();
+  if (!uid) {
+    return res.status(400).json({ error: 'Admin user id is required.' });
+  }
+  if (uid === session.uid) {
+    return res.status(400).json({ error: 'Root administrators cannot revoke their own access.' });
+  }
+
+  const targetRef = db.collection('adminUsers').doc(uid);
+  const targetSnap = await targetRef.get();
+  if (targetSnap.data()?.role === 'root') {
+    return res.status(400).json({ error: 'Root administrator access cannot be revoked here.' });
+  }
+
+  await targetRef.delete();
+  await clearAdminClaims(uid);
+  return res.json({ success: true });
 });
 
 function getPostHogApiHost() {

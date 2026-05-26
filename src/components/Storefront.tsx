@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Mail, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon, Truck, Clock3 } from 'lucide-react';
+import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Mail, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon, Truck, Clock3, Instagram } from 'lucide-react';
 import { db } from '../lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { collection, onSnapshot, doc, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -2526,6 +2526,16 @@ export default function Storefront() {
                   <Mail className="h-4 w-4 text-white/40" />
                   <span>EMAIL: info@noxafterhours.com</span>
                 </p>
+                <a
+                  href="https://www.instagram.com/noxafterhour/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-2 text-white/90 hover:text-white transition"
+                  aria-label="Instagram @noxafterhour"
+                >
+                  <Instagram className="h-4 w-4 text-white/40" />
+                  <span>INSTAGRAM: @noxafterhour</span>
+                </a>
                 <p className="flex items-center gap-2 text-white/90">
                   <ShieldCheck className="h-4 w-4 text-white/40" />
                   <span>RESPONSE TIME: usually 48-72 hours</span>
@@ -2794,15 +2804,35 @@ export default function Storefront() {
                   <Mail className="h-3.5 w-3.5 text-white/60" />
                   <span>Contact NOX. Afterhours</span>
                 </button>
+                <a
+                  href="https://www.instagram.com/noxafterhour/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-3.5 text-white/80 hover:text-white transition"
+                  aria-label="Instagram @noxafterhour"
+                >
+                  <Instagram className="h-3.5 w-3.5 text-white/60" />
+                  <span>@noxafterhour</span>
+                </a>
               </div>
             </div>
 
             <div className="space-y-4">
               <h3 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Connect</h3>
-              <div className="flex items-center gap-5 text-white/70">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 text-white/70">
                 <a href="mailto:info@noxafterhours.com" className="inline-flex items-center gap-2 hover:text-white transition" aria-label="Email NOX Afterhours">
                   <Mail className="h-4.5 w-4.5" />
                   <span className="text-xs">info@noxafterhours.com</span>
+                </a>
+                <a
+                  href="https://www.instagram.com/noxafterhour/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 hover:text-white transition"
+                  aria-label="Instagram @noxafterhour"
+                >
+                  <Instagram className="h-4.5 w-4.5" />
+                  <span className="text-xs">@noxafterhour</span>
                 </a>
               </div>
             </div>

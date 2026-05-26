@@ -245,7 +245,7 @@ export default function Waitlist() {
       <footer className="py-20 px-8 border-t border-white/5 flex flex-col items-center gap-12 bg-black">
         <div className="flex gap-12 animate-fade-in">
           {[
-            { Icon: Instagram, href: "https://www.instagram.com/noxafterhour/", label: "Instagram" },
+            { Icon: Instagram, href: "https://www.instagram.com/noxafterhour/", label: "@noxafterhour" },
             { Icon: Mail, href: "mailto:info@noxafterhours.com", label: "Contact" }
           ].map((social, i) => (
             <motion.a

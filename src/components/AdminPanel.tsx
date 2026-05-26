@@ -1477,10 +1477,10 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       `Revoke administrator access for ${email}?`,
       async () => {
         try {
-          await deleteDoc(doc(db, 'adminUsers', uid));
+          await postAdminJson(`/admin/users/${uid}/revoke`, {});
           triggerToast('Administrator access revoked.');
         } catch (err) {
-          handleFirestoreError(err, OperationType.DELETE, `adminUsers/${uid}`);
+          triggerToast(err instanceof Error ? err.message : 'Failed to revoke admin access.', 'error');
         }
       },
       'Revoke'

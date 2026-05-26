@@ -17,14 +17,12 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn() && (
-        request.auth.token.admin == true ||
         exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
       );
     }
 
     function isRootAdmin() {
       return isSignedIn() && (
-        request.auth.token.rootAdmin == true ||
         get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.role == 'root'
       );
     }
