@@ -439,6 +439,26 @@ async function requireFirebaseUser(req: express.Request, res: express.Response, 
   }
 }
 
+async function requireAppCheck(req: express.Request, res: express.Response, next: express.NextFunction) {
+  try {
+    const token = String(req.headers['x-firebase-appcheck'] || '').trim();
+    const appCheckConfigured = Boolean(process.env.VITE_FIREBASE_APPCHECK_SITE_KEY || process.env.FIREBASE_APPCHECK_REQUIRED === 'true');
+
+    if (!appCheckConfigured) {
+      return next();
+    }
+
+    if (!token) {
+      return res.status(401).json({ error: 'App Check token is required.' });
+    }
+
+    await admin.appCheck().verifyToken(token);
+    return next();
+  } catch {
+    return res.status(401).json({ error: 'Invalid App Check token.' });
+  }
+}
+
 async function requireAdminUser(req: express.Request, res: express.Response, next: express.NextFunction) {
   await requireFirebaseUser(req, res, async () => {
     const decoded = (req as any).firebaseUser;
@@ -680,19 +700,38 @@ function parseDelimitedEnvList(value?: string) {
     .filter(Boolean);
 }
 
+function isInstagramFeedImageUrl(value: string) {
+  const url = String(value || '').trim().toLowerCase();
+  if (!url) return false;
+  const blockedProductSources = [
+    'firebasestorage.googleapis.com',
+    '/products/',
+    '%2fproducts%2f',
+    '/categories/',
+    '%2fcategories%2f',
+    '/collections/',
+    '%2fcollections%2f',
+    '/uploads/',
+    'noxafterhours.com'
+  ];
+  return !blockedProductSources.some(source => url.includes(source));
+}
+
 function getManualInstagramPosts(): InstagramFeedPost[] {
   const imageUrls = parseDelimitedEnvList(process.env.INSTAGRAM_FEED_IMAGES);
   const postUrls = parseDelimitedEnvList(process.env.INSTAGRAM_FEED_LINKS);
   const captions = parseDelimitedEnvList(process.env.INSTAGRAM_FEED_CAPTIONS);
 
-  return imageUrls.map((imageUrl, index) => ({
-    id: `manual-instagram-${index}`,
-    caption: captions[index] || '@noxafterhour Instagram post',
-    mediaType: 'IMAGE',
-    mediaUrl: imageUrl,
-    thumbnailUrl: imageUrl,
-    permalink: postUrls[index] || 'https://www.instagram.com/noxafterhour/'
-  }));
+  return imageUrls
+    .filter(isInstagramFeedImageUrl)
+    .map((imageUrl, index) => ({
+      id: `manual-instagram-${index}`,
+      caption: captions[index] || '@noxafterhour Instagram post',
+      mediaType: 'IMAGE',
+      mediaUrl: imageUrl,
+      thumbnailUrl: imageUrl,
+      permalink: postUrls[index] || 'https://www.instagram.com/noxafterhour/'
+    }));
 }
 
 app.get('/api/instagram/feed', rateLimit('instagram-feed', 120, 15 * 60 * 1000), async (_req, res) => {
@@ -769,7 +808,7 @@ app.get('/api/instagram/feed', rateLimit('instagram-feed', 120, 15 * 60 * 1000),
 });
 
 // API: Send authentication code for email validation
-app.post('/api/auth/send-code', rateLimit('auth-send-code', 5, 15 * 60 * 1000), async (req, res) => {
+app.post('/api/auth/send-code', requireAppCheck, rateLimit('auth-send-code', 5, 15 * 60 * 1000), async (req, res) => {
   try {
     const { email } = req.body;
     if (!email) {
@@ -854,7 +893,7 @@ app.post('/api/auth/send-code', rateLimit('auth-send-code', 5, 15 * 60 * 1000), 
 });
 
 // API: Verify authentication code
-app.post('/api/auth/verify-code', rateLimit('auth-verify-code', 10, 15 * 60 * 1000), async (req, res) => {
+app.post('/api/auth/verify-code', requireAppCheck, rateLimit('auth-verify-code', 10, 15 * 60 * 1000), async (req, res) => {
   try {
     const { email, code } = req.body;
     if (!email || !code) {
@@ -1005,7 +1044,7 @@ app.get('/sitemap.xml', async (_req, res) => {
 });
 
 // API: Validate coupon code from Firestore
-app.post('/api/checkout/validate-discount', rateLimit('checkout-discount', 30, 15 * 60 * 1000), async (req, res) => {
+app.post('/api/checkout/validate-discount', requireAppCheck, rateLimit('checkout-discount', 30, 15 * 60 * 1000), async (req, res) => {
   try {
     const { code, cartSubtotal, shippingTotal = 0, taxTotal = 0, promoDiscount = 0 } = req.body;
     if (!code) {
@@ -1104,7 +1143,7 @@ app.post('/api/account/delete', rateLimit('account-delete', 5, 15 * 60 * 1000), 
   }
 });
 
-app.post('/api/gift-card/balance', rateLimit('gift-card-balance', 10, 15 * 60 * 1000), async (req, res) => {
+app.post('/api/gift-card/balance', requireAppCheck, rateLimit('gift-card-balance', 10, 15 * 60 * 1000), async (req, res) => {
   try {
     const cardNumber = normalizeGiftCardNumber(req.body?.cardNumber || req.body?.code || '');
     const pin = normalizeGiftCardPin(req.body?.pin || '');
@@ -1137,7 +1176,7 @@ app.post('/api/gift-card/balance', rateLimit('gift-card-balance', 10, 15 * 60 * 
   }
 });
 
-app.post('/api/gift-card/create-payment-intent', rateLimit('gift-card-create-payment-intent', 10, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+app.post('/api/gift-card/create-payment-intent', requireAppCheck, rateLimit('gift-card-create-payment-intent', 10, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
   try {
     const decoded = (req as any).firebaseUser;
     const amount = Math.round(Number(req.body?.amount || 0) * 100) / 100;
@@ -1204,7 +1243,7 @@ app.post('/api/gift-card/create-payment-intent', rateLimit('gift-card-create-pay
   }
 });
 
-app.post('/api/gift-card/verify-payment-intent', rateLimit('gift-card-verify-payment-intent', 15, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+app.post('/api/gift-card/verify-payment-intent', requireAppCheck, rateLimit('gift-card-verify-payment-intent', 15, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
   try {
     const decoded = (req as any).firebaseUser;
     const paymentIntentId = String(req.body?.paymentIntentId || '').trim();
@@ -1237,7 +1276,7 @@ app.post('/api/gift-card/verify-payment-intent', rateLimit('gift-card-verify-pay
   }
 });
 
-app.post('/api/checkout/create-payment-intent', rateLimit('checkout-create-payment-intent', 15, 15 * 60 * 1000), async (req, res) => {
+app.post('/api/checkout/create-payment-intent', requireAppCheck, rateLimit('checkout-create-payment-intent', 15, 15 * 60 * 1000), async (req, res) => {
   try {
     const { items, promoCode, giftCardCode, discountCode } = req.body;
     const customerInfo = { ...(req.body.customerInfo || {}) };
@@ -1397,7 +1436,7 @@ app.post('/api/checkout/create-payment-intent', rateLimit('checkout-create-payme
   }
 });
 
-app.post('/api/checkout/redeem-gift-card', rateLimit('checkout-redeem-gift-card', 15, 15 * 60 * 1000), async (req, res) => {
+app.post('/api/checkout/redeem-gift-card', requireAppCheck, rateLimit('checkout-redeem-gift-card', 15, 15 * 60 * 1000), async (req, res) => {
   try {
     const { items, giftCardCode, promoCode, discountCode, customerInfo } = req.body;
     const authHeader = String(req.headers.authorization || '');
@@ -1845,7 +1884,7 @@ app.post('/api/admin/orders/:orderId/tracking', requireAdminUser, async (req, re
   }
 });
 
-app.post('/api/checkout/verify-payment-intent', rateLimit('checkout-verify-payment-intent', 30, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+app.post('/api/checkout/verify-payment-intent', requireAppCheck, rateLimit('checkout-verify-payment-intent', 30, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
   try {
     const paymentIntentId = String(req.body?.paymentIntentId || '').trim();
     if (!paymentIntentId) {
@@ -2091,14 +2130,13 @@ app.get('/api/admin/gift-credits', requireAdminUser, async (_req, res) => {
     const cards = snap.docs
       .map(docSnap => {
         const data = docSnap.data() || {};
-        const pin = data.pinEncrypted ? decryptGiftCardPin(String(data.pinEncrypted || '')) : '';
         return {
           id: docSnap.id,
           code: data.code || docSnap.id,
           cardNumber: data.cardNumber || docSnap.id,
           cardLast4: data.cardLast4 || String(docSnap.id).slice(-4),
-          pin,
-          pinRecoverable: Boolean(pin),
+          pin: '',
+          pinRecoverable: false,
           customerEmail: data.customerEmail || '',
           initialValue: Number(data.initialValue || 0),
           balance: Number(data.balance || 0),

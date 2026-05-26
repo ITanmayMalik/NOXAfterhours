@@ -3,7 +3,7 @@ import { ArrowLeft, CreditCard, CheckCircle2, Ticket, Loader2, AlertCircle, Shie
 import { loadStripe, type StripePaymentElementOptions } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { CartItem } from './CartDrawer';
-import { getApiUrl } from '../lib/api';
+import { getApiUrl, getAppCheckHeaders } from '../lib/api';
 import { db } from '../lib/firebase';
 import { getFirebaseAuth } from '../lib/firebaseAuth';
 import { onAuthStateChanged, User } from 'firebase/auth';
@@ -258,10 +258,12 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
 
     try {
       const targetUrl = getApiUrl('/api/checkout/validate-discount');
+      const appCheckHeaders = await getAppCheckHeaders();
       const res = await fetch(targetUrl, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...appCheckHeaders
         },
         body: JSON.stringify({
           code: promoCode,
@@ -322,10 +324,12 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
     const cardCode = `${normalizedNumber}-${normalizedPin}`;
     try {
       const targetUrl = getApiUrl('/api/checkout/validate-discount');
+      const appCheckHeaders = await getAppCheckHeaders();
       const res = await fetch(targetUrl, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          ...appCheckHeaders
         },
         body: JSON.stringify({
           code: cardCode,
@@ -489,11 +493,13 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
       const idToken = await currentUser.getIdToken();
       const endpoint = giftTotalDue <= 0 ? '/api/checkout/redeem-gift-card' : '/api/checkout/create-payment-intent';
       const targetUrl = getApiUrl(endpoint);
+      const appCheckHeaders = await getAppCheckHeaders();
       const res = await fetch(targetUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${idToken}`
+          'Authorization': `Bearer ${idToken}`,
+          ...appCheckHeaders
         },
         body: JSON.stringify(payload)
       });
@@ -529,11 +535,13 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
   const verifyEmbeddedPayment = async (paidPaymentIntentId: string) => {
     if (!currentUser) throw new Error('Customer session expired. Sign in again to verify the order.');
     const idToken = await currentUser.getIdToken();
+    const appCheckHeaders = await getAppCheckHeaders();
     const res = await fetch(getApiUrl('/api/checkout/verify-payment-intent'), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${idToken}`
+        'Authorization': `Bearer ${idToken}`,
+        ...appCheckHeaders
       },
       body: JSON.stringify({ paymentIntentId: paidPaymentIntentId })
     });

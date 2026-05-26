@@ -6,7 +6,7 @@ import type { User as FirebaseUser } from 'firebase/auth';
 import { collection, onSnapshot, doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { Product, Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
-import { getApiUrl } from '../lib/api';
+import { getApiUrl, getAppCheckHeaders } from '../lib/api';
 import { useCurrency } from '../lib/currency';
 import { getTotalStock, getVariantStock, isLowStock, variantKey } from '../lib/productVariants';
 
@@ -235,9 +235,10 @@ export default function Storefront() {
     e.preventDefault();
     setGiftCardStatus({ type: 'loading', message: '' });
     try {
+      const appCheckHeaders = await getAppCheckHeaders();
       const response = await fetch(getApiUrl('/api/gift-card/balance'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...appCheckHeaders },
         body: JSON.stringify({ cardNumber: giftCardNumber, pin: giftCardPin })
       });
       const data = await response.json().catch(() => ({}));
@@ -272,10 +273,11 @@ export default function Storefront() {
       }
     };
 
-    loadInstagramFeed();
-    const timer = window.setInterval(loadInstagramFeed, 30 * 1000);
+    const idleId = window.setTimeout(loadInstagramFeed, 2500);
+    const timer = window.setInterval(loadInstagramFeed, 5 * 60 * 1000);
     return () => {
       active = false;
+      window.clearTimeout(idleId);
       window.clearInterval(timer);
     };
   }, []);
@@ -573,11 +575,12 @@ export default function Storefront() {
       setVerificationError(null);
 
       checkoutCustomer.getIdToken()
-        .then((idToken) => fetch(getApiUrl('/api/checkout/verify-payment-intent'), {
+        .then(async (idToken) => fetch(getApiUrl('/api/checkout/verify-payment-intent'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': `Bearer ${idToken}`
+            'Authorization': `Bearer ${idToken}`,
+            ...(await getAppCheckHeaders())
           },
           body: JSON.stringify({ paymentIntentId })
         }))
@@ -634,26 +637,36 @@ export default function Storefront() {
   useEffect(() => {
     let unsubscribeAuth: (() => void) | undefined;
     let active = true;
+    let timer = 0;
 
-    Promise.all([
-      import('firebase/auth'),
-      import('../lib/firebaseAuth')
-    ]).then(([{ onAuthStateChanged }, { getFirebaseAuth: getAuthInstance }]) => {
-      if (!active) return;
-      unsubscribeAuth = onAuthStateChanged(getAuthInstance(), (currentUser) => {
-        setCartSyncUser(currentUser);
-        if (currentView === 'checkout' || currentView === 'order-confirmation') {
-          setCheckoutCustomer(currentUser);
-          setCheckoutAuthReady(true);
-        }
+    const startAuthSync = () => {
+      Promise.all([
+        import('firebase/auth'),
+        import('../lib/firebaseAuth')
+      ]).then(([{ onAuthStateChanged }, { getFirebaseAuth: getAuthInstance }]) => {
+        if (!active) return;
+        unsubscribeAuth = onAuthStateChanged(getAuthInstance(), (currentUser) => {
+          setCartSyncUser(currentUser);
+          if (currentView === 'checkout' || currentView === 'order-confirmation') {
+            setCheckoutCustomer(currentUser);
+            setCheckoutAuthReady(true);
+          }
+        });
+      }).catch((error) => {
+        console.error('Cart sync auth listener failed:', error);
+        setCartSyncUser(null);
       });
-    }).catch((error) => {
-      console.error('Cart sync auth listener failed:', error);
-      setCartSyncUser(null);
-    });
+    };
+
+    if (currentView === 'checkout' || currentView === 'order-confirmation') {
+      startAuthSync();
+    } else {
+      timer = window.setTimeout(startAuthSync, 4000);
+    }
 
     return () => {
       active = false;
+      if (timer) window.clearTimeout(timer);
       unsubscribeAuth?.();
     };
   }, [currentView]);
@@ -718,7 +731,13 @@ export default function Storefront() {
 
   // Real-time catalog subscription from database
   useEffect(() => {
-    const unsubProducts = onSnapshot(collection(db, 'products'), (snap) => {
+    let unsubProducts: (() => void) | undefined;
+    let unsubCategories: (() => void) | undefined;
+    let unsubCollections: (() => void) | undefined;
+    let unsubFaqs: (() => void) | undefined;
+
+    const startCatalogSubscriptions = () => {
+    unsubProducts = onSnapshot(collection(db, 'products'), (snap) => {
       const list: Product[] = [];
       snap.forEach(d => list.push({ id: d.id, ...d.data() } as Product));
       setProducts(list);
@@ -728,7 +747,7 @@ export default function Storefront() {
       setLoading(false);
     });
 
-    const unsubCategories = onSnapshot(collection(db, 'categories'), (snap) => {
+    unsubCategories = onSnapshot(collection(db, 'categories'), (snap) => {
       const list: Category[] = [];
       snap.forEach(d => list.push({ id: d.id, ...d.data() } as Category));
       setCategories(list.length > 0 ? list : BOOTSTRAP_CATEGORIES);
@@ -736,7 +755,7 @@ export default function Storefront() {
       console.error('Categories subscription failure:', err);
     });
 
-    const unsubCollections = onSnapshot(collection(db, 'collections'), (snap) => {
+    unsubCollections = onSnapshot(collection(db, 'collections'), (snap) => {
       const list: Collection[] = [];
       snap.forEach(d => list.push({ id: d.id, ...d.data() } as Collection));
       setCollections(list.length > 0 ? list : BOOTSTRAP_COLLECTIONS);
@@ -744,7 +763,7 @@ export default function Storefront() {
       console.error('Collections subscription failure:', err);
     });
 
-    const unsubFaqs = onSnapshot(collection(db, 'faqs'), (snap) => {
+    unsubFaqs = onSnapshot(collection(db, 'faqs'), (snap) => {
       const list: any[] = [];
       snap.forEach(d => list.push({ id: d.id, ...d.data() }));
       list.sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0));
@@ -752,12 +771,16 @@ export default function Storefront() {
     }, (err) => {
       console.error('FAQs subscription failure:', err);
     });
+    };
+
+    const timer = window.setTimeout(startCatalogSubscriptions, 1200);
 
     return () => {
-      unsubProducts();
-      unsubCategories();
-      unsubCollections();
-      unsubFaqs();
+      window.clearTimeout(timer);
+      unsubProducts?.();
+      unsubCategories?.();
+      unsubCollections?.();
+      unsubFaqs?.();
     };
   }, []);
 
@@ -1405,26 +1428,11 @@ export default function Storefront() {
                     );
                   })
                 ) : (
-                  activeProducts.flatMap((product) =>
-                    (product.images?.length ? product.images : []).map((image, imageIndex) => (
-                    <button
-                      key={`${product.id}-${imageIndex}-${image}`}
-                      type="button"
-                      onClick={() => openProduct(product)}
-                      className="h-64 w-64 sm:h-80 sm:w-80 lg:h-96 lg:w-96 shrink-0 snap-start rounded border border-white/5 bg-[#090909] overflow-hidden cursor-pointer group"
-                      aria-label={`Open ${product.name}`}
-                    >
-                      <img
-                        src={image}
-                        alt={product.name}
-                        className="h-full w-full object-contain p-3 opacity-80 group-hover:opacity-100 transition"
-                        loading="lazy"
-                        decoding="async"
-                        referrerPolicy="no-referrer"
-                      />
-                    </button>
-                    ))
-                  )
+                  <div className="w-full rounded border border-white/5 bg-[#090909] px-6 py-10 text-center">
+                    <p className="text-[10px] uppercase tracking-[0.25em] text-white/35">
+                      Instagram feed loading.
+                    </p>
+                  </div>
                 )}
               </div>
               <a

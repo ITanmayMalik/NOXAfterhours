@@ -54,7 +54,9 @@ export default function App() {
 
   useEffect(() => {
     // Keep the public storefront paint fast, then let Firebase override the default mode.
-    const unsubSettings = onSnapshot(doc(db, 'siteSettings', 'main'), (dSnap) => {
+    let unsubSettings: (() => void) | undefined;
+    const startSettingsSubscription = () => {
+    unsubSettings = onSnapshot(doc(db, 'siteSettings', 'main'), (dSnap) => {
       if (dSnap.exists()) {
         setSiteSettings(dSnap.data() as SiteSettings);
       } else {
@@ -79,9 +81,13 @@ export default function App() {
       setLoading(false);
       setSettingsReady(true);
     });
+    };
+
+    const timer = window.setTimeout(startSettingsSubscription, isAdminRoute ? 0 : 1200);
 
     return () => {
-      unsubSettings();
+      window.clearTimeout(timer);
+      unsubSettings?.();
     };
   }, []);
 

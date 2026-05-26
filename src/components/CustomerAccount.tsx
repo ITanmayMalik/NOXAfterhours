@@ -28,7 +28,7 @@ import {
 } from 'firebase/firestore';
 import { Loader2, ShoppingBag, User as UserIcon, LogOut, Package, AlertCircle, Settings, ChevronDown } from 'lucide-react';
 import { navigateTo } from '../lib/navigation';
-import { getApiUrl } from '../lib/api';
+import { getApiUrl, getAppCheckHeaders } from '../lib/api';
 const auth = getFirebaseAuth();
 
 async function readJsonResponse(resp: Response) {
@@ -415,9 +415,10 @@ export default function CustomerAccount() {
         
         // Transmit secure verification code
         const targetUrl = getApiUrl('/auth/send-code');
+        const appCheckHeaders = await getAppCheckHeaders();
         const resp = await fetch(targetUrl, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...appCheckHeaders },
           body: JSON.stringify({ email: cleanEmail })
         });
 
@@ -461,9 +462,10 @@ export default function CustomerAccount() {
 
       // 1. Verify code on secure server side
       const targetUrl = getApiUrl('/auth/verify-code');
+      const appCheckHeaders = await getAppCheckHeaders();
       const verifyResp = await fetch(targetUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...appCheckHeaders },
         body: JSON.stringify({ email: cleanEmail, code: verificationCode.trim() })
       });
 
@@ -509,9 +511,10 @@ export default function CustomerAccount() {
 
     try {
       const targetUrl = getApiUrl('/auth/send-code');
+      const appCheckHeaders = await getAppCheckHeaders();
       const resp = await fetch(targetUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...appCheckHeaders },
         body: JSON.stringify({ email: cleanEmail })
       });
 

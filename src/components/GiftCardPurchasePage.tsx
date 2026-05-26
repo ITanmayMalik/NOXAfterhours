@@ -3,7 +3,7 @@ import { ArrowRight, CheckCircle2, CreditCard, Gift, Loader2, Mail, ShieldCheck,
 import { loadStripe, type StripePaymentElementOptions } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { onAuthStateChanged, type User } from 'firebase/auth';
-import { getApiUrl } from '../lib/api';
+import { getApiUrl, getAppCheckHeaders } from '../lib/api';
 import { getFirebaseAuth } from '../lib/firebaseAuth';
 import { navigateTo } from '../lib/navigation';
 import { useCurrency } from '../lib/currency';
@@ -64,11 +64,13 @@ function GiftCardPaymentForm({
 
     try {
       const idToken = await currentUser.getIdToken();
+      const appCheckHeaders = await getAppCheckHeaders();
       const response = await fetch(getApiUrl('/gift-card/verify-payment-intent'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`
+          Authorization: `Bearer ${idToken}`,
+          ...appCheckHeaders
         },
         body: JSON.stringify({ paymentIntentId: paidIntentId })
       });
@@ -179,11 +181,13 @@ export default function GiftCardPurchasePage() {
     setCreatingIntent(true);
     try {
       const idToken = await currentUser.getIdToken();
+      const appCheckHeaders = await getAppCheckHeaders();
       const response = await fetch(getApiUrl('/gift-card/create-payment-intent'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`
+          Authorization: `Bearer ${idToken}`,
+          ...appCheckHeaders
         },
         body: JSON.stringify({
           amount,

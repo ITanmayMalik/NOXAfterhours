@@ -2600,7 +2600,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   <div>
                     <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Gift Cards / Store Credit</h3>
                     <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest mt-1">
-                      Active cards with card number, PIN, balance, expiry, and customer email.
+                      Active cards with card number, balance, expiry, and customer email. PINs are only shown when a card is created.
                     </p>
                   </div>
                   <div className="flex flex-col sm:flex-row gap-2">
@@ -2619,7 +2619,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <button onClick={createGiftCredit} className="md:col-span-2 bg-white text-black rounded px-4 py-2 text-[9px] uppercase tracking-widest font-bold cursor-pointer">Create And Email Gift Card</button>
                     {lastGiftCard && (
                       <div className="md:col-span-2 rounded border border-amber-400/20 bg-amber-950/10 p-4 text-[10px] uppercase tracking-widest text-amber-100/80 space-y-2">
-                        <p className="text-amber-200 font-bold">PIN is recoverable for admins only through the secure server endpoint.</p>
+                        <p className="text-amber-200 font-bold">Save this PIN now. For security, it will not appear in the active card list again.</p>
                         <p>Card: <span className="select-all text-white">{lastGiftCard.cardNumber.replace(/(\d{4})(?=\d)/g, '$1 ')}</span></p>
                         <p>PIN: <span className="select-all text-white">{lastGiftCard.pin}</span></p>
                         <p>EXP: <span className="text-white">{lastGiftCard.expiresAt}</span></p>
@@ -2633,7 +2633,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                     <thead>
                       <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
                         <th className="py-4 px-4 font-semibold">Card Number</th>
-                        <th className="py-4 px-4 font-semibold">PIN</th>
                         <th className="py-4 px-4 font-semibold">Customer</th>
                         <th className="py-4 px-4 font-semibold text-right">Initial</th>
                         <th className="py-4 px-4 font-semibold text-right">Balance</th>
@@ -2646,7 +2645,6 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                       {adminGiftCards.map(card => (
                         <tr key={card.id || card.cardNumber} className="hover:bg-white/5">
                           <td className="py-4 px-4 text-white font-semibold select-all">{String(card.cardNumber || card.code).replace(/(\d{4})(?=\d)/g, '$1 ')}</td>
-                          <td className="py-4 px-4 text-white select-all">{card.pin || 'Unavailable'}</td>
                           <td className="py-4 px-4 text-white/70 truncate">{card.customerEmail || 'No email attached'}</td>
                           <td className="py-4 px-4 text-right text-white">${Number(card.initialValue || 0).toFixed(2)}</td>
                           <td className="py-4 px-4 text-right text-white">${Number(card.balance || 0).toFixed(2)}</td>

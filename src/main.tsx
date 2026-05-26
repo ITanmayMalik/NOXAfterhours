@@ -1,6 +1,5 @@
 import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
-import {PostHogProvider} from '@posthog/react';
 import App from './App.tsx';
 import './index.css';
 import {startLivePresence} from './lib/livePresence';
@@ -10,6 +9,11 @@ const env = ((import.meta as any).env || {}) as Record<string, string | undefine
 const posthogOptions = {
   api_host: env.VITE_POSTHOG_HOST || 'https://us.i.posthog.com',
   defaults: '2026-01-30',
+  capture_pageview: true,
+  autocapture: false,
+  disable_session_recording: true,
+  disable_surveys: true,
+  advanced_disable_decide: true
 } as const;
 
 const checkIsAdminPath = () => {
@@ -29,20 +33,26 @@ const checkIsAdminPath = () => {
 };
 
 const posthogToken = env.VITE_POSTHOG_TOKEN || '';
-if (!checkIsAdminPath()) {
-  startLivePresence();
+const isAdminPath = checkIsAdminPath();
+if (posthogToken && !isAdminPath) {
+  window.setTimeout(async () => {
+    try {
+      const { default: posthog } = await import('posthog-js');
+      posthog.init(posthogToken, posthogOptions);
+    } catch (error) {
+      console.warn('PostHog analytics failed to initialize:', error);
+    }
+  }, 3000);
 }
 
-const app = posthogToken && !checkIsAdminPath()
-  ? (
-    <PostHogProvider apiKey={posthogToken} options={posthogOptions}>
-      <App />
-    </PostHogProvider>
-  )
-  : <App />;
+if (!isAdminPath) {
+  window.setTimeout(() => {
+    startLivePresence();
+  }, 5000);
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    {app}
+    <App />
   </StrictMode>,
 );

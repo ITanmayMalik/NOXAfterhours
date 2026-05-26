@@ -1,17 +1,9 @@
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import { db } from './firebase';
+import { getFirebaseAuth } from './firebaseAuth';
 
-const PRESENCE_ID_KEY = 'nox_presence_id';
 const HEARTBEAT_MS = 15000;
-
-function getPresenceId() {
-  let id = localStorage.getItem(PRESENCE_ID_KEY);
-  if (!id) {
-    id = crypto.randomUUID();
-    localStorage.setItem(PRESENCE_ID_KEY, id);
-  }
-  return id;
-}
 
 function getPathLabel() {
   return `${window.location.pathname}${window.location.search}${window.location.hash}`;
@@ -29,16 +21,18 @@ export function startLivePresence() {
 
   if (isAdminRoute) return () => {};
 
-  const id = getPresenceId();
-  const presenceRef = doc(db, 'livePresence', id);
+  let currentUser: User | null = null;
+  let intervalId = 0;
 
   const heartbeat = () => {
+    if (!currentUser) return;
+    const id = currentUser.uid;
+    const presenceRef = doc(db, 'livePresence', id);
     setDoc(presenceRef, {
       id,
       path: getPathLabel(),
       title: document.title,
       hostname,
-      userAgent: navigator.userAgent.slice(0, 240),
       lastSeenAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     }, { merge: true }).catch(() => {
@@ -46,17 +40,23 @@ export function startLivePresence() {
     });
   };
 
-  heartbeat();
-  const intervalId = window.setInterval(heartbeat, HEARTBEAT_MS);
+  const unsubscribeAuth = onAuthStateChanged(getFirebaseAuth(), (user) => {
+    currentUser = user;
+    if (intervalId) window.clearInterval(intervalId);
+    if (user) {
+      heartbeat();
+      intervalId = window.setInterval(heartbeat, HEARTBEAT_MS);
+    }
+  });
+
   window.addEventListener('focus', heartbeat);
-  window.addEventListener('visibilitychange', heartbeat);
   window.addEventListener('popstate', heartbeat);
   window.addEventListener('hashchange', heartbeat);
 
   return () => {
-    window.clearInterval(intervalId);
+    unsubscribeAuth();
+    if (intervalId) window.clearInterval(intervalId);
     window.removeEventListener('focus', heartbeat);
-    window.removeEventListener('visibilitychange', heartbeat);
     window.removeEventListener('popstate', heartbeat);
     window.removeEventListener('hashchange', heartbeat);
   };

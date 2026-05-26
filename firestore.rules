@@ -248,11 +248,12 @@ service cloud.firestore {
     // --- Public Live Presence ---
     match /livePresence/{presenceId} {
       allow get, list, delete: if isAdmin();
-      allow create, update: if isValidId(presenceId) &&
+      allow create, update: if isSignedIn() &&
+                              presenceId == request.auth.uid &&
                               incoming().id == presenceId &&
                               incoming().lastSeenAt == request.time &&
                               incoming().updatedAt == request.time &&
-                              incoming().keys().hasOnly(['id', 'path', 'title', 'hostname', 'userAgent', 'lastSeenAt', 'updatedAt']);
+                              incoming().keys().hasOnly(['id', 'path', 'title', 'hostname', 'lastSeenAt', 'updatedAt']);
     }
   }
 }
