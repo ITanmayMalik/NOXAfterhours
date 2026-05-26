@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Mail, Instagram, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon, Truck, Clock3 } from 'lucide-react';
+import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Mail, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon, Truck, Clock3 } from 'lucide-react';
 import { db } from '../lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { collection, onSnapshot, doc, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -123,15 +123,7 @@ const DEFAULT_FAQS = [
   { id: 'faq-contact', question: 'Who do I contact for order help?', answer: 'Email info@noxafterhours.com with your order number, account email, and a short description of the issue so support can review it faster.' }
 ];
 
-type InstagramFeedPost = {
-  id: string;
-  caption?: string;
-  mediaType: string;
-  mediaUrl: string;
-  thumbnailUrl?: string;
-  permalink: string;
-  timestamp?: string;
-};
+
 
 export default function Storefront() {
   const { currency, formatCurrency } = useCurrency();
@@ -144,8 +136,6 @@ export default function Storefront() {
   const [checkoutAuthReady, setCheckoutAuthReady] = useState(false);
   const [checkoutAccountPromptOpen, setCheckoutAccountPromptOpen] = useState(false);
   const [loadHomeCategoryImages, setLoadHomeCategoryImages] = useState(false);
-  const [instagramPosts, setInstagramPosts] = useState<InstagramFeedPost[]>([]);
-  const [instagramFeedStatus, setInstagramFeedStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
 
   // Newsletter State
   const [newsletterEmail, setNewsletterEmail] = useState('');
@@ -253,37 +243,7 @@ export default function Storefront() {
     }
   };
 
-  useEffect(() => {
-    let active = true;
 
-    const loadInstagramFeed = async () => {
-      try {
-        const response = await fetch(getApiUrl('/instagram/feed'), {
-          headers: { Accept: 'application/json' }
-        });
-        const payload = await response.json().catch(() => ({}));
-        if (!active) return;
-        if (Array.isArray(payload?.posts)) {
-          setInstagramPosts(payload.posts);
-        }
-        if (!response.ok) {
-          console.error('Instagram feed load failed:', payload?.error || 'Unexpected response');
-        }
-        setInstagramFeedStatus(Array.isArray(payload?.posts) && payload.posts.length > 0 ? 'ready' : 'unavailable');
-      } catch (error) {
-        console.error('Instagram feed load failed:', error);
-        if (active) setInstagramFeedStatus('unavailable');
-      }
-    };
-
-    const idleId = window.setTimeout(loadInstagramFeed, 2500);
-    const timer = window.setInterval(loadInstagramFeed, 5 * 60 * 1000);
-    return () => {
-      active = false;
-      window.clearTimeout(idleId);
-      window.clearInterval(timer);
-    };
-  }, []);
 
   // Real-path router system
   const [currentPath, setCurrentPath] = useState(window.location.pathname);
@@ -1401,53 +1361,7 @@ export default function Storefront() {
               <span className="font-sans text-[8.5px] tracking-widest text-white/20 uppercase block">Designed in Alberta. Released in small runs.</span>
             </section>
 
-            <section className="max-w-6xl mx-auto px-6 py-10 text-center space-y-6">
-              <div className="flex items-center justify-center gap-3 text-[#d6cbbc]">
-                <Instagram className="h-4 w-4" />
-                <span className="font-sans text-[9px] tracking-[0.3em] uppercase">@noxafterhour</span>
-              </div>
-              <div className="flex gap-3 overflow-x-auto pb-3 snap-x snap-mandatory">
-                {instagramPosts.length > 0 ? (
-                  instagramPosts.map((post) => {
-                    const image = post.mediaType === 'VIDEO' ? post.thumbnailUrl || post.mediaUrl : post.mediaUrl;
-                    return (
-                      <a
-                        key={post.id}
-                        href={post.permalink}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="h-64 w-64 sm:h-80 sm:w-80 lg:h-96 lg:w-96 shrink-0 snap-start rounded border border-white/5 bg-[#090909] overflow-hidden cursor-pointer group"
-                        aria-label="Open NOX Afterhours Instagram post"
-                      >
-                        <img
-                          src={image}
-                          alt={post.caption || '@noxafterhour Instagram post'}
-                          className="h-full w-full object-cover opacity-80 group-hover:opacity-100 transition"
-                          loading="lazy"
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                        />
-                      </a>
-                    );
-                  })
-                ) : (
-                  <div className="w-full rounded border border-white/5 bg-[#090909] px-6 py-10 text-center">
-                    <p className="text-[10px] uppercase tracking-[0.25em] text-white/35">
-                      {instagramFeedStatus === 'loading' ? 'Instagram feed loading.' : 'Instagram feed unavailable.'}
-                    </p>
-                  </div>
-                )}
-              </div>
-              <a
-                href="https://www.instagram.com/noxafterhour/"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center justify-center gap-2 text-[9px] uppercase tracking-[0.25em] text-white/50 hover:text-white"
-              >
-                Follow on Instagram
-                <ArrowRight className="h-3 w-3" />
-              </a>
-            </section>
+
 
             {/* WAITLIST / NEWSLETTER NEWS SUBSCRIPTION */}
             <section id="waitlist-join-home" className="max-w-4xl mx-auto px-6 py-16">
