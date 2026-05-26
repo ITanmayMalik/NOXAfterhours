@@ -43,6 +43,151 @@ service cloud.firestore {
       return value is string && value.size() <= 254 && value.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
     }
 
+    function isShortString(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    function isOptionalShortString(key, max) {
+      return !(key in incoming()) || isShortString(incoming()[key], max);
+    }
+
+    function validCreateTimestamp() {
+      return incoming().createdAt == request.time && incoming().updatedAt == request.time;
+    }
+
+    function validUpdateTimestamp() {
+      return incoming().updatedAt == request.time &&
+        (!('createdAt' in incoming()) || incoming().createdAt == existing().createdAt);
+    }
+
+    function validPublicStatus() {
+      return incoming().status in ['active', 'inactive'];
+    }
+
+    function validStringList(key, maxItems) {
+      return !(key in incoming()) || (incoming()[key] is list && incoming()[key].size() <= maxItems);
+    }
+
+    function validNonNegativeNumber(key) {
+      return incoming()[key] is number && incoming()[key] >= 0;
+    }
+
+    function validCatalogBase() {
+      return isShortString(incoming().name, 160) &&
+        isShortString(incoming().slug, 180) &&
+        isShortString(incoming().description, 5000) &&
+        validPublicStatus();
+    }
+
+    function validSiteSettingsCreate() {
+      return incoming().keys().hasOnly(['waitlistMode', 'restockingMode', 'ecommerceMode', 'updatedAt', 'updatedBy']) &&
+        incoming().waitlistMode is bool &&
+        incoming().restockingMode is bool &&
+        incoming().ecommerceMode is bool &&
+        isShortString(incoming().updatedBy, 254) &&
+        incoming().updatedAt == request.time;
+    }
+
+    function validSiteSettingsUpdate() {
+      return incoming().keys().hasOnly(['waitlistMode', 'restockingMode', 'ecommerceMode', 'updatedAt', 'updatedBy']) &&
+        incoming().waitlistMode is bool &&
+        incoming().restockingMode is bool &&
+        incoming().ecommerceMode is bool &&
+        isShortString(incoming().updatedBy, 254) &&
+        incoming().updatedAt == request.time;
+    }
+
+    function validProduct() {
+      return incoming().keys().hasOnly([
+          'name', 'slug', 'description', 'shortDescription', 'price', 'salePrice',
+          'categoryId', 'categoryName', 'images', 'sizes', 'colors', 'inventory',
+          'stockLabel', 'sku', 'status', 'featured', 'isFeatured', 'isSale',
+          'isFinalSale', 'isOutOfStock', 'isNewArrival', 'dropId', 'dropName',
+          'dropSlug', 'createdAt', 'updatedAt'
+        ]) &&
+        validCatalogBase() &&
+        isOptionalShortString('shortDescription', 500) &&
+        validNonNegativeNumber('price') &&
+        validNonNegativeNumber('salePrice') &&
+        incoming().salePrice <= incoming().price &&
+        incoming().inventory is int &&
+        incoming().inventory >= 0 &&
+        isOptionalShortString('categoryId', 128) &&
+        isOptionalShortString('categoryName', 160) &&
+        isOptionalShortString('sku', 120) &&
+        (!('stockLabel' in incoming()) || incoming().stockLabel in ['permanent', 'limited-drop', 'restock-coming', 'sold-out']) &&
+        validStringList('images', 12) &&
+        validStringList('sizes', 40) &&
+        validStringList('colors', 40) &&
+        incoming().featured is bool &&
+        incoming().isFeatured is bool &&
+        incoming().isSale is bool &&
+        incoming().isFinalSale is bool &&
+        incoming().isOutOfStock is bool &&
+        incoming().isNewArrival is bool &&
+        isOptionalShortString('dropId', 128) &&
+        isOptionalShortString('dropName', 160) &&
+        isOptionalShortString('dropSlug', 180);
+    }
+
+    function validCategory() {
+      return incoming().keys().hasOnly(['name', 'slug', 'description', 'image', 'status', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        validCatalogBase() &&
+        isShortString(incoming().image, 2048) &&
+        incoming().sortOrder is int &&
+        incoming().sortOrder >= 0 &&
+        incoming().sortOrder <= 100000;
+    }
+
+    function validCollection() {
+      return incoming().keys().hasOnly(['name', 'slug', 'description', 'image', 'status', 'featured', 'productIds', 'launchDate', 'createdAt', 'updatedAt']) &&
+        validCatalogBase() &&
+        isShortString(incoming().image, 2048) &&
+        incoming().featured is bool &&
+        validStringList('productIds', 500) &&
+        isOptionalShortString('launchDate', 80);
+    }
+
+    function validDiscount() {
+      return incoming().keys().hasOnly(['code', 'type', 'value', 'active', 'expiresAt', 'usageLimit', 'usageCount', 'createdAt', 'updatedAt']) &&
+        isValidId(incoming().code) &&
+        incoming().type in ['percentage', 'fixed'] &&
+        incoming().value is number &&
+        incoming().value >= 0 &&
+        (incoming().type != 'percentage' || incoming().value <= 100) &&
+        incoming().value <= 100000 &&
+        incoming().active is bool &&
+        (!('expiresAt' in incoming()) || incoming().expiresAt == null || isShortString(incoming().expiresAt, 40)) &&
+        incoming().usageLimit is int &&
+        incoming().usageLimit >= 0 &&
+        incoming().usageLimit <= 1000000 &&
+        incoming().usageCount is int &&
+        incoming().usageCount >= 0 &&
+        incoming().usageCount <= incoming().usageLimit;
+    }
+
+    function validFaq() {
+      return incoming().keys().hasOnly(['question', 'answer', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        isShortString(incoming().question, 300) &&
+        isShortString(incoming().answer, 5000) &&
+        incoming().sortOrder is int &&
+        incoming().sortOrder >= 0 &&
+        incoming().sortOrder <= 100000;
+    }
+
+    function validAdminOrderUpdate() {
+      return incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fulfillmentStatus', 'paymentStatus', 'statusTimeline', 'trackingNumber',
+          'carrier', 'trackingUrl', 'trackingEmailSent', 'trackingEmailSentAt',
+          'trackingEmailError', 'stripeRiskLevel', 'stripeRiskScore',
+          'stripeRiskReason', 'updatedAt', 'confirmationEmailSent',
+          'confirmationEmailSentAt', 'confirmationEmailError', 'invoiceStatus',
+          'invoiceUrl', 'stripeCheckoutSessionId', 'stripePaymentIntentId',
+          'paidAt', 'amountRefunded', 'refundableAmount'
+        ]);
+    }
+
     function validMarketingSignup(email) {
       return isValidId(email) &&
         incoming().keys().hasOnly(['email', 'createdAt', 'source', 'mode', 'restockAlert', 'productId', 'productName', 'productSlug', 'size', 'color', 'variantKey']) &&
@@ -101,7 +246,7 @@ service cloud.firestore {
         incoming().rating <= 5 &&
         incoming().comment is string &&
         incoming().comment.size() <= 2000 &&
-        (!('verifiedBuyer' in incoming()) || incoming().verifiedBuyer is bool) &&
+        (!('verifiedBuyer' in incoming()) || incoming().verifiedBuyer == false) &&
         (!('edited' in incoming()) || incoming().edited == false);
     }
 
@@ -146,32 +291,32 @@ service cloud.firestore {
     match /siteSettings/{docId} {
       allow get: if true;
       allow list: if isAdmin();
-      allow create, update: if isAdmin() && isValidId(docId) &&
-                              incoming().updatedAt == request.time;
+      allow create: if isAdmin() && isValidId(docId) && validSiteSettingsCreate();
+      allow update: if isAdmin() && isValidId(docId) && validSiteSettingsUpdate();
       allow delete: if isAdmin();
     }
 
     // --- Products Collection ---
     match /products/{productId} {
       allow get, list: if true;
-      allow create, update: if isAdmin() && isValidId(productId) &&
-                              incoming().updatedAt == request.time;
+      allow create: if isAdmin() && isValidId(productId) && validProduct() && validCreateTimestamp();
+      allow update: if isAdmin() && isValidId(productId) && validProduct() && validUpdateTimestamp();
       allow delete: if isAdmin();
     }
 
     // --- Categories Collection ---
     match /categories/{categoryId} {
       allow get, list: if true;
-      allow create, update: if isAdmin() && isValidId(categoryId) &&
-                              incoming().updatedAt == request.time;
+      allow create: if isAdmin() && isValidId(categoryId) && validCategory() && validCreateTimestamp();
+      allow update: if isAdmin() && isValidId(categoryId) && validCategory() && validUpdateTimestamp();
       allow delete: if isAdmin();
     }
 
     // --- Collections (Drops) Collection ---
     match /collections/{collectionId} {
       allow get, list: if true;
-      allow create, update: if isAdmin() && isValidId(collectionId) &&
-                              incoming().updatedAt == request.time;
+      allow create: if isAdmin() && isValidId(collectionId) && validCollection() && validCreateTimestamp();
+      allow update: if isAdmin() && isValidId(collectionId) && validCollection() && validUpdateTimestamp();
       allow delete: if isAdmin();
     }
 
@@ -179,8 +324,8 @@ service cloud.firestore {
     match /discounts/{code} {
       allow get: if isAdmin();
       allow list: if isAdmin();
-      allow create, update: if isAdmin() && isValidId(code) &&
-                              incoming().updatedAt == request.time;
+      allow create: if isAdmin() && isValidId(code) && validDiscount() && validCreateTimestamp();
+      allow update: if isAdmin() && isValidId(code) && validDiscount() && validUpdateTimestamp();
       allow delete: if isAdmin();
     }
 
@@ -189,9 +334,9 @@ service cloud.firestore {
       allow create: if false; // Orders are created only by the trusted server/Admin SDK after Stripe confirms payment.
       allow get, list: if isAdmin() || (
         isSignedIn() &&
-        resource.data.customerEmail == request.auth.token.email.lower()
+        resource.data.customerId == request.auth.uid
       );
-      allow update: if isAdmin() && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && validAdminOrderUpdate();
       allow delete: if isAdmin();
     }
 
@@ -237,7 +382,9 @@ service cloud.firestore {
     // --- FAQs Collection ---
     match /faqs/{faqId} {
       allow get, list: if true;
-      allow write: if isAdmin();
+      allow create: if isAdmin() && isValidId(faqId) && validFaq() && validCreateTimestamp();
+      allow update: if isAdmin() && isValidId(faqId) && validFaq() && validUpdateTimestamp();
+      allow delete: if isAdmin();
     }
 
     // --- Public Live Presence ---

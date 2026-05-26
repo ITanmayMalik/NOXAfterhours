@@ -85,15 +85,6 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
     setSuccess(false);
 
     try {
-      let verifiedBuyer = false;
-      if (user.email) {
-        const orderSnap = await getDocs(query(collection(db, 'orders'), where('customerEmail', '==', user.email.toLowerCase().trim())));
-        verifiedBuyer = orderSnap.docs.some(orderDoc => {
-          const order = orderDoc.data();
-          return (order.items || []).some((item: any) => item.productId === productId);
-        });
-      }
-
       if (editingReviewId) {
         await updateDoc(doc(db, 'reviews', editingReviewId), {
           rating,
@@ -114,7 +105,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
           comment: comment.trim(),
           productImage: productToRender.images?.[0] || '',
           productSlug: productToRender.slug || productToRender.id || productId,
-          verifiedBuyer,
+          verifiedBuyer: false,
           edited: false,
           createdAt: serverTimestamp()
         });

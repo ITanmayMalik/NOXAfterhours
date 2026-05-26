@@ -733,7 +733,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
           const oldDrop = drops.find(d => d.id === oldDropId);
           if (oldDrop) {
             const updatedIds = (oldDrop.productIds || []).filter(id => id !== productId);
-            await updateDoc(doc(db, 'collections', oldDropId), { productIds: updatedIds });
+            await updateDoc(doc(db, 'collections', oldDropId), { productIds: updatedIds, updatedAt: serverTimestamp() });
           }
         }
 
@@ -742,7 +742,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
           if (newDrop) {
             const currentIds = newDrop.productIds || [];
             if (!currentIds.includes(productId)) {
-              await updateDoc(doc(db, 'collections', newDropId), { productIds: [...currentIds, productId] });
+              await updateDoc(doc(db, 'collections', newDropId), { productIds: [...currentIds, productId], updatedAt: serverTimestamp() });
             }
           }
         }
@@ -767,7 +767,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
             const dropDoc = drops.find(d => d.id === pDoc.dropId);
             if (dropDoc) {
               const updatedIds = (dropDoc.productIds || []).filter(productId => productId !== id);
-              await updateDoc(doc(db, 'collections', pDoc.dropId), { productIds: updatedIds });
+              await updateDoc(doc(db, 'collections', pDoc.dropId), { productIds: updatedIds, updatedAt: serverTimestamp() });
             }
           }
           await deleteDoc(doc(db, 'products', id));

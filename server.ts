@@ -445,7 +445,16 @@ function getRootAdminEmails() {
     .map(email => email.toLowerCase().trim())
     .filter(Boolean);
 
-  return new Set(configured.length ? configured : [
+  if (configured.length) {
+    return new Set(configured);
+  }
+
+  if (process.env.NODE_ENV === 'production') {
+    console.error('ADMIN_ROOT_EMAILS is not configured. Root admin bootstrap is disabled.');
+    return new Set<string>();
+  }
+
+  return new Set([
     'thenoxprojects@gmail.com',
     'tanmaymalik.ml@gmail.com'
   ]);
@@ -526,7 +535,9 @@ async function resolveAdminSession(decoded: admin.auth.DecodedIdToken) {
 async function requireAppCheck(req: express.Request, res: express.Response, next: express.NextFunction) {
   try {
     const token = String(req.headers['x-firebase-appcheck'] || '').trim();
-    const appCheckConfigured = Boolean(process.env.VITE_FIREBASE_APPCHECK_SITE_KEY || process.env.FIREBASE_APPCHECK_REQUIRED === 'true');
+    const appCheckConfigured = process.env.NODE_ENV === 'production' ||
+      process.env.FIREBASE_APPCHECK_REQUIRED === 'true' ||
+      Boolean(process.env.VITE_FIREBASE_APPCHECK_SITE_KEY);
 
     if (!appCheckConfigured) {
       return next();
@@ -3230,6 +3241,7 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
     stripeSessionId: '',
     stripePaymentIntentId: paymentIntent.id,
     customerName: pending.customerName || paymentIntent.shipping?.name || 'NOX Customer',
+    customerId: String(pending.customerId || ''),
     customerEmail: String(pending.customerEmail || paymentIntent.receipt_email || '').toLowerCase().trim(),
     customerPhone: pending.customerPhone || paymentIntent.shipping?.phone || '',
     shippingAddress: pending.shippingAddress || {
