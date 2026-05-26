@@ -105,6 +105,7 @@ export default function Navbar({
         <nav className="hidden lg:flex items-center gap-3 xl:gap-5 relative">
           {navLinks.map((link) => {
             const isActive = currentView === link.view;
+            const tightenAfterDrops = ['gift-cards', 'shop-sale', 'contact'].includes(link.view);
 
             if (link.hasDropdown) {
               const isMenuHovered = hoveredMenu === link.dropdownType;
@@ -194,7 +195,7 @@ export default function Navbar({
               <button
                 key={link.label}
                 onClick={() => handleLinkClick(link.view)}
-              className={`font-mono text-sm uppercase tracking-[0.18em] transition-colors relative cursor-pointer pt-1 pb-1 bg-transparent border-0 ${
+              className={`font-mono text-sm uppercase tracking-[0.18em] transition-colors relative cursor-pointer pt-1 pb-1 bg-transparent border-0 ${tightenAfterDrops ? '-ml-2 xl:-ml-3' : ''} ${
                   isActive 
                     ? 'text-white border-b-2 border-white font-semibold' 
                     : link.isSale 
