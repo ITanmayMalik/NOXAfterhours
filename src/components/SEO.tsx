@@ -11,7 +11,7 @@ interface SEOProps {
   keywords?: string;
 }
 
-export default function SEO({ title, description, canonical, image, type = 'website', robots = 'index, follow', structuredData, keywords }: SEOProps) {
+export default function SEO({ title, description, canonical, image, type = 'website', robots = 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1', structuredData, keywords }: SEOProps) {
   useEffect(() => {
     // 1. Update standard tags
     document.title = title;
@@ -30,6 +30,10 @@ export default function SEO({ title, description, canonical, image, type = 'webs
     setMetaTag('title', title);
     setMetaTag('description', description);
     setMetaTag('robots', robots);
+    setMetaTag('googlebot', robots);
+    setMetaTag('bingbot', robots);
+    setMetaTag('author', 'The NOX Projects');
+    setMetaTag('application-name', 'NOX. Afterhours');
     if (keywords) setMetaTag('keywords', keywords);
     
     // 2. Open Graph tags

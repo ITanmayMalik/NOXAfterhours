@@ -175,12 +175,15 @@ export default function App() {
     const isExcluded = 
       pathname === '/sitemap.xml' ||
       pathname === '/robots.txt' ||
+      pathname === '/llms.txt' ||
+      pathname === '/llm-full.txt' ||
+      pathname === '/markdown.md' ||
       legalPaths.includes(pathname) ||
       waitlistLegalPaths.includes(pathname) ||
       restockLegalPaths.includes(pathname) ||
       pathname.startsWith('/api/') ||
       pathname.startsWith('/uploads/') ||
-      /\.(png|jpg|jpeg|gif|svg|webp|ico|css|js|json|xml|txt)$/i.test(pathname);
+      /\.(png|jpg|jpeg|gif|svg|webp|ico|css|js|json|xml|txt|md)$/i.test(pathname);
 
     if (isExcluded) return;
 

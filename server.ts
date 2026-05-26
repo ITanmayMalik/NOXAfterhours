@@ -294,7 +294,7 @@ function emailPreferencesButtonHtml() {
   const accountUrl = getAccountUrl();
   return `
     <div style="border-top:2px solid #111;margin-top:28px;padding-top:22px;text-align:center;">
-      <a href="${accountUrl}" style="display:inline-block;background:#000;color:white;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:2px solid #000;">Manage Email Preferences</a>
+      <a href="${accountUrl}" style="display:inline-block;background:#b8b8b3;color:#000;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:2px solid #111;">Manage Email Preferences</a>
     </div>
   `;
 }
@@ -897,13 +897,10 @@ const baseSitemapUrls = [
   sitemapUrl('https://www.noxafterhours.com/shop', 'daily', '0.9'),
   sitemapUrl('https://www.noxafterhours.com/collections', 'weekly', '0.8'),
   sitemapUrl('https://www.noxafterhours.com/sale', 'daily', '0.8'),
-  sitemapUrl('https://www.noxafterhours.com/wishlist', 'monthly', '0.5'),
-  sitemapUrl('https://www.noxafterhours.com/cart', 'monthly', '0.5'),
   sitemapUrl('https://www.noxafterhours.com/faq', 'monthly', '0.6'),
   sitemapUrl('https://www.noxafterhours.com/contact', 'monthly', '0.6'),
   sitemapUrl('https://www.noxafterhours.com/gift-cards', 'monthly', '0.6'),
   sitemapUrl('https://www.noxafterhours.com/gift-card-balance', 'monthly', '0.4'),
-  sitemapUrl('https://www.noxafterhours.com/account', 'monthly', '0.5'),
   sitemapUrl('https://www.noxafterhours.com/shipping-policy', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/refund-policy', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/privacy-policy', 'monthly', '0.4'),
@@ -916,7 +913,10 @@ const baseSitemapUrls = [
   sitemapUrl('https://www.noxafterhours.com/restock/privacy-policy', 'monthly', '0.3'),
   sitemapUrl('https://www.noxafterhours.com/restock/terms-of-service', 'monthly', '0.3'),
   sitemapUrl('https://www.noxafterhours.com/restock/shipping-policy', 'monthly', '0.3'),
-  sitemapUrl('https://www.noxafterhours.com/restock/cookie-notice', 'monthly', '0.3')
+  sitemapUrl('https://www.noxafterhours.com/restock/cookie-notice', 'monthly', '0.3'),
+  sitemapUrl('https://www.noxafterhours.com/llms.txt', 'monthly', '0.3'),
+  sitemapUrl('https://www.noxafterhours.com/llm-full.txt', 'monthly', '0.3'),
+  sitemapUrl('https://www.noxafterhours.com/markdown.md', 'monthly', '0.3')
 ];
 
 const fallbackCategorySlugs = ['hoodies', 't-shirts', 'pants', 'activewear', 'accessories'];
@@ -1278,7 +1278,7 @@ app.post('/api/checkout/create-payment-intent', rateLimit('checkout-create-payme
       city: customerInfo?.city || '',
       state: customerInfo?.state || '',
       postalCode: customerInfo?.postalCode || '',
-      country: customerInfo?.country || 'Canada'
+      country: customerInfo?.country || ''
     };
 
     const paymentIntent = await stripe.paymentIntents.create({
@@ -2561,7 +2561,7 @@ async function generateUniqueGiftCardCredential() {
 }
 
 function emailButtonHtml(label: string, href: string) {
-  return `<div style="margin:22px 0;"><a href="${escapeHtml(href)}" style="display:inline-block;background:#000;color:white;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:2px solid #000;">${escapeHtml(label)}</a></div>`;
+  return `<div style="margin:22px 0;"><a href="${escapeHtml(href)}" style="display:inline-block;background:#b8b8b3;color:#000;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:2px solid #111;">${escapeHtml(label)}</a></div>`;
 }
 
 async function getStripePaymentRisk(paymentIntentId: string) {
@@ -2745,7 +2745,7 @@ function buildManualEmailContent(template: string, subjectOverride: string, body
     newsletter: 'you are signed up to receive NOX. Afterhours newsletter emails'
   };
   const reason = manualReasons[template] || manualReasons.custom;
-  const renderedBody = replaceManualEmailTokens(body || preset.body, tokenValues);
+  const renderedBody = stripDuplicateLeadingEmailHeading(replaceManualEmailTokens(body || preset.body, tokenValues), preset.title, subjectOverride || preset.subject);
   const renderedSubject = replaceManualEmailTokens(subjectOverride || preset.subject, tokenValues);
   const html = noxEmailShell(preset.title, `
     <div style="color:#d7d7d7;font-size:14px;line-height:1.75;">${renderManualEmailBody(renderedBody)}</div>
@@ -2758,6 +2758,25 @@ function buildManualEmailContent(template: string, subjectOverride: string, body
     text,
     html
   };
+}
+
+function stripDuplicateLeadingEmailHeading(value: string, title: string, subject: string) {
+  const normalize = (input: string) => String(input || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const titleNorm = normalize(title);
+  const subjectNorm = normalize(subject);
+  const lines = String(value || '').split(/\r?\n/);
+  while (lines.length && !lines[0].trim()) lines.shift();
+  if (!lines.length) return value;
+  const first = lines[0].trim();
+  const heading = first.match(/^#{1,3}\s+(.+)$/);
+  if (!heading) return value;
+  const headingNorm = normalize(heading[1]);
+  if (headingNorm && (headingNorm === titleNorm || headingNorm === subjectNorm)) {
+    lines.shift();
+    while (lines.length && !lines[0].trim()) lines.shift();
+    return lines.join('\n');
+  }
+  return value;
 }
 
 function replaceManualEmailTokens(value: string, tokens: Record<string, string>) {
@@ -2780,19 +2799,19 @@ function renderManualEmailBody(value: string) {
 
     const buttonMatch = trimmed.match(/^\[button:([^|\]]+)\|([^\]]+)\]$/i);
     if (buttonMatch) {
-      return `<div style="margin:22px 0;"><a href="${escapeHtml(buttonMatch[2].trim())}" style="display:inline-block;background:#000;color:white;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:2px solid #000;">${escapeInlineManualEmailMarkup(buttonMatch[1].trim())}</a></div>`;
+      return `<div style="margin:22px 0;"><a href="${escapeHtml(buttonMatch[2].trim())}" style="display:inline-block;background:#b8b8b3;color:#000;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:2px solid #111;">${escapeInlineManualEmailMarkup(buttonMatch[1].trim())}</a></div>`;
     }
 
     if (trimmed.startsWith('### ')) {
-      return `<h3 style="font-size:16px;line-height:1.35;margin:16px 0 8px;color:#fff;">${escapeInlineManualEmailMarkup(trimmed.slice(4))}</h3>`;
+      return `<h3 style="font-size:16px;line-height:1.35;margin:16px 0 8px;color:#111;">${escapeInlineManualEmailMarkup(trimmed.slice(4))}</h3>`;
     }
 
     if (trimmed.startsWith('## ')) {
-      return `<h2 style="font-size:20px;line-height:1.25;margin:18px 0 10px;color:#fff;">${escapeInlineManualEmailMarkup(trimmed.slice(3))}</h2>`;
+      return `<h2 style="font-size:20px;line-height:1.25;margin:18px 0 10px;color:#111;">${escapeInlineManualEmailMarkup(trimmed.slice(3))}</h2>`;
     }
 
     if (trimmed.startsWith('# ')) {
-      return `<h1 style="font-size:26px;line-height:1.2;margin:20px 0 12px;color:#fff;">${escapeInlineManualEmailMarkup(trimmed.slice(2))}</h1>`;
+      return `<h1 style="font-size:26px;line-height:1.2;margin:20px 0 12px;color:#111;">${escapeInlineManualEmailMarkup(trimmed.slice(2))}</h1>`;
     }
 
     return `<p style="margin:0 0 10px;color:#d7d7d7;font-size:14px;line-height:1.75;">${escapeInlineManualEmailMarkup(line)}</p>`;
@@ -2815,20 +2834,25 @@ function stripManualEmailMarkup(value: string) {
 }
 
 async function sendOrderConfirmationEmail(orderData: any) {
+  const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
   const itemRows = (orderData.items || []).map((item: any) => {
     const unitPrice = Number(item.price || 0);
     const lineTotal = unitPrice * Number(item.quantity || 1);
     const imageUrl = String(item.image || item.imageUrl || (Array.isArray(item.images) ? item.images[0] : '') || '').trim();
+    const productKey = String(item.slug || item.productSlug || item.productId || '').trim();
+    const productUrl = productKey ? `${siteUrl}/product/${encodeURIComponent(productKey)}` : siteUrl;
     return `
       <tr>
         <td style="padding: 12px 0; border-bottom: 1px solid #222;">
           <table role="presentation" style="width:100%;border-collapse:collapse;">
             <tr>
               <td style="width:64px;vertical-align:top;padding-right:14px;">
-                ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(item.name)}" style="width:56px;height:70px;object-fit:contain;border:2px solid #111;border-radius:10px;background:#d7d7d5;display:block;" />` : `<div style="width:56px;height:70px;border:2px solid #111;border-radius:10px;background:#ececea;"></div>`}
+                <a href="${escapeHtml(productUrl)}" style="display:block;text-decoration:none;">
+                  ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(item.name)}" style="width:56px;height:70px;object-fit:contain;border:2px solid #111;border-radius:10px;background:#d7d7d5;display:block;" />` : `<div style="width:56px;height:70px;border:2px solid #111;border-radius:10px;background:#ececea;"></div>`}
+                </a>
               </td>
               <td style="vertical-align:middle;">
-                <strong style="color: #fff;">${escapeHtml(item.name)}</strong>
+                <a href="${escapeHtml(productUrl)}" style="color:#111;text-decoration:underline;font-weight:700;">${escapeHtml(item.name)}</a>
                 <div style="color: #777; font-size: 11px; margin-top: 4px;">Size: ${escapeHtml(item.size)} / Color: ${escapeHtml(item.color)} / Qty: ${escapeHtml(item.quantity)}</div>
               </td>
             </tr>

@@ -515,7 +515,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
           orderCount: typeof data.orderCount === 'number' ? data.orderCount : 0,
           totalSpent: typeof data.totalSpent === 'number' ? data.totalSpent : 0
         } as Customer;
-        const emailKey = String(customer.email || customer.customerEmail || d.id).toLowerCase().trim();
+        const emailKey = String(customer.email || (customer as any).customerEmail || d.id).toLowerCase().trim();
         const existing = byEmail.get(emailKey);
         if (!existing) {
           byEmail.set(emailKey, customer);
@@ -1065,7 +1065,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
         }),
         updatedAt: serverTimestamp()
       });
-      triggerToast('Fulfillment & payment status synchronized.');
+      triggerToast(pStatus === 'refunded' ? 'Order marked as refunded. No payment refund was issued.' : 'Fulfillment & payment status synchronized.');
       if (viewingOrder && viewingOrder.id === orderId) {
         setViewingOrder(prev => prev ? { ...prev, fulfillmentStatus: fStatus, paymentStatus: pStatus } : null);
       }
@@ -1227,6 +1227,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     const initAutocomplete = () => {
       const google = (window as any).google;
       if (!google?.maps?.places || !draftStreetInputRef.current) return;
+      if (autocomplete) return;
 
       autocomplete = new google.maps.places.Autocomplete(draftStreetInputRef.current, {
         fields: ['address_components', 'formatted_address'],
@@ -1259,11 +1260,20 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       setDraftAddressAutocompleteStatus('');
     };
 
+    let retryCount = 0;
+    let retryTimer: number | null = null;
+    const retryInitAutocomplete = () => {
+      initAutocomplete();
+      if (autocomplete || retryCount >= 24) return;
+      retryCount += 1;
+      retryTimer = window.setTimeout(retryInitAutocomplete, 250);
+    };
+
     const existingScript = document.querySelector<HTMLScriptElement>('script[data-google-maps-places="true"]');
     if ((window as any).google?.maps?.places) {
-      initAutocomplete();
+      retryInitAutocomplete();
     } else if (existingScript) {
-      existingScript.addEventListener('load', initAutocomplete, { once: true });
+      existingScript.addEventListener('load', retryInitAutocomplete, { once: true });
       existingScript.addEventListener('error', () => {
         setDraftAddressAutocompleteStatus('Google address autocomplete failed to load. Check API key, allowed domains, billing, and Maps JavaScript + Places APIs.');
       }, { once: true });
@@ -1273,7 +1283,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
       script.async = true;
       script.defer = true;
       script.dataset.googleMapsPlaces = 'true';
-      script.addEventListener('load', initAutocomplete, { once: true });
+      script.addEventListener('load', retryInitAutocomplete, { once: true });
       script.addEventListener('error', () => {
         setDraftAddressAutocompleteStatus('Google address autocomplete failed to load. Check API key, allowed domains, billing, and Maps JavaScript + Places APIs.');
       });
@@ -1281,6 +1291,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     }
 
     return () => {
+      if (retryTimer) window.clearTimeout(retryTimer);
       if (listener?.remove) listener.remove();
       autocomplete = null;
     };
@@ -4382,7 +4393,7 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
                   </div>
 
                   <div className="space-y-2 pt-2 border-t border-white/5">
-                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">Payment update</span>
+                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">Payment status</span>
                     <div className="flex flex-wrap gap-2">
                       {viewingOrder.paymentStatus === 'paid' && (
                         <button

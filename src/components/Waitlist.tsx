@@ -113,10 +113,10 @@ export default function Waitlist() {
     <main className="relative overflow-x-hidden selection:bg-white selection:text-black min-h-screen bg-brand-black text-white">
       <SEO
         title="Join the Waitlist | NOX AFTERHOURS"
-        description="Join the NOX AFTERHOURS waitlist for limited streetwear drops, early launch updates, restock alerts, and premium clothing releases from Alberta."
+        description="Join the NOX AFTERHOURS waitlist for limited streetwear drops, early launch updates, restock alerts, and premium clothing releases from Alberta. NOX. Afterhours is the clothing branch of The NOX Projects, connected to NOX. Studio."
         canonical="https://www.noxafterhours.com/waitlist"
         image="https://www.noxafterhours.com/og-image.jpg"
-        keywords="NOX Afterhours waitlist, clothing drop waitlist, Calgary streetwear, limited streetwear Canada"
+        keywords="NOX Afterhours waitlist, NOX. Afterhours, The NOX Projects, NOX Studio, clothing drop waitlist, Calgary streetwear, Edmonton clothing brand, Alberta clothing brand, limited streetwear Canada"
       />
       <div className="grain" />
       

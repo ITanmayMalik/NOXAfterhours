@@ -43,10 +43,10 @@ export default function Restocking() {
     <main className="relative overflow-x-hidden selection:bg-white selection:text-black min-h-screen bg-brand-black text-white">
       <SEO
         title="Restock Alerts | NOX AFTERHOURS"
-        description="Sign up for NOX AFTERHOURS restock alerts and get notified when limited clothing pieces, streetwear essentials, and accessories return."
+        description="Sign up for NOX AFTERHOURS restock alerts and get notified when limited clothing pieces, streetwear essentials, and accessories return. NOX. Afterhours is the Alberta clothing branch of The NOX Projects, connected to NOX. Studio."
         canonical="https://www.noxafterhours.com/restock"
         image="https://www.noxafterhours.com/og-image.jpg"
-        keywords="NOX Afterhours restock, streetwear restock alerts, Calgary clothing restock, limited clothing Canada"
+        keywords="NOX Afterhours restock, NOX. Afterhours, The NOX Projects, NOX Studio, streetwear restock alerts, Calgary clothing restock, Edmonton clothing brand, Alberta clothing brand, limited clothing Canada"
       />
       <div className="grain" />
       

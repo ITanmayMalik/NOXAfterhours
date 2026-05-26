@@ -33,8 +33,6 @@ const auth = getFirebaseAuth();
 
 async function readJsonResponse(resp: Response) {
   const text = await resp.text();
-  console.log('API status:', resp.status);
-  console.log('API raw response:', text);
 
   try {
     return JSON.parse(text);
@@ -101,7 +99,7 @@ export default function CustomerAccount() {
   const [addrCity, setAddrCity] = useState('');
   const [addrState, setAddrState] = useState('');
   const [addrPostal, setAddrPostal] = useState('');
-  const [addrCountry, setAddrCountry] = useState('Canada');
+  const [addrCountry, setAddrCountry] = useState('');
   const [addrPhone, setAddrPhone] = useState('');
   const [addressAutocompleteStatus, setAddressAutocompleteStatus] = useState('');
   const accountStreetInputRef = useRef<HTMLInputElement | null>(null);
@@ -222,7 +220,7 @@ export default function CustomerAccount() {
           setAddrCity(data.shippingAddress.city || '');
           setAddrState(data.shippingAddress.state || '');
           setAddrPostal(data.shippingAddress.postal || '');
-          setAddrCountry(data.shippingAddress.country || 'Canada');
+          setAddrCountry(data.shippingAddress.country || '');
           setAddrPhone(data.shippingAddress.phone || '');
         }
       }
