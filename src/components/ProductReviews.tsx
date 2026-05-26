@@ -109,7 +109,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
           userId: user.uid,
           customerId: user.uid,
           userName: user.displayName || user.email?.split('@')[0] || 'Nox Member',
-          userEmail: user.email,
+          userEmail: user.email?.toLowerCase().trim() || '',
           rating,
           comment: comment.trim(),
           productImage: productToRender.images?.[0] || '',

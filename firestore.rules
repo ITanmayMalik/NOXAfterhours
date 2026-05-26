@@ -17,9 +17,18 @@ service cloud.firestore {
 
     function isAdmin() {
       return isSignedIn() && (
+        request.auth.token.admin == true ||
         request.auth.token.email == 'thenoxprojects@gmail.com' ||
         request.auth.token.email == 'tanmaymalik.ml@gmail.com' ||
         exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
+      );
+    }
+
+    function isRootAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        request.auth.token.email == 'thenoxprojects@gmail.com' ||
+        request.auth.token.email == 'tanmaymalik.ml@gmail.com'
       );
     }
 
@@ -35,37 +44,107 @@ service cloud.firestore {
       return resource.data;
     }
 
+    function isEmail(value) {
+      return value is string && value.size() <= 254 && value.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$');
+    }
+
+    function validMarketingSignup(email) {
+      return isValidId(email) &&
+        incoming().keys().hasOnly(['email', 'createdAt', 'source', 'mode', 'restockAlert', 'productId', 'productName', 'productSlug', 'size', 'color', 'variantKey']) &&
+        incoming().email is string &&
+        isEmail(incoming().email) &&
+        incoming().createdAt == request.time &&
+        (!('restockAlert' in incoming()) || incoming().restockAlert is bool) &&
+        (!('productId' in incoming()) || (incoming().productId is string && incoming().productId.size() <= 128)) &&
+        (!('productName' in incoming()) || (incoming().productName is string && incoming().productName.size() <= 160)) &&
+        (!('productSlug' in incoming()) || (incoming().productSlug is string && incoming().productSlug.size() <= 160)) &&
+        (!('size' in incoming()) || (incoming().size is string && incoming().size.size() <= 40)) &&
+        (!('color' in incoming()) || (incoming().color is string && incoming().color.size() <= 60)) &&
+        (!('variantKey' in incoming()) || (incoming().variantKey is string && incoming().variantKey.size() <= 140));
+    }
+
+    function validCustomerFields() {
+      return (!('name' in incoming()) || (incoming().name is string && incoming().name.size() <= 120)) &&
+        (!('email' in incoming()) || incoming().email == request.auth.token.email.lower()) &&
+        (!('phone' in incoming()) || (incoming().phone is string && incoming().phone.size() <= 40)) &&
+        (!('emailConsent' in incoming()) || incoming().emailConsent is bool) &&
+        (!('savedCart' in incoming()) || (incoming().savedCart is list && incoming().savedCart.size() <= 100)) &&
+        (!('wishlistIds' in incoming()) || (incoming().wishlistIds is list && incoming().wishlistIds.size() <= 250));
+    }
+
+    function validCustomerCreate(customerId) {
+      return customerId == request.auth.uid &&
+        incoming().keys().hasOnly([
+          'name', 'email', 'phone', 'createdAt', 'updatedAt', 'shippingAddress',
+          'defaultShippingAddress', 'emailConsent', 'savedCart', 'wishlistIds'
+        ]) &&
+        validCustomerFields();
+    }
+
+    function validCustomerUpdate(customerId) {
+      return customerId == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'email', 'phone', 'updatedAt', 'shippingAddress',
+          'defaultShippingAddress', 'emailConsent', 'savedCart', 'wishlistIds'
+        ]) &&
+        validCustomerFields();
+    }
+
+    function validReviewCreate() {
+      return isSignedIn() &&
+        incoming().keys().hasOnly([
+          'productId', 'productName', 'userId', 'customerId', 'userName', 'userEmail',
+          'rating', 'comment', 'productImage', 'productSlug', 'verifiedBuyer', 'edited', 'createdAt'
+        ]) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().userId == request.auth.uid &&
+        incoming().userEmail == request.auth.token.email.lower() &&
+        incoming().productId is string &&
+        incoming().productId.size() <= 128 &&
+        incoming().rating is int &&
+        incoming().rating >= 1 &&
+        incoming().rating <= 5 &&
+        incoming().comment is string &&
+        incoming().comment.size() <= 2000 &&
+        (!('verifiedBuyer' in incoming()) || incoming().verifiedBuyer is bool) &&
+        (!('edited' in incoming()) || incoming().edited == false);
+    }
+
+    function validReviewEdit() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'comment', 'edited', 'editedAt', 'updatedAt']) &&
+        incoming().rating is int &&
+        incoming().rating >= 1 &&
+        incoming().rating <= 5 &&
+        incoming().comment is string &&
+        incoming().comment.size() <= 2000 &&
+        incoming().edited == true;
+    }
+
     // --- WaitlistUsers Collection ---
     match /WaitlistUsers/{email} {
       allow get, list: if isAdmin();
-      allow create: if isValidId(email) && 
-                      incoming().email == email &&
-                      incoming().createdAt == request.time;
+      allow create: if validMarketingSignup(email);
       allow update, delete: if isAdmin();
     }
 
     // --- RestockUsers Collection ---
     match /RestockUsers/{email} {
       allow get, list: if isAdmin();
-      allow create: if isValidId(email) && 
-                      incoming().email is string &&
-                      incoming().email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$') &&
-                      incoming().createdAt == request.time;
+      allow create: if validMarketingSignup(email);
       allow update, delete: if isAdmin();
     }
 
     // --- Newsletter Collection ---
     match /Newsletter/{email} {
       allow get, list: if isAdmin();
-      allow create: if isValidId(email) && 
-                      incoming().email == email &&
-                      incoming().createdAt == request.time;
+      allow create: if validMarketingSignup(email);
       allow update, delete: if isAdmin();
     }
 
     // --- Admin Users Collection ---
     match /adminUsers/{uid} {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin();
+      allow create, update, delete: if isRootAdmin();
     }
 
     // --- Site Settings Collection ---
@@ -103,7 +182,7 @@ service cloud.firestore {
 
     // --- Discounts Collection ---
     match /discounts/{code} {
-      allow get: if true;
+      allow get: if isAdmin();
       allow list: if isAdmin();
       allow create, update: if isAdmin() && isValidId(code) &&
                               incoming().updatedAt == request.time;
@@ -140,10 +219,10 @@ service cloud.firestore {
     // --- Customers Collection ---
     match /customers/{customerId} {
       allow read: if isAdmin() || (isSignedIn() && customerId == request.auth.uid);
-      allow create: if isAdmin() || (isSignedIn() && customerId == request.auth.uid && 
+      allow create: if isAdmin() || (isSignedIn() && validCustomerCreate(customerId) &&
                        exists(/databases/$(database)/documents/email_verifications/$(request.auth.token.email.lower())) && 
                        get(/databases/$(database)/documents/email_verifications/$(request.auth.token.email.lower())).data.verified == true);
-      allow update: if isAdmin() || (isSignedIn() && customerId == request.auth.uid);
+      allow update: if isAdmin() || (isSignedIn() && validCustomerUpdate(customerId));
       allow delete: if isAdmin();
     }
     
@@ -155,8 +234,9 @@ service cloud.firestore {
     // --- Reviews Collection ---
     match /reviews/{reviewId} {
       allow read, list: if true;
-      allow create: if isSignedIn() && (incoming().customerId == request.auth.uid || incoming().userId == request.auth.uid);
-      allow update, delete: if isAdmin() || (isSignedIn() && (existing().customerId == request.auth.uid || existing().userId == request.auth.uid));
+      allow create: if validReviewCreate();
+      allow update: if isAdmin() || (isSignedIn() && existing().customerId == request.auth.uid && validReviewEdit());
+      allow delete: if isAdmin();
     }
 
     // --- FAQs Collection ---

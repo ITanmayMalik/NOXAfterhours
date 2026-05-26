@@ -1653,7 +1653,7 @@ export default function Storefront() {
                       {isLowStock(productToRender) && (
                         <div className="text-[#d6cbbc]">Only {selectedStock} left in this size/color.</div>
                       )}
-                      {productToRender.stockLabel && (
+                      {productToRender.stockLabel && productToRender.stockLabel !== 'permanent' && (
                         <div>Stock type: {String(productToRender.stockLabel).replace(/-/g, ' ')}</div>
                       )}
                     </div>

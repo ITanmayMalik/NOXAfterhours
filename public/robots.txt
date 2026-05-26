@@ -18,7 +18,3 @@ Allow: /
 
 Sitemap: https://www.noxafterhours.com/sitemap.xml
 Host: https://www.noxafterhours.com
-
-LLMs: https://www.noxafterhours.com/llms.txt
-LLMs-Full: https://www.noxafterhours.com/llm-full.txt
-Markdown: https://www.noxafterhours.com/markdown.md

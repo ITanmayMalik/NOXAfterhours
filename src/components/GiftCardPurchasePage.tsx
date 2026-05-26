@@ -1,8 +1,10 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, CreditCard, Gift, Loader2, Mail, ShieldCheck, Ticket } from 'lucide-react';
 import { loadStripe, type StripePaymentElementOptions } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import { getApiUrl } from '../lib/api';
+import { getFirebaseAuth } from '../lib/firebaseAuth';
 import { navigateTo } from '../lib/navigation';
 import { useCurrency } from '../lib/currency';
 
@@ -16,12 +18,14 @@ function GiftCardPaymentForm({
   paymentIntentId,
   deliveryMode,
   recipientEmail,
+  currentUser,
   onSuccess,
   onError
 }: {
   paymentIntentId: string;
   deliveryMode: DeliveryMode;
   recipientEmail: string;
+  currentUser: User;
   onSuccess: (message: string) => void;
   onError: (message: string) => void;
 }) {
@@ -59,9 +63,13 @@ function GiftCardPaymentForm({
     }
 
     try {
+      const idToken = await currentUser.getIdToken();
       const response = await fetch(getApiUrl('/gift-card/verify-payment-intent'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`
+        },
         body: JSON.stringify({ paymentIntentId: paidIntentId })
       });
       const payload = await response.json().catch(() => ({}));
@@ -104,6 +112,9 @@ function GiftCardPaymentForm({
 
 export default function GiftCardPurchasePage() {
   const { formatCurrency } = useCurrency();
+  const auth = getFirebaseAuth();
+  const [currentUser, setCurrentUser] = useState<User | null>(auth.currentUser);
+  const [authLoading, setAuthLoading] = useState(true);
   const [amountMode, setAmountMode] = useState<number | 'custom'>(50);
   const [customAmount, setCustomAmount] = useState('');
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>('self');
@@ -122,6 +133,18 @@ export default function GiftCardPurchasePage() {
     return amountMode;
   }, [amountMode, customAmount]);
 
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setCurrentUser(user);
+      setAuthLoading(false);
+      if (user) {
+        setBuyerEmail(user.email || '');
+        setBuyerName(prev => prev || user.displayName || '');
+      }
+    });
+    return unsubscribe;
+  }, [auth]);
+
   const resetPayment = () => {
     setClientSecret('');
     setPaymentIntentId('');
@@ -136,12 +159,16 @@ export default function GiftCardPurchasePage() {
       setError('Stripe is not configured. Add VITE_STRIPE_PUBLISHABLE_KEY before selling gift cards.');
       return;
     }
+    if (!currentUser) {
+      setError('Please create an account or sign in before buying a gift card.');
+      return;
+    }
     if (!Number.isFinite(amount) || amount < 5 || amount > 1000) {
       setError('Gift card amount must be between $5 and $1,000 CAD.');
       return;
     }
-    if (!buyerName.trim() || !buyerEmail.trim()) {
-      setError('Buyer name and email are required.');
+    if (!buyerName.trim()) {
+      setError('Buyer name is required.');
       return;
     }
     if (deliveryMode === 'gift' && (!recipientName.trim() || !recipientEmail.trim())) {
@@ -151,9 +178,13 @@ export default function GiftCardPurchasePage() {
 
     setCreatingIntent(true);
     try {
+      const idToken = await currentUser.getIdToken();
       const response = await fetch(getApiUrl('/gift-card/create-payment-intent'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`
+        },
         body: JSON.stringify({
           amount,
           buyerName,
@@ -175,6 +206,17 @@ export default function GiftCardPurchasePage() {
   };
 
   const canStartPayment = !creatingIntent && !clientSecret;
+
+  if (authLoading) {
+    return (
+      <section className="max-w-[1320px] mx-auto px-5 sm:px-10 py-20 sm:py-28 text-white font-sans">
+        <div className="rounded border border-white/10 bg-[#090909] p-8 text-center">
+          <Loader2 className="h-6 w-6 animate-spin mx-auto mb-4 text-white/60" />
+          <p className="text-[10px] uppercase tracking-[0.25em] text-white/45">Checking account session</p>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="max-w-[1320px] mx-auto px-5 sm:px-10 py-20 sm:py-28 text-white font-sans">
@@ -289,7 +331,7 @@ export default function GiftCardPurchasePage() {
                 </label>
                 <label className="space-y-1">
                   <span className="text-[8.5px] uppercase tracking-wider text-white/40">Your email</span>
-                  <input value={buyerEmail} onChange={(e) => { setBuyerEmail(e.target.value); resetPayment(); }} type="email" className="w-full rounded border border-white/10 bg-black/60 px-3 py-3 text-sm text-white focus:border-white/30 focus:outline-none" />
+                  <input value={buyerEmail} readOnly type="email" className="w-full rounded border border-white/10 bg-black/40 px-3 py-3 text-sm text-white/70 focus:border-white/30 focus:outline-none" />
                 </label>
               </div>
 
@@ -307,8 +349,17 @@ export default function GiftCardPurchasePage() {
               )}
 
               <div className="rounded border border-white/10 bg-black/30 p-4 text-[9px] uppercase tracking-wider leading-relaxed text-white/40">
-                Gift cards are digital. Shipping, discount codes, and gift-card payments do not apply when buying gift cards.
+                Gift cards are digital. A customer account is required. Shipping, discount codes, and gift-card payments do not apply when buying gift cards.
               </div>
+
+              {!currentUser && (
+                <div className="rounded border border-amber-300/25 bg-amber-950/20 p-4 text-[10px] uppercase tracking-wider text-amber-100">
+                  Sign in or create an account before buying a gift card.
+                  <button type="button" onClick={() => navigateTo('/account')} className="block mt-3 rounded bg-white px-4 py-3 text-[9px] font-bold uppercase tracking-[0.2em] text-black hover:bg-neutral-200">
+                    Open account
+                  </button>
+                </div>
+              )}
 
               {error && (
                 <div className="rounded border border-red-500/25 bg-red-950/20 p-3 text-[10px] uppercase tracking-wider text-red-300">
@@ -316,12 +367,13 @@ export default function GiftCardPurchasePage() {
                 </div>
               )}
 
-              {clientSecret && stripePromise ? (
+              {clientSecret && stripePromise && currentUser ? (
                 <Elements stripe={stripePromise} options={{ clientSecret }}>
                   <GiftCardPaymentForm
                     paymentIntentId={paymentIntentId}
                     deliveryMode={deliveryMode}
                     recipientEmail={deliveryMode === 'gift' ? recipientEmail : buyerEmail}
+                    currentUser={currentUser}
                     onError={setError}
                     onSuccess={setSuccess}
                   />
@@ -330,7 +382,7 @@ export default function GiftCardPurchasePage() {
                 <button
                   type="button"
                   onClick={handleCreatePayment}
-                  disabled={!canStartPayment}
+                  disabled={!canStartPayment || !currentUser}
                   className="w-full rounded bg-white px-5 py-4 text-[10px] font-bold uppercase tracking-[0.2em] text-black transition hover:bg-neutral-200 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30 flex items-center justify-center gap-2"
                 >
                   {creatingIntent ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}

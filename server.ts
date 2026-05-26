@@ -170,6 +170,23 @@ const staticAssetOptions = {
 };
 
 app.use((req, res, next) => {
+  const contentSecurityPolicy = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "script-src 'self' https://js.stripe.com https://m.stripe.network https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://www.gstatic.com https://maps.googleapis.com https://maps.gstatic.com https://us.i.posthog.com https://us-assets.i.posthog.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://db.onlinewebfonts.com",
+    "font-src 'self' https://fonts.gstatic.com https://db.onlinewebfonts.com data:",
+    "img-src 'self' data: blob: https:",
+    "media-src 'self' https:",
+    "connect-src 'self' https://api.stripe.com https://r.stripe.com https://m.stripe.network https://firestore.googleapis.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://maps.googleapis.com https://firebasestorage.googleapis.com https://us.i.posthog.com https://us-assets.i.posthog.com https://www.google-analytics.com https://region1.google-analytics.com",
+    "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://m.stripe.network https://noxprojects.firebaseapp.com https://accounts.google.com",
+    "form-action 'self' https://checkout.stripe.com",
+    "frame-ancestors 'none'",
+    "upgrade-insecure-requests"
+  ].join('; ');
+
+  res.header('Content-Security-Policy', contentSecurityPolicy);
   res.header('X-Content-Type-Options', 'nosniff');
   res.header('X-Frame-Options', 'DENY');
   res.header('X-XSS-Protection', '0');
@@ -427,6 +444,9 @@ async function requireAdminUser(req: express.Request, res: express.Response, nex
     const decoded = (req as any).firebaseUser;
     const email = String(decoded.email || '').toLowerCase().trim();
     const uid = String(decoded.uid || '');
+    if (decoded.admin === true || email === 'thenoxprojects@gmail.com' || email === 'tanmaymalik.ml@gmail.com') {
+      return next();
+    }
     const adminByUid = uid ? await db.collection('adminUsers').doc(uid).get() : null;
     const adminByEmail = email ? await db.collection('adminUsers').where('email', '==', email).limit(1).get() : null;
     if (adminByUid?.exists || (adminByEmail && !adminByEmail.empty)) {
@@ -767,7 +787,11 @@ app.post('/api/auth/send-code', rateLimit('auth-send-code', 5, 15 * 60 * 1000), 
       createdAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
-    console.log(`[AUTH] Verification code generated for ${cleanEmail}: ${code}`);
+    if (process.env.NODE_ENV !== 'production') {
+      console.log(`[AUTH] Verification code generated for ${cleanEmail}: ${code}`);
+    } else {
+      console.log(`[AUTH] Verification code generated for ${cleanEmail}`);
+    }
 
     // If SMTP credentials exist, send real email
     const smtpUser = process.env.SMTP_USER;
@@ -1113,11 +1137,12 @@ app.post('/api/gift-card/balance', rateLimit('gift-card-balance', 10, 15 * 60 * 
   }
 });
 
-app.post('/api/gift-card/create-payment-intent', rateLimit('gift-card-create-payment-intent', 10, 15 * 60 * 1000), async (req, res) => {
+app.post('/api/gift-card/create-payment-intent', rateLimit('gift-card-create-payment-intent', 10, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
   try {
+    const decoded = (req as any).firebaseUser;
     const amount = Math.round(Number(req.body?.amount || 0) * 100) / 100;
     const buyerName = String(req.body?.buyerName || '').trim();
-    const buyerEmail = String(req.body?.buyerEmail || '').toLowerCase().trim();
+    const buyerEmail = String(decoded.email || '').toLowerCase().trim();
     const deliveryMode = String(req.body?.deliveryMode || 'self') === 'gift' ? 'gift' : 'self';
     const recipientName = String(req.body?.recipientName || buyerName).trim();
     const recipientEmail = String(req.body?.recipientEmail || buyerEmail).toLowerCase().trim();
@@ -1125,8 +1150,11 @@ app.post('/api/gift-card/create-payment-intent', rateLimit('gift-card-create-pay
     if (!Number.isFinite(amount) || amount < 5 || amount > 1000) {
       return res.status(400).json({ error: 'Gift card amount must be between $5 and $1,000 CAD.' });
     }
-    if (!buyerName || !isValidEmail(buyerEmail)) {
-      return res.status(400).json({ error: 'Buyer name and a valid buyer email are required.' });
+    if (!decoded.uid || !isValidEmail(buyerEmail)) {
+      return res.status(401).json({ error: 'Please create an account or sign in before buying a gift card.' });
+    }
+    if (!buyerName) {
+      return res.status(400).json({ error: 'Buyer name is required.' });
     }
     if (deliveryMode === 'gift' && (!recipientName || !isValidEmail(recipientEmail))) {
       return res.status(400).json({ error: 'Recipient name and a valid recipient email are required.' });
@@ -1141,6 +1169,7 @@ app.post('/api/gift-card/create-payment-intent', rateLimit('gift-card-create-pay
       description: 'NOX. Afterhours digital gift card',
       metadata: {
         noxCheckoutType: 'gift_card_purchase',
+        customerId: decoded.uid,
         amount: amount.toString(),
         buyerName,
         buyerEmail,
@@ -1152,6 +1181,7 @@ app.post('/api/gift-card/create-payment-intent', rateLimit('gift-card-create-pay
 
     await db.collection('pendingGiftCardPurchases').doc(paymentIntent.id).set({
       paymentIntentId: paymentIntent.id,
+      customerId: decoded.uid,
       amount,
       buyerName,
       buyerEmail,
@@ -1174,8 +1204,9 @@ app.post('/api/gift-card/create-payment-intent', rateLimit('gift-card-create-pay
   }
 });
 
-app.post('/api/gift-card/verify-payment-intent', rateLimit('gift-card-verify-payment-intent', 15, 15 * 60 * 1000), async (req, res) => {
+app.post('/api/gift-card/verify-payment-intent', rateLimit('gift-card-verify-payment-intent', 15, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
   try {
+    const decoded = (req as any).firebaseUser;
     const paymentIntentId = String(req.body?.paymentIntentId || '').trim();
     if (!paymentIntentId) {
       return res.status(400).json({ error: 'Payment reference is required.' });
@@ -1183,6 +1214,12 @@ app.post('/api/gift-card/verify-payment-intent', rateLimit('gift-card-verify-pay
 
     const stripe = getStripe();
     const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+    const pendingSnap = await db.collection('pendingGiftCardPurchases').doc(paymentIntentId).get();
+    const pending = pendingSnap.data() || {};
+    const paymentCustomerId = String(paymentIntent.metadata?.customerId || pending.customerId || '');
+    if (!pendingSnap.exists || (paymentCustomerId && paymentCustomerId !== decoded.uid)) {
+      return res.status(403).json({ error: 'This gift card payment does not belong to the signed-in account.' });
+    }
     if (paymentIntent.status !== 'succeeded') {
       return res.status(400).json({ error: `Payment is not completed. Payment status: ${paymentIntent.status}` });
     }
@@ -2240,6 +2277,10 @@ async function validateCartItems(items: any[]): Promise<CartValidation> {
     if (!item.productId) {
       return { valid: false, reason: 'Invalid product specifications in cart.', subtotal: 0, items: [] };
     }
+    const quantity = Number(item.quantity || 0);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+      return { valid: false, reason: 'Invalid item quantity in cart.', subtotal: 0, items: [] };
+    }
 
     const pSnap = await db.collection('products').doc(item.productId).get();
     if (!pSnap.exists) {
@@ -2255,7 +2296,7 @@ async function validateCartItems(items: any[]): Promise<CartValidation> {
     const color = item.color || 'Default';
     const availableInventory = Number(product.inventory || 0);
 
-    if (item.quantity > availableInventory) {
+    if (quantity > availableInventory) {
       return {
         valid: false,
         reason: `Insufficient inventory for ${item.name}. Only ${availableInventory} items remaining for ${size} / ${color}.`,
@@ -2266,14 +2307,14 @@ async function validateCartItems(items: any[]): Promise<CartValidation> {
 
     // Determine the real, secure price (protects against client modifications)
     const realPrice = product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price;
-    subtotal += realPrice * item.quantity;
+    subtotal += realPrice * quantity;
 
     validatedItems.push({
       productId: item.productId,
       name: product.name,
       slug: product.slug,
       price: realPrice,
-      quantity: item.quantity,
+      quantity,
       size,
       color,
       image: product.images?.[0] || '',
@@ -2486,7 +2527,11 @@ function parseGiftCardCredential(value: any) {
 }
 
 function getGiftCardPinSecret() {
-  return process.env.GIFT_CARD_PIN_SECRET || process.env.STRIPE_SECRET_KEY || process.env.FIREBASE_PROJECT_ID || 'nox-afterhours-gift-card-secret';
+  const secret = process.env.GIFT_CARD_PIN_SECRET || process.env.STRIPE_SECRET_KEY;
+  if (!secret) {
+    throw new Error('GIFT_CARD_PIN_SECRET or STRIPE_SECRET_KEY must be configured before issuing gift cards.');
+  }
+  return secret;
 }
 
 function getGiftCardEncryptionKey() {
