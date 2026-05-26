@@ -2527,10 +2527,6 @@ export default function Storefront() {
                   <span>EMAIL: info@noxafterhours.com</span>
                 </p>
                 <p className="flex items-center gap-2 text-white/90">
-                  <Instagram className="h-4 w-4 text-white/40" />
-                  <span>INSTAGRAM: @noxafterhour</span>
-                </p>
-                <p className="flex items-center gap-2 text-white/90">
                   <ShieldCheck className="h-4 w-4 text-white/40" />
                   <span>RESPONSE TIME: usually 48-72 hours</span>
                 </p>
@@ -2804,9 +2800,6 @@ export default function Storefront() {
             <div className="space-y-4">
               <h3 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Connect</h3>
               <div className="flex items-center gap-5 text-white/70">
-                <a href="https://www.instagram.com/noxafterhour/" target="_blank" rel="noreferrer" className="hover:text-white transition" aria-label="NOX Afterhours Instagram">
-                  <Instagram className="h-4.5 w-4.5" />
-                </a>
                 <a href="mailto:info@noxafterhours.com" className="inline-flex items-center gap-2 hover:text-white transition" aria-label="Email NOX Afterhours">
                   <Mail className="h-4.5 w-4.5" />
                   <span className="text-xs">info@noxafterhours.com</span>
