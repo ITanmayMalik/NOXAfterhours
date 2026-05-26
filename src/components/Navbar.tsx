@@ -56,6 +56,7 @@ export default function Navbar({
     { label: 'Home', view: 'home' },
     { label: 'Shop', view: 'shop', hasDropdown: true, dropdownType: 'shop' },
     { label: 'Drops', view: 'collections', hasDropdown: true, dropdownType: 'drops' },
+    { label: 'Gift Cards', view: 'gift-cards' },
     { label: 'Sale', view: 'shop-sale', isSale: true },
     { label: 'Contact', view: 'contact' }
   ];
@@ -64,6 +65,7 @@ export default function Navbar({
     if (view === 'home') navigateTo('/');
     else if (view === 'shop') navigateTo('/shop');
     else if (view === 'collections') navigateTo('/collections');
+    else if (view === 'gift-cards') navigateTo('/gift-cards');
     else if (view === 'contact') navigateTo('/contact');
     else if (view === 'shop-sale') navigateTo('/sale');
     else if (view === 'account') navigateTo('/account');

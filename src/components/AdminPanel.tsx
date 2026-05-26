@@ -506,17 +506,30 @@ export default function AdminPanel({ adminEmail }: AdminPanelProps) {
     // 6. Customers list listener
     const cuPath = 'customers';
     const unsubCustomers = onSnapshot(query(collection(db, cuPath), orderBy('createdAt', 'desc')), (snap) => {
-      const items: Customer[] = [];
+      const byEmail = new Map<string, Customer>();
       snap.forEach(d => {
         const data = d.data();
-        items.push({
+        const customer = {
           id: d.id,
           ...data,
           orderCount: typeof data.orderCount === 'number' ? data.orderCount : 0,
           totalSpent: typeof data.totalSpent === 'number' ? data.totalSpent : 0
+        } as Customer;
+        const emailKey = String(customer.email || customer.customerEmail || d.id).toLowerCase().trim();
+        const existing = byEmail.get(emailKey);
+        if (!existing) {
+          byEmail.set(emailKey, customer);
+          return;
+        }
+        byEmail.set(emailKey, {
+          ...existing,
+          ...customer,
+          id: String(customer.id || '').includes('@') ? existing.id : customer.id,
+          orderCount: Math.max(Number(existing.orderCount || 0), Number(customer.orderCount || 0)),
+          totalSpent: Math.max(Number(existing.totalSpent || 0), Number(customer.totalSpent || 0))
         } as Customer);
       });
-      setCustomers(items);
+      setCustomers(Array.from(byEmail.values()));
     }, (err) => handleFirestoreError(err, OperationType.LIST, cuPath));
 
     // 7. Admin users listener

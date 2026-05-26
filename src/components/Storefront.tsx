@@ -19,6 +19,7 @@ import SEO from './SEO';
 const CheckoutPage = lazy(() => import('./CheckoutPage'));
 const CustomerAccount = lazy(() => import('./CustomerAccount'));
 const ProductReviews = lazy(() => import('./ProductReviews'));
+const GiftCardPurchasePage = lazy(() => import('./GiftCardPurchasePage'));
 
 // Default dynamic categories when database is empty
 const BOOTSTRAP_CATEGORIES: Category[] = [
@@ -326,6 +327,7 @@ export default function Storefront() {
     if (first === 'checkout') return 'checkout';
     if (first === 'order-confirmation') return 'order-confirmation';
     if (first === 'contact') return 'contact';
+    if (first === 'gift-cards') return 'gift-cards';
     if (first === 'gift-card-balance') return 'gift-card-balance';
     if (first === 'faq') return 'faq';
     if (first === 'shipping-policy') return 'shipping-policy';
@@ -369,6 +371,7 @@ export default function Storefront() {
     else if (view === 'shop') navigateTo('/shop');
     else if (view === 'collections') navigateTo('/collections');
     else if (view === 'contact') navigateTo('/contact');
+    else if (view === 'gift-cards') navigateTo('/gift-cards');
     else if (view === 'gift-card-balance') navigateTo('/gift-card-balance');
     else if (view === 'checkout') navigateTo('/checkout');
     else if (view === 'cart') navigateTo('/cart');
@@ -1101,6 +1104,7 @@ export default function Storefront() {
           if (currentView === 'checkout') return <SEO title="Checkout | NOX AFTERHOURS" description="Secure NOX AFTERHOURS checkout with Stripe payments, saved account addresses, customer account verification, and $25 CAD flat-rate shipping." canonical={pageUrl('/checkout')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Checkout', url: pageUrl('/checkout') }])} />;
           if (currentView === 'account') return <SEO title="Customer Account | NOX AFTERHOURS" description="Access your NOX AFTERHOURS customer account, saved address, order history, product images, and checkout profile." canonical={pageUrl('/account')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Account', url: pageUrl('/account') }])} />;
           if (currentView === 'contact') return <SEO title="Contact NOX AFTERHOURS | Order Help & Product Questions" description="Contact NOX AFTERHOURS for order help, product questions, clothing drop information, customer support, and brand inquiries at info@noxafterhours.com." canonical={pageUrl('/contact')} keywords="contact NOX Afterhours, Calgary clothing support, NOX order help" structuredData={[brandStructuredData, breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Contact', url: pageUrl('/contact') }])]} />;
+          if (currentView === 'gift-cards') return <SEO title="Gift Cards | NOX AFTERHOURS" description="Buy digital NOX AFTERHOURS gift cards for yourself or someone else. Choose preset values or a custom amount and check balances online." canonical={pageUrl('/gift-cards')} keywords="NOX Afterhours gift card, clothing gift card Canada, streetwear gift card" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Gift Cards', url: pageUrl('/gift-cards') }])} />;
           if (currentView === 'gift-card-balance') return <SEO title="Gift Card Balance | NOX AFTERHOURS" description="Check the remaining balance and expiry status of a NOX AFTERHOURS gift card or store credit." canonical={pageUrl('/gift-card-balance')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Gift Card Balance', url: pageUrl('/gift-card-balance') }])} />;
           if (currentView === 'faq') return <SEO title="FAQ | NOX AFTERHOURS Shipping, Drops & Checkout" description="Find answers about NOX AFTERHOURS shipping, sizing, limited clothing drops, returns, refunds, customer accounts, and secure checkout." canonical={pageUrl('/faq')} keywords="NOX Afterhours FAQ, shipping policy, clothing drops, Calgary streetwear questions" structuredData={[breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'FAQ', url: pageUrl('/faq') }]), faqStructuredData(faqs.length > 0 ? faqs : DEFAULT_FAQS)]} />;
           if (currentView === 'collections') return <SEO title="Collections & Limited Drops | NOX AFTERHOURS" description="Explore NOX AFTERHOURS clothing collections and limited drops featuring exclusive streetwear, activewear, hoodies, tees, pants, and accessories." canonical={pageUrl('/collections')} image={pageUrl('/og-image.jpg')} keywords="NOX Afterhours collections, limited clothing drops, Calgary streetwear drops" structuredData={[collectionPageStructuredData('NOX AFTERHOURS Collections', pageUrl('/collections'), activeCollections.map(c => pageUrl(`/collections/${c.slug || c.id}`))), itemListStructuredData('NOX AFTERHOURS Collections', pageUrl('/collections'), activeCollections.map(c => pageUrl(`/collections/${c.slug || c.id}`))), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Collections', url: pageUrl('/collections') }])]} />;
@@ -1458,7 +1462,7 @@ export default function Storefront() {
               // Extract slug from URL path, standard: /product/:slug
               const pathParts = currentPath.split('/').filter(Boolean);
               const slug = pathParts[1] || '';
-              const matchedProduct = products.find(p => p.slug === slug);
+              const matchedProduct = products.find(p => p.slug === slug || p.id === slug);
               
               const productToRender = matchedProduct;
 
@@ -2513,6 +2517,10 @@ export default function Storefront() {
               })}
             </div>
           </div>
+        ) : currentView === 'gift-cards' ? (
+          <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-white/40 text-[10px] uppercase tracking-widest">Loading gift cards...</div>}>
+            <GiftCardPurchasePage />
+          </Suspense>
         ) : currentView === 'gift-card-balance' ? (
           <section className="px-4 sm:px-6 lg:px-10 py-28 min-h-[70vh] max-w-2xl mx-auto">
             <div className="mb-8">
@@ -2870,6 +2878,7 @@ export default function Storefront() {
               <a href="/" onClick={(e) => { e.preventDefault(); setView('home'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Home</a>
               <a href="/shop" onClick={(e) => { e.preventDefault(); setView('shop'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Shop</a>
               <a href="/collections" onClick={(e) => { e.preventDefault(); setView('collections'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Collections</a>
+              <a href="/gift-cards" onClick={(e) => { e.preventDefault(); setView('gift-cards'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Gift Cards</a>
               <a href="/wishlist" onClick={(e) => { e.preventDefault(); setView('wishlist'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Wishlist</a>
               <a href="/cart" onClick={(e) => { e.preventDefault(); setView('cart'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Cart</a>
               <a href="/contact" onClick={(e) => { e.preventDefault(); setView('contact'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Contact</a>
@@ -2900,6 +2909,7 @@ export default function Storefront() {
               <a href="/terms-of-service" onClick={(e) => { e.preventDefault(); setView('terms-of-service'); }} className="hover:text-white cursor-pointer text-left pl-0">Terms of Service</a>
               <a href="/shipping-policy" onClick={(e) => { e.preventDefault(); setView('shipping-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Shipping Policy</a>
               <a href="/refund-policy" onClick={(e) => { e.preventDefault(); setView('refund-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Refund Policy</a>
+              <a href="/gift-cards" onClick={(e) => { e.preventDefault(); setView('gift-cards'); }} className="hover:text-white cursor-pointer text-left pl-0">Buy Gift Cards</a>
               <a href="/gift-card-balance" onClick={(e) => { e.preventDefault(); setView('gift-card-balance'); }} className="hover:text-white cursor-pointer text-left pl-0">Gift Card Balance</a>
               <a href="/cookie-notice" onClick={(e) => { e.preventDefault(); setView('cookie-notice'); }} className="hover:text-white cursor-pointer text-left pl-0">Cookie Notice</a>
               <a href="/faq" onClick={(e) => { e.preventDefault(); setView('faq'); }} className="hover:text-white cursor-pointer text-left pl-0">FAQ</a>

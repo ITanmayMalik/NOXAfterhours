@@ -52,6 +52,11 @@ function getOrderItemImage(item: any) {
   return '';
 }
 
+function getOrderItemProductPath(item: any) {
+  const productKey = String(item?.slug || item?.productSlug || item?.productId || '').trim();
+  return productKey ? `/product/${encodeURIComponent(productKey)}` : '';
+}
+
 function getProductImage(product: any) {
   if (typeof product?.image === 'string' && product.image.trim()) return product.image;
   if (Array.isArray(product?.images) && product.images[0]) return product.images[0];
@@ -1329,10 +1334,17 @@ export default function CustomerAccount() {
                             {order.items?.map((item: any, itemIdx: number) => {
                               const itemImage = getOrderItemImage(item);
                               const itemPrice = Number(item.price || (order.subtotal / (order.items?.length || 1)) || 0);
+                              const productPath = getOrderItemProductPath(item);
 
                               return (
                               <div key={itemIdx} className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-5 text-sm">
-                                <div className="flex items-center gap-4 min-w-0">
+                                <button
+                                  type="button"
+                                  disabled={!productPath}
+                                  onClick={() => productPath && navigateTo(productPath)}
+                                  className="flex items-center gap-4 min-w-0 text-left bg-transparent border-0 p-0 cursor-pointer disabled:cursor-default group"
+                                  title={productPath ? `Open ${item.name || 'product'}` : undefined}
+                                >
                                   <div className="h-20 w-16 sm:h-24 sm:w-20 shrink-0 overflow-hidden rounded border border-white/10 bg-transparent flex items-center justify-center">
                                     {itemImage ? (
                                       <img
@@ -1347,12 +1359,12 @@ export default function CustomerAccount() {
                                     )}
                                   </div>
                                   <div className="space-y-0.5 min-w-0">
-                                    <span className="text-white uppercase font-medium block break-words">{item.name}</span>
+                                    <span className={`text-white uppercase font-medium block break-words ${productPath ? 'group-hover:underline decoration-white/35 underline-offset-4' : ''}`}>{item.name}</span>
                                     <span className="block text-[11px] text-white/45 uppercase break-words">
                                       SIZE: {item.size || 'OS'} | COLOR: {item.color || 'Default'} | QTY: {item.quantity || 1}
                                     </span>
                                   </div>
-                                </div>
+                                </button>
                                 <span className="text-white/65 text-sm font-mono shrink-0 sm:text-right">
                                   ${itemPrice.toFixed(2)}
                                 </span>

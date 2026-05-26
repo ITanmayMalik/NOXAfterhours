@@ -230,7 +230,11 @@ async function handleStripeWebhook(req: express.Request, res: express.Response) 
 
     if (event.type === 'payment_intent.succeeded') {
       const paymentIntent = event.data.object as Stripe.PaymentIntent;
-      await finalizePaidPaymentIntent(paymentIntent);
+      if (paymentIntent.metadata?.noxCheckoutType === 'gift_card_purchase') {
+        await finalizeGiftCardPaymentIntent(paymentIntent);
+      } else {
+        await finalizePaidPaymentIntent(paymentIntent);
+      }
     } else if (event.type === 'checkout.session.completed') {
       const session = event.data.object as Stripe.Checkout.Session;
       await finalizeDraftCheckoutSession(session);
@@ -253,7 +257,7 @@ app.use('/uploads', express.static(path.join(process.cwd(), 'dist', 'uploads'), 
 
 function getEmailLogoUrl() {
   const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
-  return `${siteUrl}/nox-logo-email.png`;
+  return `${siteUrl}/nox-logo-email-black.png`;
 }
 
 function noxGiftCardEmailShell(title: string, bodyHtml: string) {
@@ -290,7 +294,7 @@ function emailPreferencesButtonHtml() {
   const accountUrl = getAccountUrl();
   return `
     <div style="border-top:2px solid #111;margin-top:28px;padding-top:22px;text-align:center;">
-      <a href="${accountUrl}" style="display:inline-block;background:#111;color:#d7d7d5;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:2px solid #111;">Manage Email Preferences</a>
+      <a href="${accountUrl}" style="display:inline-block;background:#000;color:white;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:2px solid #000;">Manage Email Preferences</a>
     </div>
   `;
 }
@@ -370,9 +374,15 @@ async function sendNoxEmail(to: string, subject: string, text: string, html: str
   });
 }
 
-async function sendGiftCardEmail(card: { customerEmail: string; cardNumber: string; pin: string; expiresAt: string; amount: number }) {
-  const html = noxGiftCardEmailShell('Your NOX. Afterhours gift card', `
-    <p style="font-size:16px;line-height:1.7;margin:0 0 20px;color:#111;">Your gift card is ready for redemption at <strong>www.noxafterhours.com</strong>.</p>
+async function sendGiftCardEmail(card: { customerEmail: string; cardNumber: string; pin: string; expiresAt: string; amount: number; recipientName?: string; purchaserName?: string; gifted?: boolean }) {
+  const greeting = card.recipientName ? `Hi ${escapeHtml(card.recipientName)},` : 'Your gift card is ready.';
+  const intro = card.gifted && card.purchaserName
+    ? `${escapeHtml(card.purchaserName)} sent you a NOX. Afterhours gift card for redemption at <strong>www.noxafterhours.com</strong>.`
+    : 'Your gift card is ready for redemption at <strong>www.noxafterhours.com</strong>.';
+  const title = card.gifted ? 'A NOX. Afterhours gift card for you' : 'Your NOX. Afterhours gift card';
+  const html = noxGiftCardEmailShell(title, `
+    <p style="font-size:16px;line-height:1.7;margin:0 0 8px;color:#111;"><strong>${greeting}</strong></p>
+    <p style="font-size:16px;line-height:1.7;margin:0 0 20px;color:#111;">${intro}</p>
     <div style="background:#d7d7d5;padding:22px;border-radius:18px;border:2px solid #111;margin-bottom:20px;">
       <p style="margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.22em;color:#7e7b77;">Gift card details</p>
       <p style="margin:0 0 8px;font-size:18px;color:#111;"><strong>Card number:</strong> ${escapeHtml(card.cardNumber)}</p>
@@ -384,7 +394,9 @@ async function sendGiftCardEmail(card: { customerEmail: string; cardNumber: stri
     <p style="margin:0;font-size:13px;line-height:1.7;color:#444;">Check your balance at <a href="https://www.noxafterhours.com/gift-card-balance" style="color:#111;text-decoration:underline;">www.noxafterhours.com/gift-card-balance</a>.</p>
   `);
   const text = [
-    'Your NOX. Afterhours gift card is ready.',
+    card.gifted && card.purchaserName
+      ? `${card.purchaserName} sent you a NOX. Afterhours gift card.`
+      : 'Your NOX. Afterhours gift card is ready.',
     '',
     `Card number: ${card.cardNumber}`,
     `PIN: ${card.pin}`,
@@ -393,7 +405,7 @@ async function sendGiftCardEmail(card: { customerEmail: string; cardNumber: stri
     '',
     'This card is redeemable for merchandise at www.noxafterhours.com. It is non-refundable, cannot be exchanged for cash, and will not be replaced if lost or stolen. Check your balance at www.noxafterhours.com/gift-card-balance.'
   ].join('\n');
-  await sendNoxEmail(card.customerEmail, 'Your NOX. Afterhours gift card', text, html);
+  await sendNoxEmail(card.customerEmail, title, text, html);
 }
 
 async function requireFirebaseUser(req: express.Request, res: express.Response, next: express.NextFunction) {
@@ -889,6 +901,7 @@ const baseSitemapUrls = [
   sitemapUrl('https://www.noxafterhours.com/cart', 'monthly', '0.5'),
   sitemapUrl('https://www.noxafterhours.com/faq', 'monthly', '0.6'),
   sitemapUrl('https://www.noxafterhours.com/contact', 'monthly', '0.6'),
+  sitemapUrl('https://www.noxafterhours.com/gift-cards', 'monthly', '0.6'),
   sitemapUrl('https://www.noxafterhours.com/gift-card-balance', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/account', 'monthly', '0.5'),
   sitemapUrl('https://www.noxafterhours.com/shipping-policy', 'monthly', '0.4'),
@@ -1097,6 +1110,93 @@ app.post('/api/gift-card/balance', rateLimit('gift-card-balance', 10, 15 * 60 * 
   } catch (err: any) {
     console.error('Gift card balance error:', err);
     res.status(500).json({ error: err.message || 'Failed to check gift card balance.' });
+  }
+});
+
+app.post('/api/gift-card/create-payment-intent', rateLimit('gift-card-create-payment-intent', 10, 15 * 60 * 1000), async (req, res) => {
+  try {
+    const amount = Math.round(Number(req.body?.amount || 0) * 100) / 100;
+    const buyerName = String(req.body?.buyerName || '').trim();
+    const buyerEmail = String(req.body?.buyerEmail || '').toLowerCase().trim();
+    const deliveryMode = String(req.body?.deliveryMode || 'self') === 'gift' ? 'gift' : 'self';
+    const recipientName = String(req.body?.recipientName || buyerName).trim();
+    const recipientEmail = String(req.body?.recipientEmail || buyerEmail).toLowerCase().trim();
+
+    if (!Number.isFinite(amount) || amount < 5 || amount > 1000) {
+      return res.status(400).json({ error: 'Gift card amount must be between $5 and $1,000 CAD.' });
+    }
+    if (!buyerName || !isValidEmail(buyerEmail)) {
+      return res.status(400).json({ error: 'Buyer name and a valid buyer email are required.' });
+    }
+    if (deliveryMode === 'gift' && (!recipientName || !isValidEmail(recipientEmail))) {
+      return res.status(400).json({ error: 'Recipient name and a valid recipient email are required.' });
+    }
+
+    const stripe = getStripe();
+    const paymentIntent = await stripe.paymentIntents.create({
+      amount: Math.round(amount * 100),
+      currency: 'cad',
+      automatic_payment_methods: { enabled: true },
+      receipt_email: buyerEmail,
+      description: 'NOX. Afterhours digital gift card',
+      metadata: {
+        noxCheckoutType: 'gift_card_purchase',
+        amount: amount.toString(),
+        buyerName,
+        buyerEmail,
+        deliveryMode,
+        recipientName,
+        recipientEmail
+      }
+    });
+
+    await db.collection('pendingGiftCardPurchases').doc(paymentIntent.id).set({
+      paymentIntentId: paymentIntent.id,
+      amount,
+      buyerName,
+      buyerEmail,
+      deliveryMode,
+      recipientName,
+      recipientEmail,
+      status: 'pending',
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    res.json({
+      success: true,
+      clientSecret: paymentIntent.client_secret,
+      paymentIntentId: paymentIntent.id
+    });
+  } catch (err: any) {
+    console.error('Gift card PaymentIntent creation error:', err);
+    res.status(500).json({ error: err.message || 'Failed to start gift card checkout.' });
+  }
+});
+
+app.post('/api/gift-card/verify-payment-intent', rateLimit('gift-card-verify-payment-intent', 15, 15 * 60 * 1000), async (req, res) => {
+  try {
+    const paymentIntentId = String(req.body?.paymentIntentId || '').trim();
+    if (!paymentIntentId) {
+      return res.status(400).json({ error: 'Payment reference is required.' });
+    }
+
+    const stripe = getStripe();
+    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+    if (paymentIntent.status !== 'succeeded') {
+      return res.status(400).json({ error: `Payment is not completed. Payment status: ${paymentIntent.status}` });
+    }
+
+    const card = await finalizeGiftCardPaymentIntent(paymentIntent);
+    res.json({
+      success: true,
+      sentToOther: card.deliveryMode === 'gift',
+      recipientEmail: card.recipientEmail,
+      cardLast4: card.cardLast4
+    });
+  } catch (err: any) {
+    console.error('Gift card PaymentIntent verification error:', err);
+    res.status(500).json({ error: err.message || 'Failed to finalize gift card purchase.' });
   }
 });
 
@@ -2277,6 +2377,7 @@ async function incrementDiscountUsage(code: string) {
 async function syncCustomerAfterOrder(orderData: any) {
   const email = String(orderData.customerEmail || '').toLowerCase().trim();
   if (!email) return;
+  const customerId = orderData.customerId ? String(orderData.customerId) : '';
   const payload = {
     name: orderData.customerName || 'NOX Customer',
     email,
@@ -2287,25 +2388,63 @@ async function syncCustomerAfterOrder(orderData: any) {
     lastOrderAt: admin.firestore.FieldValue.serverTimestamp(),
     updatedAt: admin.firestore.FieldValue.serverTimestamp()
   };
-  const refs = [db.collection('customers').doc(email)];
-  if (orderData.customerId) refs.push(db.collection('customers').doc(String(orderData.customerId)));
+  const customers = db.collection('customers');
+  const existingByEmail = await customers.where('email', '==', email).get().catch(() => null);
+  const uidRef = customerId ? customers.doc(customerId) : null;
+  const emailRef = customers.doc(email);
+  const uidSnap = uidRef ? await uidRef.get().catch(() => null) : null;
+  let previousOrderCount = 0;
+  let previousTotalSpent = 0;
+  if (existingByEmail) {
+    existingByEmail.docs.forEach(docSnap => {
+      const data = docSnap.data() || {};
+      previousOrderCount = Math.max(previousOrderCount, Number(data.orderCount || 0));
+      previousTotalSpent = Math.max(previousTotalSpent, Number(data.totalSpent || 0));
+    });
+  }
+  if (uidSnap?.exists) {
+    const data = uidSnap.data() || {};
+    previousOrderCount = Math.max(previousOrderCount, Number(data.orderCount || 0));
+    previousTotalSpent = Math.max(previousTotalSpent, Number(data.totalSpent || 0));
+  }
 
-  for (const customerRef of refs) {
-    const snap = await customerRef.get();
-    if (!snap.exists) {
-      await customerRef.set({
-        ...payload,
-        orderCount: 1,
-        totalSpent: Number(orderData.total || 0),
-        createdAt: admin.firestore.FieldValue.serverTimestamp()
-      });
-    } else {
-      await customerRef.set({
-        ...payload,
-        orderCount: admin.firestore.FieldValue.increment(1),
-        totalSpent: admin.firestore.FieldValue.increment(Number(orderData.total || 0))
-      }, { merge: true });
-    }
+  let customerRef = uidRef || emailRef;
+  if (!customerId && existingByEmail && !existingByEmail.empty) {
+    customerRef = existingByEmail.docs[0].ref;
+  }
+
+  const snap = await customerRef.get();
+  if (!snap.exists) {
+    await customerRef.set({
+      ...payload,
+      orderCount: previousOrderCount + 1,
+      totalSpent: previousTotalSpent + Number(orderData.total || 0),
+      createdAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+  } else {
+    await customerRef.set({
+      ...payload,
+      orderCount: Math.max(previousOrderCount, Number(snap.data()?.orderCount || 0)) + 1,
+      totalSpent: Math.max(previousTotalSpent, Number(snap.data()?.totalSpent || 0)) + Number(orderData.total || 0)
+    }, { merge: true });
+  }
+
+  const duplicateRefs = new Map<string, FirebaseFirestore.DocumentReference>();
+  if (uidSnap?.exists && uidRef && uidRef.path !== customerRef.path) duplicateRefs.set(uidRef.path, uidRef);
+  if (emailRef.path !== customerRef.path) {
+    const emailSnap = await emailRef.get().catch(() => null);
+    if (emailSnap?.exists) duplicateRefs.set(emailRef.path, emailRef);
+  }
+  if (existingByEmail) {
+    existingByEmail.docs.forEach(docSnap => {
+      if (docSnap.ref.path !== customerRef.path) duplicateRefs.set(docSnap.ref.path, docSnap.ref);
+    });
+  }
+
+  for (const duplicateRef of duplicateRefs.values()) {
+    await duplicateRef.delete().catch((err) => {
+      console.warn('Failed to remove duplicate customer record:', duplicateRef.path, err?.message || err);
+    });
   }
 }
 
@@ -2321,6 +2460,10 @@ function escapeHtml(value: any) {
 function formatMoney(value: any) {
   const amount = Number(value || 0);
   return `$${amount.toFixed(2)} CAD`;
+}
+
+function isValidEmail(value: any) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || '').trim());
 }
 
 function normalizeGiftCardNumber(value: any) {
@@ -2418,7 +2561,7 @@ async function generateUniqueGiftCardCredential() {
 }
 
 function emailButtonHtml(label: string, href: string) {
-  return `<div style="margin:22px 0;"><a href="${escapeHtml(href)}" style="display:inline-block;background:#111;color:#d7d7d5;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:2px solid #111;">${escapeHtml(label)}</a></div>`;
+  return `<div style="margin:22px 0;"><a href="${escapeHtml(href)}" style="display:inline-block;background:#000;color:white;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:2px solid #000;">${escapeHtml(label)}</a></div>`;
 }
 
 async function getStripePaymentRisk(paymentIntentId: string) {
@@ -2637,7 +2780,7 @@ function renderManualEmailBody(value: string) {
 
     const buttonMatch = trimmed.match(/^\[button:([^|\]]+)\|([^\]]+)\]$/i);
     if (buttonMatch) {
-      return `<div style="margin:22px 0;"><a href="${escapeHtml(buttonMatch[2].trim())}" style="display:inline-block;background:#111;color:#d7d7d5;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:2px solid #111;">${escapeInlineManualEmailMarkup(buttonMatch[1].trim())}</a></div>`;
+      return `<div style="margin:22px 0;"><a href="${escapeHtml(buttonMatch[2].trim())}" style="display:inline-block;background:#000;color:white;text-decoration:none;padding:12px 18px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;border:2px solid #000;">${escapeInlineManualEmailMarkup(buttonMatch[1].trim())}</a></div>`;
     }
 
     if (trimmed.startsWith('### ')) {
@@ -2675,20 +2818,35 @@ async function sendOrderConfirmationEmail(orderData: any) {
   const itemRows = (orderData.items || []).map((item: any) => {
     const unitPrice = Number(item.price || 0);
     const lineTotal = unitPrice * Number(item.quantity || 1);
+    const imageUrl = String(item.image || item.imageUrl || (Array.isArray(item.images) ? item.images[0] : '') || '').trim();
     return `
       <tr>
         <td style="padding: 12px 0; border-bottom: 1px solid #222;">
-          <strong style="color: #fff;">${escapeHtml(item.name)}</strong>
-          <div style="color: #777; font-size: 11px; margin-top: 4px;">Size: ${escapeHtml(item.size)} / Color: ${escapeHtml(item.color)} / Qty: ${escapeHtml(item.quantity)}</div>
+          <table role="presentation" style="width:100%;border-collapse:collapse;">
+            <tr>
+              <td style="width:64px;vertical-align:top;padding-right:14px;">
+                ${imageUrl ? `<img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(item.name)}" style="width:56px;height:70px;object-fit:contain;border:2px solid #111;border-radius:10px;background:#d7d7d5;display:block;" />` : `<div style="width:56px;height:70px;border:2px solid #111;border-radius:10px;background:#ececea;"></div>`}
+              </td>
+              <td style="vertical-align:middle;">
+                <strong style="color: #fff;">${escapeHtml(item.name)}</strong>
+                <div style="color: #777; font-size: 11px; margin-top: 4px;">Size: ${escapeHtml(item.size)} / Color: ${escapeHtml(item.color)} / Qty: ${escapeHtml(item.quantity)}</div>
+              </td>
+            </tr>
+          </table>
         </td>
         <td style="padding: 12px 0; border-bottom: 1px solid #222; color: #ddd; text-align: right;">${formatMoney(lineTotal)}</td>
       </tr>
     `;
   }).join('');
 
-  const discountLine = Number(orderData.discountTotal || 0) > 0
-    ? `<tr><td style="padding: 4px 0; color: #888;">Discount${orderData.discountCode ? ` (${escapeHtml(orderData.discountCode)})` : ''}</td><td style="padding: 4px 0; text-align: right; color: #ddd;">-${formatMoney(orderData.discountTotal)}</td></tr>`
-    : '';
+  const promoDiscount = Number(orderData.promoDiscount || 0);
+  const giftCardDiscount = Number(orderData.giftCardDiscount || 0);
+  const fallbackDiscount = Math.max(0, Number(orderData.discountTotal || 0) - promoDiscount - giftCardDiscount);
+  const discountLines = [
+    promoDiscount > 0 ? `<tr><td style="padding: 4px 0; color: #888;">Discount code${orderData.promoCode || orderData.discountCode ? ` (${escapeHtml(orderData.promoCode || orderData.discountCode)})` : ''}</td><td style="padding: 4px 0; text-align: right; color: #ddd;">-${formatMoney(promoDiscount)}</td></tr>` : '',
+    giftCardDiscount > 0 ? `<tr><td style="padding: 4px 0; color: #888;">Gift card${orderData.giftCardCode ? ` (ending ${escapeHtml(String(orderData.giftCardCode).replace(/\D/g, '').slice(-4))})` : ''}</td><td style="padding: 4px 0; text-align: right; color: #ddd;">-${formatMoney(giftCardDiscount)}</td></tr>` : '',
+    fallbackDiscount > 0 ? `<tr><td style="padding: 4px 0; color: #888;">Discount</td><td style="padding: 4px 0; text-align: right; color: #ddd;">-${formatMoney(fallbackDiscount)}</td></tr>` : ''
+  ].join('');
 
   const shippingAddress = formatAddress(orderData.shippingAddress);
   const subject = `Order ${orderData.orderNumber} confirmed - NOX. Afterhours`;
@@ -2703,14 +2861,16 @@ async function sendOrderConfirmationEmail(orderData: any) {
     ...(orderData.items || []).map((item: any) => `- ${item.name} | Size: ${item.size} | Color: ${item.color} | Qty: ${item.quantity} | ${formatMoney(Number(item.price || 0) * Number(item.quantity || 1))}`),
     ``,
     `Subtotal: ${formatMoney(orderData.subtotal)}`,
-    Number(orderData.discountTotal || 0) > 0 ? `Discount: -${formatMoney(orderData.discountTotal)}` : '',
+    promoDiscount > 0 ? `Discount code: -${formatMoney(promoDiscount)}` : '',
+    giftCardDiscount > 0 ? `Gift card: -${formatMoney(giftCardDiscount)}` : '',
+    fallbackDiscount > 0 ? `Discount: -${formatMoney(fallbackDiscount)}` : '',
     `Shipping: ${formatMoney(orderData.shippingTotal)}`,
     `Tax: ${formatMoney(orderData.taxTotal)}`,
     `Total: ${formatMoney(orderData.total)}`,
     ``,
     `Ship to: ${shippingAddress}`,
     ``,
-    `We will package and ship your order within 2-4 business days.`,
+    `Processing usually takes 3-5 business days. Shipping usually takes 7-14 business days after processing, excluding weekends and holidays.`,
     ``,
     `You've received this email because you placed an order with NOX. Afterhours.`,
     `Terms & Conditions: ${getSitePageUrl('/terms-of-service')}`,
@@ -2727,7 +2887,7 @@ async function sendOrderConfirmationEmail(orderData: any) {
 
       <table style="width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 13px;">
         <tr><td style="padding: 4px 0; color: #888;">Subtotal</td><td style="padding: 4px 0; text-align: right; color: #ddd;">${formatMoney(orderData.subtotal)}</td></tr>
-        ${discountLine}
+        ${discountLines}
         <tr><td style="padding: 4px 0; color: #888;">Shipping</td><td style="padding: 4px 0; text-align: right; color: #ddd;">${formatMoney(orderData.shippingTotal)}</td></tr>
         <tr><td style="padding: 4px 0; color: #888;">Tax</td><td style="padding: 4px 0; text-align: right; color: #ddd;">${formatMoney(orderData.taxTotal)}</td></tr>
         <tr><td style="padding: 12px 0 0; color: #fff; font-weight: 700; border-top: 1px solid #222;">Total</td><td style="padding: 12px 0 0; text-align: right; color: #fff; font-weight: 700; border-top: 1px solid #222;">${formatMoney(orderData.total)}</td></tr>
@@ -2738,7 +2898,7 @@ async function sendOrderConfirmationEmail(orderData: any) {
         <div style="color: #ddd; line-height: 1.6;">${escapeHtml(orderData.customerName)}<br />${escapeHtml(shippingAddress)}</div>
       </div>
 
-      <p style="color: #777; font-size: 12px; line-height: 1.6; margin-top: 24px;">We will package and ship your order within 2-4 business days. A tracking number will be emailed when your order ships.</p>
+      <p style="color: #777; font-size: 12px; line-height: 1.6; margin-top: 24px;">Processing usually takes 3-5 business days. Shipping usually takes 7-14 business days after processing, excluding weekends and holidays. Tracking will be emailed when your order ships.</p>
     `, 'you placed an order with NOX. Afterhours')}
   `;
 
@@ -2777,6 +2937,131 @@ async function sendTrackingEmail(orderData: any, carrier: string, trackingNumber
   `, 'tracking information was added to your NOX. Afterhours order');
 
   await sendNoxEmail(orderData.customerEmail, subject, text, html);
+}
+
+async function sendGiftCardBuyerConfirmationEmail(details: { buyerEmail: string; buyerName: string; recipientName: string; recipientEmail: string; amount: number }) {
+  const html = noxEmailShell('Gift Card Sent', `
+    <p style="font-size:15px;line-height:1.7;margin:0 0 16px;color:#111;">Hi ${escapeHtml(details.buyerName || 'NOX Customer')},</p>
+    <p style="font-size:15px;line-height:1.7;margin:0 0 16px;color:#111;">Your ${escapeHtml(formatMoney(details.amount))} NOX. Afterhours gift card has been sent to ${escapeHtml(details.recipientName)} at ${escapeHtml(details.recipientEmail)}.</p>
+    <div style="border:2px solid #111;border-radius:14px;padding:16px;background:#ececea;margin:18px 0;">
+      <p style="margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.18em;color:#444;">Delivery details</p>
+      <p style="margin:0;color:#111;font-size:14px;line-height:1.7;"><strong>Recipient:</strong> ${escapeHtml(details.recipientName)}</p>
+      <p style="margin:0;color:#111;font-size:14px;line-height:1.7;"><strong>Email:</strong> ${escapeHtml(details.recipientEmail)}</p>
+      <p style="margin:0;color:#111;font-size:14px;line-height:1.7;"><strong>Value:</strong> ${escapeHtml(formatMoney(details.amount))}</p>
+    </div>
+    <p style="font-size:13px;line-height:1.7;margin:0;color:#444;">For privacy and security, the card number and PIN were only sent to the recipient.</p>
+  `, 'you purchased a NOX. Afterhours gift card');
+  const text = [
+    `Hi ${details.buyerName || 'NOX Customer'},`,
+    '',
+    `Your ${formatMoney(details.amount)} NOX. Afterhours gift card has been sent to ${details.recipientName} at ${details.recipientEmail}.`,
+    'For privacy and security, the card number and PIN were only sent to the recipient.'
+  ].join('\n');
+  await sendNoxEmail(details.buyerEmail, 'Your NOX. Afterhours gift card was sent', text, html);
+}
+
+async function finalizeGiftCardPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
+  if (paymentIntent.metadata?.noxCheckoutType !== 'gift_card_purchase') {
+    throw new Error('PaymentIntent is not a gift card purchase.');
+  }
+
+  const pendingRef = db.collection('pendingGiftCardPurchases').doc(paymentIntent.id);
+  const pendingSnap = await pendingRef.get();
+  const pending = pendingSnap.exists ? pendingSnap.data() || {} : {};
+
+  const existingCard = await db.collection('giftCredits').where('stripePaymentIntentId', '==', paymentIntent.id).limit(1).get();
+  if (!existingCard.empty) {
+    const existingData = existingCard.docs[0].data() || {};
+    return {
+      deliveryMode: pending.deliveryMode || paymentIntent.metadata?.deliveryMode || 'self',
+      recipientEmail: existingData.recipientEmail || existingData.customerEmail || pending.recipientEmail || '',
+      cardLast4: existingData.cardLast4 || String(existingCard.docs[0].id).slice(-4)
+    };
+  }
+
+  if (pending.status === 'paid' && pending.cardNumber) {
+    return {
+      deliveryMode: pending.deliveryMode || 'self',
+      recipientEmail: pending.recipientEmail || pending.buyerEmail || '',
+      cardLast4: String(pending.cardNumber).slice(-4)
+    };
+  }
+
+  const amount = Math.round(Number(pending.amount || paymentIntent.metadata?.amount || (paymentIntent.amount_received / 100)) * 100) / 100;
+  const buyerName = String(pending.buyerName || paymentIntent.metadata?.buyerName || 'NOX Customer').trim();
+  const buyerEmail = String(pending.buyerEmail || paymentIntent.metadata?.buyerEmail || paymentIntent.receipt_email || '').toLowerCase().trim();
+  const deliveryMode = String(pending.deliveryMode || paymentIntent.metadata?.deliveryMode || 'self') === 'gift' ? 'gift' : 'self';
+  const recipientName = String(pending.recipientName || paymentIntent.metadata?.recipientName || buyerName).trim();
+  const recipientEmail = String(pending.recipientEmail || paymentIntent.metadata?.recipientEmail || buyerEmail).toLowerCase().trim();
+
+  if (!amount || amount <= 0 || !isValidEmail(buyerEmail) || !isValidEmail(recipientEmail)) {
+    throw new Error('Gift card purchase data is incomplete.');
+  }
+
+  const { cardNumber, pin, expiresAt } = await generateUniqueGiftCardCredential();
+  await db.collection('giftCredits').doc(cardNumber).create({
+    code: cardNumber,
+    cardNumber,
+    cardLast4: cardNumber.slice(-4),
+    pinHash: hashGiftCardPin(pin),
+    pinEncrypted: encryptGiftCardPin(pin),
+    expiresAt,
+    customerEmail: recipientEmail,
+    purchaserEmail: buyerEmail,
+    purchaserName: buyerName,
+    recipientName,
+    recipientEmail,
+    initialValue: amount,
+    balance: amount,
+    status: 'active',
+    source: 'customer_purchase',
+    stripePaymentIntentId: paymentIntent.id,
+    note: deliveryMode === 'gift' ? `Gift purchased by ${buyerName} for ${recipientName}` : 'Customer purchased digital gift card',
+    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+
+  await sendGiftCardEmail({
+    customerEmail: recipientEmail,
+    cardNumber,
+    pin,
+    expiresAt,
+    amount,
+    recipientName,
+    purchaserName: buyerName,
+    gifted: deliveryMode === 'gift'
+  });
+
+  if (deliveryMode === 'gift' && buyerEmail !== recipientEmail) {
+    await sendGiftCardBuyerConfirmationEmail({
+      buyerEmail,
+      buyerName,
+      recipientName,
+      recipientEmail,
+      amount
+    });
+  }
+
+  await pendingRef.set({
+    paymentIntentId: paymentIntent.id,
+    amount,
+    buyerName,
+    buyerEmail,
+    deliveryMode,
+    recipientName,
+    recipientEmail,
+    status: 'paid',
+    cardNumber,
+    cardLast4: cardNumber.slice(-4),
+    paidAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  }, { merge: true });
+
+  return {
+    deliveryMode,
+    recipientEmail,
+    cardLast4: cardNumber.slice(-4)
+  };
 }
 
 async function generateUniqueOrderNumber() {
@@ -2862,7 +3147,12 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
     items,
     subtotal: Number(pending.subtotal || 0),
     discountCode: pending.discountCode || '',
+    discountCodeType: pending.discountCodeType || '',
     discountTotal: Number(pending.discountTotal || 0),
+    promoCode: pending.promoCode || '',
+    promoDiscount: Number(pending.promoDiscount || 0),
+    giftCardCode: pending.giftCardCode || '',
+    giftCardDiscount: Number(pending.giftCardDiscount || 0),
     shippingTotal: Number(pending.shippingTotal || 0),
     taxTotal: Number(pending.taxTotal || 0),
     total: Number(pending.total || (paymentIntent.amount_received / 100)),
