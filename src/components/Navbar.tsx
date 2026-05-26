@@ -102,7 +102,7 @@ export default function Navbar({
         </button>
 
         {/* Desktop Nav Items */}
-        <nav className="hidden lg:flex items-center gap-5 xl:gap-7 relative">
+        <nav className="hidden lg:flex items-center gap-3 xl:gap-5 relative">
           {navLinks.map((link) => {
             const isActive = currentView === link.view;
 
