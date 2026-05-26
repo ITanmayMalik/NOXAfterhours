@@ -91,7 +91,7 @@ export default function Navbar({
 
   return (
     <header className="sticky top-0 bg-brand-black/90 backdrop-blur-md border-b border-white/5 z-40 px-6 sm:px-12 py-4 sm:py-5 lg:py-5 transition-all duration-300">
-      <div className="max-w-[1500px] mx-auto grid grid-cols-[auto_1fr_auto] items-center gap-4 relative">
+      <div className="max-w-[1500px] mx-auto flex items-center justify-between">
         
         {/* Brand Logo */}
         <button 
@@ -102,9 +102,10 @@ export default function Navbar({
         </button>
 
         {/* Desktop Nav Items */}
-        <nav className="hidden lg:flex items-center justify-center gap-3 xl:gap-5 relative">
+        <nav className="hidden lg:flex items-center gap-3 xl:gap-5 relative translate-x-4 xl:translate-x-8">
           {navLinks.map((link) => {
             const isActive = currentView === link.view;
+            const tightenAfterDrops = ['gift-cards', 'shop-sale', 'contact'].includes(link.view);
             if (link.hasDropdown) {
               const isMenuHovered = hoveredMenu === link.dropdownType;
               const isShopDropdownActive = link.dropdownType === 'shop' && (currentView === 'shop' || currentView.startsWith('category-'));
@@ -193,7 +194,7 @@ export default function Navbar({
               <button
                 key={link.label}
                 onClick={() => handleLinkClick(link.view)}
-              className={`font-mono text-sm uppercase tracking-[0.18em] transition-colors relative cursor-pointer pt-1 pb-1 bg-transparent border-0 ${
+              className={`font-mono text-sm uppercase tracking-[0.18em] transition-colors relative cursor-pointer pt-1 pb-1 bg-transparent border-0 ${tightenAfterDrops ? '-ml-2 xl:-ml-3' : ''} ${
                   isActive 
                     ? 'text-white border-b-2 border-white font-semibold' 
                     : link.isSale 
