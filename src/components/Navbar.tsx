@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Menu, X, ShoppingBag, User, Search, Heart } from 'lucide-react';
+import { Menu, X, ShoppingBag, ChevronDown, User, Search, Heart } from 'lucide-react';
 import { Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
 import { SUPPORTED_CURRENCIES, useCurrency, type DisplayCurrency } from '../lib/currency';
@@ -91,7 +91,7 @@ export default function Navbar({
 
   return (
     <header className="sticky top-0 bg-brand-black/90 backdrop-blur-md border-b border-white/5 z-40 px-6 sm:px-12 py-4 sm:py-5 lg:py-5 transition-all duration-300">
-      <div className="max-w-[1500px] mx-auto grid grid-cols-[auto_1fr_auto] items-center gap-4 relative">
+      <div className="max-w-[1500px] mx-auto flex items-center justify-between">
         
         {/* Brand Logo */}
         <button 
@@ -102,7 +102,7 @@ export default function Navbar({
         </button>
 
         {/* Desktop Nav Items */}
-        <nav className="hidden lg:flex items-center justify-center gap-10 xl:gap-14 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+        <nav className="hidden lg:flex items-center gap-8 xl:gap-11 relative">
           {navLinks.map((link) => {
             const isActive = currentView === link.view;
 
@@ -120,11 +120,12 @@ export default function Navbar({
                 >
                   <button
                     onClick={() => handleLinkClick(link.view)}
-                    className={`font-mono text-sm uppercase tracking-[0.24em] cursor-pointer bg-transparent border-0 ${
+                    className={`font-mono text-sm uppercase tracking-[0.18em] flex items-center gap-1.5 cursor-pointer bg-transparent border-0 ${
                       isShopDropdownActive || isDropsDropdownActive ? 'text-white font-medium' : 'text-white/40 group-hover:text-white/80'
                     }`}
                   >
                     {link.label}
+                    <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-180" />
                   </button>
 
                   {/* Dropdown Menu */}
@@ -193,7 +194,7 @@ export default function Navbar({
               <button
                 key={link.label}
                 onClick={() => handleLinkClick(link.view)}
-              className={`font-mono text-sm uppercase tracking-[0.24em] transition-colors relative cursor-pointer pt-1 pb-1 bg-transparent border-0 ${
+              className={`font-mono text-sm uppercase tracking-[0.18em] transition-colors relative cursor-pointer pt-1 pb-1 bg-transparent border-0 ${
                   isActive 
                     ? 'text-white border-b-2 border-white font-semibold' 
                     : link.isSale 
@@ -339,9 +340,9 @@ export default function Navbar({
                       </button>
                       <button 
                         onClick={() => setMobileShopOpen(!mobileShopOpen)}
-                        className="h-9 min-w-16 px-2 rounded border border-white/15 flex items-center justify-center text-white/70 cursor-pointer bg-transparent"
+                        className="h-9 w-9 rounded border border-white/15 flex items-center justify-center text-white/70 cursor-pointer bg-transparent"
                       >
-                        <span className="text-xs font-bold">{mobileShopOpen ? 'CLOSE' : 'OPEN'}</span>
+                        <ChevronDown className={`h-4 w-4 duration-200 ${mobileShopOpen ? 'rotate-180' : ''}`} />
                       </button>
                     </div>
                     <AnimatePresence>
@@ -382,9 +383,9 @@ export default function Navbar({
                       </button>
                       <button 
                         onClick={() => setMobileDropsOpen(!mobileDropsOpen)}
-                        className="h-9 min-w-16 px-2 rounded border border-white/15 flex items-center justify-center text-white/70 cursor-pointer bg-transparent"
+                        className="h-9 w-9 rounded border border-white/15 flex items-center justify-center text-white/70 cursor-pointer bg-transparent"
                       >
-                        <span className="text-xs font-bold">{mobileDropsOpen ? 'CLOSE' : 'OPEN'}</span>
+                        <ChevronDown className={`h-4 w-4 duration-200 ${mobileDropsOpen ? 'rotate-180' : ''}`} />
                       </button>
                     </div>
                     <AnimatePresence>
