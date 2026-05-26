@@ -145,6 +145,7 @@ export default function Storefront() {
   const [checkoutAccountPromptOpen, setCheckoutAccountPromptOpen] = useState(false);
   const [loadHomeCategoryImages, setLoadHomeCategoryImages] = useState(false);
   const [instagramPosts, setInstagramPosts] = useState<InstagramFeedPost[]>([]);
+  const [instagramFeedStatus, setInstagramFeedStatus] = useState<'loading' | 'ready' | 'unavailable'>('loading');
 
   // Newsletter State
   const [newsletterEmail, setNewsletterEmail] = useState('');
@@ -268,8 +269,10 @@ export default function Storefront() {
         if (!response.ok) {
           console.error('Instagram feed load failed:', payload?.error || 'Unexpected response');
         }
+        setInstagramFeedStatus(Array.isArray(payload?.posts) && payload.posts.length > 0 ? 'ready' : 'unavailable');
       } catch (error) {
         console.error('Instagram feed load failed:', error);
+        if (active) setInstagramFeedStatus('unavailable');
       }
     };
 
@@ -1430,7 +1433,7 @@ export default function Storefront() {
                 ) : (
                   <div className="w-full rounded border border-white/5 bg-[#090909] px-6 py-10 text-center">
                     <p className="text-[10px] uppercase tracking-[0.25em] text-white/35">
-                      Instagram feed loading.
+                      {instagramFeedStatus === 'loading' ? 'Instagram feed loading.' : 'Instagram feed unavailable.'}
                     </p>
                   </div>
                 )}
