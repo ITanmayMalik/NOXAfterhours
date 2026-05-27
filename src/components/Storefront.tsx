@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Mail, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon, Truck, Clock3, Instagram } from 'lucide-react';
 import { db } from '../lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
-import { collection, onSnapshot, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, onSnapshot, doc, setDoc, serverTimestamp, query, where } from 'firebase/firestore';
 import { Product, Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
 import { getApiUrl, getAppCheckHeaders } from '../lib/api';
@@ -700,7 +700,7 @@ export default function Storefront() {
     let unsubFaqs: (() => void) | undefined;
 
     const startCatalogSubscriptions = () => {
-    unsubProducts = onSnapshot(collection(db, 'products'), (snap) => {
+    unsubProducts = onSnapshot(query(collection(db, 'products'), where('status', '==', 'active')), (snap) => {
       const list: Product[] = [];
       snap.forEach(d => list.push({ id: d.id, ...d.data() } as Product));
       setProducts(list);
@@ -710,7 +710,7 @@ export default function Storefront() {
       setLoading(false);
     });
 
-    unsubCategories = onSnapshot(collection(db, 'categories'), (snap) => {
+    unsubCategories = onSnapshot(query(collection(db, 'categories'), where('status', '==', 'active')), (snap) => {
       const list: Category[] = [];
       snap.forEach(d => list.push({ id: d.id, ...d.data() } as Category));
       setCategories(list.length > 0 ? list : BOOTSTRAP_CATEGORIES);
@@ -718,7 +718,7 @@ export default function Storefront() {
       console.error('Categories subscription failure:', err);
     });
 
-    unsubCollections = onSnapshot(collection(db, 'collections'), (snap) => {
+    unsubCollections = onSnapshot(query(collection(db, 'collections'), where('status', '==', 'active')), (snap) => {
       const list: Collection[] = [];
       snap.forEach(d => list.push({ id: d.id, ...d.data() } as Collection));
       setCollections(list.length > 0 ? list : BOOTSTRAP_COLLECTIONS);

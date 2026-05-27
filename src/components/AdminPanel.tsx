@@ -24,7 +24,7 @@ import {
   Product, Category, Discount, Order, 
   Customer, SiteSettings, Collection, FAQ, ReturnRequest, GiftCardCredit
 } from '../types';
-import { getApiUrl } from '../lib/api';
+import { getApiUrl, getAppCheckHeaders } from '../lib/api';
 import { getTotalStock } from '../lib/productVariants';
 
 interface AdminPanelProps {
@@ -265,11 +265,13 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
   const postAdminJson = async (path: string, payload: any) => {
     const idToken = await getAdminIdToken();
+    const appCheckHeaders = await getAppCheckHeaders();
     const response = await fetch(getApiUrl(path), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${idToken}`
+        Authorization: `Bearer ${idToken}`,
+        ...appCheckHeaders
       },
       body: JSON.stringify(payload)
     });
@@ -282,9 +284,11 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
   const fetchAdminJson = async (path: string) => {
     const idToken = await getAdminIdToken();
+    const appCheckHeaders = await getAppCheckHeaders();
     const response = await fetch(getApiUrl(path), {
       headers: {
-        Authorization: `Bearer ${idToken}`
+        Authorization: `Bearer ${idToken}`,
+        ...appCheckHeaders
       }
     });
     const data = await response.json().catch(() => ({}));

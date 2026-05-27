@@ -204,7 +204,7 @@ app.use((req, res, next) => {
   if (origin && allowedOrigins.has(origin)) {
     res.header('Access-Control-Allow-Origin', origin);
   }
-  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization');
+  res.header('Access-Control-Allow-Headers', 'Origin, X-Requested-With, Content-Type, Accept, Authorization, X-Firebase-AppCheck');
   res.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.header('Access-Control-Max-Age', '86400');
   if (req.method === 'OPTIONS') {
@@ -555,14 +555,16 @@ async function requireAppCheck(req: express.Request, res: express.Response, next
 }
 
 async function requireAdminUser(req: express.Request, res: express.Response, next: express.NextFunction) {
-  await requireFirebaseUser(req, res, async () => {
-    const decoded = (req as any).firebaseUser;
-    const session = await resolveAdminSession(decoded);
-    if (session) {
-      (req as any).adminSession = session;
-      return next();
-    }
-    return res.status(403).json({ error: 'Admin access is required.' });
+  await requireAppCheck(req, res, async () => {
+    await requireFirebaseUser(req, res, async () => {
+      const decoded = (req as any).firebaseUser;
+      const session = await resolveAdminSession(decoded);
+      if (session) {
+        (req as any).adminSession = session;
+        return next();
+      }
+      return res.status(403).json({ error: 'Admin access is required.' });
+    });
   });
 }
 
@@ -1047,14 +1049,40 @@ app.get('/sitemap.xml', async (_req, res) => {
 // API: Validate coupon code from Firestore
 app.post('/api/checkout/validate-discount', requireAppCheck, rateLimit('checkout-discount', 30, 15 * 60 * 1000), async (req, res) => {
   try {
-    const { code, cartSubtotal, shippingTotal = 0, taxTotal = 0, promoDiscount = 0 } = req.body;
+    const { code, items, promoCode, customerInfo = {} } = req.body;
     if (!code) {
       return res.status(400).json({ error: 'Promo code is required.' });
     }
 
-    const subtotal = Number(cartSubtotal || 0);
-    const totalBeforeGift = Math.round(Math.max(0, subtotal - Number(promoDiscount || 0) + Number(shippingTotal || 0) + Number(taxTotal || 0)) * 100) / 100;
-    const valResult = await validateDiscountCode(code, subtotal, totalBeforeGift);
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'Cart is empty. Add an item before applying a code.' });
+    }
+
+    const validation = await validateCartItems(items);
+    if (!validation.valid) {
+      return res.status(400).json({ error: validation.reason });
+    }
+
+    let promoDiscount = 0;
+    const cleanPromoCode = String(promoCode || '').trim();
+    if (cleanPromoCode) {
+      const promoResult = await validateDiscountCode(cleanPromoCode, validation.subtotal);
+      if (!promoResult.valid || promoResult.codeType === 'gift_credit') {
+        return res.status(400).json({ error: promoResult.reason || 'Promo code is invalid.' });
+      }
+      promoDiscount = Number(promoResult.discount || 0);
+    }
+
+    const shippingTotal = 25;
+    const taxInfo = getCanadianClothingTaxRateAndLabel(
+      String(customerInfo?.state || ''),
+      String(customerInfo?.country || '')
+    );
+    const taxTotal = customerInfo?.state && customerInfo?.country
+      ? Math.round(Math.max(0, validation.subtotal - promoDiscount + shippingTotal) * taxInfo.rate * 100) / 100
+      : 0;
+    const totalBeforeGift = Math.round(Math.max(0, validation.subtotal - promoDiscount + shippingTotal + taxTotal) * 100) / 100;
+    const valResult = await validateDiscountCode(code, validation.subtotal, totalBeforeGift);
     if (!valResult.valid) {
       return res.status(400).json({ error: valResult.reason });
     }

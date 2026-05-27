@@ -291,12 +291,15 @@ service cloud.firestore {
     }
 
     function validReturnRequest() {
+      let order = get(/databases/$(database)/documents/orders/$(incoming().orderId));
       return isSignedIn() &&
         incoming().keys().hasOnly(['orderId', 'orderNumber', 'customerId', 'customerEmail', 'requestType', 'reason', 'status', 'createdAt', 'updatedAt']) &&
         incoming().orderId is string &&
         incoming().orderId.size() <= 128 &&
         incoming().orderNumber is string &&
         incoming().orderNumber.size() <= 64 &&
+        order.data.customerId == request.auth.uid &&
+        order.data.orderNumber == incoming().orderNumber &&
         incoming().customerId == request.auth.uid &&
         incoming().customerEmail == request.auth.token.email.lower() &&
         incoming().status == 'requested' &&
@@ -345,7 +348,7 @@ service cloud.firestore {
 
     // --- Products Collection ---
     match /products/{productId} {
-      allow get, list: if true;
+      allow get, list: if isAdmin() || resource.data.status == 'active';
       allow create: if isAdmin() && isValidId(productId) && validProduct() && validCreateTimestamp();
       allow update: if isAdmin() && isValidId(productId) && validProduct() && validUpdateTimestamp();
       allow delete: if isAdmin();
@@ -353,7 +356,7 @@ service cloud.firestore {
 
     // --- Categories Collection ---
     match /categories/{categoryId} {
-      allow get, list: if true;
+      allow get, list: if isAdmin() || resource.data.status == 'active';
       allow create: if isAdmin() && isValidId(categoryId) && validCategory() && validCreateTimestamp();
       allow update: if isAdmin() && isValidId(categoryId) && validCategory() && validUpdateTimestamp();
       allow delete: if isAdmin();
@@ -361,7 +364,7 @@ service cloud.firestore {
 
     // --- Collections (Drops) Collection ---
     match /collections/{collectionId} {
-      allow get, list: if true;
+      allow get, list: if isAdmin() || resource.data.status == 'active';
       allow create: if isAdmin() && isValidId(collectionId) && validCollection() && validCreateTimestamp();
       allow update: if isAdmin() && isValidId(collectionId) && validCollection() && validUpdateTimestamp();
       allow delete: if isAdmin();

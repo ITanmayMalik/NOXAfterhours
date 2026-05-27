@@ -142,6 +142,18 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
 
   const subtotal = getSubtotal();
   const googleMapsApiKey = ((import.meta as any).env || {}).VITE_GOOGLE_MAPS_API_KEY || '';
+  const getCheckoutItemsPayload = () => cart.map(item => ({
+    productId: item.product.id || '',
+    quantity: item.quantity,
+    size: item.size,
+    color: item.color,
+    name: item.product.name,
+    sku: item.product.sku || ''
+  }));
+  const getCheckoutLocationPayload = () => ({
+    state,
+    country
+  });
 
   const applyAddress = (address: any) => {
     setName(address?.name || name);
@@ -267,9 +279,8 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
         },
         body: JSON.stringify({
           code: promoCode,
-          cartSubtotal: subtotal,
-          shippingTotal,
-          taxTotal
+          items: getCheckoutItemsPayload(),
+          customerInfo: getCheckoutLocationPayload()
         })
       });
 
@@ -333,10 +344,9 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
         },
         body: JSON.stringify({
           code: cardCode,
-          cartSubtotal: subtotal,
-          shippingTotal,
-          taxTotal,
-          promoDiscount: discountAmount
+          items: getCheckoutItemsPayload(),
+          customerInfo: getCheckoutLocationPayload(),
+          promoCode: appliedPromo?.code || null
         })
       });
 
@@ -466,14 +476,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
 
     try {
       const payload = {
-        items: cart.map(item => ({
-          productId: item.product.id || '',
-          quantity: item.quantity,
-          size: item.size,
-          color: item.color,
-          name: item.product.name,
-          sku: item.product.sku || ''
-        })),
+        items: getCheckoutItemsPayload(),
         promoCode: appliedPromo?.code || null,
         giftCardCode: appliedGiftCard?.code || null,
         customerInfo: {

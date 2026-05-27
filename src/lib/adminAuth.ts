@@ -1,5 +1,5 @@
 import type { User } from 'firebase/auth';
-import { getApiUrl } from './api';
+import { getApiUrl, getAppCheckHeaders } from './api';
 
 export interface AdminSession {
   uid: string;
@@ -14,9 +14,11 @@ export function normalizeAdminEmail(email: string | null | undefined) {
 export async function ensureAuthorizedAdmin(user: User): Promise<AdminSession | null> {
   try {
     const idToken = await user.getIdToken();
+    const appCheckHeaders = await getAppCheckHeaders();
     const response = await fetch(getApiUrl('/admin/session'), {
       headers: {
-        Authorization: `Bearer ${idToken}`
+        Authorization: `Bearer ${idToken}`,
+        ...appCheckHeaders
       }
     });
     const data = await response.json().catch(() => ({}));
