@@ -130,7 +130,7 @@ export default function Navbar({
         </button>
 
         {/* Desktop Nav Items */}
-        <nav className="hidden lg:flex items-center gap-3 xl:gap-5 relative translate-x-4 xl:translate-x-14">
+        <nav className="hidden lg:flex items-center gap-3 xl:gap-5 relative translate-x-4 xl:translate-x-16">
           {navLinks.map((link) => {
             const isActive = currentView === link.view;
             const tightenAfterDrops = ['gift-cards', 'shop-sale', 'contact'].includes(link.view);
