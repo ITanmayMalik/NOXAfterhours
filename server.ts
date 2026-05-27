@@ -2543,7 +2543,7 @@ async function validateDiscountCode(code: string, subtotal: number, totalBeforeG
     }
     const credit = giftSnap.data() || {};
     if (credit.pinHash && !verifyGiftCardPin(giftCredential.pin, String(credit.pinHash || ''))) {
-      return { valid: false, reason: 'Gift card PIN is required or incorrect. Enter it as 16-digit-card-PIN.' };
+      return { valid: false, reason: 'Gift card PIN is required or incorrect.' };
     }
     const cardStatus = getGiftCardRuntimeStatus(credit);
     if (cardStatus !== 'active' || Number(credit.balance || 0) <= 0) {
