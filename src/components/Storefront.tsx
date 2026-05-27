@@ -842,11 +842,16 @@ export default function Storefront() {
     let nextCart = [...cart];
     if (existingId >= 0) {
       const nextQty = nextCart[existingId].quantity + 1;
-      const maxInv = isPreorder ? 20 : stock ?? 99;
-      if (nextQty <= maxInv) {
+      const productQtyWithoutLine = nextCart.reduce((total, item, index) => (
+        index === existingId || item.product.id !== product.id ? total : total + Number(item.quantity || 0)
+      ), 0);
+      const maxInv = Math.min(isPreorder ? 5 : stock ?? 99, 5);
+      if (nextQty <= maxInv && productQtyWithoutLine + nextQty <= 5) {
         nextCart[existingId].quantity = nextQty;
       }
     } else {
+      const currentProductQty = nextCart.reduce((total, item) => item.product.id === product.id ? total + Number(item.quantity || 0) : total, 0);
+      if (currentProductQty >= 5) return;
       nextCart.push({ product, size, color, quantity: 1 });
     }
 
@@ -1885,7 +1890,11 @@ export default function Storefront() {
                 <div className="lg:col-span-2 space-y-6">
                   {cart.map((item, idx) => {
                     const isPreorder = isPreorderProduct(item.product);
-                    const maxQuantity = isPreorder ? 20 : item.product.inventory ?? 99;
+                    const maxQuantity = Math.min(isPreorder ? 5 : item.product.inventory ?? 99, 5);
+                    const productQtyWithoutLine = cart.reduce((total, cartItem, index) => (
+                      index === idx || cartItem.product.id !== item.product.id ? total : total + Number(cartItem.quantity || 0)
+                    ), 0);
+                    const canIncreaseQuantity = item.quantity < maxQuantity && productQtyWithoutLine + item.quantity < 5;
 
                     return (
                     <div 
@@ -1957,13 +1966,13 @@ export default function Storefront() {
                           <span className="text-[9.5px] font-semibold text-white px-1.5">{item.quantity}</span>
                           <button 
                             onClick={() => {
-                              if (item.quantity >= maxQuantity) return;
+                              if (!canIncreaseQuantity) return;
                               const nextCart = [...cart];
                               nextCart[idx].quantity = item.quantity + 1;
                               setCart(nextCart);
                               localStorage.setItem('nox_cart_list', JSON.stringify(nextCart));
                             }}
-                            disabled={item.quantity >= maxQuantity}
+                            disabled={!canIncreaseQuantity}
                             className="p-0.5 text-white/40 hover:not-disabled:text-white disabled:opacity-25 transition cursor-pointer"
                           >
                             <Plus className="h-2.5 w-2.5" />

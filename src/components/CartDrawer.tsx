@@ -51,8 +51,11 @@ export default function CartDrawer({
       copy.splice(idx, 1);
     } else {
       // Enforce product limits: prevent quantity above available database inventory!
-      const maxStock = isPreorderProduct(item.product) ? 20 : item.product.inventory ?? 99;
-      if (newQty > maxStock) {
+      const maxStock = Math.min(isPreorderProduct(item.product) ? 5 : item.product.inventory ?? 99, 5);
+      const productQtyWithoutLine = copy.reduce((total, cartItem, index) => (
+        index === idx || cartItem.product.id !== item.product.id ? total : total + Number(cartItem.quantity || 0)
+      ), 0);
+      if (newQty > maxStock || productQtyWithoutLine + newQty > 5) {
         // Prevent increment!
         return;
       }
@@ -169,7 +172,11 @@ export default function CartDrawer({
                   cart.map((item, idx) => {
                     const isPreorder = isPreorderProduct(item.product);
                     const isItemOOS = !isPreorder && (item.product.isOutOfStock || (item.product.inventory <= 0));
-                    const maxQuantity = isPreorder ? 20 : item.product.inventory ?? 99;
+                    const maxQuantity = Math.min(isPreorder ? 5 : item.product.inventory ?? 99, 5);
+                    const productQtyWithoutLine = cart.reduce((total, cartItem, index) => (
+                      index === idx || cartItem.product.id !== item.product.id ? total : total + Number(cartItem.quantity || 0)
+                    ), 0);
+                    const canIncreaseQuantity = item.quantity < maxQuantity && productQtyWithoutLine + item.quantity < 5;
                     const currentPrice = item.product.salePrice > 0 && item.product.salePrice < item.product.price
                       ? item.product.salePrice
                       : item.product.price;
@@ -226,7 +233,7 @@ export default function CartDrawer({
                               <span className="font-mono text-xs font-semibold px-1">{item.quantity}</span>
                               <button 
                                 onClick={() => updateQuantity(idx, 1)} 
-                                disabled={item.quantity >= maxQuantity || isItemOOS}
+                                disabled={!canIncreaseQuantity || isItemOOS}
                                 className="hover:not-disabled:text-white disabled:opacity-25 text-white/40 cursor-pointer"
                               >
                                 <Plus className="h-3 w-3" />

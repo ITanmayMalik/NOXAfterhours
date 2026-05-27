@@ -4,6 +4,7 @@ import { Menu, X, ShoppingBag, ChevronDown, User, Search, Heart } from 'lucide-r
 import { Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
 import { SUPPORTED_CURRENCIES, useCurrency, type DisplayCurrency } from '../lib/currency';
+import ThemeToggle from './ThemeToggle';
 
 interface NavbarProps {
   currentView: string;
@@ -222,6 +223,8 @@ export default function Navbar({
             ))}
           </select>
 
+          <ThemeToggle className="hidden lg:inline-flex" />
+
           <div className={`relative flex items-center transition-all ${searchOpen ? 'w-[150px] sm:w-[240px]' : 'w-10 sm:w-12 lg:w-auto'}`}>
             {searchOpen ? (
               <div className="relative w-full">
@@ -429,6 +432,10 @@ export default function Navbar({
               );
             })}
             <div className="mt-3 pt-4 border-t border-white/10 space-y-3">
+              <div className="flex items-center justify-between gap-3 rounded border border-white/10 bg-white/5 p-3">
+                <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/55">Theme</span>
+                <ThemeToggle />
+              </div>
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value as DisplayCurrency)}

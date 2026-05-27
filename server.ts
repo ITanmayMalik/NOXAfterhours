@@ -2479,14 +2479,19 @@ function normalizeStripeCountryCode(country: string) {
 async function validateCartItems(items: any[]): Promise<CartValidation> {
   let subtotal = 0;
   const validatedItems: any[] = [];
+  const productQuantities: Record<string, number> = {};
 
   for (const item of items) {
     if (!item.productId) {
       return { valid: false, reason: 'Invalid product specifications in cart.', subtotal: 0, items: [] };
     }
     const quantity = Number(item.quantity || 0);
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5) {
       return { valid: false, reason: 'Invalid item quantity in cart.', subtotal: 0, items: [] };
+    }
+    productQuantities[item.productId] = (productQuantities[item.productId] || 0) + quantity;
+    if (productQuantities[item.productId] > 5) {
+      return { valid: false, reason: `Maximum quantity is 5 per product.`, subtotal: 0, items: [] };
     }
 
     const pSnap = await db.collection('products').doc(item.productId).get();
@@ -2501,8 +2506,18 @@ async function validateCartItems(items: any[]): Promise<CartValidation> {
 
     const size = item.size || 'OS';
     const color = item.color || 'Default';
+    const allowedSizes = Array.isArray(product.sizes) ? product.sizes.map((value: any) => String(value)) : [];
+    const allowedColors = Array.isArray(product.colors) ? product.colors.map((value: any) => String(value)) : [];
     const availableInventory = Number(product.inventory || 0);
     const isPreorder = product.status === 'active' && (product.isOutOfStock === true || availableInventory <= 0);
+
+    if ((allowedSizes.length > 0 && !allowedSizes.includes(size)) || (allowedSizes.length === 0 && size !== 'OS')) {
+      return { valid: false, reason: `Invalid size selected for ${item.name}.`, subtotal: 0, items: [] };
+    }
+
+    if ((allowedColors.length > 0 && !allowedColors.includes(color)) || (allowedColors.length === 0 && color !== 'Default')) {
+      return { valid: false, reason: `Invalid color selected for ${item.name}.`, subtotal: 0, items: [] };
+    }
 
     if (!isPreorder && product.isOutOfStock) {
       return { valid: false, reason: `Product ${item.name} is currently out of stock or inactive.`, subtotal: 0, items: [] };
