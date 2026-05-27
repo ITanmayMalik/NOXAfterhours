@@ -109,7 +109,7 @@ export default function Navbar({
   };
 
   return (
-    <header ref={headerRef} className="sticky top-0 bg-brand-black/90 backdrop-blur-md border-b border-white/5 z-40 px-6 sm:px-12 py-4 sm:py-5 lg:py-5 transition-all duration-300">
+    <header ref={headerRef} className="sticky top-0 bg-brand-black/90 backdrop-blur-md border-b border-white/5 z-40 px-6 sm:px-12 py-4 sm:py-5 lg:py-5 transition-all duration-300 relative">
       <div className="max-w-[1500px] mx-auto flex items-center justify-between">
         
         {/* Brand Logo */}
@@ -338,11 +338,11 @@ export default function Navbar({
       <AnimatePresence>
         {mobileMenuOpen && (
           <motion.div 
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.3 }}
-            className="lg:hidden mt-5 pt-4 border-t border-white/5 font-mono flex flex-col gap-3.5 text-left"
+            className="absolute left-0 right-0 top-full lg:hidden px-6 sm:px-12 py-4 border-t border-white/5 bg-brand-black/95 backdrop-blur-xl shadow-2xl font-mono flex flex-col gap-3.5 text-left max-h-[calc(100svh-88px)] overflow-y-auto"
           >
             {navLinks.map((link) => {
               if (link.dropdownType === 'shop') {
