@@ -497,6 +497,43 @@ export default function Storefront() {
   const [zoomImage, setZoomImage] = useState<{ src: string; alt: string } | null>(null);
   const [cookieConsent, setCookieConsent] = useState(() => localStorage.getItem('nox_cookie_consent') === 'accepted');
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const galleryTouchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const gallerySwipePreventClickRef = useRef(false);
+
+  const handleGalleryTouchStart = (event: React.TouchEvent) => {
+    const touch = event.touches[0];
+    galleryTouchStartRef.current = touch ? { x: touch.clientX, y: touch.clientY } : null;
+  };
+
+  const handleGalleryTouchEnd = (
+    event: React.TouchEvent,
+    showPrevious: () => void,
+    showNext: () => void
+  ) => {
+    const start = galleryTouchStartRef.current;
+    const touch = event.changedTouches[0];
+    galleryTouchStartRef.current = null;
+    if (!start || !touch) return;
+
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) < 45 || Math.abs(deltaX) < Math.abs(deltaY) * 1.3) return;
+
+    gallerySwipePreventClickRef.current = true;
+    if (deltaX > 0) {
+      showPrevious();
+    } else {
+      showNext();
+    }
+    window.setTimeout(() => {
+      gallerySwipePreventClickRef.current = false;
+    }, 250);
+  };
+
+  const openZoomImage = (src: string, alt: string) => {
+    if (gallerySwipePreventClickRef.current) return;
+    setZoomImage({ src, alt });
+  };
 
   const resolveCheckoutCustomer = async () => {
     const [{ onAuthStateChanged }, { getFirebaseAuth: getAuthInstance }] = await Promise.all([
@@ -1149,6 +1186,62 @@ export default function Storefront() {
     };
   };
 
+  const getPageBreadcrumbItems = () => {
+    if (currentView === 'home') return [];
+
+    const staticPages: Record<string, { label: string; path: string; view: string }[]> = {
+      shop: [{ label: 'Shop', path: '/shop', view: 'shop' }],
+      'shop-sale': [{ label: 'Sale', path: '/sale', view: 'shop-sale' }],
+      collections: [{ label: 'Collections', path: '/collections', view: 'collections' }],
+      cart: [{ label: 'Cart', path: '/cart', view: 'cart' }],
+      wishlist: [{ label: 'Wishlist', path: '/wishlist', view: 'wishlist' }],
+      checkout: [{ label: 'Checkout', path: '/checkout', view: 'checkout' }],
+      account: [{ label: 'Account', path: '/account', view: 'account' }],
+      'order-confirmation': [{ label: 'Order Confirmation', path: '/order-confirmation', view: 'order-confirmation' }],
+      contact: [{ label: 'Contact', path: '/contact', view: 'contact' }],
+      'gift-cards': [{ label: 'Gift Cards', path: '/gift-cards', view: 'gift-cards' }],
+      'gift-card-balance': [{ label: 'Gift Card Balance', path: '/gift-card-balance', view: 'gift-card-balance' }],
+      faq: [{ label: 'FAQ', path: '/faq', view: 'faq' }],
+      'shipping-policy': [{ label: 'Shipping Policy', path: '/shipping-policy', view: 'shipping-policy' }],
+      'refund-policy': [{ label: 'Refund Policy', path: '/refund-policy', view: 'refund-policy' }],
+      'privacy-policy': [{ label: 'Privacy Policy', path: '/privacy-policy', view: 'privacy-policy' }],
+      'terms-of-service': [{ label: 'Terms of Service', path: '/terms-of-service', view: 'terms-of-service' }],
+      'cookie-notice': [{ label: 'Cookie Notice', path: '/cookie-notice', view: 'cookie-notice' }]
+    };
+
+    if (currentView === 'product-detail') {
+      const pathParts = currentPath.split('/').filter(Boolean);
+      const slug = pathParts[1] || '';
+      const product = products.find(p => p.slug === slug || p.id === slug);
+      const category = product ? categories.find(c => c.id === product.categoryId) : null;
+      return [
+        { label: 'Shop', path: '/shop', view: 'shop' },
+        ...(category ? [{ label: category.name, path: `/category/${category.slug || category.id}`, view: `category-${category.slug || category.id}` }] : []),
+        { label: product?.name || 'Product', path: currentPath, view: currentView }
+      ];
+    }
+
+    if (currentView.startsWith('category-')) {
+      const slug = currentView.replace('category-', '');
+      const category = categories.find(c => c.slug === slug || c.id === slug);
+      return [
+        { label: 'Shop', path: '/shop', view: 'shop' },
+        { label: category?.name || 'Category', path: `/category/${slug}`, view: currentView }
+      ];
+    }
+
+    if (currentView.startsWith('drop-')) {
+      const slug = currentView.replace('drop-', '');
+      const drop = collections.find(c => c.slug === slug || c.id === slug);
+      return [
+        { label: 'Collections', path: '/collections', view: 'collections' },
+        { label: drop?.name || 'Collection', path: `/collections/${slug}`, view: currentView }
+      ];
+    }
+
+    return staticPages[currentView] || [];
+  };
+
   const getDropCountdown = (launchDate?: string) => {
     if (!launchDate) return '';
     const launch = new Date(`${launchDate}T00:00:00`);
@@ -1157,6 +1250,8 @@ export default function Storefront() {
     const days = Math.ceil(diff / 86_400_000);
     return days === 1 ? 'Launches tomorrow' : `Launches in ${days} days`;
   };
+
+  const breadcrumbItems = getPageBreadcrumbItems();
 
   return (
     <div id="nox-ecom-platform" className="min-h-screen bg-brand-black text-white font-sans selection:bg-white selection:text-black relative">
@@ -1231,6 +1326,41 @@ export default function Storefront() {
           }
           return <SEO title="NOX AFTERHOURS | Premium Streetwear Calgary" description={withSeoDescription('NOX AFTERHOURS is a Calgary and Edmonton streetwear brand creating limited-run apparel, activewear, and accessories.')} canonical={pageUrl('/')} image={pageUrl('/og-image.jpg')} keywords={withSeoEntities('NOX Afterhours, premium streetwear Calgary, Edmonton clothing brand')} structuredData={[brandStructuredData, websiteStructuredData, organizationStructuredData]} />;
         })()}
+
+        {breadcrumbItems.length > 0 && (
+          <nav className="max-w-[1700px] mx-auto px-6 sm:px-14 pt-5 text-left font-sans" aria-label="Breadcrumb">
+            <ol className="flex min-w-0 flex-wrap items-center gap-1.5 text-[8.5px] font-bold uppercase tracking-[0.22em] text-white/35">
+              <li>
+                <a
+                  href="/"
+                  onClick={(e) => { e.preventDefault(); setView('home'); }}
+                  className="hover:text-white transition"
+                >
+                  Home
+                </a>
+              </li>
+              {breadcrumbItems.map((item, index) => {
+                const isLast = index === breadcrumbItems.length - 1;
+                return (
+                  <li key={`${item.path}-${index}`} className="flex min-w-0 items-center gap-1.5">
+                    <ChevronRight className="h-3 w-3 shrink-0 text-white/20" />
+                    {isLast ? (
+                      <span className="truncate text-[#d6cbbc]/80" aria-current="page">{item.label}</span>
+                    ) : (
+                      <a
+                        href={item.path}
+                        onClick={(e) => { e.preventDefault(); setView(item.view); }}
+                        className="truncate hover:text-white transition"
+                      >
+                        {item.label}
+                      </a>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </nav>
+        )}
         
         {loading ? (
           <div className="h-[75vh] flex flex-col items-center justify-center font-sans text-white/30 text-[10px] uppercase gap-3">
@@ -1491,7 +1621,7 @@ export default function Storefront() {
           </div>
         ) : currentView === 'product-detail' ? (
           /* DEDICATED PRODUCT ACCORD SCREEN */
-          <div className="max-w-[1650px] mx-auto px-6 sm:px-14 py-24 text-left font-sans">
+          <div className="max-w-[1650px] mx-auto px-6 sm:px-14 pt-6 pb-20 text-left font-sans">
             {(() => {
               // Extract slug from URL path, standard: /product/:slug
               const pathParts = currentPath.split('/').filter(Boolean);
@@ -1538,14 +1668,18 @@ export default function Storefront() {
 
               return (
                 <>
-                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.9fr)_minmax(420px,0.85fr)] gap-12 sm:gap-16 pt-6">
+                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.9fr)_minmax(420px,0.85fr)] gap-12 sm:gap-16 pt-2">
                   
                   {/* Images and back path links */}
                   <div className="space-y-4">
-                    <div className="aspect-[4/5] w-full max-w-[620px] mx-auto rounded-lg overflow-hidden border border-white/5 bg-transparent relative group">
+                    <div
+                      className="aspect-[4/5] w-full max-w-[620px] mx-auto rounded-lg overflow-hidden border border-white/5 bg-transparent relative group touch-pan-y"
+                      onTouchStart={productImages.length > 1 ? handleGalleryTouchStart : undefined}
+                      onTouchEnd={productImages.length > 1 ? (event) => handleGalleryTouchEnd(event, () => nextImage(-1), () => nextImage(1)) : undefined}
+                    >
                       <button
                         type="button"
-                        onClick={() => setZoomImage({ src: productImages[safeImageIndex], alt: productToRender.name })}
+                        onClick={() => openZoomImage(productImages[safeImageIndex], productToRender.name)}
                         className="absolute inset-0 cursor-zoom-in"
                         aria-label={`Zoom ${productToRender.name} image`}
                       >
@@ -3229,10 +3363,18 @@ export default function Storefront() {
 
                 <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1fr] gap-6 p-4 sm:p-6">
                   <div className="space-y-3">
-                    <div className="relative aspect-[4/5] rounded border border-white/5 bg-transparent overflow-hidden">
+                    <div
+                      className="relative aspect-[4/5] rounded border border-white/5 bg-transparent overflow-hidden touch-pan-y"
+                      onTouchStart={productImages.length > 1 ? handleGalleryTouchStart : undefined}
+                      onTouchEnd={productImages.length > 1 ? (event) => handleGalleryTouchEnd(
+                        event,
+                        () => setQuickViewImageIndex((current) => (current - 1 + productImages.length) % productImages.length),
+                        () => setQuickViewImageIndex((current) => (current + 1) % productImages.length)
+                      ) : undefined}
+                    >
                       <button
                         type="button"
-                        onClick={() => setZoomImage({ src: productImages[safeImageIndex], alt: product.name })}
+                        onClick={() => openZoomImage(productImages[safeImageIndex], product.name)}
                         className="absolute inset-0 cursor-zoom-in"
                         aria-label={`Zoom ${product.name} image`}
                       >
