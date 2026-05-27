@@ -119,7 +119,7 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
         )}
 
         {(onQuickAdd || onQuickView) && (
-          <div className="absolute bottom-2 sm:bottom-3 left-2 sm:left-3 flex gap-1.5">
+          <div className="absolute bottom-3 left-3 hidden sm:flex gap-1.5">
             {onQuickView && (
               <button
                 type="button"
@@ -173,11 +173,6 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
           <span className="min-w-0 text-[9px] sm:text-[12px] font-sans tracking-widest text-white/35 uppercase break-words">
             {product.categoryName}
           </span>
-          {product.sku && (
-            <span className="min-w-0 font-sans text-[8px] sm:text-[10px] text-white/30 break-words">
-              Ref: {product.sku}
-            </span>
-          )}
         </div>
 
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2 sm:gap-4 mt-0.5">

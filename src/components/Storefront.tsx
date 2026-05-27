@@ -493,6 +493,7 @@ export default function Storefront() {
   const [quickViewSize, setQuickViewSize] = useState('');
   const [quickViewColor, setQuickViewColor] = useState('');
   const [quickViewImageIndex, setQuickViewImageIndex] = useState(0);
+  const [zoomImage, setZoomImage] = useState<{ src: string; alt: string } | null>(null);
   const [cookieConsent, setCookieConsent] = useState(() => localStorage.getItem('nox_cookie_consent') === 'accepted');
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
@@ -1531,11 +1532,18 @@ export default function Storefront() {
                   {/* Images and back path links */}
                   <div className="space-y-4">
                     <div className="aspect-[4/5] w-full max-w-[620px] mx-auto rounded-lg overflow-hidden border border-white/5 bg-transparent relative group">
-                      <img 
-                        src={productImages[safeImageIndex]} 
-                        alt={productToRender.name}
-                        className="w-full h-full object-contain p-3 sm:p-6 transition-opacity duration-300"
-                      />
+                      <button
+                        type="button"
+                        onClick={() => setZoomImage({ src: productImages[safeImageIndex], alt: productToRender.name })}
+                        className="absolute inset-0 cursor-zoom-in"
+                        aria-label={`Zoom ${productToRender.name} image`}
+                      >
+                        <img 
+                          src={productImages[safeImageIndex]} 
+                          alt={productToRender.name}
+                          className="w-full h-full object-contain p-3 sm:p-6 transition-opacity duration-300"
+                        />
+                      </button>
                       {productImages.length > 1 && (
                         <>
                           <button
@@ -3119,6 +3127,43 @@ export default function Storefront() {
       )}
 
       <AnimatePresence>
+        {zoomImage && (
+          <div className="fixed inset-0 z-[96] flex items-center justify-center bg-black/95 p-4 sm:p-8">
+            <motion.button
+              type="button"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setZoomImage(null)}
+              className="absolute inset-0 cursor-zoom-out"
+              aria-label="Close image zoom"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.18 }}
+              className="relative z-10 h-full w-full max-w-6xl"
+            >
+              <img
+                src={zoomImage.src}
+                alt={zoomImage.alt}
+                className="h-full w-full object-contain"
+              />
+              <button
+                type="button"
+                onClick={() => setZoomImage(null)}
+                className="absolute right-0 top-0 h-10 w-10 rounded-full border border-white/10 bg-black/70 text-white/70 hover:text-white hover:border-white/30 flex items-center justify-center"
+                aria-label="Close image zoom"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
         {quickViewProduct && (() => {
           const product = quickViewProduct;
           const productImages = product.images?.length
@@ -3173,7 +3218,14 @@ export default function Storefront() {
                 <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1fr] gap-6 p-4 sm:p-6">
                   <div className="space-y-3">
                     <div className="relative aspect-[4/5] rounded border border-white/5 bg-transparent overflow-hidden">
-                      <img src={productImages[safeImageIndex]} alt={product.name} className="h-full w-full object-contain p-3 sm:p-5" />
+                      <button
+                        type="button"
+                        onClick={() => setZoomImage({ src: productImages[safeImageIndex], alt: product.name })}
+                        className="absolute inset-0 cursor-zoom-in"
+                        aria-label={`Zoom ${product.name} image`}
+                      >
+                        <img src={productImages[safeImageIndex]} alt={product.name} className="h-full w-full object-contain p-3 sm:p-5" />
+                      </button>
                       {productImages.length > 1 && (
                         <>
                           <button

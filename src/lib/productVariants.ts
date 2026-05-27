@@ -18,5 +18,5 @@ export function isLowStock(product: Product) {
 }
 
 export function isPreorderProduct(product: Product) {
-  return product.stockLabel === 'restock-coming' && (product.isOutOfStock || getTotalStock(product) <= 0);
+  return product.status === 'active' && (product.isOutOfStock || getTotalStock(product) <= 0);
 }

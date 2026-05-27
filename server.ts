@@ -2502,7 +2502,7 @@ async function validateCartItems(items: any[]): Promise<CartValidation> {
     const size = item.size || 'OS';
     const color = item.color || 'Default';
     const availableInventory = Number(product.inventory || 0);
-    const isPreorder = product.stockLabel === 'restock-coming' && (product.isOutOfStock === true || availableInventory <= 0);
+    const isPreorder = product.status === 'active' && (product.isOutOfStock === true || availableInventory <= 0);
 
     if (!isPreorder && product.isOutOfStock) {
       return { valid: false, reason: `Product ${item.name} is currently out of stock or inactive.`, subtotal: 0, items: [] };
