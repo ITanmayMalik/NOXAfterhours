@@ -2082,7 +2082,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     <span className="font-mono text-[9px] uppercase tracking-widest font-semibold">Option A</span>
                     <div>
                       <h4 className="font-display uppercase tracking-widest text-sm font-semibold">Waitlist Page</h4>
-                      <p className="font-mono text-[8px] uppercase tracking-wider opacity-60 mt-1">Shows beautiful newsletter form + target timer</p>
+                      <p className="font-mono text-[8px] uppercase tracking-wider opacity-60 mt-1">Collects emails for waitlist</p>
                     </div>
                   </button>
 
@@ -4046,7 +4046,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       id="p-form-sizes"
                       type="text"
                       name="sizes"
-                      defaultValue={editingProduct?.sizes?.join(', ') || 'S, M, L, XL'}
+                      defaultValue={editingProduct?.sizes?.join(', ') || 'S, M, L'}
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
                   </div>
@@ -4056,7 +4056,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       id="p-form-colors"
                       type="text"
                       name="colors"
-                      defaultValue={editingProduct?.colors?.join(', ') || 'Core Onyx'}
+                      defaultValue={editingProduct?.colors?.join(', ') || ''}
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
                   </div>
