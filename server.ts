@@ -1399,8 +1399,8 @@ app.post('/api/gift-card/create-payment-intent', requireAppCheck, rateLimit('gif
     const recipientName = String(req.body?.recipientName || buyerName).trim();
     const recipientEmail = String(req.body?.recipientEmail || buyerEmail).toLowerCase().trim();
 
-    if (!Number.isFinite(amount) || amount < 5 || amount > 1000) {
-      return res.status(400).json({ error: 'Gift card amount must be between $5 and $1,000 CAD.' });
+    if (!Number.isFinite(amount) || amount < 25 || amount > 1000) {
+      return res.status(400).json({ error: 'Gift card amount must be between $25 and $1,000 CAD.' });
     }
     if (!decoded.uid || !isValidEmail(buyerEmail)) {
       return res.status(401).json({ error: 'Please create an account or sign in before buying a gift card.' });
@@ -2564,12 +2564,12 @@ async function validateCheckoutItemsForFulfillment(
   for (const item of items || []) {
     const productId = String(item.productId || '').trim();
     const quantity = Number(item.quantity || 0);
-    if (!productId || !Number.isInteger(quantity) || quantity < 1 || quantity > 5) {
+    if (!productId || !Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
       throw new Error('Checkout contains an invalid item.');
     }
     quantitiesByProduct.set(productId, (quantitiesByProduct.get(productId) || 0) + quantity);
-    if ((quantitiesByProduct.get(productId) || 0) > 5) {
-      throw new Error('Maximum quantity is 5 per product.');
+    if ((quantitiesByProduct.get(productId) || 0) > 10) {
+      throw new Error('Maximum quantity is 10 per product.');
     }
 
     const productRef = db.collection('products').doc(productId);
@@ -2709,12 +2709,12 @@ async function validateCartItems(items: any[]): Promise<CartValidation> {
       return { valid: false, reason: 'Invalid product specifications in cart.', subtotal: 0, items: [] };
     }
     const quantity = Number(item.quantity || 0);
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 5) {
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) {
       return { valid: false, reason: 'Invalid item quantity in cart.', subtotal: 0, items: [] };
     }
     productQuantities[item.productId] = (productQuantities[item.productId] || 0) + quantity;
-    if (productQuantities[item.productId] > 5) {
-      return { valid: false, reason: `Maximum quantity is 5 per product.`, subtotal: 0, items: [] };
+    if (productQuantities[item.productId] > 10) {
+      return { valid: false, reason: `Maximum quantity is 10 per product.`, subtotal: 0, items: [] };
     }
 
     const pSnap = await db.collection('products').doc(item.productId).get();

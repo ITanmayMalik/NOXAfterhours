@@ -241,7 +241,7 @@ export default function Navbar({
           <select
             value={currency}
             onChange={(e) => setCurrency(e.target.value as DisplayCurrency)}
-            className="hidden lg:block h-12 rounded-full bg-black/50 border border-white/10 px-3 text-[10px] font-mono uppercase tracking-[0.16em] text-white/75 cursor-pointer focus:outline-none focus:border-white/30"
+            className="hidden lg:block h-12 rounded-full bg-black/50 border border-white/10 px-3 text-[11px] font-mono uppercase tracking-[0.16em] text-white/75 cursor-pointer focus:outline-none focus:border-white/30"
             aria-label="Display currency"
             title={ratesLoading ? 'Loading live currency rates' : 'Display currency'}
           >
@@ -326,7 +326,7 @@ export default function Navbar({
           >
             <ShoppingBag className="h-5 w-5 group-hover:scale-110 duration-200" />
             {cartCount > 0 && (
-              <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-white text-black font-mono text-[10px] leading-5 text-center font-bold">
+              <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-white text-black font-mono text-[11px] leading-5 text-center font-bold">
                 {cartCount}
               </span>
             )}
@@ -522,7 +522,7 @@ export default function Navbar({
               >
                 <ShoppingBag className="h-5 w-5" />
                 {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-white text-black font-mono text-[10px] leading-5 text-center font-bold">
+                  <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-white text-black font-mono text-[11px] leading-5 text-center font-bold">
                     {cartCount}
                   </span>
                 )}

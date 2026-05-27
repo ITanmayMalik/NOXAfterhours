@@ -28,7 +28,7 @@ const CountdownUnit = ({ value, label }: { value: number; label: string }) => (
         </motion.span>
       </AnimatePresence>
     </div>
-    <span className="font-mono text-[7px] sm:text-[10px] md:text-xs uppercase tracking-[0.2em] sm:tracking-[0.3em] text-white/40 mt-2 sm:mt-4">
+    <span className="font-mono text-[8px] sm:text-[11px] md:text-xs uppercase tracking-[0.2em] sm:tracking-[0.3em] text-white/40 mt-2 sm:mt-4">
       {label}
     </span>
   </div>
@@ -199,7 +199,7 @@ export default function Waitlist() {
                   placeholder="Email for first access"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-white/5 backdrop-blur-md border-b border-white/40 py-4 px-4 font-mono text-[9px] sm:text-xs tracking-[0.2em] focus:outline-none focus:border-white transition-colors uppercase placeholder:text-white/40 pr-12 text-white"
+                  className="w-full bg-white/5 backdrop-blur-md border-b border-white/40 py-4 px-4 font-mono text-[10px] sm:text-xs tracking-[0.2em] focus:outline-none focus:border-white transition-colors uppercase placeholder:text-white/40 pr-12 text-white"
                   required
                 />
                 <button 
@@ -218,7 +218,7 @@ export default function Waitlist() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
-                    className={`absolute left-0 top-full mt-4 font-mono text-[8px] sm:text-[10px] tracking-[0.1em] text-center w-full ${status.type === 'success' ? 'text-green-500' : 'text-red-400'}`}
+                    className={`absolute left-0 top-full mt-4 font-mono text-[9px] sm:text-[11px] tracking-[0.1em] text-center w-full ${status.type === 'success' ? 'text-green-500' : 'text-red-400'}`}
                   >
                     {status.message}
                   </motion.p>
@@ -235,7 +235,7 @@ export default function Waitlist() {
           className="absolute bottom-8 sm:bottom-12 flex flex-col items-center gap-4"
         >
           <div className="flex flex-col items-center gap-2">
-            <span className="font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.3em] text-white/30">Scroll</span>
+            <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.3em] text-white/30">Scroll</span>
             <ChevronDown className="w-4 h-4 text-white/20 animate-bounce" />
           </div>
         </motion.div>
@@ -260,14 +260,14 @@ export default function Waitlist() {
               <div className="w-12 h-12 rounded-full border border-white/10 flex items-center justify-center group-hover:bg-white group-hover:text-black transition-all duration-500">
                 <social.Icon className="w-5 h-5" />
               </div>
-              <span className="font-mono text-[9px] uppercase tracking-[0.3em] opacity-40 group-hover:opacity-100 transition-opacity">
+              <span className="font-mono text-[10px] uppercase tracking-[0.3em] opacity-40 group-hover:opacity-100 transition-opacity">
                 {social.label}
               </span>
             </motion.a>
           ))}
         </div>
 
-        <nav className="flex flex-wrap justify-center gap-x-6 gap-y-3 font-mono text-[9px] uppercase tracking-[0.22em] text-white/35">
+        <nav className="flex flex-wrap justify-center gap-x-6 gap-y-3 font-mono text-[10px] uppercase tracking-[0.22em] text-white/35">
           <a href="/waitlist/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</a>
           <a href="/waitlist/terms-of-service" className="hover:text-white transition-colors">Terms of Service</a>
           <a href="/waitlist/shipping-policy" className="hover:text-white transition-colors">Shipping Policy</a>
@@ -275,17 +275,17 @@ export default function Waitlist() {
         </nav>
 
         <div className="text-center space-y-4 max-w-3xl">
-          <p className="font-mono text-[10px] tracking-[0.3em] text-white/25">
+          <p className="font-mono text-[11px] tracking-[0.3em] text-white/25">
             NOX. Afterhours by THE NOX PROJECTS © 2026
           </p>
-          <p className="font-mono text-[8px] uppercase tracking-[0.18em] leading-relaxed text-white/20">
+          <p className="font-mono text-[9px] uppercase tracking-[0.18em] leading-relaxed text-white/20">
             NOX. Afterhours is operated by The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects.
           </p>
           <a
             href="https://www.noxstdio.com/"
             target="_blank"
             rel="noreferrer"
-            className="inline-block font-mono text-[8px] uppercase tracking-[0.18em] text-white/20 hover:text-white/45 transition-colors"
+            className="inline-block font-mono text-[9px] uppercase tracking-[0.18em] text-white/20 hover:text-white/45 transition-colors"
           >
             Check out NOX. Studio
           </a>

@@ -164,7 +164,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
       
       {/* Header section */}
       <div className="border-b border-white/5 pb-4">
-        <span className="text-[9px] tracking-[0.25em] text-white/30 uppercase block">What customers are saying</span>
+        <span className="text-[10px] tracking-[0.25em] text-white/30 uppercase block">What customers are saying</span>
         <h2 className="font-display font-light text-xl uppercase tracking-widest text-white mt-1">PRODUCT REVIEWS</h2>
       </div>
 
@@ -177,12 +177,12 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
           <div className="bg-[#090909]/60 border border-white/10 rounded p-6 space-y-4">
             <div className="flex items-baseline gap-3">
               <span className="text-3xl font-display font-bold text-white">{averageRating}</span>
-              <span className="text-white/40 text-[9.5px] uppercase tracking-wider">OUT OF 5 STARS</span>
+              <span className="text-white/40 text-[10.5px] uppercase tracking-wider">OUT OF 5 STARS</span>
             </div>
             
             <div className="flex items-center gap-3">
               {renderStars(Math.round(parseFloat(averageRating)))}
-              <span className="text-[9px] text-[#d6cbbc] uppercase tracking-widest">{reviews.length} customer reviews</span>
+              <span className="text-[10px] text-[#d6cbbc] uppercase tracking-widest">{reviews.length} customer reviews</span>
             </div>
           </div>
 
@@ -190,7 +190,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
           <div className="border-t border-white/5 pt-6 space-y-4">
             {user ? (
               <form onSubmit={handleSubmitReview} className="space-y-4">
-                <span className="block text-[9.5px] uppercase tracking-widest text-[#d6cbbc] font-bold">{editingReviewId ? 'EDIT YOUR REVIEW' : 'WRITE A REVIEW'}</span>
+                <span className="block text-[10.5px] uppercase tracking-widest text-[#d6cbbc] font-bold">{editingReviewId ? 'EDIT YOUR REVIEW' : 'WRITE A REVIEW'}</span>
                 
                 {success && (
                   <div className="bg-green-950/20 border border-green-500/20 p-4 rounded flex items-start gap-2.5 text-xs text-green-400">
@@ -207,26 +207,26 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
                 )}
 
                 <div className="space-y-2">
-                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40">Select Rating</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40">Select Rating</label>
                   {renderStars(rating, true, (n) => setRating(n))}
                 </div>
 
                 <div className="space-y-2">
-                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40">Your Comments</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40">Your Comments</label>
                   <textarea
                     required
                     rows={4}
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
                     placeholder="Write your review"
-                    className="w-full bg-black/60 border border-white/10 rounded p-3 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white font-mono uppercase"
+                    className="w-full bg-black/60 border border-white/10 rounded p-3 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white font-mono uppercase"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-[9px] uppercase tracking-[0.2em] font-bold cursor-pointer transition border-0"
+                  className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-[10px] uppercase tracking-[0.2em] font-bold cursor-pointer transition border-0"
                 >
                   {submitting ? 'SENDING REVIEW...' : editingReviewId ? 'SAVE REVIEW' : 'SUBMIT REVIEW'}
                 </button>
@@ -238,7 +238,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
                       setComment('');
                       setRating(5);
                     }}
-                    className="w-full bg-white/5 hover:bg-white/10 text-white py-2.5 rounded font-mono text-[9px] uppercase tracking-[0.2em] font-bold cursor-pointer transition border border-white/10"
+                    className="w-full bg-white/5 hover:bg-white/10 text-white py-2.5 rounded font-mono text-[10px] uppercase tracking-[0.2em] font-bold cursor-pointer transition border border-white/10"
                   >
                     Cancel Edit
                   </button>
@@ -246,13 +246,13 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
               </form>
             ) : (
               <div className="border border-white/5 bg-[#090909]/40 rounded p-6 text-center space-y-4">
-                <span className="block text-[9.5px] uppercase tracking-widest text-[#d6cbbc] font-bold">WANT TO LEAVE FEEDBACK?</span>
-                <p className="text-[10px] text-white/40 uppercase leading-relaxed max-w-xs mx-auto">
+                <span className="block text-[10.5px] uppercase tracking-widest text-[#d6cbbc] font-bold">WANT TO LEAVE FEEDBACK?</span>
+                <p className="text-[11px] text-white/40 uppercase leading-relaxed max-w-xs mx-auto">
                   Sign in to leave a verified review for this piece.
                 </p>
                 <button
                   onClick={() => navigateTo('/account')}
-                  className="w-full bg-white hover:bg-neutral-200 text-black py-2.5 rounded font-mono text-[9px] uppercase tracking-[0.2em] font-bold cursor-pointer transition border-0"
+                  className="w-full bg-white hover:bg-neutral-200 text-black py-2.5 rounded font-mono text-[10px] uppercase tracking-[0.2em] font-bold cursor-pointer transition border-0"
                 >
                   LOG IN / REGISTER
                 </button>
@@ -264,15 +264,15 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
 
         {/* Right column: Reviews list - 7 Cols */}
         <div className="lg:col-span-7 space-y-6">
-          <span className="block text-[9.5px] uppercase tracking-widest text-[#d6cbbc] font-bold mb-2">Verified Reviews</span>
+          <span className="block text-[10.5px] uppercase tracking-widest text-[#d6cbbc] font-bold mb-2">Verified Reviews</span>
 
           {loading ? (
-            <div className="py-12 flex items-center justify-center gap-2 text-white/30 text-[9.5px] uppercase">
+            <div className="py-12 flex items-center justify-center gap-2 text-white/30 text-[10.5px] uppercase">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               Loading customer reviews...
             </div>
           ) : reviews.length === 0 ? (
-            <div className="border border-white/5 rounded-lg bg-[#090909]/40 p-8 text-center text-white/30 text-[10px] uppercase tracking-wider">
+            <div className="border border-white/5 rounded-lg bg-[#090909]/40 p-8 text-center text-white/30 text-[11px] uppercase tracking-wider">
               No reviews yet for this piece.
             </div>
           ) : (
@@ -293,21 +293,21 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
                         <span className="text-white font-bold text-xs uppercase">{rev.userName}</span>
                         <div className="flex items-center gap-2">
                           {renderStars(rev.rating)}
-                          <span className="text-[8px] text-white/30 uppercase tracking-widest">{dateStr}{rev.edited ? ' / Edited' : ''}</span>
-                          {rev.verifiedBuyer && <span className="text-[8px] text-green-300 uppercase tracking-widest">Verified buyer</span>}
+                          <span className="text-[9px] text-white/30 uppercase tracking-widest">{dateStr}{rev.edited ? ' / Edited' : ''}</span>
+                          {rev.verifiedBuyer && <span className="text-[9px] text-green-300 uppercase tracking-widest">Verified buyer</span>}
                         </div>
                       </div>
                       {user?.uid === rev.userId && (
                         <button
                           type="button"
                           onClick={() => startEditReview(rev)}
-                          className="text-[8px] uppercase tracking-widest text-[#d6cbbc] hover:text-white cursor-pointer"
+                          className="text-[9px] uppercase tracking-widest text-[#d6cbbc] hover:text-white cursor-pointer"
                         >
                           Edit
                         </button>
                       )}
                     </div>
-                    <p className="text-[10px] text-white/60 leading-relaxed uppercase tracking-wider whitespace-pre-wrap">
+                    <p className="text-[11px] text-white/60 leading-relaxed uppercase tracking-wider whitespace-pre-wrap">
                       {rev.comment}
                     </p>
                   </div>

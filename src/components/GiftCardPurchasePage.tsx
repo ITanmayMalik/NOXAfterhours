@@ -10,6 +10,7 @@ import { useCurrency } from '../lib/currency';
 
 const stripePublishableKey = ((import.meta as any).env || {}).VITE_STRIPE_PUBLISHABLE_KEY || '';
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
+const MIN_GIFT_CARD_AMOUNT = 25;
 const presetAmounts = [25, 50, 75, 100];
 
 type DeliveryMode = 'self' | 'gift';
@@ -94,7 +95,7 @@ function GiftCardPaymentForm({
       <button
         type="submit"
         disabled={!stripe || !elements || paying}
-        className="w-full rounded bg-white px-5 py-4 text-[10px] font-bold uppercase tracking-[0.2em] text-black transition hover:bg-neutral-200 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30 flex items-center justify-center gap-2"
+        className="w-full rounded bg-white px-5 py-4 text-[11px] font-bold uppercase tracking-[0.2em] text-black transition hover:bg-neutral-200 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30 flex items-center justify-center gap-2"
       >
         {paying ? (
           <>
@@ -165,8 +166,8 @@ export default function GiftCardPurchasePage() {
       setError('Please create an account or sign in before buying a gift card.');
       return;
     }
-    if (!Number.isFinite(amount) || amount < 5 || amount > 1000) {
-      setError('Gift card amount must be between $5 and $1,000 CAD.');
+    if (!Number.isFinite(amount) || amount < MIN_GIFT_CARD_AMOUNT || amount > 1000) {
+      setError('Gift card amount must be between $25 and $1,000 CAD.');
       return;
     }
     if (!buyerName.trim()) {
@@ -216,7 +217,7 @@ export default function GiftCardPurchasePage() {
       <section className="max-w-[1320px] mx-auto px-5 sm:px-10 py-20 sm:py-28 text-white font-sans">
         <div className="rounded border border-white/10 bg-[#090909] p-8 text-center">
           <Loader2 className="h-6 w-6 animate-spin mx-auto mb-4 text-white/60" />
-          <p className="text-[10px] uppercase tracking-[0.25em] text-white/45">Checking account session</p>
+          <p className="text-[11px] uppercase tracking-[0.25em] text-white/45">Checking account session</p>
         </div>
       </section>
     );
@@ -227,7 +228,7 @@ export default function GiftCardPurchasePage() {
       <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1.1fr] gap-8 lg:gap-12 items-start">
         <div className="space-y-8">
           <div className="space-y-4">
-            <span className="text-[9px] uppercase tracking-[0.3em] text-[#d6cbbc] font-bold">Digital gift cards</span>
+            <span className="text-[10px] uppercase tracking-[0.3em] text-[#d6cbbc] font-bold">Digital gift cards</span>
             <h1 className="font-display text-4xl sm:text-5xl uppercase tracking-wide text-white">Give NOX. Afterhours</h1>
             <p className="max-w-xl text-sm leading-relaxed text-white/55 uppercase tracking-wider">
               Buy a digital gift card for yourself or send one straight to someone else. Gift cards are delivered by email and can be checked online any time.
@@ -237,13 +238,13 @@ export default function GiftCardPurchasePage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="rounded border border-[#d6cbbc]/25 bg-[#d6cbbc]/10 p-4">
               <Mail className="h-4 w-4 text-[#d6cbbc] mb-2" />
-              <span className="block text-[9px] uppercase tracking-widest font-bold">Email delivery</span>
-              <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">No shipping needed</span>
+              <span className="block text-[10px] uppercase tracking-widest font-bold">Email delivery</span>
+              <span className="block text-[9px] uppercase tracking-wider text-white/45 mt-1">No shipping needed</span>
             </div>
             <div className="rounded border border-[#d6cbbc]/25 bg-[#d6cbbc]/10 p-4">
               <ShieldCheck className="h-4 w-4 text-[#d6cbbc] mb-2" />
-              <span className="block text-[9px] uppercase tracking-widest font-bold">Secure payment</span>
-              <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">Processed by Stripe</span>
+              <span className="block text-[10px] uppercase tracking-widest font-bold">Secure payment</span>
+              <span className="block text-[9px] uppercase tracking-wider text-white/45 mt-1">Processed by Stripe</span>
             </div>
             <button
               type="button"
@@ -251,8 +252,8 @@ export default function GiftCardPurchasePage() {
               className="rounded border border-white/10 bg-white/5 p-4 text-left hover:border-white/25 hover:bg-white/10 transition cursor-pointer"
             >
               <Ticket className="h-4 w-4 text-white/70 mb-2" />
-              <span className="block text-[9px] uppercase tracking-widest font-bold">Check balance</span>
-              <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">Open balance checker</span>
+              <span className="block text-[10px] uppercase tracking-widest font-bold">Check balance</span>
+              <span className="block text-[9px] uppercase tracking-wider text-white/45 mt-1">Open balance checker</span>
             </button>
           </div>
         </div>
@@ -263,13 +264,13 @@ export default function GiftCardPurchasePage() {
               <CheckCircle2 className="h-10 w-10 text-green-300 mx-auto" />
               <div className="space-y-2">
                 <h2 className="text-lg uppercase tracking-widest text-white">Gift card sent</h2>
-                <p className="text-[10px] uppercase tracking-wider leading-relaxed text-green-200">{success}</p>
+                <p className="text-[11px] uppercase tracking-wider leading-relaxed text-green-200">{success}</p>
               </div>
               <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                <button type="button" onClick={() => navigateTo('/shop')} className="rounded bg-white px-5 py-3 text-[9px] font-bold uppercase tracking-[0.2em] text-black hover:bg-neutral-200">
+                <button type="button" onClick={() => navigateTo('/shop')} className="rounded bg-white px-5 py-3 text-[10px] font-bold uppercase tracking-[0.2em] text-black hover:bg-neutral-200">
                   Shop now
                 </button>
-                <button type="button" onClick={() => { resetPayment(); setAmountMode(50); }} className="rounded border border-white/15 px-5 py-3 text-[9px] font-bold uppercase tracking-[0.2em] text-white/70 hover:text-white hover:border-white/30">
+                <button type="button" onClick={() => { resetPayment(); setAmountMode(50); }} className="rounded border border-white/15 px-5 py-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/70 hover:text-white hover:border-white/30">
                   Buy another
                 </button>
               </div>
@@ -278,7 +279,7 @@ export default function GiftCardPurchasePage() {
             <>
               <div className="flex items-center justify-between gap-4 border-b border-white/5 pb-4">
                 <div>
-                  <span className="block text-[9px] uppercase tracking-[0.25em] text-white/35">Gift card amount</span>
+                  <span className="block text-[10px] uppercase tracking-[0.25em] text-white/35">Gift card amount</span>
                   <span className="block text-2xl font-bold text-white mt-1">{formatCurrency(amount || 0, { showCadNote: true })}</span>
                 </div>
                 <Gift className="h-8 w-8 text-[#d6cbbc]" />
@@ -290,7 +291,7 @@ export default function GiftCardPurchasePage() {
                     key={preset}
                     type="button"
                     onClick={() => { setAmountMode(preset); resetPayment(); }}
-                    className={`rounded border px-3 py-3 text-[10px] uppercase tracking-widest font-bold transition ${amountMode === preset ? 'bg-white text-black border-white' : 'bg-black/30 text-white/60 border-white/10 hover:border-white/30 hover:text-white'}`}
+                    className={`rounded border px-3 py-3 text-[11px] uppercase tracking-widest font-bold transition ${amountMode === preset ? 'bg-white text-black border-white' : 'bg-black/30 text-white/60 border-white/10 hover:border-white/30 hover:text-white'}`}
                   >
                     ${preset}
                   </button>
@@ -298,7 +299,7 @@ export default function GiftCardPurchasePage() {
                 <button
                   type="button"
                   onClick={() => { setAmountMode('custom'); resetPayment(); }}
-                  className={`rounded border px-3 py-3 text-[10px] uppercase tracking-widest font-bold transition ${amountMode === 'custom' ? 'bg-white text-black border-white' : 'bg-black/30 text-white/60 border-white/10 hover:border-white/30 hover:text-white'}`}
+                  className={`rounded border px-3 py-3 text-[11px] uppercase tracking-widest font-bold transition ${amountMode === 'custom' ? 'bg-white text-black border-white' : 'bg-black/30 text-white/60 border-white/10 hover:border-white/30 hover:text-white'}`}
                 >
                   Custom
                 </button>
@@ -306,7 +307,7 @@ export default function GiftCardPurchasePage() {
 
               {amountMode === 'custom' && (
                 <label className="block space-y-1">
-                  <span className="text-[8.5px] uppercase tracking-wider text-white/40">Custom amount in CAD</span>
+                  <span className="text-[9.5px] uppercase tracking-wider text-white/40">Custom amount in CAD</span>
                   <input
                     value={customAmount}
                     onChange={(e) => { setCustomAmount(e.target.value); resetPayment(); }}
@@ -319,22 +320,22 @@ export default function GiftCardPurchasePage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button type="button" onClick={() => { setDeliveryMode('self'); resetPayment(); }} className={`rounded border p-4 text-left transition ${deliveryMode === 'self' ? 'border-white bg-white text-black' : 'border-white/10 bg-black/30 text-white/65 hover:border-white/30'}`}>
-                  <span className="block text-[10px] uppercase tracking-widest font-bold">For myself</span>
-                  <span className="block text-[8px] uppercase tracking-wider mt-1 opacity-70">Card details go to you</span>
+                  <span className="block text-[11px] uppercase tracking-widest font-bold">For myself</span>
+                  <span className="block text-[9px] uppercase tracking-wider mt-1 opacity-70">Card details go to you</span>
                 </button>
                 <button type="button" onClick={() => { setDeliveryMode('gift'); resetPayment(); }} className={`rounded border p-4 text-left transition ${deliveryMode === 'gift' ? 'border-white bg-white text-black' : 'border-white/10 bg-black/30 text-white/65 hover:border-white/30'}`}>
-                  <span className="block text-[10px] uppercase tracking-widest font-bold">Send as gift</span>
-                  <span className="block text-[8px] uppercase tracking-wider mt-1 opacity-70">Private card details go to them</span>
+                  <span className="block text-[11px] uppercase tracking-widest font-bold">Send as gift</span>
+                  <span className="block text-[9px] uppercase tracking-wider mt-1 opacity-70">Private card details go to them</span>
                 </button>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="space-y-1">
-                  <span className="text-[8.5px] uppercase tracking-wider text-white/40">Your name</span>
+                  <span className="text-[9.5px] uppercase tracking-wider text-white/40">Your name</span>
                   <input value={buyerName} onChange={(e) => { setBuyerName(e.target.value); resetPayment(); }} className="w-full rounded border border-white/10 bg-black/60 px-3 py-3 text-sm text-white focus:border-white/30 focus:outline-none" />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[8.5px] uppercase tracking-wider text-white/40">Your email</span>
+                  <span className="text-[9.5px] uppercase tracking-wider text-white/40">Your email</span>
                   <input value={buyerEmail} readOnly type="email" className="w-full rounded border border-white/10 bg-black/40 px-3 py-3 text-sm text-white/70 focus:border-white/30 focus:outline-none" />
                 </label>
               </div>
@@ -342,31 +343,31 @@ export default function GiftCardPurchasePage() {
               {deliveryMode === 'gift' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded border border-white/10 bg-white/[0.03] p-4">
                   <label className="space-y-1">
-                    <span className="text-[8.5px] uppercase tracking-wider text-white/40">Recipient name</span>
+                    <span className="text-[9.5px] uppercase tracking-wider text-white/40">Recipient name</span>
                     <input value={recipientName} onChange={(e) => { setRecipientName(e.target.value); resetPayment(); }} className="w-full rounded border border-white/10 bg-black/60 px-3 py-3 text-sm text-white focus:border-white/30 focus:outline-none" />
                   </label>
                   <label className="space-y-1">
-                    <span className="text-[8.5px] uppercase tracking-wider text-white/40">Recipient email</span>
+                    <span className="text-[9.5px] uppercase tracking-wider text-white/40">Recipient email</span>
                     <input value={recipientEmail} onChange={(e) => { setRecipientEmail(e.target.value); resetPayment(); }} type="email" className="w-full rounded border border-white/10 bg-black/60 px-3 py-3 text-sm text-white focus:border-white/30 focus:outline-none" />
                   </label>
                 </div>
               )}
 
-              <div className="rounded border border-white/10 bg-black/30 p-4 text-[9px] uppercase tracking-wider leading-relaxed text-white/40">
+              <div className="rounded border border-white/10 bg-black/30 p-4 text-[10px] uppercase tracking-wider leading-relaxed text-white/40">
                 Gift cards are digital. A customer account is required. Shipping, discount codes, and gift-card payments do not apply when buying gift cards.
               </div>
 
               {!currentUser && (
-                <div className="rounded border border-amber-300/25 bg-amber-950/20 p-4 text-[10px] uppercase tracking-wider text-amber-100">
+                <div className="rounded border border-amber-300/25 bg-amber-950/20 p-4 text-[11px] uppercase tracking-wider text-amber-100">
                   Sign in or create an account before buying a gift card.
-                  <button type="button" onClick={() => navigateTo('/account')} className="block mt-3 rounded bg-white px-4 py-3 text-[9px] font-bold uppercase tracking-[0.2em] text-black hover:bg-neutral-200">
+                  <button type="button" onClick={() => navigateTo('/account')} className="block mt-3 rounded bg-white px-4 py-3 text-[10px] font-bold uppercase tracking-[0.2em] text-black hover:bg-neutral-200">
                     Open account
                   </button>
                 </div>
               )}
 
               {error && (
-                <div className="rounded border border-red-500/25 bg-red-950/20 p-3 text-[10px] uppercase tracking-wider text-red-300">
+                <div className="rounded border border-red-500/25 bg-red-950/20 p-3 text-[11px] uppercase tracking-wider text-red-300">
                   {error}
                 </div>
               )}
@@ -387,7 +388,7 @@ export default function GiftCardPurchasePage() {
                   type="button"
                   onClick={handleCreatePayment}
                   disabled={!canStartPayment || !currentUser}
-                  className="w-full rounded bg-white px-5 py-4 text-[10px] font-bold uppercase tracking-[0.2em] text-black transition hover:bg-neutral-200 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30 flex items-center justify-center gap-2"
+                  className="w-full rounded bg-white px-5 py-4 text-[11px] font-bold uppercase tracking-[0.2em] text-black transition hover:bg-neutral-200 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/30 flex items-center justify-center gap-2"
                 >
                   {creatingIntent ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
                   Continue to payment

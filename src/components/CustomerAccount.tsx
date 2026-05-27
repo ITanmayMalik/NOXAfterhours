@@ -735,7 +735,7 @@ export default function CustomerAccount() {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-white font-mono">
         <Loader2 className="h-6 w-6 animate-spin text-white/50" />
-        <span className="text-[10px] tracking-widest uppercase text-white/30">Loading your account...</span>
+        <span className="text-[11px] tracking-widest uppercase text-white/30">Loading your account...</span>
       </div>
     );
   }
@@ -749,11 +749,11 @@ export default function CustomerAccount() {
         <div className="border border-white/10 bg-brand-black/60 rounded p-8 text-left space-y-6 shadow-2xl">
           
           <div className="border-b border-white/5 pb-4 text-center">
-            <span className="text-[9px] tracking-[0.25em] text-white/30 uppercase block">NOX Customer Access</span>
+            <span className="text-[10px] tracking-[0.25em] text-white/30 uppercase block">NOX Customer Access</span>
             <h2 className="font-display font-light text-xl tracking-wide uppercase text-white mt-1">
               {mode === 'login' ? 'CUSTOMER LOG IN' : (registrationStep === 'verify' ? 'EMAIL VERIFICATION' : 'CREATE CUSTOMER ACCOUNT')}
             </h2>
-            <p className="text-[8px] text-white/40 uppercase tracking-widest mt-1 text-center">
+            <p className="text-[9px] text-white/40 uppercase tracking-widest mt-1 text-center">
               {mode === 'login' 
                 ? 'Access your orders, saved address, and reviews' 
                 : (registrationStep === 'verify' 
@@ -779,7 +779,7 @@ export default function CustomerAccount() {
           {mode === 'register' && registrationStep === 'verify' ? (
             <form onSubmit={handleVerifyAndRegister} className="space-y-4">
               <div>
-                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5 flex justify-between">
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5 flex justify-between">
                   <span>6-digit verification code</span>
                   <span className="text-[#d6cbbc] lowercase">sent to {email}</span>
                 </label>
@@ -795,9 +795,9 @@ export default function CustomerAccount() {
               </div>
 
               {serverDevCode && (
-                <div className="bg-orange-500/5 border border-orange-500/25 text-[#e9be81] text-[9px] p-4 rounded space-y-1.5">
-                  <span className="font-bold uppercase tracking-wider block text-[8px]">🛠️ SANDBOX ENVIRONMENT NOTICE:</span>
-                  <p className="text-[8.5px] leading-relaxed text-[#e9be81]/80">Since you are testing in dev mode, use this passcode directly to bypass real email SMTP:</p>
+                <div className="bg-orange-500/5 border border-orange-500/25 text-[#e9be81] text-[10px] p-4 rounded space-y-1.5">
+                  <span className="font-bold uppercase tracking-wider block text-[9px]">🛠️ SANDBOX ENVIRONMENT NOTICE:</span>
+                  <p className="text-[9.5px] leading-relaxed text-[#e9be81]/80">Since you are testing in dev mode, use this passcode directly to bypass real email SMTP:</p>
                   <span className="font-mono text-sm font-bold tracking-[0.25em] bg-black/50 px-3 py-1.5 rounded select-all text-white border border-white/5 inline-block mt-1">{serverDevCode}</span>
                 </div>
               )}
@@ -805,7 +805,7 @@ export default function CustomerAccount() {
               <button
                 type="submit"
                 disabled={authSubmitting}
-                className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-[9.5px] uppercase tracking-[0.2em] font-bold cursor-pointer transition flex items-center justify-center gap-2 mt-6 border-0"
+                className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-[10.5px] uppercase tracking-[0.2em] font-bold cursor-pointer transition flex items-center justify-center gap-2 mt-6 border-0"
               >
                 {authSubmitting ? (
                   <>
@@ -824,7 +824,7 @@ export default function CustomerAccount() {
                     setRegistrationStep('form');
                     setAuthError(null);
                   }}
-                  className="text-[8.5px] uppercase tracking-widest text-white/40 hover:text-white cursor-pointer bg-transparent border-0"
+                  className="text-[9.5px] uppercase tracking-widest text-white/40 hover:text-white cursor-pointer bg-transparent border-0"
                 >
                   ← Back
                 </button>
@@ -833,7 +833,7 @@ export default function CustomerAccount() {
                   type="button"
                   onClick={handleResendCode}
                   disabled={authSubmitting}
-                  className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc] hover:text-white cursor-pointer bg-transparent border-0 underline"
+                  className="text-[9.5px] uppercase tracking-widest text-[#d6cbbc] hover:text-white cursor-pointer bg-transparent border-0 underline"
                 >
                   Resend Passcode
                 </button>
@@ -843,52 +843,52 @@ export default function CustomerAccount() {
             <form onSubmit={handleAuth} className="space-y-4">
               {mode === 'register' && (
                 <div>
-                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Full Name</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Full Name</label>
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Full name"
-                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                   />
                 </div>
               )}
 
               <div>
-                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Email Address</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Email Address</label>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email address"
-                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
 
               <div>
-                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Password</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Password</label>
                 <input
                   type="password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Password"
-                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
 
               {mode === 'register' && (
                 <div>
-                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Confirm Password</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Confirm Password</label>
                   <input
                     type="password"
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Confirm password"
-                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                   />
                 </div>
               )}
@@ -896,7 +896,7 @@ export default function CustomerAccount() {
               <button
                 type="submit"
                 disabled={authSubmitting}
-                className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-[9.5px] uppercase tracking-[0.2em] font-bold cursor-pointer transition flex items-center justify-center gap-2 mt-6 border-0"
+                className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-mono text-[10.5px] uppercase tracking-[0.2em] font-bold cursor-pointer transition flex items-center justify-center gap-2 mt-6 border-0"
               >
                 {authSubmitting ? (
                   <>
@@ -913,7 +913,7 @@ export default function CustomerAccount() {
                   <button
                     type="button"
                     onClick={() => setForgotPasswordOpen(!forgotPasswordOpen)}
-                    className="text-[8.5px] uppercase tracking-widest text-white/45 hover:text-[#d6cbbc] cursor-pointer bg-transparent border-0 underline"
+                    className="text-[9.5px] uppercase tracking-widest text-white/45 hover:text-[#d6cbbc] cursor-pointer bg-transparent border-0 underline"
                   >
                     Forgot password?
                   </button>
@@ -926,14 +926,14 @@ export default function CustomerAccount() {
                         exit={{ opacity: 0, y: -4 }}
                         className="border border-white/10 bg-black/30 rounded p-4 space-y-3 text-left"
                       >
-                        <p className="text-[9px] uppercase tracking-wider text-white/40 leading-relaxed">
+                        <p className="text-[10px] uppercase tracking-wider text-white/40 leading-relaxed">
                           Enter your account email above and we will send a temporary password reset link.
                         </p>
                         <button
                           type="button"
                           onClick={handleForgotPassword}
                           disabled={authSubmitting}
-                          className="w-full bg-white/5 hover:bg-white/10 border border-white/10 text-white py-2.5 rounded font-mono text-[8.5px] uppercase tracking-widest font-bold cursor-pointer transition disabled:opacity-50"
+                          className="w-full bg-white/5 hover:bg-white/10 border border-white/10 text-white py-2.5 rounded font-mono text-[9.5px] uppercase tracking-widest font-bold cursor-pointer transition disabled:opacity-50"
                         >
                           {authSubmitting ? 'Sending...' : 'Send Reset Link'}
                         </button>
@@ -956,7 +956,7 @@ export default function CustomerAccount() {
                 setForgotPasswordOpen(false);
                 setServerDevCode(null);
               }}
-              className="text-[9px] uppercase tracking-widest text-[#d6cbbc] hover:text-white underline cursor-pointer bg-transparent border-0"
+              className="text-[10px] uppercase tracking-widest text-[#d6cbbc] hover:text-white underline cursor-pointer bg-transparent border-0"
             >
               {mode === 'login' ? "DONT HAVE AN ACCOUNT? REGISTER" : "ALREADY HAVE AN ACCOUNT? LOG IN"}
             </button>
@@ -972,7 +972,7 @@ export default function CustomerAccount() {
       <div className="max-w-5xl mx-auto px-6 sm:px-12 py-16 text-white font-mono text-left">
         <div className="border-b border-white/5 pb-6 mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div>
-            <span className="text-[9px] tracking-[0.3em] text-[#d6cbbc] uppercase block font-bold">Account Settings</span>
+            <span className="text-[10px] tracking-[0.3em] text-[#d6cbbc] uppercase block font-bold">Account Settings</span>
             <h1 className="font-display font-light text-4xl uppercase tracking-widest text-white mt-1">
               PROFILE CONTROLS
             </h1>
@@ -981,7 +981,7 @@ export default function CustomerAccount() {
           <button
             type="button"
             onClick={() => navigateTo('/account')}
-            className="px-4 py-2.5 rounded border border-white/10 hover:border-white/30 hover:bg-white/5 text-white/70 hover:text-white font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer bg-transparent"
+            className="px-4 py-2.5 rounded border border-white/10 hover:border-white/30 hover:bg-white/5 text-white/70 hover:text-white font-mono text-[10px] uppercase tracking-widest font-bold cursor-pointer bg-transparent"
           >
             Back to Account
           </button>
@@ -1004,13 +1004,13 @@ export default function CustomerAccount() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4">
             <div>
-              <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">Email Preferences</h3>
-              <p className="text-[10px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
+              <h3 className="text-[12px] font-bold uppercase tracking-widest text-white">Email Preferences</h3>
+              <p className="text-[11px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
                 Choose which NOX. Afterhours updates arrive in your inbox.
               </p>
             </div>
             {emailPreferencesLoading ? (
-              <div className="py-4 flex items-center gap-2 text-white/35 text-[10px] uppercase tracking-widest">
+              <div className="py-4 flex items-center gap-2 text-white/35 text-[11px] uppercase tracking-widest">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 Loading preferences...
               </div>
@@ -1023,14 +1023,14 @@ export default function CustomerAccount() {
                 ] as const).map(([key, label, description]) => (
                   <div key={key} className="flex items-center justify-between gap-4 border border-white/5 rounded p-3 bg-black/30">
                     <div>
-                      <p className="text-[10px] uppercase tracking-widest text-white font-bold">{label}</p>
-                      <p className="text-[9px] uppercase tracking-wider text-white/35 mt-1 leading-relaxed">{description}</p>
+                      <p className="text-[11px] uppercase tracking-widest text-white font-bold">{label}</p>
+                      <p className="text-[10px] uppercase tracking-wider text-white/35 mt-1 leading-relaxed">{description}</p>
                     </div>
                     <button
                       type="button"
                       disabled={emailPreferenceUpdating === key}
                       onClick={() => updateEmailPreference(key, !emailPreferences[key])}
-                      className={`shrink-0 px-3 py-2 rounded border font-mono text-[8.5px] uppercase tracking-widest font-bold cursor-pointer transition disabled:opacity-50 ${
+                      className={`shrink-0 px-3 py-2 rounded border font-mono text-[9.5px] uppercase tracking-widest font-bold cursor-pointer transition disabled:opacity-50 ${
                         emailPreferences[key]
                           ? 'border-red-500/30 text-red-300 hover:bg-red-950/20'
                           : 'border-white/20 text-white hover:bg-white/10'
@@ -1046,8 +1046,8 @@ export default function CustomerAccount() {
 
           <form onSubmit={handleChangePassword} className="border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4">
             <div>
-              <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">Password & Security</h3>
-              <p className="text-[10px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
+              <h3 className="text-[12px] font-bold uppercase tracking-widest text-white">Password & Security</h3>
+              <p className="text-[11px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
                 Change your password with your current password. We will email you when the change is complete.
               </p>
             </div>
@@ -1058,7 +1058,7 @@ export default function CustomerAccount() {
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Current password"
                 required
-                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
               />
               <input
                 type="password"
@@ -1067,7 +1067,7 @@ export default function CustomerAccount() {
                 placeholder="New password"
                 required
                 minLength={6}
-                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
               />
               <input
                 type="password"
@@ -1076,13 +1076,13 @@ export default function CustomerAccount() {
                 placeholder="Confirm new password"
                 required
                 minLength={6}
-                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
               />
             </div>
             <button
               type="submit"
               disabled={passwordSubmitting}
-              className="w-full py-2.5 bg-white hover:bg-neutral-200 text-black rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition border-0 disabled:opacity-50"
+              className="w-full py-2.5 bg-white hover:bg-neutral-200 text-black rounded font-mono text-[10px] uppercase tracking-widest font-bold cursor-pointer transition border-0 disabled:opacity-50"
             >
               {passwordSubmitting ? 'Changing password...' : 'Change Password'}
             </button>
@@ -1090,39 +1090,39 @@ export default function CustomerAccount() {
 
           <form onSubmit={handleSaveAddress} className="lg:col-span-2 border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4">
             <div>
-              <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">Default Shipping Address</h3>
-              <p className="text-[10px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
+              <h3 className="text-[12px] font-bold uppercase tracking-widest text-white">Default Shipping Address</h3>
+              <p className="text-[11px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
                 Save the delivery details checkout can fill in for future orders.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Recipient Full Name *</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Recipient Full Name *</label>
                 <input
                   type="text"
                   required
                   value={addrName}
                   onChange={(e) => setAddrName(e.target.value)}
                   placeholder="Full name"
-                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
 
               <div>
-                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Phone Number</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Phone Number</label>
                 <input
                   type="tel"
                   value={addrPhone}
                   onChange={(e) => setAddrPhone(e.target.value)}
                   placeholder="Phone number"
-                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Street Address *</label>
+              <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Street Address *</label>
               <input
                 ref={accountStreetInputRef}
                 type="text"
@@ -1130,10 +1130,10 @@ export default function CustomerAccount() {
                 value={addrStreet}
                 onChange={(e) => setAddrStreet(e.target.value)}
                 placeholder="Street address"
-                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
               />
               {addressAutocompleteStatus && (
-                <span className="block mt-1 text-[8px] uppercase tracking-wider text-white/30">
+                <span className="block mt-1 text-[9px] uppercase tracking-wider text-white/30">
                   {addressAutocompleteStatus}
                 </span>
               )}
@@ -1141,56 +1141,56 @@ export default function CustomerAccount() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">City *</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">City *</label>
                 <input
                   type="text"
                   required
                   value={addrCity}
                   onChange={(e) => setAddrCity(e.target.value)}
                   placeholder="City"
-                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
               <div>
-                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Province / State *</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Province / State *</label>
                 <input
                   type="text"
                   required
                   value={addrState}
                   onChange={(e) => setAddrState(e.target.value)}
                   placeholder="Province or state"
-                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
               <div>
-                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Postal / ZIP Code *</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Postal / ZIP Code *</label>
                 <input
                   type="text"
                   required
                   value={addrPostal}
                   onChange={(e) => setAddrPostal(e.target.value)}
                   placeholder="Postal or ZIP code"
-                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Country *</label>
+              <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Country *</label>
               <input
                 type="text"
                 required
                 value={addrCountry}
                 onChange={(e) => setAddrCountry(e.target.value)}
                 placeholder="Country"
-                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
               />
             </div>
 
             <button
               type="submit"
               disabled={addressSubmitting}
-              className="w-full py-2.5 bg-white hover:bg-neutral-200 text-black rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition border-0 disabled:opacity-50"
+              className="w-full py-2.5 bg-white hover:bg-neutral-200 text-black rounded font-mono text-[10px] uppercase tracking-widest font-bold cursor-pointer transition border-0 disabled:opacity-50"
             >
               {addressSubmitting ? 'Saving address...' : 'Save Default Shipping Address'}
             </button>
@@ -1198,8 +1198,8 @@ export default function CustomerAccount() {
 
           <div className="lg:col-span-2 border border-red-500/20 bg-red-950/10 rounded p-6 space-y-4">
             <div>
-              <h3 className="text-[11px] font-bold uppercase tracking-widest text-red-300">Delete Account</h3>
-              <p className="text-[10px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
+              <h3 className="text-[12px] font-bold uppercase tracking-widest text-red-300">Delete Account</h3>
+              <p className="text-[11px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
                 This deletes your customer login and saved profile. We may keep order records where required for tax, chargeback, or legal reasons.
               </p>
             </div>
@@ -1215,7 +1215,7 @@ export default function CustomerAccount() {
               type="button"
               disabled={deleteAccountSubmitting}
               onClick={deleteAccountStep === 'code-sent' ? confirmDeleteAccount : requestDeleteAccountCode}
-              className="w-full py-2.5 border border-red-500/30 hover:border-red-500/60 hover:bg-red-950/30 text-red-300 rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition bg-transparent disabled:opacity-50"
+              className="w-full py-2.5 border border-red-500/30 hover:border-red-500/60 hover:bg-red-950/30 text-red-300 rounded font-mono text-[10px] uppercase tracking-widest font-bold cursor-pointer transition bg-transparent disabled:opacity-50"
             >
               {deleteAccountSubmitting ? 'Please wait...' : deleteAccountStep === 'code-sent' ? 'Confirm Delete Account' : 'Send Delete Code'}
             </button>
@@ -1231,7 +1231,7 @@ export default function CustomerAccount() {
       {/* Header Profile Dashboard */}
       <div className="border-b border-white/5 pb-6 mb-10 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
-          <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Your NOX. Afterhours profile</span>
+          <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Your NOX. Afterhours profile</span>
           <h1 className="font-display font-light text-4xl uppercase tracking-widest text-white mt-1">
             ACCOUNT HUB
           </h1>
@@ -1243,7 +1243,7 @@ export default function CustomerAccount() {
 
         <button
           onClick={handleLogout}
-          className="flex items-center gap-2 border border-red-500/20 hover:border-red-500/40 hover:bg-red-950/20 text-red-400 hover:text-red-300 px-4 py-2 rounded text-[9.5px] uppercase tracking-widest cursor-pointer transition font-bold self-start md:self-auto bg-transparent"
+          className="flex items-center gap-2 border border-red-500/20 hover:border-red-500/40 hover:bg-red-950/20 text-red-400 hover:text-red-300 px-4 py-2 rounded text-[10.5px] uppercase tracking-widest cursor-pointer transition font-bold self-start md:self-auto bg-transparent"
         >
           <LogOut className="h-3.5 w-3.5" />
           End Session
@@ -1269,21 +1269,21 @@ export default function CustomerAccount() {
         {/* Left Side: Order history list - 8 Cols */}
         <div className="lg:col-span-8 space-y-7">
           <div className="border-b border-white/5 pb-2">
-            <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">ORDER HISTORY</h3>
+            <h3 className="text-[12px] font-bold uppercase tracking-widest text-white">ORDER HISTORY</h3>
           </div>
 
           {ordersLoading ? (
-            <div className="py-12 flex items-center justify-center gap-2 text-white/30 text-[10px] uppercase">
+            <div className="py-12 flex items-center justify-center gap-2 text-white/30 text-[11px] uppercase">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               Loading your order history...
             </div>
           ) : orders.length === 0 ? (
             <div className="border border-dashed border-white/10 rounded p-8 text-center space-y-3">
               <Package className="h-6 w-6 text-white/20 mx-auto" />
-              <p className="text-[10px] uppercase text-white/40 tracking-wider">No orders are linked to this account yet.</p>
+              <p className="text-[11px] uppercase text-white/40 tracking-wider">No orders are linked to this account yet.</p>
               <button
                 onClick={() => navigateTo('/shop')}
-                className="px-5 py-2 bg-white text-black text-[9px] font-bold uppercase tracking-widest rounded hover:bg-neutral-200 cursor-pointer border-0"
+                className="px-5 py-2 bg-white text-black text-[10px] font-bold uppercase tracking-widest rounded hover:bg-neutral-200 cursor-pointer border-0"
               >
                 Go to Shop
               </button>
@@ -1309,7 +1309,7 @@ export default function CustomerAccount() {
                       type="button"
                       onClick={() => toggleOrderExpanded(orderKey)}
                       aria-expanded={orderExpanded}
-                      className="w-full grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto] gap-2 border-b border-white/5 pb-3 text-[11px] uppercase tracking-wider text-white/45 text-left cursor-pointer bg-transparent"
+                      className="w-full grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto] gap-2 border-b border-white/5 pb-3 text-[12px] uppercase tracking-wider text-white/45 text-left cursor-pointer bg-transparent"
                     >
                       <div className="space-y-1 min-w-0">
                         <span className="block">ORDER NO</span>
@@ -1323,7 +1323,7 @@ export default function CustomerAccount() {
                         <span className="block">TOTAL AMOUNT</span>
                         <span className="text-[#d6cbbc] font-bold break-words">${order.total?.toFixed(2)} CAD</span>
                       </div>
-                      <span className="flex items-center justify-start sm:justify-end gap-2 text-[9px] uppercase tracking-widest text-white/45">
+                      <span className="flex items-center justify-start sm:justify-end gap-2 text-[10px] uppercase tracking-widest text-white/45">
                         {orderExpanded ? 'Hide Details' : 'View Details'}
                         <ChevronDown className={`h-4 w-4 transition-transform ${orderExpanded ? 'rotate-180 text-[#d6cbbc]' : ''}`} />
                       </span>
@@ -1369,15 +1369,15 @@ export default function CustomerAccount() {
                                   </div>
                                   <div className="space-y-0.5 min-w-0">
                                     <span className={`text-white uppercase font-medium block break-words text-[12px] ${productPath ? 'group-hover:underline decoration-white/35 underline-offset-4' : ''}`}>{item.name}</span>
-                                    <span className="block text-[11px] text-white/45 uppercase break-words">
+                                    <span className="block text-[12px] text-white/45 uppercase break-words">
                                       SIZE: {item.size || 'OS'} | COLOR: {item.color || 'Default'} | QTY: {item.quantity || 1}
                                     </span>
                                     <div className="flex flex-wrap gap-1 pt-1">
                                       {(item.preorder || item.fulfillmentType === 'preorder') && (
-                                        <span className="rounded border border-amber-300/25 bg-amber-950/20 px-1.5 py-0.5 text-[7px] uppercase tracking-widest text-amber-200">Preorder</span>
+                                        <span className="rounded border border-amber-300/25 bg-amber-950/20 px-1.5 py-0.5 text-[8px] uppercase tracking-widest text-amber-200">Preorder</span>
                                       )}
                                       {(item.trackingNumber || order.trackingNumber) && (
-                                        <span className="rounded border border-green-300/20 bg-green-950/20 px-1.5 py-0.5 text-[7px] uppercase tracking-widest text-green-200">
+                                        <span className="rounded border border-green-300/20 bg-green-950/20 px-1.5 py-0.5 text-[8px] uppercase tracking-widest text-green-200">
                                           {item.trackingNumber ? `${item.carrier || order.carrier || 'Carrier'} ${item.trackingNumber}` : 'Tracking added'}
                                         </span>
                                       )}
@@ -1403,7 +1403,7 @@ export default function CustomerAccount() {
                           </div>
 
                           <div className="border-t border-white/5 pt-4">
-                            <span className="block text-[10px] uppercase tracking-widest text-white font-bold mb-3">Order Timeline</span>
+                            <span className="block text-[11px] uppercase tracking-widest text-white font-bold mb-3">Order Timeline</span>
                             <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
                               {['placed', 'paid', 'processing', 'shipped', 'delivered'].map((status) => {
                                 const timelineHit = (order.statusTimeline || []).find((entry: any) => entry.status === status);
@@ -1415,13 +1415,13 @@ export default function CustomerAccount() {
                                   (status === 'shipped' && ['shipped', 'delivered'].includes(order.fulfillmentStatus)) ||
                                   (status === 'delivered' && order.fulfillmentStatus === 'delivered');
                                 return (
-                                  <div key={status} className={`rounded border px-3 py-2 text-[8px] uppercase tracking-widest ${active ? 'border-[#d6cbbc]/35 bg-[#d6cbbc]/10 text-[#d6cbbc]' : 'border-white/10 bg-black/30 text-white/25'}`}>
+                                  <div key={status} className={`rounded border px-3 py-2 text-[9px] uppercase tracking-widest ${active ? 'border-[#d6cbbc]/35 bg-[#d6cbbc]/10 text-[#d6cbbc]' : 'border-white/10 bg-black/30 text-white/25'}`}>
                                     {status}
                                   </div>
                                 );
                               })}
                               {order.paymentStatus === 'refunded' && (
-                                <div className="rounded border border-amber-400/30 bg-amber-950/20 px-3 py-2 text-[8px] uppercase tracking-widest text-amber-200">
+                                <div className="rounded border border-amber-400/30 bg-amber-950/20 px-3 py-2 text-[9px] uppercase tracking-widest text-amber-200">
                                   refunded
                                 </div>
                               )}
@@ -1431,13 +1431,13 @@ export default function CustomerAccount() {
                           <div className="border-t border-white/5 pt-4 space-y-3">
                             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                               <div>
-                                <span className="block text-[10px] uppercase tracking-widest text-white font-bold">Return / Exchange Request</span>
-                                <span className="block text-[9px] uppercase tracking-wider text-white/35 mt-1">Send a request for this order. Final sale items may be denied after review.</span>
+                                <span className="block text-[11px] uppercase tracking-widest text-white font-bold">Return / Exchange Request</span>
+                                <span className="block text-[10px] uppercase tracking-wider text-white/35 mt-1">Send a request for this order. Final sale items may be denied after review.</span>
                               </div>
                               <select
                                 value={returnTypeByOrder[order.id] || 'return'}
                                 onChange={(e) => setReturnTypeByOrder((current) => ({ ...current, [order.id]: e.target.value as 'return' | 'exchange' }))}
-                                className="bg-black/60 border border-white/10 rounded px-3 py-2 text-[9px] uppercase tracking-widest text-white focus:outline-none focus:border-white/30"
+                                className="bg-black/60 border border-white/10 rounded px-3 py-2 text-[10px] uppercase tracking-widest text-white focus:outline-none focus:border-white/30"
                               >
                                 <option value="return">Return</option>
                                 <option value="exchange">Exchange</option>
@@ -1448,13 +1448,13 @@ export default function CustomerAccount() {
                               onChange={(e) => setReturnReasonByOrder((current) => ({ ...current, [order.id]: e.target.value }))}
                               rows={3}
                               placeholder="Tell us what happened"
-                              className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white resize-y"
+                              className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white resize-y"
                             />
                             <button
                               type="button"
                               disabled={returnSubmittingOrder === order.id}
                               onClick={() => handleReturnRequest(order)}
-                              className="w-full sm:w-auto px-5 py-2.5 bg-white hover:bg-neutral-200 text-black rounded font-mono text-[9px] uppercase tracking-widest font-bold cursor-pointer transition border-0 disabled:opacity-50"
+                              className="w-full sm:w-auto px-5 py-2.5 bg-white hover:bg-neutral-200 text-black rounded font-mono text-[10px] uppercase tracking-widest font-bold cursor-pointer transition border-0 disabled:opacity-50"
                             >
                               {returnSubmittingOrder === order.id ? 'Sending request...' : 'Send Request'}
                             </button>
@@ -1471,10 +1471,10 @@ export default function CustomerAccount() {
 
           <div className="border-t border-white/5 pt-7 space-y-4">
             <div className="border-b border-white/5 pb-2">
-              <h3 className="text-[11px] font-bold uppercase tracking-widest text-white">YOUR REVIEWS</h3>
+              <h3 className="text-[12px] font-bold uppercase tracking-widest text-white">YOUR REVIEWS</h3>
             </div>
             {reviews.length === 0 ? (
-              <div className="border border-dashed border-white/10 rounded p-6 text-center text-[10px] uppercase text-white/35 tracking-wider">
+              <div className="border border-dashed border-white/10 rounded p-6 text-center text-[11px] uppercase text-white/35 tracking-wider">
                 You have not reviewed any pieces yet.
               </div>
             ) : (
@@ -1489,7 +1489,7 @@ export default function CustomerAccount() {
                               key={star}
                               type="button"
                               onClick={() => setEditReviewRating(star)}
-                              className={`border rounded py-2 text-[10px] uppercase tracking-widest cursor-pointer ${editReviewRating === star ? 'bg-white text-black border-white' : 'bg-black/40 text-white/50 border-white/10'}`}
+                              className={`border rounded py-2 text-[11px] uppercase tracking-widest cursor-pointer ${editReviewRating === star ? 'bg-white text-black border-white' : 'bg-black/40 text-white/50 border-white/10'}`}
                             >
                               {star}
                             </button>
@@ -1499,11 +1499,11 @@ export default function CustomerAccount() {
                           value={editReviewComment}
                           onChange={(e) => setEditReviewComment(e.target.value)}
                           rows={4}
-                          className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                          className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                         />
                         <div className="flex gap-2">
-                          <button type="submit" className="flex-1 bg-white text-black rounded py-2.5 text-[9px] uppercase tracking-widest font-bold cursor-pointer">Save Review</button>
-                          <button type="button" onClick={() => setEditingReviewId(null)} className="px-4 bg-white/5 text-white rounded py-2.5 text-[9px] uppercase tracking-widest font-bold cursor-pointer border border-white/10">Cancel</button>
+                          <button type="submit" className="flex-1 bg-white text-black rounded py-2.5 text-[10px] uppercase tracking-widest font-bold cursor-pointer">Save Review</button>
+                          <button type="button" onClick={() => setEditingReviewId(null)} className="px-4 bg-white/5 text-white rounded py-2.5 text-[10px] uppercase tracking-widest font-bold cursor-pointer border border-white/10">Cancel</button>
                         </div>
                       </form>
                     ) : (
@@ -1526,7 +1526,7 @@ export default function CustomerAccount() {
                                   referrerPolicy="no-referrer"
                                 />
                               ) : (
-                                <div className="flex h-full w-full items-center justify-center text-[8px] uppercase tracking-widest text-white/30">
+                                <div className="flex h-full w-full items-center justify-center text-[9px] uppercase tracking-widest text-white/30">
                                   NOX
                                 </div>
                               )}
@@ -1539,10 +1539,10 @@ export default function CustomerAccount() {
                               >
                                 {review.productName || 'NOX. Afterhours Piece'}
                               </button>
-                              <p className="text-[10px] uppercase tracking-widest text-white/40 mt-1">{Number(review.rating || 0)} / 5 stars {review.edited ? '/ Edited' : ''}</p>
+                              <p className="text-[11px] uppercase tracking-widest text-white/40 mt-1">{Number(review.rating || 0)} / 5 stars {review.edited ? '/ Edited' : ''}</p>
                             </div>
                           </div>
-                          <button onClick={() => handleEditReview(review)} className="text-[9px] uppercase tracking-widest text-[#d6cbbc] hover:text-white cursor-pointer">Edit</button>
+                          <button onClick={() => handleEditReview(review)} className="text-[10px] uppercase tracking-widest text-[#d6cbbc] hover:text-white cursor-pointer">Edit</button>
                         </div>
                         <p className="text-white/65 text-xs leading-relaxed uppercase tracking-wider whitespace-pre-wrap">{review.comment}</p>
                       </>
@@ -1558,8 +1558,8 @@ export default function CustomerAccount() {
         <div className="lg:col-span-4 space-y-6">
           <div className="border border-white/10 bg-[#090909]/70 rounded p-5 flex items-center justify-between gap-4">
             <div>
-              <span className="text-[9px] uppercase tracking-[0.28em] text-[#d6cbbc] font-bold">Profile Settings</span>
-              <p className="text-[10px] uppercase tracking-wider text-white/40 mt-1">Manage your address, email preferences, password, and account controls.</p>
+              <span className="text-[10px] uppercase tracking-[0.28em] text-[#d6cbbc] font-bold">Profile Settings</span>
+              <p className="text-[11px] uppercase tracking-wider text-white/40 mt-1">Manage your address, email preferences, password, and account controls.</p>
             </div>
             <button
               type="button"

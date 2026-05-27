@@ -883,13 +883,13 @@ export default function Storefront() {
       const productQtyWithoutLine = nextCart.reduce((total, item, index) => (
         index === existingId || item.product.id !== product.id ? total : total + Number(item.quantity || 0)
       ), 0);
-      const maxInv = Math.min(isPreorder ? 5 : stock ?? 99, 5);
-      if (nextQty <= maxInv && productQtyWithoutLine + nextQty <= 5) {
+      const maxInv = Math.min(isPreorder ? 10 : stock ?? 99, 10);
+      if (nextQty <= maxInv && productQtyWithoutLine + nextQty <= 10) {
         nextCart[existingId].quantity = nextQty;
       }
     } else {
       const currentProductQty = nextCart.reduce((total, item) => item.product.id === product.id ? total + Number(item.quantity || 0) : total, 0);
-      if (currentProductQty >= 5) return;
+      if (currentProductQty >= 10) return;
       nextCart.push({ product, size, color, quantity: 1 });
     }
 
@@ -1242,15 +1242,6 @@ export default function Storefront() {
     return staticPages[currentView] || [];
   };
 
-  const getDropCountdown = (launchDate?: string) => {
-    if (!launchDate) return '';
-    const launch = new Date(`${launchDate}T00:00:00`);
-    const diff = launch.getTime() - Date.now();
-    if (!Number.isFinite(diff) || diff <= 0) return '';
-    const days = Math.ceil(diff / 86_400_000);
-    return days === 1 ? 'Launches tomorrow' : `Launches in ${days} days`;
-  };
-
   const breadcrumbItems = getPageBreadcrumbItems();
 
   return (
@@ -1329,7 +1320,7 @@ export default function Storefront() {
 
         {breadcrumbItems.length > 0 && (
           <nav className="max-w-[1700px] mx-auto px-6 sm:px-14 pt-5 text-left font-sans" aria-label="Breadcrumb">
-            <ol className="flex min-w-0 flex-wrap items-center gap-1.5 text-[8.5px] font-bold uppercase tracking-[0.22em] text-white/35">
+            <ol className="flex min-w-0 flex-wrap items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.22em] text-white/35">
               <li>
                 <a
                   href="/"
@@ -1363,17 +1354,17 @@ export default function Storefront() {
         )}
         
         {loading ? (
-          <div className="h-[75vh] flex flex-col items-center justify-center font-sans text-white/30 text-[10px] uppercase gap-3">
+          <div className="h-[75vh] flex flex-col items-center justify-center font-sans text-white/30 text-[11px] uppercase gap-3">
             <div className="h-6 w-6 border-2 border-white/10 border-t-white rounded-full animate-spin" />
             <span>Loading shop catalog...</span>
           </div>
         ) : currentView === 'checkout' ? (
           !checkoutAuthReady ? (
-            <div className="min-h-[60vh] flex items-center justify-center text-white/40 text-[10px] uppercase tracking-widest">
+            <div className="min-h-[60vh] flex items-center justify-center text-white/40 text-[11px] uppercase tracking-widest">
               Checking account access...
             </div>
           ) : checkoutCustomer ? (
-            <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-white/40 text-[10px] uppercase tracking-widest">Loading secure checkout...</div>}>
+            <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-white/40 text-[11px] uppercase tracking-widest">Loading secure checkout...</div>}>
               <CheckoutPage
                 cart={cart}
                 onBack={() => setView('shop')}
@@ -1387,22 +1378,22 @@ export default function Storefront() {
                   <UserIcon className="h-5 w-5 text-white/70" />
                 </div>
                 <div className="space-y-2">
-                  <span className="text-[9px] uppercase tracking-[0.25em] text-[#d6cbbc] font-bold">Account Required</span>
+                  <span className="text-[10px] uppercase tracking-[0.25em] text-[#d6cbbc] font-bold">Account Required</span>
                   <h1 className="text-2xl uppercase tracking-wider text-white font-display">Create an account before checkout</h1>
-                  <p className="text-[10px] uppercase tracking-wider text-white/45 leading-relaxed">
+                  <p className="text-[11px] uppercase tracking-wider text-white/45 leading-relaxed">
                     Checkout is only available to signed-in customers so your order history, saved address, and confirmation details stay attached to your account.
                   </p>
                 </div>
                 <div className="flex flex-col sm:flex-row gap-3">
                   <button
                     onClick={() => setView('account')}
-                    className="flex-1 bg-white hover:bg-neutral-200 text-black py-3 rounded text-[9.5px] uppercase tracking-[0.2em] font-bold cursor-pointer"
+                    className="flex-1 bg-white hover:bg-neutral-200 text-black py-3 rounded text-[10.5px] uppercase tracking-[0.2em] font-bold cursor-pointer"
                   >
                     Create Account / Sign In
                   </button>
                   <button
                     onClick={() => setView('cart')}
-                    className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 text-white py-3 rounded text-[9.5px] uppercase tracking-[0.2em] font-bold cursor-pointer"
+                    className="flex-1 bg-white/5 hover:bg-white/10 border border-white/10 text-white py-3 rounded text-[10.5px] uppercase tracking-[0.2em] font-bold cursor-pointer"
                   >
                     Return to Cart
                   </button>
@@ -1411,7 +1402,7 @@ export default function Storefront() {
             </div>
           )
         ) : currentView === 'account' ? (
-          <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-white/40 text-[10px] uppercase tracking-widest">Loading account...</div>}>
+          <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-white/40 text-[11px] uppercase tracking-widest">Loading account...</div>}>
             <CustomerAccount />
           </Suspense>
         ) : currentView === 'home' ? (
@@ -1450,7 +1441,7 @@ export default function Storefront() {
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.7, delay: 0.3 }}
-                  className="font-sans text-[10px] md:text-xs text-white/40 max-w-lg mx-auto uppercase tracking-wider leading-relaxed"
+                  className="font-sans text-[11px] md:text-xs text-white/40 max-w-lg mx-auto uppercase tracking-wider leading-relaxed"
                 >
                   Limited-run streetwear built for late nights, heavy rotation, and clean everyday silhouettes. Designed in Alberta for the ones who move after hours.
                 </motion.p>
@@ -1463,14 +1454,14 @@ export default function Storefront() {
                 >
                   <button
                     onClick={() => setView('shop')}
-                    className="w-full sm:w-auto bg-white hover:bg-neutral-200 text-black px-8 py-4 rounded font-sans text-[10px] uppercase tracking-[0.2em] font-bold flex items-center justify-center gap-2 duration-300 cursor-pointer"
+                    className="w-full sm:w-auto bg-white hover:bg-neutral-200 text-black px-8 py-4 rounded font-sans text-[11px] uppercase tracking-[0.2em] font-bold flex items-center justify-center gap-2 duration-300 cursor-pointer"
                   >
                     Shop Now
                     <ArrowRight className="h-3.5 w-3.5" />
                   </button>
                   <button
                     onClick={() => setView('collections')}
-                    className="w-full sm:w-auto bg-transparent hover:bg-white/5 border border-white/20 text-white px-8 py-4 rounded font-sans text-[10px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 duration-300 cursor-pointer"
+                    className="w-full sm:w-auto bg-transparent hover:bg-white/5 border border-white/20 text-white px-8 py-4 rounded font-sans text-[11px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 duration-300 cursor-pointer"
                   >
                     Collections
                   </button>
@@ -1483,50 +1474,94 @@ export default function Storefront() {
                 transition={{ delay: 1 }}
                 className="absolute bottom-8 sm:bottom-12 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2"
               >
-                <span className="font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.3em] text-white/30">Scroll</span>
+                <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.3em] text-white/30">Scroll</span>
                 <ChevronDown className="w-4 h-4 text-white/20 animate-bounce" />
               </motion.div>
             </section>
 
-            {/* FEATURED / NEW ARRIVALS GRID */}
+            {/* FEATURED PRODUCTS RAIL */}
             <section className="max-w-[1500px] mx-auto px-6 sm:px-12 space-y-12">
               <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between border-b border-white/5 pb-4 text-left">
                 <div>
-                  <span className="font-sans text-[8.5px] tracking-[0.25em] text-white/30 uppercase block font-semibold">New Releases</span>
+                  <span className="font-sans text-[9.5px] tracking-[0.25em] text-white/30 uppercase block font-semibold">Featured Edit</span>
                   <h2 className="font-display font-light text-2xl uppercase tracking-wider text-white/95 mt-1">Featured Items</h2>
                 </div>
                 <button
-                  onClick={() => { setView('shop'); setFilterStatus('all'); }}
-                  className="font-sans text-[10px] uppercase tracking-wider text-white/40 hover:text-white flex items-center gap-1.5 transition cursor-pointer mt-2 sm:mt-0"
+                  onClick={() => { setView('shop'); setFilterStatus('featured'); }}
+                  className="font-sans text-[11px] uppercase tracking-wider text-white/40 hover:text-white flex items-center gap-1.5 transition cursor-pointer mt-2 sm:mt-0"
                 >
-                  Shop All Products
+                  Shop Featured
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
 
-              {products.filter(p => p.status === 'active' && (p.isFeatured || p.isNewArrival)).length === 0 ? (
+              {products.filter(p => p.status === 'active' && p.isFeatured).length === 0 ? (
                 <div className="min-h-[180px] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-2">
-                  <p className="text-[10px] uppercase text-white/30 tracking-widest font-sans">No products available yet.</p>
+                  <p className="text-[11px] uppercase text-white/30 tracking-widest font-sans">No featured products available yet.</p>
                 </div>
               ) : (
-                <div id="featured-items-grid" className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-8 xl:gap-x-10 gap-y-10 sm:gap-y-16">
+                <div id="featured-items-grid" className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:gap-6">
                   {products
-                    .filter(p => p.status === 'active' && (p.isFeatured || p.isNewArrival))
-                    .slice(0, 3)
+                    .filter(p => p.status === 'active' && p.isFeatured)
                     .map(product => (
-                      <ProductCard
-                        key={product.id}
-                        product={product}
-                        onClick={() => {
-                          openProduct(product);
-                          navigateTo(`/product/${product.slug || product.id}`);
-                        }}
-                        isWishlisted={!!product.id && wishlistIds.includes(product.id)}
-                        isRecentlyViewed={isRecentlyViewedProduct(product.id)}
-                        onToggleWishlist={toggleWishlist}
-                        onQuickAdd={quickAddProduct}
-                        onQuickView={(product) => openQuickView(product, 'view')}
-                      />
+                      <div key={product.id} className="w-[72vw] max-w-[290px] shrink-0 snap-start sm:w-[38vw] lg:w-[calc((100%_-_6rem)/5)] lg:max-w-none">
+                        <ProductCard
+                          product={product}
+                          onClick={() => {
+                            openProduct(product);
+                            navigateTo(`/product/${product.slug || product.id}`);
+                          }}
+                          isWishlisted={!!product.id && wishlistIds.includes(product.id)}
+                          isRecentlyViewed={isRecentlyViewedProduct(product.id)}
+                          onToggleWishlist={toggleWishlist}
+                          onQuickAdd={quickAddProduct}
+                          onQuickView={(product) => openQuickView(product, 'view')}
+                        />
+                      </div>
+                    ))}
+                </div>
+              )}
+            </section>
+
+            {/* NEW RELEASES PRODUCTS RAIL */}
+            <section className="max-w-[1500px] mx-auto px-6 sm:px-12 space-y-12">
+              <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between border-b border-white/5 pb-4 text-left">
+                <div>
+                  <span className="font-sans text-[9.5px] tracking-[0.25em] text-white/30 uppercase block font-semibold">Latest Arrivals</span>
+                  <h2 className="font-display font-light text-2xl uppercase tracking-wider text-white/95 mt-1">New Releases</h2>
+                </div>
+                <button
+                  onClick={() => { setView('shop'); setFilterStatus('new'); }}
+                  className="font-sans text-[11px] uppercase tracking-wider text-white/40 hover:text-white flex items-center gap-1.5 transition cursor-pointer mt-2 sm:mt-0"
+                >
+                  Shop New Releases
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+
+              {products.filter(p => p.status === 'active' && p.isNewArrival).length === 0 ? (
+                <div className="min-h-[180px] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-2">
+                  <p className="text-[11px] uppercase text-white/30 tracking-widest font-sans">No new releases available yet.</p>
+                </div>
+              ) : (
+                <div id="new-releases-grid" className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:gap-6">
+                  {products
+                    .filter(p => p.status === 'active' && p.isNewArrival)
+                    .map(product => (
+                      <div key={product.id} className="w-[72vw] max-w-[290px] shrink-0 snap-start sm:w-[38vw] lg:w-[calc((100%_-_6rem)/5)] lg:max-w-none">
+                        <ProductCard
+                          product={product}
+                          onClick={() => {
+                            openProduct(product);
+                            navigateTo(`/product/${product.slug || product.id}`);
+                          }}
+                          isWishlisted={!!product.id && wishlistIds.includes(product.id)}
+                          isRecentlyViewed={isRecentlyViewedProduct(product.id)}
+                          onToggleWishlist={toggleWishlist}
+                          onQuickAdd={quickAddProduct}
+                          onQuickView={(product) => openQuickView(product, 'view')}
+                        />
+                      </div>
                     ))}
                 </div>
               )}
@@ -1535,7 +1570,7 @@ export default function Storefront() {
             {/* EXPLORE CATEGORIES SECTIONS */}
             <section className="max-w-[1500px] mx-auto px-6 sm:px-12 space-y-12">
               <div className="border-b border-white/5 pb-4 text-left">
-                <span className="font-sans text-[9px] tracking-[0.25em] text-white/30 uppercase block">Shop By Category</span>
+                <span className="font-sans text-[10px] tracking-[0.25em] text-white/30 uppercase block">Shop By Category</span>
                 <h2 className="font-display font-light text-2xl uppercase tracking-wider text-white/95 mt-1">Categories</h2>
               </div>
 
@@ -1561,9 +1596,9 @@ export default function Storefront() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent" />
                     
                     <div className="absolute inset-0 p-6 flex flex-col justify-end">
-                      <span className="font-sans text-[8px] text-white/40 uppercase tracking-widest block mb-1">Shop 0{idx + 1}</span>
+                      <span className="font-sans text-[9px] text-white/40 uppercase tracking-widest block mb-1">Shop 0{idx + 1}</span>
                       <h3 className="font-display text-base font-light tracking-wide uppercase text-white/95 group-hover:underline">{cat.name}</h3>
-                      <p className="font-sans text-[9px] text-white/30 mt-1 uppercase tracking-wider group-hover:text-white/60 transition duration-150 line-clamp-1">{cat.description}</p>
+                      <p className="font-sans text-[10px] text-white/30 mt-1 uppercase tracking-wider group-hover:text-white/60 transition duration-150 line-clamp-1">{cat.description}</p>
                     </div>
                   </div>
                 ))}
@@ -1572,12 +1607,12 @@ export default function Storefront() {
 
             {/* BRAND STORY SEC STATEMENT */}
             <section className="max-w-5xl mx-auto px-6 text-center py-12 space-y-6">
-              <span className="font-sans text-[9px] tracking-[0.3em] text-white/30 uppercase block">OUR STORY</span>
+              <span className="font-sans text-[10px] tracking-[0.3em] text-white/30 uppercase block">OUR STORY</span>
               <p className="font-sans font-extralight text-xl sm:text-2xl lg:text-3xl uppercase tracking-wider leading-relaxed text-[#eae5db]/90">
                 "Rooted in Alberta, NOX Afterhours crafts timeless, heavier-weight wardrobe essentials for the late-night rhythm, clean silhouettes, purpose-built materials, and small-batch drops made with care."
               </p>
               <div className="h-px w-20 bg-white/20 mx-auto" />
-              <span className="font-sans text-[8.5px] tracking-widest text-white/20 uppercase block">Designed in Alberta. Released in small runs.</span>
+              <span className="font-sans text-[9.5px] tracking-widest text-white/20 uppercase block">Designed in Alberta. Released in small runs.</span>
             </section>
 
 
@@ -1587,9 +1622,9 @@ export default function Storefront() {
               <div className="bg-[#090909] border border-white/5 p-8 sm:p-12 rounded relative overflow-hidden backdrop-blur-md text-center space-y-6">
                 <div className="absolute -top-12 -right-12 w-32 h-32 bg-zinc-900/40 rounded-full blur-3xl pointer-events-none" />
                 
-                <span className="font-sans text-[9px] tracking-[0.3em] text-[#d6cbbc] uppercase">JOIN OUR NEWSLETTER</span>
+                <span className="font-sans text-[10px] tracking-[0.3em] text-[#d6cbbc] uppercase">JOIN OUR NEWSLETTER</span>
                 <h3 className="font-display font-light text-2xl uppercase tracking-wider text-white">GET COLLECTION UPDATES</h3>
-                <p className="font-sans text-[10px] text-white/40 max-w-md mx-auto leading-relaxed uppercase">
+                <p className="font-sans text-[11px] text-white/40 max-w-md mx-auto leading-relaxed uppercase">
                   Join for drop notes, restock updates, and early looks at pieces before they hit the shop.
                 </p>
 
@@ -1599,22 +1634,22 @@ export default function Storefront() {
                     value={newsletterEmail}
                     onChange={(e) => setNewsletterEmail(e.target.value)}
                     placeholder="Email address"
-                    className="flex-1 bg-black/60 border border-white/10 rounded px-4 py-3.5 font-sans text-[10px] tracking-widest uppercase focus:outline-none focus:border-white/30 text-white text-center sm:text-left"
+                    className="flex-1 bg-black/60 border border-white/10 rounded px-4 py-3.5 font-sans text-[11px] tracking-widest uppercase focus:outline-none focus:border-white/30 text-white text-center sm:text-left"
                   />
                   <button
                     onClick={handleNewsletterSubmit}
                     disabled={newsletterStatus.type === 'loading'}
-                    className="bg-white hover:bg-neutral-200 disabled:bg-white/50 text-black px-6 py-3.5 rounded font-sans text-[10px] uppercase tracking-[0.2em] font-bold duration-300 cursor-pointer text-center"
+                    className="bg-white hover:bg-neutral-200 disabled:bg-white/50 text-black px-6 py-3.5 rounded font-sans text-[11px] uppercase tracking-[0.2em] font-bold duration-300 cursor-pointer text-center"
                   >
                     {newsletterStatus.type === 'loading' ? 'SUBSCRIBING...' : 'SUBSCRIBE'}
                   </button>
                 </div>
                 {newsletterStatus.message && (
-                  <div className={`text-[10px] uppercase tracking-widest mt-4 ${newsletterStatus.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
+                  <div className={`text-[11px] uppercase tracking-widest mt-4 ${newsletterStatus.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
                     {newsletterStatus.message}
                   </div>
                 )}
-                <span className="block text-[8px] text-white/20 uppercase tracking-widest leading-none mt-2">Low-volume updates only. No spam.</span>
+                <span className="block text-[9px] text-white/20 uppercase tracking-widest leading-none mt-2">Low-volume updates only. No spam.</span>
               </div>
             </section>
 
@@ -1633,10 +1668,10 @@ export default function Storefront() {
               if (!productToRender) {
                 return (
                   <div className="min-h-[40vh] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-4">
-                    <p className="text-[11px] uppercase tracking-widest text-white/40">Product not found.</p>
+                    <p className="text-[12px] uppercase tracking-widest text-white/40">Product not found.</p>
                     <button 
                       onClick={() => setView('shop')}
-                      className="px-6 py-3 bg-white text-black text-[10px] uppercase tracking-widest font-bold font-sans rounded duration-150 cursor-pointer hover:bg-zinc-200"
+                      className="px-6 py-3 bg-white text-black text-[11px] uppercase tracking-widest font-bold font-sans rounded duration-150 cursor-pointer hover:bg-zinc-200"
                     >
                       Return to Shop
                     </button>
@@ -1730,7 +1765,7 @@ export default function Storefront() {
                     <div className="flex gap-4">
                       <button 
                         onClick={() => setView('shop')}
-                        className="text-[10px] uppercase text-white/40 hover:text-white transition duration-150 cursor-pointer"
+                        className="text-[11px] uppercase text-white/40 hover:text-white transition duration-150 cursor-pointer"
                       >
                         ← Back to Apparel Catalog
                       </button>
@@ -1740,10 +1775,10 @@ export default function Storefront() {
                   {/* Specific details panel */}
                   <div className="flex flex-col justify-start space-y-6 text-left">
                     <div className="border-b border-white/5 pb-5 space-y-2">
-                      <span className="text-[9px] font-sans tracking-[0.25em] text-[#d6cbbc] uppercase">{productToRender.categoryName || 'GENERAL APPAREL'}</span>
+                      <span className="text-[10px] font-sans tracking-[0.25em] text-[#d6cbbc] uppercase">{productToRender.categoryName || 'GENERAL APPAREL'}</span>
                       <h1 className="font-display font-light text-4xl sm:text-5xl tracking-normal uppercase text-white leading-tight font-sans">{productToRender.name}</h1>
                       {productToRender.dropName && (
-                      <span className="text-[9.5px] uppercase tracking-wider text-white/30 block">From the {productToRender.dropName} drop</span>
+                      <span className="text-[10.5px] uppercase tracking-wider text-white/30 block">From the {productToRender.dropName} drop</span>
                       )}
                     </div>
 
@@ -1766,13 +1801,13 @@ export default function Storefront() {
 
                     {sizeOptions.length > 0 && (
                       <div className="space-y-2.5 border-t border-white/5 pt-4">
-                        <span className="text-[10px] uppercase tracking-widest text-[#d6cbbc] font-bold block">Size</span>
+                        <span className="text-[11px] uppercase tracking-widest text-[#d6cbbc] font-bold block">Size</span>
                         <div className="flex flex-wrap gap-2">
                           {sizeOptions.map(sz => (
                             <button
                               key={sz}
                               onClick={() => setChosenSize(sz)}
-                              className={`px-5 py-3 border text-[10px] tracking-widest uppercase font-bold duration-150 cursor-pointer ${
+                              className={`px-5 py-3 border text-[11px] tracking-widest uppercase font-bold duration-150 cursor-pointer ${
                                 chosenSize === sz 
                                   ? 'bg-white border-white text-black' 
                                   : 'bg-transparent border-white/10 text-white hover:border-white/30'
@@ -1787,13 +1822,13 @@ export default function Storefront() {
 
                     {colorOptions.length > 0 && (
                       <div className="space-y-2.5 border-t border-white/5 pt-4">
-                        <span className="text-[10px] uppercase tracking-widest text-[#d6cbbc] font-bold block">Color</span>
+                        <span className="text-[11px] uppercase tracking-widest text-[#d6cbbc] font-bold block">Color</span>
                         <div className="flex flex-wrap gap-2">
                           {colorOptions.map(col => (
                             <button
                               key={col}
                               onClick={() => setChosenColor(col)}
-                              className={`px-5 py-3 border text-[10px] uppercase tracking-wider font-semibold duration-150 cursor-pointer ${
+                              className={`px-5 py-3 border text-[11px] uppercase tracking-wider font-semibold duration-150 cursor-pointer ${
                                 chosenColor === col 
                                   ? 'bg-white border-white text-black' 
                                   : 'bg-transparent border-white/10 text-white/75 hover:border-white/30'
@@ -1806,7 +1841,7 @@ export default function Storefront() {
                       </div>
                     )}
 
-                    <div className="text-[8.5px] font-sans tracking-widest text-white/30 uppercase mt-2 space-y-1">
+                    <div className="text-[9.5px] font-sans tracking-widest text-white/30 uppercase mt-2 space-y-1">
                       <div>Availability: {isPreorder ? 'PREORDER AVAILABLE' : (productToRender.isOutOfStock || totalStock <= 0) ? 'OUT OF STOCK' : selectedStock > 0 ? 'IN STOCK' : 'SELECTED VARIANT SOLD OUT'}</div>
                       {isLowStock(productToRender) && !isPreorder && (
                         <div className="text-[#d6cbbc]">Only {selectedStock} left in this size/color.</div>
@@ -1824,7 +1859,7 @@ export default function Storefront() {
                           addToCart(productToRender, chosenSize || 'OS', chosenColor || 'Default');
                           setCartOpen(true);
                         }}
-                        className="w-full bg-white hover:bg-neutral-200 text-black font-sans text-[9.5px] uppercase font-bold tracking-[0.2em] py-4 rounded duration-150 cursor-pointer disabled:bg-white/10 disabled:text-white/20 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                        className="w-full bg-white hover:bg-neutral-200 text-black font-sans text-[10.5px] uppercase font-bold tracking-[0.2em] py-4 rounded duration-150 cursor-pointer disabled:bg-white/10 disabled:text-white/20 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                       >
                         <ShoppingBag className="h-3.5 w-3.5" />
                         {isPreorder ? 'PREORDER ITEM' : (productToRender.isOutOfStock || totalStock <= 0) ? 'OUT OF STOCK' : selectedStock <= 0 ? 'VARIANT SOLD OUT' : 'ADD TO CART'}
@@ -1843,12 +1878,12 @@ export default function Storefront() {
                       </button>
                     </div>
                     {!canAddProductToCart && !isPreorder && !(productToRender.isOutOfStock || totalStock <= 0) && (
-                      <p className="text-[10px] uppercase tracking-widest text-white/35">
+                      <p className="text-[11px] uppercase tracking-widest text-white/35">
                         Choose your size and color before adding this piece to your cart.
                       </p>
                     )}
                     {isPreorder && (
-                      <p className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-3 text-[9px] uppercase tracking-wider leading-relaxed text-[#d6cbbc]/80">
+                      <p className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-3 text-[10px] uppercase tracking-wider leading-relaxed text-[#d6cbbc]/80">
                         This item is available for preorder. We'll email you when it's back in stock and being delivered.
                       </p>
                     )}
@@ -1856,7 +1891,7 @@ export default function Storefront() {
                       <button
                         type="button"
                         onClick={() => requestVariantRestock(productToRender, chosenSize, chosenColor)}
-                        className="w-full bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded py-3 text-[9.5px] uppercase tracking-[0.18em] font-bold"
+                        className="w-full bg-white/5 hover:bg-white/10 text-white border border-white/10 rounded py-3 text-[10.5px] uppercase tracking-[0.18em] font-bold"
                       >
                         Notify me when this size/color restocks
                       </button>
@@ -1864,18 +1899,18 @@ export default function Storefront() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-4 shadow-[0_0_24px_rgba(214,203,188,0.05)]">
                         <ShieldCheck className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                        <span className="block text-[9px] uppercase tracking-widest text-white font-bold">Secure Stripe Payment</span>
-                        <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">Encrypted checkout</span>
+                        <span className="block text-[10px] uppercase tracking-widest text-white font-bold">Secure Stripe Payment</span>
+                        <span className="block text-[9px] uppercase tracking-wider text-white/45 mt-1">Encrypted checkout</span>
                       </div>
                       <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-4 shadow-[0_0_24px_rgba(214,203,188,0.05)]">
                         <Truck className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                        <span className="block text-[9px] uppercase tracking-widest text-white font-bold">$15 + $5 Duplicates</span>
-                        <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">{SHIPPING_RATE_LABEL}</span>
+                        <span className="block text-[10px] uppercase tracking-widest text-white font-bold">$15 + $5 Duplicates</span>
+                        <span className="block text-[9px] uppercase tracking-wider text-white/45 mt-1">{SHIPPING_RATE_LABEL}</span>
                       </div>
                       <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-4 shadow-[0_0_24px_rgba(214,203,188,0.05)]">
                         <Clock3 className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                        <span className="block text-[9px] uppercase tracking-widest text-white font-bold">Business-Day Timing</span>
-                        <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">3-5 processing + 7-14 shipping. Weekends and holidays excluded.</span>
+                        <span className="block text-[10px] uppercase tracking-widest text-white font-bold">Business-Day Timing</span>
+                        <span className="block text-[9px] uppercase tracking-wider text-white/45 mt-1">3-5 processing + 7-14 shipping. Weekends and holidays excluded.</span>
                       </div>
                     </div>
                     {productToRender.description && (
@@ -1887,13 +1922,13 @@ export default function Storefront() {
                     )}
                   </div>
                 </div>
-                <Suspense fallback={<div className="text-[10px] uppercase tracking-widest text-white/30">Loading reviews...</div>}>
+                <Suspense fallback={<div className="text-[11px] uppercase tracking-widest text-white/30">Loading reviews...</div>}>
                   <ProductReviews productId={productToRender.id} productToRender={productToRender} />
                 </Suspense>
                 {completeTheFitProducts.length > 0 && (
                   <section className="mt-14 border-t border-white/5 pt-8 space-y-6 text-left">
                     <div>
-                      <span className="text-[8.5px] uppercase tracking-[0.25em] text-white/30 font-semibold">Recommended Products</span>
+                      <span className="text-[9.5px] uppercase tracking-[0.25em] text-white/30 font-semibold">Recommended Products</span>
                       <h2 className="font-display font-light text-xl uppercase tracking-wider text-white/95 mt-1">Complete The Fit</h2>
                     </div>
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">
@@ -1918,7 +1953,7 @@ export default function Storefront() {
                 <nav className="mt-14 border-t border-white/5 pt-8 text-left" aria-label="Related NOX Afterhours pages">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-xs uppercase tracking-wider">
                     <div className="space-y-3">
-                      <h2 className="text-[9px] tracking-[0.3em] text-white/35 font-bold">Keep Shopping</h2>
+                      <h2 className="text-[10px] tracking-[0.3em] text-white/35 font-bold">Keep Shopping</h2>
                       <a href="/shop" onClick={(e) => { e.preventDefault(); setView('shop'); }} className="block text-white/65 hover:text-white">All Clothing</a>
                       {productToRender.categoryName && (
                         <a
@@ -1940,7 +1975,7 @@ export default function Storefront() {
                       )}
                     </div>
                     <div className="space-y-3">
-                      <h2 className="text-[9px] tracking-[0.3em] text-white/35 font-bold">Categories</h2>
+                      <h2 className="text-[10px] tracking-[0.3em] text-white/35 font-bold">Categories</h2>
                       {activeCategories.slice(0, 6).map(cat => (
                         <a key={cat.id} href={`/category/${cat.slug}`} onClick={(e) => { e.preventDefault(); setView(`category-${cat.slug}`); }} className="block text-white/65 hover:text-white">
                           {cat.name}
@@ -1948,7 +1983,7 @@ export default function Storefront() {
                       ))}
                     </div>
                     <div className="space-y-3">
-                      <h2 className="text-[9px] tracking-[0.3em] text-white/35 font-bold">Complete The Fit</h2>
+                      <h2 className="text-[10px] tracking-[0.3em] text-white/35 font-bold">Complete The Fit</h2>
                       {completeTheFitProducts
                         .map(product => (
                           <a key={product.id} href={`/product/${product.slug || product.id}`} onClick={(e) => { e.preventDefault(); openProduct(product); navigateTo(`/product/${product.slug || product.id}`); }} className="block text-white/65 hover:text-white">
@@ -1966,19 +2001,19 @@ export default function Storefront() {
           <div className="max-w-[1500px] mx-auto px-6 sm:px-12 py-24 text-left font-sans">
             <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between">
               <div>
-                <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Pieces you're thinking about</span>
+                <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Pieces you're thinking about</span>
                 <h1 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">Wishlist</h1>
               </div>
-              <span className="text-[9px] text-[#d6cbbc] uppercase tracking-wider">{wishlistProducts.length} ITEMS</span>
+              <span className="text-[10px] text-[#d6cbbc] uppercase tracking-wider">{wishlistProducts.length} ITEMS</span>
             </div>
 
             {wishlistProducts.length === 0 ? (
               <div className="min-h-[300px] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-4">
                 <Heart className="h-8 w-8 text-white/20 stroke-[1]" />
-                <p className="text-[10px] uppercase text-white/30 tracking-widest">Your wishlist is empty.</p>
+                <p className="text-[11px] uppercase text-white/30 tracking-widest">Your wishlist is empty.</p>
                 <button
                   onClick={() => setView('shop')}
-                  className="px-6 py-3 bg-white text-black text-[9.5px] font-bold uppercase tracking-widest rounded transition duration-200 cursor-pointer hover:bg-neutral-200"
+                  className="px-6 py-3 bg-white text-black text-[10.5px] font-bold uppercase tracking-widest rounded transition duration-200 cursor-pointer hover:bg-neutral-200"
                 >
                   Explore Apparel
                 </button>
@@ -2008,19 +2043,19 @@ export default function Storefront() {
           <div className="max-w-5xl mx-auto px-6 sm:px-10 py-20 text-left font-sans">
             <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between font-sans">
               <div>
-                <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Review before checkout</span>
+                <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Review before checkout</span>
                 <h1 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">YOUR CART</h1>
               </div>
-              <span className="text-[9px] text-[#d6cbbc] uppercase tracking-wider">{cart.length} ITEMS</span>
+              <span className="text-[10px] text-[#d6cbbc] uppercase tracking-wider">{cart.length} ITEMS</span>
             </div>
 
             {cart.length === 0 ? (
               <div className="min-h-[300px] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-4">
                 <ShoppingBag className="h-8 w-8 text-white/20 stroke-[1]" />
-                <p className="text-[10px] uppercase text-white/30 tracking-widest font-sans">Your shopping cart is empty.</p>
+                <p className="text-[11px] uppercase text-white/30 tracking-widest font-sans">Your shopping cart is empty.</p>
                 <button 
                   onClick={() => setView('shop')}
-                  className="px-6 py-3 bg-white text-black text-[9.5px] font-bold uppercase tracking-widest rounded transition duration-200 cursor-pointer hover:bg-neutral-200"
+                  className="px-6 py-3 bg-white text-black text-[10.5px] font-bold uppercase tracking-widest rounded transition duration-200 cursor-pointer hover:bg-neutral-200"
                 >
                   Explore Apparel
                 </button>
@@ -2030,11 +2065,11 @@ export default function Storefront() {
                 <div className="lg:col-span-2 space-y-6">
                   {cart.map((item, idx) => {
                     const isPreorder = isPreorderProduct(item.product);
-                    const maxQuantity = Math.min(isPreorder ? 5 : item.product.inventory ?? 99, 5);
+                    const maxQuantity = Math.min(isPreorder ? 10 : item.product.inventory ?? 99, 10);
                     const productQtyWithoutLine = cart.reduce((total, cartItem, index) => (
                       index === idx || cartItem.product.id !== item.product.id ? total : total + Number(cartItem.quantity || 0)
                     ), 0);
-                    const canIncreaseQuantity = item.quantity < maxQuantity && productQtyWithoutLine + item.quantity < 5;
+                    const canIncreaseQuantity = item.quantity < maxQuantity && productQtyWithoutLine + item.quantity < 10;
 
                     return (
                     <div 
@@ -2057,21 +2092,21 @@ export default function Storefront() {
                         <button
                           type="button"
                           onClick={() => openProductForSelection(item.product)}
-                          className="block max-w-full text-left text-[10px] font-bold text-white uppercase break-words hover:text-[#d6cbbc] transition cursor-pointer"
+                          className="block max-w-full text-left text-[11px] font-bold text-white uppercase break-words hover:text-[#d6cbbc] transition cursor-pointer"
                         >
                           {item.product.name}
                         </button>
-                        <div className="flex flex-wrap items-center gap-2.5 text-[8.5px] text-white/40 uppercase font-medium">
+                        <div className="flex flex-wrap items-center gap-2.5 text-[9.5px] text-white/40 uppercase font-medium">
                           <span>Size: <span className="text-white">{item.size}</span></span>
                           <span>•</span>
                           <span>Color: <span className="text-white">{item.color}</span></span>
                         </div>
                         {isPreorder && (
-                          <span className="inline-flex rounded border border-[#d6cbbc]/30 bg-[#d6cbbc]/10 px-2 py-1 text-[7.5px] font-bold uppercase tracking-widest text-[#d6cbbc]">
+                          <span className="inline-flex rounded border border-[#d6cbbc]/30 bg-[#d6cbbc]/10 px-2 py-1 text-[8.5px] font-bold uppercase tracking-widest text-[#d6cbbc]">
                             Preorder
                           </span>
                         )}
-                        <div className="text-[9px] font-semibold text-white/85 pt-1">
+                        <div className="text-[10px] font-semibold text-white/85 pt-1">
                           {formatCurrency(((item.product.salePrice > 0 && item.product.salePrice < item.product.price) ? item.product.salePrice : item.product.price), { showCadNote: true })}
                         </div>
                       </div>
@@ -2103,7 +2138,7 @@ export default function Storefront() {
                           >
                             <Minus className="h-2.5 w-2.5" />
                           </button>
-                          <span className="text-[9.5px] font-semibold text-white px-1.5">{item.quantity}</span>
+                          <span className="text-[10.5px] font-semibold text-white px-1.5">{item.quantity}</span>
                           <button 
                             onClick={() => {
                               if (!canIncreaseQuantity) return;
@@ -2125,9 +2160,9 @@ export default function Storefront() {
                 </div>
 
                 <div className="bg-[#070707]/90 border border-white/5 rounded-md p-6 h-fit space-y-6">
-                  <h3 className="text-[10px] font-bold text-white uppercase tracking-widest border-b border-white/5 pb-2">Order Summary</h3>
+                  <h3 className="text-[11px] font-bold text-white uppercase tracking-widest border-b border-white/5 pb-2">Order Summary</h3>
                   
-                  <div className="space-y-3 text-[9.5px] uppercase tracking-wider text-white/40">
+                  <div className="space-y-3 text-[10.5px] uppercase tracking-wider text-white/40">
                     <div className="flex flex-wrap justify-between gap-2 font-sans">
                       <span>Subtotal</span>
                       <span className="text-white font-semibold">{formatCurrency(cartSubtotal, { showCadNote: true })}</span>
@@ -2136,20 +2171,20 @@ export default function Storefront() {
                       <span>Shipping</span>
                       <span className="text-white font-semibold">{formatCurrency(cartShippingTotal, { showCadNote: true })}</span>
                     </div>
-                    <p className="text-[8px] leading-relaxed text-white/25 normal-case">
+                    <p className="text-[9px] leading-relaxed text-white/25 normal-case">
                       Shipping is $15 CAD per product, plus $5 CAD for each duplicate item.
                     </p>
-                    <div className="flex flex-wrap justify-between gap-2 border-t border-white/5 pt-3 text-white font-bold text-[10.5px]">
+                    <div className="flex flex-wrap justify-between gap-2 border-t border-white/5 pt-3 text-white font-bold text-[11.5px]">
                       <span>TOTAL DUE</span>
                       <span>{formatCurrency(cartSubtotal + cartShippingTotal, { showCadNote: true })}</span>
                     </div>
                     {currency !== 'CAD' && (
-                      <p className="text-[8px] leading-relaxed text-white/25 normal-case">
+                      <p className="text-[9px] leading-relaxed text-white/25 normal-case">
                         Display prices are estimates. Checkout is charged in CAD.
                       </p>
                     )}
                     {cart.some(item => isPreorderProduct(item.product)) && (
-                      <p className="text-[8px] leading-relaxed text-[#d6cbbc]/75 normal-case">
+                      <p className="text-[9px] leading-relaxed text-[#d6cbbc]/75 normal-case">
                         Some items are preorder. We'll email you when they're back in stock and being delivered.
                       </p>
                     )}
@@ -2157,7 +2192,7 @@ export default function Storefront() {
 
                   <button
                     onClick={requestCheckout}
-                    className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-sans text-[9.5px] uppercase font-bold tracking-[0.2em] transition cursor-pointer text-center block"
+                    className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded font-sans text-[10.5px] uppercase font-bold tracking-[0.2em] transition cursor-pointer text-center block"
                   >
                     PROCEED TO SECURE CHECKOUT
                   </button>
@@ -2167,12 +2202,12 @@ export default function Storefront() {
                   <div className="lg:col-span-3 border-t border-white/5 pt-8 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
                       <div>
-                        <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Wishlist</span>
+                        <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Wishlist</span>
                         <h2 className="font-display font-light text-lg uppercase tracking-widest text-white/90 mt-1">Saved Items</h2>
                       </div>
                       <button
                         onClick={() => setView('wishlist')}
-                        className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc] hover:text-white underline cursor-pointer"
+                        className="text-[9.5px] uppercase tracking-widest text-[#d6cbbc] hover:text-white underline cursor-pointer"
                       >
                         View Wishlist
                       </button>
@@ -2185,13 +2220,13 @@ export default function Storefront() {
                             <img src={product.images?.[0]} alt={product.name} className="h-full w-full object-contain p-1" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <span className="block text-[9px] uppercase text-white/80 break-words font-bold">{product.name}</span>
-                            <span className="block text-[8px] text-white/35 mt-0.5">{formatCurrency(product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price, { showCadNote: true })}</span>
+                            <span className="block text-[10px] uppercase text-white/80 break-words font-bold">{product.name}</span>
+                            <span className="block text-[9px] text-white/35 mt-0.5">{formatCurrency(product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price, { showCadNote: true })}</span>
                             <button
                               type="button"
                               disabled={!isPreorderProduct(product) && (product.isOutOfStock || getTotalStock(product) <= 0)}
                         onClick={() => openProductForSelection(product)}
-                        className="mt-2 text-[8px] uppercase tracking-widest text-white hover:text-[#d6cbbc] disabled:text-white/20 cursor-pointer disabled:cursor-not-allowed bg-transparent border-0 p-0"
+                        className="mt-2 text-[9px] uppercase tracking-widest text-white hover:text-[#d6cbbc] disabled:text-white/20 cursor-pointer disabled:cursor-not-allowed bg-transparent border-0 p-0"
                       >
                         Select options
                       </button>
@@ -2210,7 +2245,7 @@ export default function Storefront() {
             {verifyingSession ? (
               <div className="space-y-4 py-12">
                 <div className="h-8 w-8 border-2 border-white/10 border-t-white rounded-full animate-spin mx-auto" />
-                <p className="text-[10px] uppercase text-white/45 tracking-[0.2em]">Verifying payment session...</p>
+                <p className="text-[11px] uppercase text-white/45 tracking-[0.2em]">Verifying payment session...</p>
               </div>
             ) : verificationError ? (
               <div className="space-y-6 py-12">
@@ -2218,16 +2253,16 @@ export default function Storefront() {
                   <AlertCircle className="h-8 w-8 stroke-[1.5]" />
                 </div>
                 <div className="space-y-2">
-                  <span className="text-[9px] tracking-[0.25em] text-red-400 uppercase block font-bold">Verification Error</span>
+                  <span className="text-[10px] tracking-[0.25em] text-red-400 uppercase block font-bold">Verification Error</span>
                   <h1 className="font-display font-light text-2xl uppercase tracking-wider text-white mt-1">Payment Unverified</h1>
-                  <p className="text-[10px] uppercase text-white/40 tracking-widest max-w-sm mx-auto mt-2">
+                  <p className="text-[11px] uppercase text-white/40 tracking-widest max-w-sm mx-auto mt-2">
                     {verificationError}
                   </p>
                 </div>
                 <div>
                   <button
                     onClick={() => setView('shop')}
-                    className="bg-white hover:bg-neutral-200 text-black px-6 py-3 rounded font-sans text-[9.5px] uppercase tracking-[0.2em] font-bold transition cursor-pointer"
+                    className="bg-white hover:bg-neutral-200 text-black px-6 py-3 rounded font-sans text-[10.5px] uppercase tracking-[0.2em] font-bold transition cursor-pointer"
                   >
                     Return to Shop
                   </button>
@@ -2239,16 +2274,16 @@ export default function Storefront() {
                   <ShoppingBag className="h-8 w-8 stroke-[1.5]" />
                 </div>
                 <div className="space-y-2">
-                  <span className="text-[9px] tracking-[0.25em] text-white/35 uppercase block font-bold">No recent order</span>
+                  <span className="text-[10px] tracking-[0.25em] text-white/35 uppercase block font-bold">No recent order</span>
                   <h1 className="font-display font-light text-2xl uppercase tracking-wider text-white mt-1">Order confirmation expired</h1>
-                  <p className="text-[10px] uppercase text-white/40 tracking-widest max-w-sm mx-auto mt-2">
+                  <p className="text-[11px] uppercase text-white/40 tracking-widest max-w-sm mx-auto mt-2">
                     This page only appears right after a successful checkout.
                   </p>
                 </div>
                 <div>
                   <button
                     onClick={() => setView('shop')}
-                    className="bg-white hover:bg-neutral-200 text-black px-6 py-3 rounded font-sans text-[9.5px] uppercase tracking-[0.2em] font-bold transition cursor-pointer"
+                    className="bg-white hover:bg-neutral-200 text-black px-6 py-3 rounded font-sans text-[10.5px] uppercase tracking-[0.2em] font-bold transition cursor-pointer"
                   >
                     Return to Shop
                   </button>
@@ -2260,13 +2295,13 @@ export default function Storefront() {
                   <Check className="h-8 w-8 stroke-[1.5]" />
                 </div>
                 <div className="space-y-3">
-                  <span className="text-[9px] tracking-[0.25em] text-emerald-400 uppercase block font-bold">Thanks for shopping NOX. Afterhours</span>
+                  <span className="text-[10px] tracking-[0.25em] text-emerald-400 uppercase block font-bold">Thanks for shopping NOX. Afterhours</span>
                   <h1 className="font-display font-light text-3xl uppercase tracking-wider text-white mt-1">ORDER CONFIRMED</h1>
-                  <p className="text-[10px] uppercase text-white/40 tracking-widest font-sans">
+                  <p className="text-[11px] uppercase text-white/40 tracking-widest font-sans">
                     ORDER ID: {stripeSuccessOrderNum}
                   </p>
                 </div>
-                <div className="bg-[#090909] border border-white/5 p-6 rounded text-left space-y-4 text-[10px] uppercase tracking-wider text-white/50">
+                <div className="bg-[#090909] border border-white/5 p-6 rounded text-left space-y-4 text-[11px] uppercase tracking-wider text-white/50">
                   <p className="text-white font-bold text-center">What Happens Next</p>
                   <div className="border-t border-white/5 pt-3 space-y-2.5">
                     <p>A confirmation email has been sent to your email address.</p>
@@ -2277,7 +2312,7 @@ export default function Storefront() {
                 <div>
                   <button
                     onClick={() => setView('home')}
-                    className="w-full bg-white hover:bg-neutral-200 text-black py-4 rounded font-sans text-[9.5px] uppercase tracking-[0.2em] font-bold transition cursor-pointer border-0"
+                    className="w-full bg-white hover:bg-neutral-200 text-black py-4 rounded font-sans text-[10.5px] uppercase tracking-[0.2em] font-bold transition cursor-pointer border-0"
                   >
                     Return to Shop
                   </button>
@@ -2290,7 +2325,7 @@ export default function Storefront() {
           <div className="max-w-7xl mx-auto px-6 py-12 text-left font-sans animate-fade-in">
             {/* Header section with brand watermark */}
             <div className="border-b border-white/5 pb-6 mb-10">
-              <span className="text-[9px] tracking-[0.25em] text-[#d6cbbc]/60 uppercase block font-mono font-semibold">NOX AFTERHOURS CUSTOMER CARE</span>
+              <span className="text-[10px] tracking-[0.25em] text-[#d6cbbc]/60 uppercase block font-mono font-semibold">NOX AFTERHOURS CUSTOMER CARE</span>
               <h1 className="font-display font-light text-3xl uppercase tracking-wider text-white mt-1">
                 {currentView === 'shipping-policy' ? 'SHIPPING POLICY' :
                  currentView === 'refund-policy' ? 'REFUND POLICY' :
@@ -2298,7 +2333,7 @@ export default function Storefront() {
                  currentView === 'terms-of-service' ? 'TERMS OF SERVICE' :
                  currentView === 'cookie-notice' ? 'COOKIE NOTICE' : 'FAQ'}
               </h1>
-              <p className="text-[10px] uppercase tracking-wider text-white/40 block mt-2 font-mono">
+              <p className="text-[11px] uppercase tracking-wider text-white/40 block mt-2 font-mono">
                 {currentView === 'shipping-policy' ? 'Clear expectations for shipping, delivery timing, and clothing order support.' :
                  currentView === 'refund-policy' ? 'How eligible refunds are reviewed, approved, and sent back to your payment method.' :
                  currentView === 'privacy-policy' ? 'How we collect, use, and protect the information needed to run your order and account.' :
@@ -2311,7 +2346,7 @@ export default function Storefront() {
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
               {/* Left Column: Siderail Navigation Checklist */}
               <div className="lg:col-span-1 space-y-2 lg:sticky lg:top-28">
-                <p className="text-white/20 font-mono text-[8.5px] uppercase tracking-widest pl-3 mb-3">Helpful Pages</p>
+                <p className="text-white/20 font-mono text-[9.5px] uppercase tracking-widest pl-3 mb-3">Helpful Pages</p>
                 <div className="flex flex-col gap-1">
                   {[
                     { label: 'PRIVACY POLICY', view: 'privacy-policy', desc: 'How customer data is handled' },
@@ -2335,8 +2370,8 @@ export default function Storefront() {
                         {isActive && (
                           <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-1/2 bg-white rounded-r" />
                         )}
-                        <span className="font-mono text-[10.5px] tracking-wider font-semibold">{item.label}</span>
-                        <span className={`text-[8.5px] font-sans ${isActive ? 'text-white/60' : 'text-white/25'}`}>{item.desc}</span>
+                        <span className="font-mono text-[11.5px] tracking-wider font-semibold">{item.label}</span>
+                        <span className={`text-[9.5px] font-sans ${isActive ? 'text-white/60' : 'text-white/25'}`}>{item.desc}</span>
                       </button>
                     );
                   })}
@@ -2346,99 +2381,99 @@ export default function Storefront() {
               {/* Right Column: Complete policy content page */}
               <div className="lg:col-span-3 bg-[#0a0a0a] border border-white/5 p-8 lg:p-10 rounded shadow-2xl text-white">
                 {currentView === 'shipping-policy' && (
-                  <div className="space-y-6 text-[11px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
-                    <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+                  <div className="space-y-6 text-[12px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
+                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
                     
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">1. Order Processing</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">1. Order Processing</p>
                       <p className="mt-2 text-neutral-300">
                         All orders are processed within <strong>3 to 5 business days</strong> after payment is received, unless otherwise stated on the product page. Processing times may be longer during high-volume periods, product drops, holidays, promotional events, or unexpected delays. Business days do not include weekends or holidays.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">2. Shipping Times</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">2. Shipping Times</p>
                       <p className="mt-2 text-neutral-300">
                         After your order has been processed, estimated shipping time is typically <strong>7 to 14 business days</strong> for most common delivery areas. Shipping may take longer for less common, remote, rural, or hard-to-reach areas. Delivery times are estimates only and are not guaranteed.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">3. Shipping Rates</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">3. Shipping Rates</p>
                       <p className="mt-2 text-neutral-300">
                         Shipping is charged at <strong>$15.00 CAD for each new product</strong> in the order, plus <strong>$5.00 CAD for each duplicate item</strong> of that product.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">4. Tracking Information</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">4. Tracking Information</p>
                       <p className="mt-2 text-neutral-300">
                         Once your order has been processed and shipped, you will receive a confirmation email with tracking information, if tracking is available. Please allow time for tracking updates to appear after the carrier receives the package.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">5. Shipping Delays</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">5. Shipping Delays</p>
                       <p className="mt-2 text-neutral-300">
                         NOX. Afterhours is not responsible for delays caused by shipping carriers, customs, weather, incorrect addresses, high shipping volume, remote delivery locations, or other events outside of our control. Once your order has been handed over to the shipping carrier, delivery timing is managed by the carrier.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">6. Incorrect Shipping Information</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">6. Incorrect Shipping Information</p>
                       <p className="mt-2 text-neutral-300">
                         Customers are responsible for entering the correct shipping address at checkout. If an order is returned due to an incorrect or incomplete address, the customer will be responsible for any additional shipping costs required to resend the order. NOX. Afterhours is not responsible for lost orders caused by incorrect shipping information provided by the customer.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">7. Lost, Stolen, or Delayed Packages</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">7. Lost, Stolen, or Delayed Packages</p>
                       <p className="mt-2 text-neutral-300">
                         Once an order has been handed over to the shipping carrier, NOX. Afterhours is not responsible for lost, stolen, or delayed packages. If your package is marked as delivered but you have not received it, please contact the shipping carrier directly.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">8. International Shipping</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">8. International Shipping</p>
                       <p className="mt-2 text-neutral-300">
                         International customers are responsible for any customs fees, import duties, taxes, or additional charges required by their country. NOX. Afterhours is not responsible for delays caused by customs processing.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">9. Returns for Clothing Orders</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">9. Returns for Clothing Orders</p>
                       <p className="mt-2 text-neutral-300">
                         Return requests must be submitted within <strong>14 days of delivery</strong>. Clothing must be unworn, unwashed, unaltered, free from stains, scents, cosmetics, pet hair, or customer-caused damage, and returned in original packaging where possible. Returns are accepted only for defective items, incorrect items, or an incorrect size sent by NOX. Afterhours. Change of mind, buyer's remorse, customer-selected wrong size or colour, sale items, promotional purchases, and final-sale items are not eligible unless required by law.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">10. Return Processing and Consumer Disclosures</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">10. Return Processing and Consumer Disclosures</p>
                       <p className="mt-2 text-neutral-300">
                         Approved returns are reviewed after the item is received and inspected. If approved, eligible refunds are issued to the original payment method within <strong>5 to 10 business days</strong>, subject to bank or payment processor timing. All prices are shown in Canadian Dollars before checkout, shipping is disclosed before purchase at <strong>$15.00 CAD per product plus $5.00 CAD per duplicate item</strong>, and estimated processing and delivery windows are shown before purchase. Nothing in this policy limits non-waivable rights customers may have under applicable Canadian provincial consumer protection laws.
                       </p>
                     </div>
 
                     <div className="pt-4 border-t border-white/5">
-                      <p className="text-white/40 font-mono text-[8.5px] uppercase tracking-widest font-bold">Contact Information</p>
+                      <p className="text-white/40 font-mono text-[9.5px] uppercase tracking-widest font-bold">Contact Information</p>
                       <p className="text-neutral-400 mt-2 font-sans normal-case">If you have questions about an order, shipment, or return request, email <span className="text-white select-all">info@noxafterhours.com</span>.</p>
                     </div>
                   </div>
                 )}
 
                 {currentView === 'refund-policy' && (
-                  <div className="space-y-6 text-[11px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
-                    <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+                  <div className="space-y-6 text-[12px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
+                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">1. Refund Window</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">1. Refund Window</p>
                       <p className="mt-2 text-neutral-300">
                         Refund requests must be made within <strong>14 days of delivery</strong>. Requests made after 14 days will not be accepted.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">2. Refund Eligibility</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">2. Refund Eligibility</p>
                       <p className="mt-2 text-neutral-300">
                         Refunds are only available if:
                       </p>
@@ -2447,7 +2482,7 @@ export default function Storefront() {
                         <li>The wrong item was packaged and sent.</li>
                         <li>The wrong size was sent by NOX. Afterhours.</li>
                       </ul>
-                      <p className="text-red-400 font-bold font-mono text-[9.5px] uppercase tracking-wider mt-5">Refunds are not provided for:</p>
+                      <p className="text-red-400 font-bold font-mono text-[10.5px] uppercase tracking-wider mt-5">Refunds are not provided for:</p>
                       <ul className="list-disc pl-5 mt-1.5 space-y-1 text-red-300/80">
                         <li>Change of mind, buyer's remorse, or personal styling preference.</li>
                         <li>Customer ordering the wrong size or wrong item at checkout.</li>
@@ -2459,53 +2494,53 @@ export default function Storefront() {
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">3. Return Shipping Cost</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">3. Return Shipping Cost</p>
                       <p className="mt-2 text-neutral-300">
                         Customers are responsible for the cost of shipping approved return items back to NOX. Afterhours. Return shipping costs are non-refundable. We recommend using a tracked shipping service, as NOX. Afterhours is not responsible for return packages that are lost or damaged in transit.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">4. Refund Process</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">4. Refund Process</p>
                       <p className="mt-2 text-neutral-300">
                         Once your returned item is received at our center and inspected, we will notify you whether your refund has been approved or rejected. If approved, your refund will be issued to your original payment method. Please allow **5 to 10 business days** for the refund to appear, depending on your bank or payment provider.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">5. Original Shipping Fees</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">5. Original Shipping Fees</p>
                       <p className="mt-2 text-neutral-300">
                         Original shipping fees are non-refundable. If your refund is approved, the refund will apply only to the eligible item cost, unless otherwise required by law.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">6. Partial Refunds</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">6. Partial Refunds</p>
                       <p className="mt-2 text-neutral-300">
                         Partial refunds may be granted at our discretion in limited situations. This may include items returned with missing packaging, signs of handling, or other issues that affect the condition of the item.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">7. Exchanges</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">7. Exchanges</p>
                       <p className="mt-2 text-neutral-300">
                         Exchanges may be offered only if the item received was defective, incorrect, or the wrong size was sent by us. Exchanges are subject to product availability. If the original item is no longer available, we may issue a full refund or offer store credit at our discretion.
                       </p>
                     </div>
 
                     <div className="pt-4 border-t border-white/5">
-                      <p className="text-white/40 font-mono text-[8.5px] uppercase tracking-widest font-bold">Contact Information</p>
+                      <p className="text-white/40 font-mono text-[9.5px] uppercase tracking-widest font-bold">Contact Information</p>
                       <p className="text-neutral-400 mt-2 font-sans normal-case">If you have questions about refund statuses, reach out to <span className="text-white select-all">info@noxafterhours.com</span>.</p>
                     </div>
                   </div>
                 )}
 
                 {currentView === 'privacy-policy' && (
-                  <div className="space-y-6 text-[11px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
-                    <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+                  <div className="space-y-6 text-[12px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
+                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">1. Information We Collect</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">1. Information We Collect</p>
                       <p className="mt-2 text-neutral-300">
                         We collect personal details necessary to process secure e-commerce transactions:
                       </p>
@@ -2517,7 +2552,7 @@ export default function Storefront() {
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">2. How We Use Your Information</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">2. How We Use Your Information</p>
                       <p className="mt-2 text-neutral-300">
                         We use collected data to run the store and support customers:
                       </p>
@@ -2530,14 +2565,14 @@ export default function Storefront() {
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">3. Marketing Communications</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">3. Marketing Communications</p>
                       <p className="mt-2 text-neutral-300">
                         By subscribing to the NOX email database or opting in during checking out, you authorize receiving digital communication regarding product drops, promotions, restocks, and exclusive announcements. Subscribers can opt out at any point via the unsubscribe link embedded in marketing emails.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">4. Sharing Your Information</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">4. Sharing Your Information</p>
                       <p className="mt-2 text-neutral-300">
                         We do not rent, sell, or trade personal data. Information is only shared with accredited operational associates to execute fulfillment, including:
                       </p>
@@ -2550,35 +2585,35 @@ export default function Storefront() {
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">4A. PIPEDA Notice and Service Providers</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">4A. PIPEDA Notice and Service Providers</p>
                       <p className="mt-2 text-neutral-300">
                         The NOX Projects collects, uses, and discloses personal information for purposes a reasonable customer would expect when buying NOX. Afterhours clothing, creating an account, requesting support, or interacting with this website. This includes names, emails, phone numbers, billing and shipping addresses, order history, device information, IP address, browser information, cookie identifiers, fraud-prevention signals, and communication records. We share only what is reasonably necessary with third-party service providers such as Stripe or other payment processors, Firebase and hosting/database providers, shipping carriers, email providers, analytics tools, and advertising platforms.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">4B. International Privacy Rights</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">4B. International Privacy Rights</p>
                       <p className="mt-2 text-neutral-300">
                         Depending on where you live, including Canada, the European Economic Area, the United Kingdom, California, or other privacy jurisdictions, you may have rights to access, correct, delete, port, restrict, object to, or withdraw consent for certain personal information. You may also opt out of marketing communications and certain advertising tracking where available. Submit privacy requests to <span className="text-white select-all">info@noxafterhours.com</span>. We may verify your identity before processing a request.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">5. Cookies</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">5. Cookies</p>
                       <p className="mt-2 text-neutral-300">
                         Our website implements cookies to track session states (e.g., keeping items in your cart) and analyze general traffic behaviors. Customers can tweak cookie authorizations through browser settings, though doing so might cause checkout or display issues.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">6. Data Security</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">6. Data Security</p>
                       <p className="mt-2 text-neutral-300">
                         We take reasonable security measures to protect customer information. Still, no online system is completely risk-free, so we cannot guarantee perfect security.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">7. Your Rights</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">7. Your Rights</p>
                       <p className="mt-2 text-neutral-300">
                         Depending on jurisdiction, customers maintain the right to inspect, correct, delete, or limit personal information stored in our databases. To exercise these privileges, submit a signed request to <span className="text-white select-all">info@noxafterhours.com</span>.
                       </p>
@@ -2587,74 +2622,74 @@ export default function Storefront() {
                 )}
 
                 {currentView === 'terms-of-service' && (
-                  <div className="space-y-6 text-[11px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
-                    <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+                  <div className="space-y-6 text-[12px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
+                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">1. General Overview</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">1. General Overview</p>
                       <p className="mt-2 text-neutral-300">
                         This platform is operated by <strong>The NOX Projects</strong>, an Alberta sole proprietorship operating <strong>NOX. Afterhours</strong> for clothing. By accessing our web space, creating an account, or purchasing clothing, you agree to these Terms of Service including our privacy, shipping, return, and refund policies.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">2. Eligibility & Use</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">2. Eligibility & Use</p>
                       <p className="mt-2 text-neutral-300">
                         By using this site, you confirm that you are at least the age of majority in your province, state, or country of residence, or that you have permission from a parent or guardian. This site is intended for personal shopping and customer account use.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">3. Products & Availability</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">3. Products & Availability</p>
                       <p className="mt-2 text-neutral-300">
                         Products may be released in limited quantities and may not restock after selling out. We do our best to show product details, sizing, and colors accurately, but screens can display color differently. Prices, availability, and drop plans may change without notice.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">4. Order Placement & Rules</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">4. Order Placement & Rules</p>
                       <p className="mt-2 text-neutral-300">
                         We may limit, decline, or cancel orders where reasonably necessary because of suspected fraud, reseller activity, system abuse, incorrect customer addresses, inventory errors, payment issues, or legal restrictions. If an order is cancelled after payment is captured, any eligible refund will be returned to the original payment method.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">5. Pricing & Payments</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">5. Pricing & Payments</p>
                       <p className="mt-2 text-neutral-300">
                         All pricing is denoted in <strong>Canadian Dollars (CAD)</strong> unless stated otherwise. Transactions must be concluded successfully at checkout before processing begins.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">6. Shipping & Handover</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">6. Shipping & Handover</p>
                       <p className="mt-2 text-neutral-300">
                         Orders require <strong>3 to 5 business days</strong> to process before carrier handoff. Delivery takes approximately <strong>7 to 14 business days</strong> for standard destinations. NOX. Afterhours is not responsible for carrier delays, customs delays, theft after delivery, or tracking delays once the parcel is handed to the carrier, except where applicable law requires otherwise.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">7. User Accounts</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">7. User Accounts</p>
                       <p className="mt-2 text-neutral-300">
                         Registered customers are responsible for keeping their passwords and login credentials secure. Contact us immediately if you believe your account has been accessed without permission.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">8. Intellectual Property & Prohibited Activities</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">8. Intellectual Property & Prohibited Activities</p>
                       <p className="mt-2 text-neutral-300">
                         Site content, brand names, product photographs, graphics, layouts, and drop concepts belong to NOX. Afterhours, The NOX Projects, or their licensors. Copying, redistribution, scraping, reverse engineering, or commercial use of site assets without written permission is prohibited.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">9. Limitation of Liability</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">9. Limitation of Liability</p>
                       <p className="mt-2 text-neutral-300">
                         To the maximum extent permitted by law, The NOX Projects, its owner, contractors, and NOX. Afterhours are not liable for indirect, incidental, special, punitive, or consequential damages resulting from site downtime, carrier delays, service interruptions, or use of purchased garments. Our total liability for any claim related to a clothing order will not exceed the amount paid by the customer for that specific order, except where applicable consumer law provides a non-waivable remedy.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">10. Governing Law</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">10. Governing Law</p>
                       <p className="mt-2 text-neutral-300">
                         All contracts, online clothing sales, account activity, and billing disputes are governed by the laws of the Province of Alberta and the federal laws of Canada applicable in Alberta, without regard to conflict-of-law rules. Any dispute must be handled in Alberta unless applicable consumer law requires otherwise.
                       </p>
@@ -2663,25 +2698,25 @@ export default function Storefront() {
                 )}
 
                 {currentView === 'cookie-notice' && (
-                  <div className="space-y-6 text-[11px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
-                    <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+                  <div className="space-y-6 text-[12px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
+                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">1. Functional Cookies</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">1. Functional Cookies</p>
                       <p className="mt-2 text-neutral-300">
                         NOX. Afterhours uses functional cookies and similar technologies to keep the site working. These may remember cart contents, checkout session state, login status, fraud-prevention signals, and selected site preferences. Disabling functional cookies may prevent account, cart, or checkout features from working correctly.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">2. Analytics and Advertising Pixels</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">2. Analytics and Advertising Pixels</p>
                       <p className="mt-2 text-neutral-300">
                         We may use analytics tools and tracking pixels for streetwear advertising, campaign measurement, retargeting, audience analytics, conversion reporting, and performance testing. These tools may collect device data, browser data, IP address, cookie identifiers, page views, referral source, and purchase-event signals. Where required, non-essential advertising cookies are controlled by consent or opt-out tools.
                       </p>
                     </div>
 
                     <div>
-                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">3. Your Choices</p>
+                      <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">3. Your Choices</p>
                       <p className="mt-2 text-neutral-300">
                         You can block or delete cookies through your browser settings. You may also opt out of marketing emails at any time. Some jurisdictions provide additional rights to opt out of sale, sharing, profiling, or targeted advertising. Send privacy or tracking requests to <span className="text-white select-all">info@noxafterhours.com</span>.
                       </p>
@@ -2690,19 +2725,19 @@ export default function Storefront() {
                 )}
 
                 {currentView === 'faq' && (
-                  <div className="space-y-6 text-[11px] tracking-wider text-white/50 leading-relaxed font-sans normal-case">
-                    <p className="text-[10px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+                  <div className="space-y-6 text-[12px] tracking-wider text-white/50 leading-relaxed font-sans normal-case">
+                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
                     {faqs.length > 0 ? (
                       faqs.map((faq) => (
                         <div key={faq.id} className="space-y-2 text-left">
-                          <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase font-mono text-[10px] tracking-wider">Q: {faq.question}</p>
+                          <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase font-mono text-[11px] tracking-wider">Q: {faq.question}</p>
                           <p className="text-neutral-300">A: {faq.answer}</p>
                         </div>
                       ))
                     ) : (
                       DEFAULT_FAQS.map((faq) => (
                         <div key={faq.id} className="space-y-2 text-left">
-                          <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase font-mono text-[10px] tracking-wider">Q: {faq.question}</p>
+                          <p className="text-white font-semibold border-b border-white/5 pb-1 uppercase font-mono text-[11px] tracking-wider">Q: {faq.question}</p>
                           <p className="text-neutral-300">A: {faq.answer}</p>
                         </div>
                       ))
@@ -2716,7 +2751,7 @@ export default function Storefront() {
             <div className="mt-12 flex justify-between items-center border-t border-white/5 pt-6">
               <button 
                 onClick={() => setView('shop')}
-                className="px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-sans text-[9.5px] uppercase tracking-widest rounded-md cursor-pointer transition font-mono font-semibold"
+                className="px-5 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 text-white font-sans text-[10.5px] uppercase tracking-widest rounded-md cursor-pointer transition font-mono font-semibold"
               >
                 Back to Shop
               </button>
@@ -2726,39 +2761,51 @@ export default function Storefront() {
           /* ALL COLLECTIONS OVERVIEW PAGE */
           <div className="max-w-7xl mx-auto px-6 sm:px-12 py-12 space-y-12">
             <div className="border-b border-white/5 pb-4 text-left">
-              <span className="font-sans text-[9px] tracking-[0.25em] text-white/30 uppercase block font-semibold">Our Collections</span>
+              <span className="font-sans text-[10px] tracking-[0.25em] text-white/30 uppercase block font-semibold">Our Collections</span>
               <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">Collections</h2>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-left">
               {collections.map((drop) => {
-                const dropProds = products.filter(p => p.dropId === drop.id && p.status === 'active');
-                const countdown = getDropCountdown(drop.launchDate);
+                const dropProds = products.filter(p => p.status === 'active' && (p.dropId === drop.id || p.dropSlug === drop.slug));
                 return (
                   <div
                     key={drop.id}
                     onClick={() => setView(`drop-${drop.slug}`)}
-                    className="bg-zinc-950/20 hover:bg-zinc-950/40 border border-white/5 hover:border-white/15 p-8 rounded transition cursor-pointer flex flex-col justify-between min-h-[250px] relative overflow-hidden group"
+                    className="group relative min-h-[360px] overflow-hidden rounded border border-white/5 cursor-pointer bg-[#080808]"
                   >
-                    <div className="space-y-3">
-                      <span className="font-sans text-[8px] uppercase tracking-[0.2em] text-[#d6cbbc] px-2.5 py-1 bg-white/5 rounded border border-white/5 w-fit block font-bold">
-                        COLLECTION
-                      </span>
-                      {countdown && (
-                        <span className="font-sans text-[8px] uppercase tracking-[0.2em] text-white px-2.5 py-1 bg-[#d6cbbc]/10 rounded border border-[#d6cbbc]/20 w-fit block font-bold">
-                          {countdown}
-                        </span>
-                      )}
-                      <h3 className="font-display font-light text-2xl tracking-normal text-white uppercase group-hover:underline decoration-white/30">{drop.name}</h3>
-                      <p className="font-sans text-[10.5px] text-white/45 leading-relaxed tracking-wider uppercase">{drop.description}</p>
-                    </div>
+                    {drop.image ? (
+                      <img
+                        src={drop.image}
+                        alt={drop.name}
+                        className="absolute inset-0 h-full w-full object-cover opacity-65 transition-transform duration-700 group-hover:scale-105"
+                        referrerPolicy="no-referrer"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <div className="absolute inset-0 bg-[#101010]" aria-hidden="true" />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/10" />
 
-                    <div className="flex justify-between items-center pt-6 border-t border-white/5 font-sans text-xs text-white/30">
-                      <span>{dropProds.length} ITEMS</span>
-                      <span className="text-white flex items-center gap-1.5 hover:text-white/80 transition uppercase text-[10px] tracking-widest font-bold">
-                        EXPLORE COLLECTION
-                        <ArrowRight className="h-4 w-4" />
-                      </span>
+                    <div className="absolute inset-0 flex flex-col justify-end p-6 sm:p-8">
+                      <div className="max-w-xl space-y-3">
+                        <h3 className="font-display text-2xl sm:text-3xl font-light uppercase tracking-wider text-white group-hover:underline decoration-white/30">
+                          {drop.name}
+                        </h3>
+                        <p className="font-sans text-[11px] sm:text-[12px] uppercase tracking-wider leading-relaxed text-white/65 line-clamp-3">
+                          {drop.description}
+                        </p>
+                        <div className="flex flex-col gap-3 border-t border-white/10 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                          <span className="font-sans text-[10px] font-bold uppercase tracking-[0.22em] text-white/45">
+                            {dropProds.length} {dropProds.length === 1 ? 'Item' : 'Items'}
+                          </span>
+                          <span className="inline-flex items-center gap-1.5 font-sans text-[11px] font-bold uppercase tracking-[0.22em] text-white">
+                            Explore Collection
+                            <ArrowRight className="h-4 w-4" />
+                          </span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 );
@@ -2766,49 +2813,49 @@ export default function Storefront() {
             </div>
           </div>
         ) : currentView === 'gift-cards' ? (
-          <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-white/40 text-[10px] uppercase tracking-widest">Loading gift cards...</div>}>
+          <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-white/40 text-[11px] uppercase tracking-widest">Loading gift cards...</div>}>
             <GiftCardPurchasePage />
           </Suspense>
         ) : currentView === 'gift-card-balance' ? (
           <section className="px-4 sm:px-6 lg:px-10 py-28 min-h-[70vh] max-w-2xl mx-auto">
             <div className="mb-8">
-              <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Gift cards</span>
+              <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Gift cards</span>
               <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">BALANCE CHECKER</h2>
-              <p className="text-[10.5px] uppercase tracking-wider text-white/45 mt-3 leading-relaxed">
+              <p className="text-[11.5px] uppercase tracking-wider text-white/45 mt-3 leading-relaxed">
                 Enter the 16-digit card number and 3-digit PIN to view the remaining balance.
               </p>
             </div>
             <form onSubmit={handleGiftCardBalanceCheck} className="bg-[#090909] border border-white/5 p-6 rounded space-y-4">
               <div>
-                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Gift Card Number</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1">Gift Card Number</label>
                 <input
                   value={giftCardNumber}
                   onChange={(e) => setGiftCardNumber(e.target.value)}
                   inputMode="numeric"
                   placeholder="16 digit card number"
-                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
               <div>
-                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">PIN</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1">PIN</label>
                 <input
                   value={giftCardPin}
                   onChange={(e) => setGiftCardPin(e.target.value)}
                   inputMode="numeric"
                   maxLength={3}
                   placeholder="3 digit PIN"
-                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
               <button
                 type="submit"
                 disabled={giftCardStatus.type === 'loading'}
-                className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/50 disabled:cursor-not-allowed text-black py-3 rounded font-sans text-[9.5px] uppercase tracking-[0.2em] font-bold duration-150 cursor-pointer"
+                className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/50 disabled:cursor-not-allowed text-black py-3 rounded font-sans text-[10.5px] uppercase tracking-[0.2em] font-bold duration-150 cursor-pointer"
               >
                 {giftCardStatus.type === 'loading' ? 'CHECKING...' : 'CHECK BALANCE'}
               </button>
               {giftCardStatus.message && (
-                <div className={`text-[10px] uppercase tracking-widest mt-4 text-center leading-relaxed ${giftCardStatus.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
+                <div className={`text-[11px] uppercase tracking-widest mt-4 text-center leading-relaxed ${giftCardStatus.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
                   {giftCardStatus.message}
                 </div>
               )}
@@ -2818,11 +2865,11 @@ export default function Storefront() {
           /* CONTACT PAGE */
           <div className="max-w-2xl mx-auto px-6 py-16 space-y-8 text-left font-sans">
             <div className="border-b border-white/5 pb-4">
-              <span className="text-[9px] tracking-[0.3em] text-white/30 uppercase block">Need help?</span>
+              <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Need help?</span>
               <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">CONTACT SUPPORT</h2>
             </div>
 
-            <div className="bg-[#090909] border border-white/5 p-6 rounded space-y-4 text-[10.5px] uppercase tracking-wider text-white/50">
+            <div className="bg-[#090909] border border-white/5 p-6 rounded space-y-4 text-[11.5px] uppercase tracking-wider text-white/50">
               <p className="text-white font-bold">Send us the details and we'll get back to you.</p>
               <div className="space-y-2 border-t border-white/5 pt-3">
                 <p className="flex items-center gap-2 text-white/90">
@@ -2859,48 +2906,48 @@ export default function Storefront() {
               />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Full Name</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1">Full Name</label>
                   <input
                     type="text"
                     required
                     value={contactName}
                     onChange={(e) => setContactName(e.target.value)}
                     placeholder="Full name"
-                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Email Address</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1">Email Address</label>
                   <input
                     type="email"
                     required
                     value={contactEmail}
                     onChange={(e) => setContactEmail(e.target.value)}
                     placeholder="Email address"
-                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1">Reason for Contact</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1">Reason for Contact</label>
                 <textarea
                   required
                   value={contactReason}
                   onChange={(e) => setContactReason(e.target.value)}
                   rows={4}
                   placeholder="Message"
-                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-wider focus:outline-none focus:border-white/30 text-white"
+                  className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] uppercase tracking-wider focus:outline-none focus:border-white/30 text-white"
                 />
               </div>
               <button
                 type="submit"
                 disabled={contactStatus.type === 'loading'}
-                className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/50 disabled:cursor-not-allowed text-black py-3 rounded font-sans text-[9.5px] uppercase tracking-[0.2em] font-bold duration-150 cursor-pointer"
+                className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/50 disabled:cursor-not-allowed text-black py-3 rounded font-sans text-[10.5px] uppercase tracking-[0.2em] font-bold duration-150 cursor-pointer"
               >
                 {contactStatus.type === 'loading' ? 'SENDING...' : 'SEND MESSAGE'}
               </button>
               {contactStatus.message && (
-                <div className={`text-[10px] uppercase tracking-widest mt-4 text-center ${contactStatus.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
+                <div className={`text-[11px] uppercase tracking-widest mt-4 text-center ${contactStatus.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
                   {contactStatus.message}
                 </div>
               )}
@@ -2924,11 +2971,11 @@ export default function Storefront() {
             </div>
 
             {/* FILTERS PANEL */}
-            <section className="bg-[#080808] border border-white/5 rounded-lg p-4 sm:p-6 mb-12 text-left text-[10px] space-y-4">
+            <section className="bg-[#080808] border border-white/5 rounded-lg p-4 sm:p-6 mb-12 text-left text-[11px] space-y-4">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen((open) => !open)}
-                className="md:hidden w-full border border-white/10 bg-white/5 hover:bg-white/10 rounded px-3 py-2.5 text-[9px] uppercase tracking-widest text-white/75 font-bold flex items-center justify-between cursor-pointer"
+                className="md:hidden w-full border border-white/10 bg-white/5 hover:bg-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-widest text-white/75 font-bold flex items-center justify-between cursor-pointer"
               >
                 <span>{mobileFiltersOpen ? 'Hide Filters' : 'Show Filters'}</span>
                 <ChevronRight className={`h-3.5 w-3.5 transition-transform ${mobileFiltersOpen ? 'rotate-90' : ''}`} />
@@ -2938,7 +2985,7 @@ export default function Storefront() {
 
               {/* Category selector */}
               <div className="space-y-2">
-                <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">Category</span>
+                <span className="text-[9.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">Category</span>
                 <select
                   value={filterCategory}
                   onChange={(e) => { setFilterCategory(e.target.value); setView('shop'); }}
@@ -2953,7 +3000,7 @@ export default function Storefront() {
 
               {/* Collections drop selector */}
               <div className="space-y-2">
-                <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">Drop</span>
+                <span className="text-[9.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">Drop</span>
                 <select
                   value={filterDrop}
                   onChange={(e) => { setFilterDrop(e.target.value); setView('shop'); }}
@@ -2968,7 +3015,7 @@ export default function Storefront() {
 
               {/* Price filter range */}
               <div className="space-y-2">
-                <div className="flex justify-between items-center text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold">
+                <div className="flex justify-between items-center text-[9.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold">
                   <span>Max Price</span>
                   <span className="text-white font-bold">{formatCurrency(filterPriceRange, { showCadNote: true, maximumFractionDigits: 0 })}</span>
                 </div>
@@ -2985,7 +3032,7 @@ export default function Storefront() {
 
               {/* Sort selector dropdown */}
               <div className="space-y-2">
-                <span className="text-[8.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">Sort By</span>
+                <span className="text-[9.5px] uppercase tracking-widest text-[#d6cbbc]/95 font-semibold block">Sort By</span>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value)}
@@ -3006,12 +3053,12 @@ export default function Storefront() {
             {/* Filter tags summary */}
             {(filterCategory !== 'all' || filterDrop !== 'all' || filterStatus !== 'all' || searchQuery.trim() !== '') && (
               <div className="flex flex-wrap items-center gap-2 mb-8">
-                <span className="text-[8px] uppercase tracking-widest text-white/30 font-bold">FILTERS ENGAGED:</span>
+                <span className="text-[9px] uppercase tracking-widest text-white/30 font-bold">FILTERS ENGAGED:</span>
                 
                 {searchQuery.trim() !== '' && (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="bg-white/5 border border-white/10 rounded-full px-3 py-1 flex items-center gap-1.5 text-[8.5px] uppercase hover:bg-white/10 transition"
+                    className="bg-white/5 border border-white/10 rounded-full px-3 py-1 flex items-center gap-1.5 text-[9.5px] uppercase hover:bg-white/10 transition"
                   >
                     Query: "{searchQuery}" <X className="h-2.5 w-2.5 text-white/40" />
                   </button>
@@ -3019,7 +3066,7 @@ export default function Storefront() {
                 {filterCategory !== 'all' && (
                   <button
                     onClick={() => setFilterCategory('all')}
-                    className="bg-white/5 border border-white/10 rounded-full px-3 py-1 flex items-center gap-1.5 text-[8.5px] uppercase hover:bg-white/10 transition"
+                    className="bg-white/5 border border-white/10 rounded-full px-3 py-1 flex items-center gap-1.5 text-[9.5px] uppercase hover:bg-white/10 transition"
                   >
                     Category: {categories.find(c => c.id === filterCategory)?.name} <X className="h-2.5 w-2.5 text-white/40" />
                   </button>
@@ -3027,7 +3074,7 @@ export default function Storefront() {
                 {filterDrop !== 'all' && (
                   <button
                     onClick={() => setFilterDrop('all')}
-                    className="bg-white/5 border border-white/10 rounded-full px-3 py-1 flex items-center gap-1.5 text-[8.5px] uppercase hover:bg-white/10 transition"
+                    className="bg-white/5 border border-white/10 rounded-full px-3 py-1 flex items-center gap-1.5 text-[9.5px] uppercase hover:bg-white/10 transition"
                   >
                     Drop: {collections.find(d => d.id === filterDrop)?.name} <X className="h-2.5 w-2.5 text-white/40" />
                   </button>
@@ -3035,7 +3082,7 @@ export default function Storefront() {
                 
                 <button
                   onClick={() => { setSearchQuery(''); setFilterCategory('all'); setFilterDrop('all'); setFilterStatus('all'); setView('shop'); }}
-                  className="text-[8.5px] hover:text-white uppercase transition text-white/40 underline ml-2 cursor-pointer"
+                  className="text-[9.5px] hover:text-white uppercase transition text-white/40 underline ml-2 cursor-pointer"
                 >
                   CLEAR FILTERS
                 </button>
@@ -3046,7 +3093,7 @@ export default function Storefront() {
             {finalDisplayCatalog.length === 0 ? (
               <div className="min-h-[250px] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-3">
                 <ShoppingBag className="h-8 w-8 text-white/20 stroke-[1]" />
-                <p className="text-[10px] uppercase text-white/30 tracking-widest">No products found matching your search.</p>
+                <p className="text-[11px] uppercase text-white/30 tracking-widest">No products found matching your search.</p>
               </div>
             ) : (
               /* PRODUCTS MAIN GRID */
@@ -3072,7 +3119,7 @@ export default function Storefront() {
                 <section className="mt-16 border-t border-white/5 pt-8 space-y-6">
                   <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 text-left">
                     <div>
-                      <span className="text-[8.5px] uppercase tracking-[0.25em] text-white/30 font-semibold">Recommended Products</span>
+                      <span className="text-[9.5px] uppercase tracking-[0.25em] text-white/30 font-semibold">Recommended Products</span>
                       <h2 className="font-display font-light text-xl uppercase tracking-wider text-white/95 mt-1">Complete The Fit</h2>
                     </div>
                   </div>
@@ -3117,7 +3164,7 @@ export default function Storefront() {
                 onClick={() => setView('shop')}
                 className="group inline-flex items-center gap-5 bg-transparent border-0 pl-0 text-white cursor-pointer"
               >
-                <span className="text-[10px] uppercase tracking-[0.22em] font-bold">Shop the latest drop</span>
+                <span className="text-[11px] uppercase tracking-[0.22em] font-bold">Shop the latest drop</span>
                 <span className="h-px w-10 bg-white/40 group-hover:w-14 group-hover:bg-white transition-all" />
                 <ArrowRight className="h-3.5 w-3.5" />
               </button>
@@ -3129,7 +3176,7 @@ export default function Storefront() {
 
           <div className="border-t lg:border-t-0 lg:border-l border-white/10 px-6 sm:px-10 py-10 sm:py-12 flex flex-col justify-between gap-12">
             <div className="space-y-5">
-              <h3 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Contact Info</h3>
+              <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Contact Info</h3>
               <div className="space-y-4 text-xs text-white/80">
                 <div className="flex items-center gap-3.5">
                   <MapPin className="h-3.5 w-3.5 text-white/60" />
@@ -3156,7 +3203,7 @@ export default function Storefront() {
             </div>
 
             <div className="space-y-4">
-              <h3 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Connect</h3>
+              <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Connect</h3>
               <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 text-white/70">
                 <a href="mailto:info@noxafterhours.com" className="inline-flex items-center gap-2 hover:text-white transition" aria-label="Email NOX Afterhours">
                   <Mail className="h-4.5 w-4.5" />
@@ -3179,7 +3226,7 @@ export default function Storefront() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1.85fr] border-b border-white/10">
           <div className="px-6 sm:px-10 lg:px-14 py-8 border-b md:border-r xl:border-b-0 border-white/10 space-y-4">
-            <h3 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Sitemap</h3>
+            <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Sitemap</h3>
             <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white font-bold">
               <a href="/" onClick={(e) => { e.preventDefault(); setView('home'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Home</a>
               <a href="/shop" onClick={(e) => { e.preventDefault(); setView('shop'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Shop</a>
@@ -3192,7 +3239,7 @@ export default function Storefront() {
           </div>
 
           <div className="px-6 sm:px-10 py-8 border-b xl:border-b-0 xl:border-r border-white/10 space-y-4">
-            <h3 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Shop By Category</h3>
+            <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Shop By Category</h3>
             <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white/65 font-bold">
               <a href="/sale" onClick={(e) => { e.preventDefault(); setView('shop-sale'); }} className="hover:text-white cursor-pointer text-left pl-0">Sale</a>
               {activeCategories.length === 0 ? (
@@ -3208,7 +3255,7 @@ export default function Storefront() {
           </div>
 
           <div className="px-6 sm:px-10 py-8 border-b md:border-r xl:border-b-0 border-white/10 space-y-4">
-            <h3 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Customer Care</h3>
+            <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Customer Care</h3>
             <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white/65 font-bold">
               <a href="/account" onClick={(e) => { e.preventDefault(); setView('account'); }} className="hover:text-white cursor-pointer text-left pl-0">Account</a>
               <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); setView('privacy-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Privacy Policy</a>
@@ -3224,18 +3271,18 @@ export default function Storefront() {
 
           <div className="px-6 sm:px-10 py-8 space-y-8 flex flex-col justify-between">
             <div className="space-y-4">
-              <h3 className="text-[9px] uppercase tracking-[0.35em] text-white/45 font-bold">Brand Statement</h3>
+              <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Brand Statement</h3>
               <p className="text-sm sm:text-base leading-relaxed text-white font-semibold max-w-xl">
                 Limited-run streetwear built for late nights, heavy rotation, and clean everyday silhouettes. Designed in Alberta for the ones who move after hours.
               </p>
             </div>
             <div className="space-y-2">
-              <p className="text-[9px] uppercase tracking-[0.28em] text-white/35">NOX. Afterhours by THE NOX PROJECTS &copy; 2026</p>
+              <p className="text-[10px] uppercase tracking-[0.28em] text-white/35">NOX. Afterhours by THE NOX PROJECTS &copy; 2026</p>
               <a
                 href="/terms-of-service"
                 onClick={(e) => { e.preventDefault(); setView('terms-of-service'); }}
                 title="NOX. Afterhours is operated by The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects."
-                className="block text-[8px] leading-relaxed uppercase tracking-[0.2em] text-white/25 hover:text-white/50"
+                className="block text-[9px] leading-relaxed uppercase tracking-[0.2em] text-white/25 hover:text-white/50"
               >
                 NOX. Afterhours is operated by The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects.
               </a>
@@ -3243,7 +3290,7 @@ export default function Storefront() {
                 href="https://www.noxstdio.com/"
                 target="_blank"
                 rel="noreferrer"
-                className="inline-block text-[8px] uppercase tracking-[0.2em] text-white/25 hover:text-white/50"
+                className="inline-block text-[9px] uppercase tracking-[0.2em] text-white/25 hover:text-white/50"
               >
                 Check out NOX. Studio
               </a>
@@ -3255,7 +3302,7 @@ export default function Storefront() {
       {!cookieConsent && (
         <div className="fixed bottom-4 left-4 right-4 z-[88] mx-auto max-w-3xl rounded border border-white/10 bg-black/95 p-4 shadow-2xl">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-            <p className="flex-1 text-[10px] uppercase tracking-widest leading-relaxed text-white/55">
+            <p className="flex-1 text-[11px] uppercase tracking-widest leading-relaxed text-white/55">
               NOX. Afterhours uses functional cookies for cart/account checkout and analytics cookies to understand site traffic. You can accept or keep browsing with browser-level controls.
             </p>
             <button
@@ -3264,7 +3311,7 @@ export default function Storefront() {
                 localStorage.setItem('nox_cookie_consent', 'accepted');
                 setCookieConsent(true);
               }}
-              className="rounded bg-white px-4 py-2 text-[9px] font-bold uppercase tracking-widest text-black"
+              className="rounded bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-black"
             >
               Accept
             </button>
@@ -3348,7 +3395,7 @@ export default function Storefront() {
                 aria-label={`Quick view ${product.name}`}
               >
                 <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/10 bg-[#070707]/95 px-4 sm:px-5 py-3">
-                  <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-white/45">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-white/45">
                     {quickViewMode === 'add' ? 'Quick Add' : 'Quick View'}
                   </span>
                   <button
@@ -3420,10 +3467,10 @@ export default function Storefront() {
 
                   <div className="space-y-5 text-left">
                     <div className="space-y-2 border-b border-white/5 pb-4">
-                      <span className="text-[9px] uppercase tracking-[0.25em] text-[#d6cbbc]">{product.categoryName || 'GENERAL APPAREL'}</span>
+                      <span className="text-[10px] uppercase tracking-[0.25em] text-[#d6cbbc]">{product.categoryName || 'GENERAL APPAREL'}</span>
                       <h2 className="font-display text-2xl sm:text-3xl font-light uppercase tracking-wide leading-tight">{product.name}</h2>
                       {product.dropName && (
-                        <span className="block text-[9px] uppercase tracking-wider text-white/35">From the {product.dropName} drop</span>
+                        <span className="block text-[10px] uppercase tracking-wider text-white/35">From the {product.dropName} drop</span>
                       )}
                     </div>
 
@@ -3444,14 +3491,14 @@ export default function Storefront() {
 
                     {sizeOptions.length > 0 && (
                       <div className="space-y-2">
-                        <span className="block text-[9px] uppercase tracking-widest text-[#d6cbbc] font-bold">Size</span>
+                        <span className="block text-[10px] uppercase tracking-widest text-[#d6cbbc] font-bold">Size</span>
                         <div className="flex flex-wrap gap-2">
                           {sizeOptions.map(size => (
                             <button
                               key={size}
                               type="button"
                               onClick={() => setQuickViewSize(size)}
-                              className={`px-4 py-2.5 rounded border text-[9px] uppercase tracking-widest font-bold ${quickViewSize === size ? 'bg-white text-black border-white' : 'bg-transparent text-white/75 border-white/10 hover:border-white/30'}`}
+                              className={`px-4 py-2.5 rounded border text-[10px] uppercase tracking-widest font-bold ${quickViewSize === size ? 'bg-white text-black border-white' : 'bg-transparent text-white/75 border-white/10 hover:border-white/30'}`}
                             >
                               {size}
                             </button>
@@ -3462,14 +3509,14 @@ export default function Storefront() {
 
                     {colorOptions.length > 0 && (
                       <div className="space-y-2">
-                        <span className="block text-[9px] uppercase tracking-widest text-[#d6cbbc] font-bold">Color</span>
+                        <span className="block text-[10px] uppercase tracking-widest text-[#d6cbbc] font-bold">Color</span>
                         <div className="flex flex-wrap gap-2">
                           {colorOptions.map(color => (
                             <button
                               key={color}
                               type="button"
                               onClick={() => setQuickViewColor(color)}
-                              className={`px-4 py-2.5 rounded border text-[9px] uppercase tracking-wider font-semibold ${quickViewColor === color ? 'bg-white text-black border-white' : 'bg-transparent text-white/75 border-white/10 hover:border-white/30'}`}
+                              className={`px-4 py-2.5 rounded border text-[10px] uppercase tracking-wider font-semibold ${quickViewColor === color ? 'bg-white text-black border-white' : 'bg-transparent text-white/75 border-white/10 hover:border-white/30'}`}
                             >
                               {color}
                             </button>
@@ -3478,7 +3525,7 @@ export default function Storefront() {
                       </div>
                     )}
 
-                    <div className="space-y-1 text-[8.5px] uppercase tracking-widest text-white/35">
+                    <div className="space-y-1 text-[9.5px] uppercase tracking-widest text-white/35">
                       <div>Availability: {isPreorder ? 'PREORDER AVAILABLE' : (product.isOutOfStock || totalStock <= 0) ? 'OUT OF STOCK' : 'IN STOCK'}</div>
                       {product.stockLabel && product.stockLabel !== 'permanent' && (
                         <div>Stock type: {String(product.stockLabel).replace(/-/g, ' ')}</div>
@@ -3486,7 +3533,7 @@ export default function Storefront() {
                     </div>
 
                     {isPreorder && (
-                      <p className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-3 text-[9px] uppercase tracking-wider leading-relaxed text-[#d6cbbc]/80">
+                      <p className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-3 text-[10px] uppercase tracking-wider leading-relaxed text-[#d6cbbc]/80">
                         This item is available for preorder. We'll email you when it's back in stock and being delivered.
                       </p>
                     )}
@@ -3500,7 +3547,7 @@ export default function Storefront() {
                           addToCart(product, quickViewSize || 'OS', quickViewColor || 'Default');
                           setQuickViewProduct(null);
                         }}
-                        className="w-full rounded bg-white py-3.5 text-[9.5px] font-bold uppercase tracking-[0.2em] text-black hover:bg-neutral-200 disabled:bg-white/10 disabled:text-white/25 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                        className="w-full rounded bg-white py-3.5 text-[10.5px] font-bold uppercase tracking-[0.2em] text-black hover:bg-neutral-200 disabled:bg-white/10 disabled:text-white/25 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                       >
                         <ShoppingBag className="h-3.5 w-3.5" />
                         {isPreorder ? 'Preorder Item' : (product.isOutOfStock || totalStock <= 0) ? 'Out Of Stock' : 'Add To Cart'}
@@ -3516,7 +3563,7 @@ export default function Storefront() {
                     </div>
 
                     {!canAdd && !(product.isOutOfStock || totalStock <= 0) && (
-                      <p className="text-[9px] uppercase tracking-widest text-white/35">Choose your size and color before adding this piece.</p>
+                      <p className="text-[10px] uppercase tracking-widest text-white/35">Choose your size and color before adding this piece.</p>
                     )}
 
                     {product.description && (
@@ -3528,23 +3575,23 @@ export default function Storefront() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-3">
                         <ShieldCheck className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                        <span className="block text-[8px] uppercase tracking-widest text-white font-bold">Secure Stripe Payment</span>
+                        <span className="block text-[9px] uppercase tracking-widest text-white font-bold">Secure Stripe Payment</span>
                       </div>
                       <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-3">
                         <Truck className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                        <span className="block text-[8px] uppercase tracking-widest text-white font-bold">$15 + $5 Duplicates</span>
-                        <span className="block text-[7px] uppercase tracking-wider text-white/40 mt-1">{SHIPPING_RATE_LABEL}</span>
+                        <span className="block text-[9px] uppercase tracking-widest text-white font-bold">$15 + $5 Duplicates</span>
+                        <span className="block text-[8px] uppercase tracking-wider text-white/40 mt-1">{SHIPPING_RATE_LABEL}</span>
                       </div>
                       <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-3">
                         <Clock3 className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                        <span className="block text-[8px] uppercase tracking-widest text-white font-bold">Business-Day Timing</span>
+                        <span className="block text-[9px] uppercase tracking-widest text-white font-bold">Business-Day Timing</span>
                       </div>
                     </div>
 
                     <button
                       type="button"
                       onClick={() => openProductForSelection(product)}
-                      className="w-full rounded border border-white/10 bg-white/5 py-3 text-[9px] font-bold uppercase tracking-[0.18em] text-white hover:bg-white/10"
+                      className="w-full rounded border border-white/10 bg-white/5 py-3 text-[10px] font-bold uppercase tracking-[0.18em] text-white hover:bg-white/10"
                     >
                       View Full Product Page
                     </button>
@@ -3602,9 +3649,9 @@ export default function Storefront() {
                 <UserIcon className="h-5 w-5 text-white/70" />
               </div>
               <div className="space-y-2">
-                <span className="text-[9px] uppercase tracking-[0.25em] text-[#d6cbbc] font-bold">Account Required</span>
+                <span className="text-[10px] uppercase tracking-[0.25em] text-[#d6cbbc] font-bold">Account Required</span>
                 <h2 className="text-xl uppercase tracking-wider text-white font-display">Create an account before checkout</h2>
-                <p className="text-[10px] uppercase tracking-wider text-white/45 leading-relaxed">
+                <p className="text-[11px] uppercase tracking-wider text-white/45 leading-relaxed">
                   You need a customer account to continue to payment and save your order history.
                 </p>
               </div>
@@ -3614,7 +3661,7 @@ export default function Storefront() {
                   setCheckoutAccountPromptOpen(false);
                   setView('account');
                 }}
-                className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded text-[9.5px] uppercase tracking-[0.2em] font-bold cursor-pointer"
+                className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded text-[10.5px] uppercase tracking-[0.2em] font-bold cursor-pointer"
               >
                 Create Account / Sign In
               </button>

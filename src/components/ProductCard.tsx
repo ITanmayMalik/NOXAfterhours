@@ -88,16 +88,17 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
         {/* Float tags */}
         <div className="absolute top-2 sm:top-3 left-2 sm:left-3 right-10 sm:right-14 flex flex-col gap-1.5 items-start">
           {isRecentlyViewed && (
-            <span className="max-w-full bg-white text-black font-sans text-[7px] sm:text-[8px] uppercase tracking-wider py-1 px-2 rounded font-bold">
+            <span className="max-w-full bg-white text-black font-sans text-[8px] sm:text-[9px] uppercase tracking-wider py-1 px-2 rounded font-bold">
               Recently viewed
             </span>
           )}
-          {product.dropName && (
-            <span className="max-w-full bg-black/80 font-sans text-[8px] sm:text-[10px] uppercase tracking-wider py-1 px-2 sm:py-1.5 sm:px-3 rounded border border-white/5 text-white/90 break-words">
-              DROP: {product.dropName}
-            </span>
-          )}
         </div>
+
+        {product.dropName && (
+          <span className="absolute bottom-2 left-2 max-w-[calc(100%-3.25rem)] bg-black/80 font-sans text-[9px] uppercase tracking-wider py-1 px-2 rounded border border-white/5 text-white/90 break-words sm:bottom-auto sm:top-3 sm:left-3 sm:max-w-[calc(100%-5rem)] sm:text-[11px] sm:py-1.5 sm:px-3">
+            DROP: {product.dropName}
+          </span>
+        )}
 
         {onToggleWishlist && (
           <button
@@ -158,7 +159,7 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
           {badges.map((badge, idx) => (
             <span
               key={idx}
-            className={`max-w-[70%] sm:max-w-[62%] text-right font-sans text-[7px] sm:text-[9px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.15em] py-1 px-1.5 sm:py-1.5 sm:px-2.5 rounded break-words ${badge.bg} ${badge.textCol}`}
+            className={`max-w-[70%] sm:max-w-[62%] text-right font-sans text-[8px] sm:text-[10px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.15em] py-1 px-1.5 sm:py-1.5 sm:px-2.5 rounded break-words ${badge.bg} ${badge.textCol}`}
             >
               {badge.text}
             </span>
@@ -170,7 +171,7 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
       {/* Narrative block */}
       <div className="flex flex-col gap-1.5 sm:gap-2 px-0 sm:px-1 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <span className="min-w-0 text-[9px] sm:text-[12px] font-sans tracking-widest text-white/35 uppercase break-words">
+          <span className="min-w-0 text-[10px] sm:text-[12px] font-sans tracking-widest text-white/35 uppercase break-words">
             {product.categoryName}
           </span>
         </div>

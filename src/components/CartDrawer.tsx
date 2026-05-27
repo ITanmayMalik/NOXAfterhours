@@ -52,11 +52,11 @@ export default function CartDrawer({
       copy.splice(idx, 1);
     } else {
       // Enforce product limits: prevent quantity above available database inventory!
-      const maxStock = Math.min(isPreorderProduct(item.product) ? 5 : item.product.inventory ?? 99, 5);
+      const maxStock = Math.min(isPreorderProduct(item.product) ? 10 : item.product.inventory ?? 99, 10);
       const productQtyWithoutLine = copy.reduce((total, cartItem, index) => (
         index === idx || cartItem.product.id !== item.product.id ? total : total + Number(cartItem.quantity || 0)
       ), 0);
-      if (newQty > maxStock || productQtyWithoutLine + newQty > 5) {
+      if (newQty > maxStock || productQtyWithoutLine + newQty > 10) {
         // Prevent increment!
         return;
       }
@@ -140,7 +140,7 @@ export default function CartDrawer({
                     <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                     <div>
                       <p className="font-bold uppercase tracking-wider">Out of Stock Warning</p>
-                      <p className="text-[10px] text-red-400/75 mt-1">Some items in your cart became unavailable. Please remove them before proceeding to checkout.</p>
+                      <p className="text-[11px] text-red-400/75 mt-1">Some items in your cart became unavailable. Please remove them before proceeding to checkout.</p>
                     </div>
                   </div>
                 )}
@@ -150,7 +150,7 @@ export default function CartDrawer({
                     <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                     <div>
                       <p className="font-bold uppercase tracking-wider">Inventory Overdraft</p>
-                      <p className="text-[10px] text-amber-500/75 mt-1">Your requested quantities exceed standard inventory holdings. Please adjust quantities to continue.</p>
+                      <p className="text-[11px] text-amber-500/75 mt-1">Your requested quantities exceed standard inventory holdings. Please adjust quantities to continue.</p>
                     </div>
                   </div>
                 )}
@@ -160,7 +160,7 @@ export default function CartDrawer({
                     <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
                     <div>
                       <p className="font-bold uppercase tracking-wider">Preorder Items</p>
-                      <p className="text-[10px] text-[#d6cbbc]/75 mt-1">Some items are preorder. We'll email you when they're back in stock and being delivered.</p>
+                      <p className="text-[11px] text-[#d6cbbc]/75 mt-1">Some items are preorder. We'll email you when they're back in stock and being delivered.</p>
                     </div>
                   </div>
                 )}
@@ -168,17 +168,17 @@ export default function CartDrawer({
                 {cart.length === 0 ? (
                   <div className="h-[60%] flex flex-col items-center justify-center text-center gap-3">
                     <ShoppingBag className="h-10 w-10 text-white/10 stroke-[1]" />
-                    <p className="font-mono text-[9px] tracking-widest text-white/30 uppercase">YOUR CART IS EMPTY</p>
+                    <p className="font-mono text-[10px] tracking-widest text-white/30 uppercase">YOUR CART IS EMPTY</p>
                   </div>
                 ) : (
                   cart.map((item, idx) => {
                     const isPreorder = isPreorderProduct(item.product);
                     const isItemOOS = !isPreorder && (item.product.isOutOfStock || (item.product.inventory <= 0));
-                    const maxQuantity = Math.min(isPreorder ? 5 : item.product.inventory ?? 99, 5);
+                    const maxQuantity = Math.min(isPreorder ? 10 : item.product.inventory ?? 99, 10);
                     const productQtyWithoutLine = cart.reduce((total, cartItem, index) => (
                       index === idx || cartItem.product.id !== item.product.id ? total : total + Number(cartItem.quantity || 0)
                     ), 0);
-                    const canIncreaseQuantity = item.quantity < maxQuantity && productQtyWithoutLine + item.quantity < 5;
+                    const canIncreaseQuantity = item.quantity < maxQuantity && productQtyWithoutLine + item.quantity < 10;
                     const currentPrice = item.product.salePrice > 0 && item.product.salePrice < item.product.price
                       ? item.product.salePrice
                       : item.product.price;
@@ -198,7 +198,7 @@ export default function CartDrawer({
                           <img src={item.product.images?.[0]} alt={item.product.name} className="h-full w-full object-contain p-1" />
                           {isItemOOS && (
                             <div className="absolute inset-0 bg-black/70 flex items-center justify-center">
-                              <span className="font-mono text-[6.5px] uppercase bg-red-600 px-1 py-0.5 rounded text-white font-bold">OOS</span>
+                              <span className="font-mono text-[7.5px] uppercase bg-red-600 px-1 py-0.5 rounded text-white font-bold">OOS</span>
                             </div>
                           )}
                         </button>
@@ -214,11 +214,11 @@ export default function CartDrawer({
                               {item.product.name}
                             </button>
                             {isPreorder && (
-                              <span className="inline-flex w-fit rounded border border-[#d6cbbc]/30 bg-[#d6cbbc]/10 px-2 py-1 font-mono text-[7.5px] uppercase tracking-widest text-[#d6cbbc]">
+                              <span className="inline-flex w-fit rounded border border-[#d6cbbc]/30 bg-[#d6cbbc]/10 px-2 py-1 font-mono text-[8.5px] uppercase tracking-widest text-[#d6cbbc]">
                                 Preorder
                               </span>
                             )}
-                            <p className="font-mono text-[9.5px] text-white/40 tracking-wider break-words">
+                            <p className="font-mono text-[10.5px] text-white/40 tracking-wider break-words">
                               SIZE: <span className="text-white/80">{item.size}</span> &nbsp;|&nbsp; COLOR: <span className="text-white/80">{item.color}</span>
                             </p>
                           </div>
@@ -249,7 +249,7 @@ export default function CartDrawer({
                               >
                                 <Trash className="h-3.5 w-3.5" />
                               </button>
-                              <span className="font-mono text-[11px] text-white/90 font-medium break-words">
+                              <span className="font-mono text-[12px] text-white/90 font-medium break-words">
                                 {formatCurrency(currentPrice * item.quantity, { showCadNote: true })}
                               </span>
                             </div>
@@ -264,8 +264,8 @@ export default function CartDrawer({
                 {wishlistProducts.length > 0 && (
                   <div className="pt-4 border-t border-white/10 space-y-4">
                     <div>
-                      <span className="font-mono text-[8.5px] uppercase tracking-[0.25em] text-white/30 block">Wishlist</span>
-                      <p className="font-mono text-[9px] uppercase tracking-wider text-white/50 mt-1">Saved pieces ready to move into cart.</p>
+                      <span className="font-mono text-[9.5px] uppercase tracking-[0.25em] text-white/30 block">Wishlist</span>
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-white/50 mt-1">Saved pieces ready to move into cart.</p>
                     </div>
 
                     <div className="space-y-3">
@@ -275,14 +275,14 @@ export default function CartDrawer({
                             <img src={product.images?.[0]} alt={product.name} className="h-full w-full object-contain p-1" />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <span className="font-display text-[10px] uppercase text-white/80 truncate block">{product.name}</span>
-                            <span className="font-mono text-[8.5px] text-white/35">{formatCurrency(product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price, { showCadNote: true })}</span>
+                            <span className="font-display text-[11px] uppercase text-white/80 truncate block">{product.name}</span>
+                            <span className="font-mono text-[9.5px] text-white/35">{formatCurrency(product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price, { showCadNote: true })}</span>
                           </div>
                           <button
                             type="button"
                             disabled={!isPreorderProduct(product) && (product.isOutOfStock || product.inventory <= 0)}
                             onClick={() => onAddWishlistItem?.(product)}
-                            className="shrink-0 px-3 py-2 rounded bg-white/5 hover:bg-white/10 disabled:opacity-30 border border-white/10 text-white font-mono text-[8px] uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed"
+                            className="shrink-0 px-3 py-2 rounded bg-white/5 hover:bg-white/10 disabled:opacity-30 border border-white/10 text-white font-mono text-[9px] uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed"
                           >
                             Select
                           </button>
@@ -296,7 +296,7 @@ export default function CartDrawer({
               {/* Total metrics */}
               {cart.length > 0 && (
                 <div className="bg-black/60 border-t border-white/10 p-6 space-y-4">
-                  <div className="space-y-2 font-mono text-[9.5px] uppercase tracking-widest text-white/40">
+                  <div className="space-y-2 font-mono text-[10.5px] uppercase tracking-widest text-white/40">
                     <div className="flex flex-wrap justify-between gap-2">
                       <span>SUBTOTAL ({currency})</span>
                       <span className="text-white/90 font-semibold">{formatCurrency(subtotal, { showCadNote: true })}</span>
@@ -305,7 +305,7 @@ export default function CartDrawer({
                       <span>ESTIMATED SHIPPING</span>
                       <span className="text-white/90">{formatCurrency(shippingTotal, { showCadNote: true })}</span>
                     </div>
-                    <p className="text-[8px] leading-relaxed text-white/25">
+                    <p className="text-[9px] leading-relaxed text-white/25">
                       Shipping is $15 CAD per product, plus $5 CAD for each duplicate item.
                     </p>
                     <div className="flex flex-wrap justify-between gap-2 text-xs text-white tracking-[0.15em] pt-2 border-t border-white/5">
@@ -315,7 +315,7 @@ export default function CartDrawer({
                       </span>
                     </div>
                     {currency !== 'CAD' && (
-                      <p className="text-[8px] text-white/25 leading-relaxed">
+                      <p className="text-[9px] text-white/25 leading-relaxed">
                         Display prices are estimates. Checkout is charged in CAD.
                       </p>
                     )}
@@ -323,7 +323,7 @@ export default function CartDrawer({
 
                   <button
                     onClick={onViewCart}
-                    className="w-full bg-white/5 hover:bg-white/10 border border-white/10 text-white py-3 rounded font-mono text-[9.5px] tracking-[0.2em] uppercase flex items-center justify-center gap-2 cursor-pointer transition duration-200"
+                    className="w-full bg-white/5 hover:bg-white/10 border border-white/10 text-white py-3 rounded font-mono text-[10.5px] tracking-[0.2em] uppercase flex items-center justify-center gap-2 cursor-pointer transition duration-200"
                   >
                     VIEW FULL CART
                   </button>
@@ -331,7 +331,7 @@ export default function CartDrawer({
                   <button
                     disabled={checkoutDisabled}
                     onClick={onCheckout}
-                    className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/5 disabled:hover:bg-white/5 border-0 text-black disabled:text-white/20 py-3.5 rounded font-mono text-[10px] tracking-[0.2em] uppercase flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed transition duration-200"
+                    className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/5 disabled:hover:bg-white/5 border-0 text-black disabled:text-white/20 py-3.5 rounded font-mono text-[11px] tracking-[0.2em] uppercase flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed transition duration-200"
                   >
                     PROCEED TO CHECKOUT
                   </button>

@@ -80,7 +80,7 @@ function EmbeddedPaymentForm({
       <button
         type="submit"
         disabled={!stripe || !elements || paying}
-        className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/10 text-black disabled:text-white/30 py-4 rounded font-mono text-[10.5px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed font-bold transition duration-200"
+        className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/10 text-black disabled:text-white/30 py-4 rounded font-mono text-[11.5px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed font-bold transition duration-200"
       >
         {paying ? (
           <>
@@ -580,7 +580,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
       {/* Return tag */}
       <button
         onClick={onBack}
-        className="flex items-center gap-2 font-mono text-[9px] uppercase tracking-[0.2em] text-white/50 hover:text-white transition group mb-8 cursor-pointer pl-0 bg-transparent border-0"
+        className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/50 hover:text-white transition group mb-8 cursor-pointer pl-0 bg-transparent border-0"
       >
         <ArrowLeft className="h-3.5 w-3.5 group-hover:-translate-x-1 duration-150" />
         Return to Shop
@@ -594,7 +594,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
           
           <div className="border-b border-white/5 pb-4">
             <h2 className="font-display font-light text-xl tracking-wide uppercase text-white/95">SHIPPING DETAILS</h2>
-            <p className="text-[9px] text-white/30 tracking-widest uppercase mt-0.5">Calculating...</p>
+            <p className="text-[10px] text-white/30 tracking-widest uppercase mt-0.5">Calculating...</p>
           </div>
 
           {checkoutError && (
@@ -607,27 +607,27 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
           <form onSubmit={handleStripeCheckout} className="space-y-6">
             {/* Contact Group */}
             <div className="space-y-4">
-              <h4 className="text-[10px] text-white/40 uppercase tracking-[0.25em] font-semibold border-b border-white/5 pb-1.5">1. CONTACT INFO</h4>
+              <h4 className="text-[11px] text-white/40 uppercase tracking-[0.25em] font-semibold border-b border-white/5 pb-1.5">1. CONTACT INFO</h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div> 
-                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Contact Email *</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Contact Email *</label>
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Email address"
-                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                   />
                 </div>
                 <div>
-                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Phone (Optional)</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Phone (Optional)</label>
                   <input
                     type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="Phone number"
-                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                   />
                 </div>
               </div>
@@ -636,12 +636,12 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
             {/* Address Group */}
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-white/5 pb-1.5">
-                <h4 className="text-[10px] text-white/40 uppercase tracking-[0.25em] font-semibold break-words">2. SHIPPING ADDRESS</h4>
+                <h4 className="text-[11px] text-white/40 uppercase tracking-[0.25em] font-semibold break-words">2. SHIPPING ADDRESS</h4>
                 <button
                   type="button"
                   onClick={() => savedAddress && applyAddress(savedAddress)}
                   disabled={!savedAddress}
-                  className="rounded border border-white/10 bg-white/5 px-3 py-2 text-[8.5px] uppercase tracking-widest text-[#d6cbbc] hover:border-white/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer"
+                  className="rounded border border-white/10 bg-white/5 px-3 py-2 text-[9.5px] uppercase tracking-widest text-[#d6cbbc] hover:border-white/25 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 cursor-pointer"
                 >
                   Use Default Shipping Address
                 </button>
@@ -649,19 +649,19 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
               
               <div className="space-y-4">
                 <div>
-                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Recipient Full Name *</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Recipient Full Name *</label>
                   <input
                     type="text"
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Full name"
-                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                   />
                 </div>
 
                 <div className="relative">
-                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Street Address *</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Street Address *</label>
                   <input
                     ref={streetInputRef}
                     type="text"
@@ -669,10 +669,10 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                     value={street1}
                     onChange={(e) => setStreet1(e.target.value)}
                     placeholder="Street address"
-                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                   />
                   {addressAutocompleteStatus && (
-                    <span className="block mt-1 text-[8px] uppercase tracking-wider text-white/20">
+                    <span className="block mt-1 text-[9px] uppercase tracking-wider text-white/20">
                       {addressAutocompleteStatus}
                     </span>
                   )}
@@ -680,49 +680,49 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">City *</label>
+                    <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">City *</label>
                     <input
                       type="text"
                       required
                       value={city}
                       onChange={(e) => setCity(e.target.value)}
                       placeholder="City"
-                      className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                      className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Province / State *</label>
+                    <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Province / State *</label>
                     <input
                       type="text"
                       required
                       value={state}
                       onChange={(e) => setState(e.target.value)}
                       placeholder="Province or state"
-                      className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                      className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                     />
                   </div>
                   <div>
-                    <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Postal / ZIP Code *</label>
+                    <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Postal / ZIP Code *</label>
                     <input
                       type="text"
                       required
                       value={postal}
                       onChange={(e) => setPostal(e.target.value)}
                       placeholder="Postal or ZIP code"
-                      className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                      className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-[8.5px] uppercase tracking-wider text-white/40 mb-1.5">Country *</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Country *</label>
                   <input
                     type="text"
                     required
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
                     placeholder="Country"
-                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                   />
                 </div>
               </div>
@@ -730,7 +730,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
 
             {/* Gateway redirect button */}
             <div className="pt-6 border-t border-white/5">
-              <label className="mb-4 flex items-start gap-3 rounded border border-white/10 bg-white/[0.03] p-4 text-[10px] leading-relaxed tracking-wider text-white/60">
+              <label className="mb-4 flex items-start gap-3 rounded border border-white/10 bg-white/[0.03] p-4 text-[11px] leading-relaxed tracking-wider text-white/60">
                 <input
                   type="checkbox"
                   checked={acceptedLegalTerms}
@@ -758,7 +758,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                   of The NOX Projects.
                 </span>
               </label>
-              <label className="mb-4 flex items-start gap-3 rounded border border-white/10 bg-white/[0.03] p-4 text-[10px] leading-relaxed tracking-wider text-white/60">
+              <label className="mb-4 flex items-start gap-3 rounded border border-white/10 bg-white/[0.03] p-4 text-[11px] leading-relaxed tracking-wider text-white/60">
                 <input
                   type="checkbox"
                   checked={emailConsent}
@@ -772,20 +772,20 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
               <div className="mb-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="rounded border border-[#d6cbbc]/25 bg-[#d6cbbc]/10 p-4 text-left shadow-[0_0_24px_rgba(214,203,188,0.06)]">
                   <ShieldCheck className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                  <span className="block text-[9px] uppercase tracking-widest text-white font-bold">Secure Payment</span>
-                  <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">Protected by Stripe</span>
+                  <span className="block text-[10px] uppercase tracking-widest text-white font-bold">Secure Payment</span>
+                  <span className="block text-[9px] uppercase tracking-wider text-white/45 mt-1">Protected by Stripe</span>
                 </div>
                 <div className="rounded border border-[#d6cbbc]/25 bg-[#d6cbbc]/10 p-4 text-left shadow-[0_0_24px_rgba(214,203,188,0.06)]">
                   <Truck className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                  <span className="block text-[9px] uppercase tracking-widest text-white font-bold">Shipping {formatCurrency(shippingTotal, { showCadNote: true })}</span>
-                  <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">{SHIPPING_RATE_LABEL}</span>
+                  <span className="block text-[10px] uppercase tracking-widest text-white font-bold">Shipping {formatCurrency(shippingTotal, { showCadNote: true })}</span>
+                  <span className="block text-[9px] uppercase tracking-wider text-white/45 mt-1">{SHIPPING_RATE_LABEL}</span>
                 </div>
                 <div className="rounded border border-[#d6cbbc]/25 bg-[#d6cbbc]/10 p-4 text-left shadow-[0_0_24px_rgba(214,203,188,0.06)]">
                   <Clock3 className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                  <span className="block text-[9px] uppercase tracking-widest text-white font-bold">
+                  <span className="block text-[10px] uppercase tracking-widest text-white font-bold">
                     {hasPreorderItems ? `Est. Delivery after restock ${estimatedDelivery}` : `Est. Delivery ${estimatedDelivery}`}
                   </span>
-                  <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">
+                  <span className="block text-[9px] uppercase tracking-wider text-white/45 mt-1">
                     {hasPreorderItems
                       ? "Some items are preorder. We'll email you when they're back in stock and being delivered."
                       : '3-5 processing + 7-14 shipping business days. Weekends and holidays excluded.'}
@@ -793,7 +793,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                 </div>
               </div>
               <div className="space-y-3">
-                <h4 className="text-[10px] text-white/40 uppercase tracking-[0.25em] font-semibold">3. PAYMENT METHOD</h4>
+                <h4 className="text-[11px] text-white/40 uppercase tracking-[0.25em] font-semibold">3. PAYMENT METHOD</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     type="button"
@@ -801,8 +801,8 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                     className={`rounded border p-4 text-left transition cursor-pointer ${paymentMethod === 'stripe' ? 'border-white bg-white text-black' : 'border-white/10 bg-white/[0.03] text-white hover:border-white/25'}`}
                   >
                     <CreditCard className="h-4 w-4 mb-3" />
-                    <span className="block text-[10px] uppercase tracking-widest font-bold">Pay with Stripe</span>
-                    <span className={`block text-[8px] uppercase tracking-wider mt-1 ${paymentMethod === 'stripe' ? 'text-black/60' : 'text-white/40'}`}>
+                    <span className="block text-[11px] uppercase tracking-widest font-bold">Pay with Stripe</span>
+                    <span className={`block text-[9px] uppercase tracking-wider mt-1 ${paymentMethod === 'stripe' ? 'text-black/60' : 'text-white/40'}`}>
                       {appliedGiftCard && giftTotalDue > 0 ? `Remaining due: ${formatCurrency(giftTotalDue, { showCadNote: true })}` : 'Secure card payment'}
                     </span>
                   </button>
@@ -812,8 +812,8 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                     className={`rounded border p-4 text-left transition cursor-pointer ${paymentMethod === 'giftcard' ? 'border-white bg-white text-black' : 'border-white/10 bg-white/[0.03] text-white hover:border-white/25'}`}
                   >
                     <Ticket className="h-4 w-4 mb-3" />
-                    <span className="block text-[10px] uppercase tracking-widest font-bold">Pay with Gift Card</span>
-                    <span className={`block text-[8px] uppercase tracking-wider mt-1 ${paymentMethod === 'giftcard' ? 'text-black/60' : 'text-white/40'}`}>
+                    <span className="block text-[11px] uppercase tracking-widest font-bold">Pay with Gift Card</span>
+                    <span className={`block text-[9px] uppercase tracking-wider mt-1 ${paymentMethod === 'giftcard' ? 'text-black/60' : 'text-white/40'}`}>
                       Applies after tax and shipping
                     </span>
                   </button>
@@ -823,16 +823,16 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                   <div className="rounded border border-white/10 bg-[#090909] p-4 space-y-3">
                     {appliedGiftCard ? (
                       <div className="bg-green-950/20 border border-green-500/20 p-3 rounded space-y-3">
-                        <div className="flex items-center gap-2 text-[10px] text-green-400 font-bold uppercase tracking-wider">
+                        <div className="flex items-center gap-2 text-[11px] text-green-400 font-bold uppercase tracking-wider">
                           <CheckCircle2 className="h-4 w-4" />
                           <span>Gift card ending {appliedGiftCard.cardLast4} applied</span>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[10px] text-white/70">
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] text-white/70">
                           <div>Balance: {formatCurrency(appliedGiftCard.balance, { showCadNote: true })}</div>
                           <div>Applied: {formatCurrency(appliedGiftCard.discount, { showCadNote: true })}</div>
                           <div>Card left: {formatCurrency(Math.max(0, appliedGiftCard.balance - appliedGiftCard.discount), { showCadNote: true })}</div>
                         </div>
-                        <button type="button" onClick={handleRemoveGiftCard} className="text-[8.5px] uppercase text-white/40 hover:text-white underline cursor-pointer">
+                        <button type="button" onClick={handleRemoveGiftCard} className="text-[9.5px] uppercase text-white/40 hover:text-white underline cursor-pointer">
                           Remove gift card
                         </button>
                       </div>
@@ -843,7 +843,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                           value={giftCardNumber}
                           onChange={(e) => setGiftCardNumber(e.target.value)}
                           placeholder="xxxx-xxxx-xxxx-xxxx"
-                          className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                          className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                         />
                         <input
                           type="text"
@@ -852,22 +852,22 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                           placeholder="PIN"
                           inputMode="numeric"
                           maxLength={3}
-                          className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                          className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                         />
-                        <button type="button" onClick={handleApplyGiftCard} className="bg-white/5 hover:bg-white/10 text-white px-4 py-2 border border-white/10 text-[9px] uppercase tracking-widest font-bold rounded flex items-center justify-center gap-1 cursor-pointer transition">
+                        <button type="button" onClick={handleApplyGiftCard} className="bg-white/5 hover:bg-white/10 text-white px-4 py-2 border border-white/10 text-[10px] uppercase tracking-widest font-bold rounded flex items-center justify-center gap-1 cursor-pointer transition">
                           <Ticket className="h-3.5 w-3.5" />
                           Apply
                         </button>
                       </div>
                     )}
                     {giftCardStatus && (
-                      <p className={`text-[9px] font-semibold uppercase tracking-wider flex items-center gap-1 ${giftCardStatus.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
+                      <p className={`text-[10px] font-semibold uppercase tracking-wider flex items-center gap-1 ${giftCardStatus.type === 'error' ? 'text-red-400' : 'text-green-400'}`}>
                         {giftCardStatus.type === 'error' ? <AlertCircle className="h-3 w-3" /> : <CheckCircle2 className="h-3 w-3" />}
                         {giftCardStatus.message}
                       </p>
                     )}
                     {appliedGiftCard && giftTotalDue > 0 && (
-                      <button type="button" onClick={() => setPaymentMethod('stripe')} className="w-full rounded border border-white/10 bg-white/5 px-4 py-3 text-[9px] uppercase tracking-widest text-white hover:bg-white/10">
+                      <button type="button" onClick={() => setPaymentMethod('stripe')} className="w-full rounded border border-white/10 bg-white/5 px-4 py-3 text-[10px] uppercase tracking-widest text-white hover:bg-white/10">
                         Pay remaining with Stripe
                       </button>
                     )}
@@ -878,7 +878,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                   <button
                     type="submit"
                     disabled={submittingCheckout || !acceptedLegalTerms}
-                    className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/10 text-black py-4 rounded font-mono text-[10.5px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 cursor-pointer font-bold transition duration-200"
+                    className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/10 text-black py-4 rounded font-mono text-[11.5px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 cursor-pointer font-bold transition duration-200"
                   >
                     {submittingCheckout ? (
                       <>
@@ -898,13 +898,13 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                   <button
                     type="submit"
                     disabled={submittingCheckout || !acceptedLegalTerms}
-                    className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/10 text-black py-4 rounded font-mono text-[10.5px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 cursor-pointer font-bold transition duration-200"
+                    className="w-full bg-white hover:bg-neutral-200 disabled:bg-white/10 text-black py-4 rounded font-mono text-[11.5px] uppercase tracking-[0.2em] flex items-center justify-center gap-2 cursor-pointer font-bold transition duration-200"
                   >
                     {submittingCheckout ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Ticket className="h-4 w-4" />}
                     PAY WITH GIFT CARD
                   </button>
                 )}
-                <span className="block text-[8px] text-white/20 uppercase tracking-widest text-center mt-3">
+                <span className="block text-[9px] text-white/20 uppercase tracking-widest text-center mt-3">
                   Stripe card details are processed by Stripe. Gift cards apply to the final total after tax and shipping.
                 </span>
               </div>
@@ -916,7 +916,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
             <div className="border border-white/10 bg-[#090909] rounded p-5 sm:p-6 space-y-4">
               <div>
                 <h4 className="font-display font-light text-lg tracking-wide uppercase text-white/95">PAYMENT DETAILS</h4>
-                <p className="text-[9px] text-white/35 tracking-widest uppercase mt-1">
+                <p className="text-[10px] text-white/35 tracking-widest uppercase mt-1">
                   Enter payment details here. Card information is sent directly to Stripe, not stored by NOX.
                 </p>
               </div>
@@ -952,7 +952,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
         <div className="lg:col-span-5 space-y-6 text-left bg-zinc-950/20 p-6 rounded border border-white/5 h-fit">
           
           <div className="border-b border-white/5 pb-3">
-            <h3 className="text-[10px] font-semibold tracking-[0.2em] text-white/80">ORDER SUMMARY</h3>
+            <h3 className="text-[11px] font-semibold tracking-[0.2em] text-white/80">ORDER SUMMARY</h3>
           </div>
 
           {/* Cart products */}
@@ -970,14 +970,14 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                   <div className="flex-1 min-w-0 flex flex-col justify-between gap-2 py-0.5 text-xs">
                     <div>
                       <h4 className="font-medium uppercase text-white/90 break-words">{item.product.name}</h4>
-                      <p className="text-[9px] text-white/40 tracking-wider uppercase mt-0.5 break-words">SIZE: {item.size} | COLOR: {item.color}</p>
+                      <p className="text-[10px] text-white/40 tracking-wider uppercase mt-0.5 break-words">SIZE: {item.size} | COLOR: {item.color}</p>
                       {isPreorder && (
-                        <span className="mt-1 inline-flex rounded border border-[#d6cbbc]/30 bg-[#d6cbbc]/10 px-2 py-1 text-[7.5px] font-bold uppercase tracking-widest text-[#d6cbbc]">
+                        <span className="mt-1 inline-flex rounded border border-[#d6cbbc]/30 bg-[#d6cbbc]/10 px-2 py-1 text-[8.5px] font-bold uppercase tracking-widest text-[#d6cbbc]">
                           Preorder
                         </span>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
                       <span className="text-white/40">QTY: {item.quantity}</span>
                       <span className="text-white font-medium">{formatCurrency(price * item.quantity, { showCadNote: true })}</span>
                     </div>
@@ -989,17 +989,17 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
 
           {/* Coupon Code Input */}
           <div className="pt-4 border-t border-white/5 space-y-3">
-            <span className="block text-[8.5px] uppercase tracking-wider text-white/40 font-semibold">APPLY PROMO</span>
+            <span className="block text-[9.5px] uppercase tracking-wider text-white/40 font-semibold">APPLY PROMO</span>
             {appliedPromo ? (
               <div className="bg-green-950/20 border border-green-500/20 p-3 rounded flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-[10px] text-green-400 font-bold uppercase tracking-wider min-w-0">
+                <div className="flex items-center gap-2 text-[11px] text-green-400 font-bold uppercase tracking-wider min-w-0">
                   <CheckCircle2 className="h-4 w-4" />
                   <span>{appliedPromo.code} RECEIVED (-{formatCurrency(discountAmount, { showCadNote: true })})</span>
                 </div>
                 <button
                   type="button"
                   onClick={handleRemovePromo}
-                  className="text-[8.5px] uppercase text-white/40 hover:text-white underline cursor-pointer"
+                  className="text-[9.5px] uppercase text-white/40 hover:text-white underline cursor-pointer"
                 >
                   REMOVE
                 </button>
@@ -1011,13 +1011,13 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                   value={promoCode}
                   onChange={(e) => setPromoCode(e.target.value)}
                   placeholder="Promo code"
-                  className="flex-1 min-w-0 bg-black/60 border border-white/10 rounded px-3 py-2 text-[10px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
+                  className="flex-1 min-w-0 bg-black/60 border border-white/10 rounded px-3 py-2 text-[11px] uppercase tracking-widest focus:outline-none focus:border-white/30 text-white"
                 />
                 <button
                   type="button"
                   onClick={handleValidatePromo}
                   disabled={validatingPromo}
-                  className="bg-white/5 hover:bg-white/10 text-white px-4 py-2 border border-white/10 text-[9px] uppercase tracking-widest font-bold rounded flex items-center justify-center gap-1 cursor-pointer transition"
+                  className="bg-white/5 hover:bg-white/10 text-white px-4 py-2 border border-white/10 text-[10px] uppercase tracking-widest font-bold rounded flex items-center justify-center gap-1 cursor-pointer transition"
                 >
                   {validatingPromo ? <Loader2 className="h-3 w-3 animate-spin" /> : <Ticket className="h-3.5 w-3.5" />}
                   APPLY
@@ -1026,19 +1026,19 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
             )}
 
             {promoError && (
-              <p className="text-[9px] text-red-400 font-semibold uppercase tracking-wider flex items-center gap-1">
+              <p className="text-[10px] text-red-400 font-semibold uppercase tracking-wider flex items-center gap-1">
                 <AlertCircle className="h-3 w-3" />
                 {promoError}
               </p>
             )}
 
-            <p className="text-[8px] text-white/30 leading-relaxed">
+            <p className="text-[9px] text-white/30 leading-relaxed">
               Promo codes apply to the subtotal before shipping and tax. Gift cards are entered in payment and apply to the final total.
             </p>
           </div>
 
           {/* Totals Summary */}
-          <div className="pt-4 border-t border-white/5 space-y-2.5 font-mono text-[9.5px] uppercase tracking-widest text-white/40">
+          <div className="pt-4 border-t border-white/5 space-y-2.5 font-mono text-[10.5px] uppercase tracking-widest text-white/40">
             <div className="flex flex-wrap justify-between gap-2">
               <span>SUBTOTAL</span>
               <span className="text-white/95">{formatCurrency(subtotal, { showCadNote: true })}</span>
@@ -1055,7 +1055,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
               <span>SHIPPING</span>
               <span className="text-white/95">{formatCurrency(shippingTotal, { showCadNote: true })}</span>
             </div>
-            <p className="text-[8px] leading-relaxed text-white/25">
+            <p className="text-[9px] leading-relaxed text-white/25">
               Shipping is $15 CAD per product, plus $5 CAD for each duplicate item.
             </p>
 
@@ -1085,15 +1085,15 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
               </span>
             </div>
             {giftCardDiscount > 0 && giftTotalDue <= 0 && (
-              <p className="text-[9px] text-green-400 uppercase tracking-wider">Gift card covers the full order total.</p>
+              <p className="text-[10px] text-green-400 uppercase tracking-wider">Gift card covers the full order total.</p>
             )}
             {currency !== 'CAD' && (
-              <p className="text-[8px] leading-relaxed text-white/25">
+              <p className="text-[9px] leading-relaxed text-white/25">
                 Display currency is estimated. Your card is charged in CAD by Stripe.
               </p>
             )}
             {hasPreorderItems && (
-              <p className="text-[8px] leading-relaxed text-[#d6cbbc]/75">
+              <p className="text-[9px] leading-relaxed text-[#d6cbbc]/75">
                 Some items are preorder. Normal delivery timing starts after restock; we'll email you when they're back in stock and being delivered.
               </p>
             )}

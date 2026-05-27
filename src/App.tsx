@@ -232,7 +232,7 @@ export default function App() {
       <div id="loading" className="min-h-screen bg-[#050505] text-white flex flex-col items-center justify-center font-mono text-xs gap-3">
         <div className="grain pointer-events-none" />
         <img src="/nox-logo-small.png" alt="NOX." className="h-10 w-auto nox-logo-on-dark animate-pulse object-contain" width="420" height="175" decoding="async" />
-        <span className="uppercase tracking-[0.2em] text-white/30 text-[10px]">SYNCHRONIZING SECURE NODE...</span>
+        <span className="uppercase tracking-[0.2em] text-white/30 text-[11px]">SYNCHRONIZING SECURE NODE...</span>
       </div>
     );
   }
@@ -244,13 +244,13 @@ export default function App() {
         <AnimatePresence mode="wait">
           {adminUser ? (
             <motion.div key="panel" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white/40 text-[10px] uppercase tracking-widest">Loading admin panel...</div>}>
+              <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white/40 text-[11px] uppercase tracking-widest">Loading admin panel...</div>}>
                 <AdminPanel adminEmail={adminUser.email} adminRole={adminUser.role} />
               </Suspense>
             </motion.div>
           ) : (
             <motion.div key="login" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white/40 text-[10px] uppercase tracking-widest">Loading secure login...</div>}>
+              <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white/40 text-[11px] uppercase tracking-widest">Loading secure login...</div>}>
                 <AdminLogin onSuccess={(email) => setAdminUser(email)} />
               </Suspense>
             </motion.div>

@@ -60,7 +60,7 @@ interface LivePresenceVisitor {
 }
 
 const ImageRatioNote = ({ title, body }: { title: string; body: string }) => (
-  <div className="rounded border border-white/10 bg-black/30 px-3 py-2 text-[9px] uppercase tracking-[0.14em] leading-relaxed text-white/45">
+  <div className="rounded border border-white/10 bg-black/30 px-3 py-2 text-[10px] uppercase tracking-[0.14em] leading-relaxed text-white/45">
     <span className="block text-white/70 font-semibold mb-1">{title}</span>
     <span>{body}</span>
   </div>
@@ -1920,7 +1920,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
           <div className={`px-4 py-5 border-b border-white/5 flex items-center gap-3 ${sidebarCollapsed ? 'justify-center' : 'justify-between'}`}>
             <div className={`min-w-0 ${sidebarCollapsed ? 'hidden' : 'block'}`}>
               <img src="/nox-logo-small.png" alt="NOX." className="h-6 w-auto nox-logo-on-dark object-contain" width="420" height="175" decoding="async" />
-              <span className="font-mono text-[8px] uppercase tracking-[0.3em] text-white/30 block mt-2">ADMIN PANEL v1.2</span>
+              <span className="font-mono text-[9px] uppercase tracking-[0.3em] text-white/30 block mt-2">ADMIN PANEL v1.2</span>
             </div>
             <button
               type="button"
@@ -1969,8 +1969,8 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               <User className="h-4 w-4 text-white/60" />
             </div>
             <div className={`overflow-hidden ${sidebarCollapsed ? 'hidden' : 'block'}`}>
-              <span className="font-mono text-[9px] uppercase tracking-wider text-white/40 block">Authenticated</span>
-              <span className="font-mono text-[10px] text-white/80 truncate block">{adminEmail}</span>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-white/40 block">Authenticated</span>
+              <span className="font-mono text-[11px] text-white/80 truncate block">{adminEmail}</span>
             </div>
           </div>
 
@@ -1978,7 +1978,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
             id="admin-logout-btn"
             onClick={handleLogout}
             title="Sign out"
-            className="w-full bg-brand-black hover:bg-neutral-900 border border-white/10 hover:border-white/30 text-white/50 hover:text-white py-2.5 rounded text-[10px] font-mono uppercase tracking-[0.15em] flex items-center justify-center gap-2 transition cursor-pointer"
+            className="w-full bg-brand-black hover:bg-neutral-900 border border-white/10 hover:border-white/30 text-white/50 hover:text-white py-2.5 rounded text-[11px] font-mono uppercase tracking-[0.15em] flex items-center justify-center gap-2 transition cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span className={sidebarCollapsed ? 'sr-only' : ''}>SIGN OUT</span>
@@ -2005,14 +2005,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 <h1 className="font-display font-light text-2xl sm:text-4xl uppercase tracking-[0.12em] sm:tracking-[0.15em] text-white break-words">
                   {activeTab.toUpperCase()}
                 </h1>
-                <p className="font-mono text-[9.5px] uppercase tracking-widest text-white/30 mt-1">
+                <p className="font-mono text-[10.5px] uppercase tracking-widest text-white/30 mt-1">
                   Manage products, orders, customers, and live site mode / {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 </p>
               </div>
             </div>
 
             {/* QUICK INDICATOR OF ACTIVE MODE */}
-            <div className="bg-brand-gray border border-white/5 py-2.5 px-4 rounded flex items-center gap-3 font-mono text-[10px] tracking-widest uppercase shrink-0">
+            <div className="bg-brand-gray border border-white/5 py-2.5 px-4 rounded flex items-center gap-3 font-mono text-[11px] tracking-widest uppercase shrink-0">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
@@ -2034,55 +2034,55 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 
                 <div className="bg-brand-gray border border-white/5 p-6 rounded relative">
                   <header className="flex justify-between items-center pb-2">
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">Total Revenue</span>
+                    <span className="font-mono text-[11px] uppercase tracking-widest text-white/40">Total Revenue</span>
                     <DollarSign className="h-4 w-4 text-white/30" />
                   </header>
                   <p className="font-display font-light text-3xl tracking-wide">${analytics.totalRev.toLocaleString()}</p>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">Paid order total</span>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-white/20 block mt-2">Paid order total</span>
                 </div>
 
                 <div className="bg-brand-gray border border-white/5 p-6 rounded relative">
                   <header className="flex justify-between items-center pb-2">
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">Orders Received</span>
+                    <span className="font-mono text-[11px] uppercase tracking-widest text-white/40">Orders Received</span>
                     <ShoppingBag className="h-4 w-4 text-white/30" />
                   </header>
                   <p className="font-display font-light text-3xl tracking-wide">{orders.length}</p>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">Orders placed by customers</span>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-white/20 block mt-2">Orders placed by customers</span>
                 </div>
 
                 <div className="bg-brand-gray border border-white/5 p-6 rounded relative">
                   <header className="flex justify-between items-center pb-2">
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">Total Customers</span>
+                    <span className="font-mono text-[11px] uppercase tracking-widest text-white/40">Total Customers</span>
                     <Users className="h-4 w-4 text-white/30" />
                   </header>
                   <p className="font-display font-light text-3xl tracking-wide">{customers.length}</p>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">Customer accounts and buyers</span>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-white/20 block mt-2">Customer accounts and buyers</span>
                 </div>
 
                 <div className="bg-brand-gray border border-white/5 p-6 rounded relative">
                   <header className="flex justify-between items-center pb-2">
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">Active Products</span>
+                    <span className="font-mono text-[11px] uppercase tracking-widest text-white/40">Active Products</span>
                     <Shirt className="h-4 w-4 text-white/30" />
                   </header>
                   <p className="font-display font-light text-3xl tracking-wide">{products.length}</p>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">{categories.length} core collections</span>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-white/20 block mt-2">{categories.length} core collections</span>
                 </div>
 
               </div>
 
               {/* QUICK INSTANT LAYOUT TOGGLES */}
               <div className="bg-brand-gray/40 border border-white/5 rounded p-6 space-y-4">
-                <h3 className="font-mono text-[11px] uppercase tracking-widest text-white/70">Exclusive Layout Deployment Switch</h3>
+                <h3 className="font-mono text-[12px] uppercase tracking-widest text-white/70">Exclusive Layout Deployment Switch</h3>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   
                   <button
                     onClick={() => updateSiteMode('waitlist')}
                     className={`p-4 rounded border text-left flex flex-col justify-between h-28 cursor-pointer transition ${siteSettings.waitlistMode ? 'bg-white text-black border-white' : 'bg-[#0b0b0b] border-white/5 text-white/50 hover:bg-[#111]'}`}
                   >
-                    <span className="font-mono text-[9px] uppercase tracking-widest font-semibold">Option A</span>
+                    <span className="font-mono text-[10px] uppercase tracking-widest font-semibold">Option A</span>
                     <div>
                       <h4 className="font-display uppercase tracking-widest text-sm font-semibold">Waitlist Page</h4>
-                      <p className="font-mono text-[8px] uppercase tracking-wider opacity-60 mt-1">Collects emails for waitlist</p>
+                      <p className="font-mono text-[9px] uppercase tracking-wider opacity-60 mt-1">Collects emails for waitlist</p>
                     </div>
                   </button>
 
@@ -2090,10 +2090,10 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     onClick={() => updateSiteMode('restocking')}
                     className={`p-4 rounded border text-left flex flex-col justify-between h-28 cursor-pointer transition ${siteSettings.restockingMode ? 'bg-white text-black border-white' : 'bg-[#0b0b0b] border-white/5 text-white/50 hover:bg-[#111]'}`}
                   >
-                    <span className="font-mono text-[9px] uppercase tracking-widest font-semibold">Option B</span>
+                    <span className="font-mono text-[10px] uppercase tracking-widest font-semibold">Option B</span>
                     <div>
                       <h4 className="font-display uppercase tracking-widest text-sm font-semibold">Restocking Page</h4>
-                      <p className="font-mono text-[8px] uppercase tracking-wider opacity-60 mt-1">Collects emails for returning pieces</p>
+                      <p className="font-mono text-[9px] uppercase tracking-wider opacity-60 mt-1">Collects emails for returning pieces</p>
                     </div>
                   </button>
 
@@ -2101,10 +2101,10 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     onClick={() => updateSiteMode('ecommerce')}
                     className={`p-4 rounded border text-left flex flex-col justify-between h-28 cursor-pointer transition ${siteSettings.ecommerceMode ? 'bg-white text-black border-white' : 'bg-[#0b0b0b] border-white/5 text-white/50 hover:bg-[#111]'}`}
                   >
-                    <span className="font-mono text-[9px] uppercase tracking-widest font-semibold">Option C</span>
+                    <span className="font-mono text-[10px] uppercase tracking-widest font-semibold">Option C</span>
                     <div>
                       <h4 className="font-display uppercase tracking-widest text-sm font-semibold">E-Commerce Shop</h4>
-                      <p className="font-mono text-[8px] uppercase tracking-wider opacity-60 mt-1">Launches the active collection catalog</p>
+                      <p className="font-mono text-[9px] uppercase tracking-wider opacity-60 mt-1">Launches the active collection catalog</p>
                     </div>
                   </button>
 
@@ -2117,23 +2117,23 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 {/* Orders Log */}
                 <div className="bg-brand-gray border border-white/5 rounded p-6 space-y-4">
                   <header className="flex justify-between items-center border-b border-white/5 pb-3">
-                    <h3 className="font-mono text-[11px] uppercase tracking-widest text-white/80">RECENT ORDERS LOG</h3>
-                    <button onClick={() => setActiveTab('orders')} className="text-white/40 hover:text-white uppercase font-mono text-[9px] tracking-wider transition">View All</button>
+                    <h3 className="font-mono text-[12px] uppercase tracking-widest text-white/80">RECENT ORDERS LOG</h3>
+                    <button onClick={() => setActiveTab('orders')} className="text-white/40 hover:text-white uppercase font-mono text-[10px] tracking-wider transition">View All</button>
                   </header>
                   
                   {orders.length === 0 ? (
-                    <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest py-8 text-center">No orders filed.</p>
+                    <p className="font-mono text-[11px] text-white/30 uppercase tracking-widest py-8 text-center">No orders filed.</p>
                   ) : (
                     <div className="space-y-3.5">
                       {orders.slice(0, 4).map(o => (
                         <div key={o.id} className="flex justify-between items-center p-3 rounded bg-black/40 border border-white/5 text-xs">
                           <div>
                             <span className="font-mono text-white/80 font-bold block">{o.orderNumber}</span>
-                            <span className="font-mono text-[9px] text-white/40 block mt-0.5">{o.customerName} &bull; {o.items.length} items</span>
+                            <span className="font-mono text-[10px] text-white/40 block mt-0.5">{o.customerName} &bull; {o.items.length} items</span>
                           </div>
                           <div className="text-right">
                             <span className="font-mono font-medium block">${o.total}</span>
-                            <span className={`text-[9px] uppercase tracking-[0.15em] font-mono font-medium ${o.fulfillmentStatus === 'delivered' ? 'text-green-400' : 'text-zinc-400'}`}>{o.fulfillmentStatus}</span>
+                            <span className={`text-[10px] uppercase tracking-[0.15em] font-mono font-medium ${o.fulfillmentStatus === 'delivered' ? 'text-green-400' : 'text-zinc-400'}`}>{o.fulfillmentStatus}</span>
                           </div>
                         </div>
                       ))}
@@ -2143,15 +2143,15 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 {/* Hot Products log */}
                 <div className="bg-brand-gray border border-white/5 rounded p-6 space-y-4">
-                  <h3 className="font-mono text-[11px] uppercase tracking-widest text-white/80 border-b border-white/5 pb-3">TOP SELLING PRODUCTS</h3>
+                  <h3 className="font-mono text-[12px] uppercase tracking-widest text-white/80 border-b border-white/5 pb-3">TOP SELLING PRODUCTS</h3>
                   {orders.length === 0 ? (
-                    <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest py-8 text-center">Simulation waiting for Checkout actions.</p>
+                    <p className="font-mono text-[11px] text-white/30 uppercase tracking-widest py-8 text-center">Simulation waiting for Checkout actions.</p>
                   ) : (
                     <div className="space-y-3.5">
                       {analytics.topSelling.map((p, idx) => (
                         <div key={idx} className="flex justify-between items-center p-3 rounded bg-black/40 border border-white/5 text-xs">
                           <span className="font-display uppercase tracking-wider text-white/80 max-w-xs truncate">{p.name}</span>
-                          <span className="font-mono text-[11px] text-white/40 font-medium">{p.sold} x sold &bull; <span className="text-white font-semibold">${p.revenue}</span></span>
+                          <span className="font-mono text-[12px] text-white/40 font-medium">{p.sold} x sold &bull; <span className="text-white font-semibold">${p.revenue}</span></span>
                         </div>
                       ))}
                     </div>
@@ -2168,7 +2168,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-6">
                 <div>
                   <h2 className="font-mono text-xs uppercase tracking-widest text-white/60 mb-2">Configure Target Main Domain View</h2>
-                  <p className="font-mono text-[10.5px] leading-relaxed text-white/30 tracking-wider">
+                  <p className="font-mono text-[11.5px] leading-relaxed text-white/30 tracking-wider">
                     Choose what visitors see on www.noxafterhours.com. Changes save to Firebase and update the live experience.
                   </p>
                 </div>
@@ -2177,12 +2177,12 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   <div className="flex items-center justify-between p-4 bg-brand-black border border-white/10 rounded">
                     <div>
                       <span className="block font-display text-sm tracking-wider uppercase font-semibold">1. WAITLIST COMING SOON</span>
-                      <span className="font-mono text-[8px] text-white/30 tracking-widest uppercase">Displays original count timer to September 30, 2026.</span>
+                      <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">Displays original count timer to September 30, 2026.</span>
                     </div>
                     <button
                       id="mode-set-waitlist-btn"
                       onClick={() => updateSiteMode('waitlist')}
-                      className={`px-4 py-2 font-mono text-[9px] uppercase tracking-widest rounded transition ${siteSettings.waitlistMode ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
+                      className={`px-4 py-2 font-mono text-[10px] uppercase tracking-widest rounded transition ${siteSettings.waitlistMode ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
                     >
                       {siteSettings.waitlistMode ? 'ACTIVE' : 'ACTIVATE'}
                     </button>
@@ -2191,12 +2191,12 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   <div className="flex items-center justify-between p-4 bg-brand-black border border-white/10 rounded">
                     <div>
                       <span className="block font-display text-sm tracking-wider uppercase font-semibold">2. ARCHIVE RESTOCKING</span>
-                      <span className="font-mono text-[8px] text-white/30 tracking-widest uppercase">Displays locked stockpile message + priority sign-up form.</span>
+                      <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">Displays locked stockpile message + priority sign-up form.</span>
                     </div>
                     <button
                       id="mode-set-restock-btn"
                       onClick={() => updateSiteMode('restocking')}
-                      className={`px-4 py-2 font-mono text-[9px] uppercase tracking-widest rounded transition ${siteSettings.restockingMode ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
+                      className={`px-4 py-2 font-mono text-[10px] uppercase tracking-widest rounded transition ${siteSettings.restockingMode ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
                     >
                       {siteSettings.restockingMode ? 'ACTIVE' : 'ACTIVATE'}
                     </button>
@@ -2205,19 +2205,19 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   <div className="flex items-center justify-between p-4 bg-brand-black border border-white/10 rounded">
                     <div>
                       <span className="block font-display text-sm tracking-wider uppercase font-semibold">3. CAMPAIGN E-COMMERCE</span>
-                      <span className="font-mono text-[8px] text-white/30 tracking-widest uppercase">Activates the full clothing catalog and checkout pipeline.</span>
+                      <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">Activates the full clothing catalog and checkout pipeline.</span>
                     </div>
                     <button
                       id="mode-set-ecommerce-btn"
                       onClick={() => updateSiteMode('ecommerce')}
-                      className={`px-4 py-2 font-mono text-[9px] uppercase tracking-widest rounded transition ${siteSettings.ecommerceMode ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
+                      className={`px-4 py-2 font-mono text-[10px] uppercase tracking-widest rounded transition ${siteSettings.ecommerceMode ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
                     >
                       {siteSettings.ecommerceMode ? 'ACTIVE' : 'ACTIVATE'}
                     </button>
                   </div>
                 </div>
 
-                <div className="bg-brand-black p-4 rounded text-[9.5px] font-mono tracking-widest text-white/30 border border-white/5 space-y-1 block uppercase">
+                <div className="bg-brand-black p-4 rounded text-[10.5px] font-mono tracking-widest text-white/30 border border-white/5 space-y-1 block uppercase">
                   <span>Last updated by: {siteSettings.updatedBy || 'Admin'}</span>
                   <span>Updated at: {siteSettings.updatedAt?.seconds ? new Date(siteSettings.updatedAt.seconds * 1000).toLocaleString() : 'N/A'}</span>
                 </div>
@@ -2298,7 +2298,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
               {products.some(product => getTotalStock(product) > 0 && getTotalStock(product) <= 3) && (
                 <div className="border border-amber-500/20 bg-amber-950/10 rounded p-4">
-                  <span className="block font-mono text-[10px] uppercase tracking-widest text-amber-200 font-bold">Low-stock alerts</span>
+                  <span className="block font-mono text-[11px] uppercase tracking-widest text-amber-200 font-bold">Low-stock alerts</span>
                   <div className="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
                     {products
                       .filter(product => getTotalStock(product) > 0 && getTotalStock(product) <= 3)
@@ -2312,8 +2312,8 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                           }}
                           className="text-left border border-white/10 rounded bg-black/30 px-3 py-2 hover:bg-white/5 cursor-pointer"
                         >
-                          <span className="block text-white text-[10px] uppercase tracking-widest font-bold truncate">{product.name}</span>
-                          <span className="block text-amber-200/80 text-[9px] uppercase tracking-widest mt-1">{getTotalStock(product)} units left</span>
+                          <span className="block text-white text-[11px] uppercase tracking-widest font-bold truncate">{product.name}</span>
+                          <span className="block text-amber-200/80 text-[10px] uppercase tracking-widest mt-1">{getTotalStock(product)} units left</span>
                         </button>
                       ))}
                   </div>
@@ -2325,7 +2325,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[920px] lg:min-w-full table-fixed text-left border-collapse text-xs font-mono text-white/50" id="products-crud-table">
                     <thead>
-                      <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
+                      <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[11px]">
                         <th className="py-4 px-6 font-semibold">SKU / Item Details</th>
                         <th className="py-4 px-6 font-semibold">Collection Group</th>
                         <th className="py-4 px-6 font-semibold text-center">Drop</th>
@@ -2349,19 +2349,19 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                                 <img src={p.images[0]} alt="" className="h-12 w-10 object-contain p-1 bg-transparent rounded" />
                                 <div>
                                   <span className="text-white font-medium block uppercase text-[12.5px]">{p.name}</span>
-                                  <span className="text-white/30 text-[9px] tracking-widest block uppercase mt-0.5">SKU: {p.sku || 'N/A'}</span>
+                                  <span className="text-white/30 text-[10px] tracking-widest block uppercase mt-0.5">SKU: {p.sku || 'N/A'}</span>
                                 </div>
                               </div>
                             </td>
                             <td className="py-4 px-6 text-white/70 uppercase tracking-wider">{p.categoryName}</td>
                             <td className="py-4 px-6 text-center">
                               {p.stockLabel === 'permanent' && (
-                                <span className="inline-block px-2 py-1 rounded text-[9px] uppercase tracking-wider font-semibold bg-white/10 border border-white/10 text-white/80">
+                                <span className="inline-block px-2 py-1 rounded text-[10px] uppercase tracking-wider font-semibold bg-white/10 border border-white/10 text-white/80">
                                   PERMANENT
                                 </span>
                               )}
                               {p.dropName && (
-                                <span className="inline-block px-2 py-1 rounded text-[9px] uppercase tracking-wider font-semibold bg-black/80 border border-white/20 text-white">
+                                <span className="inline-block px-2 py-1 rounded text-[10px] uppercase tracking-wider font-semibold bg-black/80 border border-white/20 text-white">
                                   {p.dropName}
                                 </span>
                               )}
@@ -2370,7 +2370,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                               {p.salePrice > 0 ? (
                                 <div className="space-y-0.5">
                                   <span>${p.salePrice}</span>
-                                  <span className="text-[10px] text-white/20 line-through block">${p.price}</span>
+                                  <span className="text-[11px] text-white/20 line-through block">${p.price}</span>
                                 </div>
                               ) : (
                                 <span>${p.price}</span>
@@ -2380,7 +2380,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                               {getTotalStock(p)} units
                             </td>
                             <td className="py-4 px-6 text-center">
-                              <span className={`px-2 py-1 rounded-full text-[9px] uppercase tracking-wider font-semibold ${p.status === 'active' ? 'bg-white/10 text-white' : 'bg-zinc-800 text-zinc-500'}`}>
+                              <span className={`px-2 py-1 rounded-full text-[10px] uppercase tracking-wider font-semibold ${p.status === 'active' ? 'bg-white/10 text-white' : 'bg-zinc-800 text-zinc-500'}`}>
                                 {p.status}
                               </span>
                             </td>
@@ -2418,7 +2418,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
           {activeTab === 'categories' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
               <div className="flex justify-between items-center sm:flex-row flex-col gap-4">
-                <span className="font-mono text-[10px] uppercase tracking-widest text-white/30">Total active categories: {categories.length}</span>
+                <span className="font-mono text-[11px] uppercase tracking-widest text-white/30">Total active categories: {categories.length}</span>
                 <button
                   id="add-category-btn"
                   onClick={() => {
@@ -2436,7 +2436,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               <div className="bg-brand-gray border border-white/5 rounded overflow-x-auto">
                 <table className="w-full min-w-[760px] lg:min-w-full table-fixed text-left font-mono text-xs text-white/50" id="category-crud-table">
                   <thead>
-                    <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
+                    <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[11px]">
                       <th className="py-4 px-6 font-semibold">Crest Image / Category Title</th>
                       <th className="py-4 px-6 font-semibold">Slug Identifier</th>
                       <th className="py-4 px-6 font-semibold text-center">Priority Sort</th>
@@ -2456,7 +2456,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                         <td className="py-4 px-6 uppercase tracking-wider text-white/70">{c.slug}</td>
                         <td className="py-4 px-6 text-center text-white font-medium">{c.sortOrder} Order</td>
                         <td className="py-4 px-6 text-center">
-                          <span className={`px-2 py-1 rounded-full text-[9px] uppercase tracking-wider font-semibold ${c.status === 'active' ? 'bg-white/10 text-white' : 'bg-zinc-800 text-zinc-500'}`}>
+                          <span className={`px-2 py-1 rounded-full text-[10px] uppercase tracking-wider font-semibold ${c.status === 'active' ? 'bg-white/10 text-white' : 'bg-zinc-800 text-zinc-500'}`}>
                             {c.status}
                           </span>
                         </td>
@@ -2513,7 +2513,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[780px] lg:min-w-full table-fixed text-left border-collapse text-xs font-mono text-white/50" id="drops-crud-table">
                     <thead>
-                      <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
+                      <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[11px]">
                         <th className="py-4 px-6 font-semibold">Drop Name</th>
                         <th className="py-4 px-6 font-semibold">Slug</th>
                         <th className="py-4 px-6 font-semibold">Launch Date</th>
@@ -2535,7 +2535,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                           <td className="py-4 px-6 text-white/70">{d.launchDate || 'N/A'}</td>
                           <td className="py-4 px-6 text-center text-white">{(d.productIds || []).length} items</td>
                           <td className="py-4 px-6 text-center">
-                            <span className={`px-2 py-1 rounded-full text-[9px] uppercase tracking-wider font-semibold ${d.status === 'active' ? 'bg-white/10 text-white' : 'bg-zinc-800 text-zinc-500'}`}>
+                            <span className={`px-2 py-1 rounded-full text-[10px] uppercase tracking-wider font-semibold ${d.status === 'active' ? 'bg-white/10 text-white' : 'bg-zinc-800 text-zinc-500'}`}>
                               {d.status}
                             </span>
                           </td>
@@ -2562,7 +2562,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       ))}
                       {drops.length === 0 && (
                         <tr>
-                          <td colSpan={6} className="py-8 text-center text-white/30 uppercase tracking-widest text-[10px]">No drop collections registered.</td>
+                          <td colSpan={6} className="py-8 text-center text-white/30 uppercase tracking-widest text-[11px]">No drop collections registered.</td>
                         </tr>
                       )}
                     </tbody>
@@ -2576,7 +2576,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
           {activeTab === 'discounts' && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
               <div className="flex justify-between items-center sm:flex-row flex-col gap-4">
-                <span className="font-mono text-[10px] uppercase tracking-widest text-white/30">Active promotional coupons: {discounts.length}</span>
+                <span className="font-mono text-[11px] uppercase tracking-widest text-white/30">Active promotional coupons: {discounts.length}</span>
                 <button
                   id="add-discount-btn"
                   onClick={() => {
@@ -2594,7 +2594,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               <div className="bg-brand-gray border border-white/5 rounded overflow-x-auto">
                 <table className="w-full min-w-[760px] lg:min-w-full table-fixed text-left font-mono text-xs text-white/50" id="discount-crud-table">
                   <thead>
-                    <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
+                    <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[11px]">
                       <th className="py-4 px-6 font-semibold">Promo Code</th>
                       <th className="py-4 px-6 font-semibold">Value Formula</th>
                       <th className="py-4 px-6 font-semibold text-center">Usage Limits / Count</th>
@@ -2615,7 +2615,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                           {d.usageCount} / {d.usageLimit} claims
                         </td>
                         <td className="py-4 px-6 text-center">
-                          <span className={`px-2 py-1 rounded-full text-[9px] uppercase tracking-wider font-semibold ${d.active ? 'bg-white/10 text-white' : 'bg-red-950/20 text-red-400 border border-red-500/10'}`}>
+                          <span className={`px-2 py-1 rounded-full text-[10px] uppercase tracking-wider font-semibold ${d.active ? 'bg-white/10 text-white' : 'bg-red-950/20 text-red-400 border border-red-500/10'}`}>
                             {d.active ? 'active' : 'disabled'}
                           </span>
                         </td>
@@ -2650,13 +2650,13 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                   <div>
                     <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Gift Cards / Store Credit</h3>
-                    <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest mt-1">
+                    <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest mt-1">
                       Active cards with card number, balance, expiry, and customer email. PINs are only shown when a card is created.
                     </p>
                   </div>
                   <div className="flex flex-col sm:flex-row gap-2">
-                    <button onClick={fetchAdminGiftCards} className="px-4 py-2 rounded bg-white/5 border border-white/10 text-white text-[9px] uppercase tracking-widest font-bold cursor-pointer">Refresh</button>
-                    <button onClick={() => setGiftCreditOpen(prev => !prev)} className="px-4 py-2 rounded bg-white text-black text-[9px] uppercase tracking-widest font-bold cursor-pointer">
+                    <button onClick={fetchAdminGiftCards} className="px-4 py-2 rounded bg-white/5 border border-white/10 text-white text-[10px] uppercase tracking-widest font-bold cursor-pointer">Refresh</button>
+                    <button onClick={() => setGiftCreditOpen(prev => !prev)} className="px-4 py-2 rounded bg-white text-black text-[10px] uppercase tracking-widest font-bold cursor-pointer">
                       {giftCreditOpen ? 'Close Creator' : 'Create Gift Card'}
                     </button>
                   </div>
@@ -2667,9 +2667,9 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     <input value={giftCreditForm.amount} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="Amount CAD" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                     <input value={giftCreditForm.customerEmail} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, customerEmail: e.target.value }))} placeholder="Customer email to send card" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                     <input value={giftCreditForm.note} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, note: e.target.value }))} placeholder="Note optional" className="md:col-span-2 bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                    <button onClick={createGiftCredit} className="md:col-span-2 bg-white text-black rounded px-4 py-2 text-[9px] uppercase tracking-widest font-bold cursor-pointer">Create And Email Gift Card</button>
+                    <button onClick={createGiftCredit} className="md:col-span-2 bg-white text-black rounded px-4 py-2 text-[10px] uppercase tracking-widest font-bold cursor-pointer">Create And Email Gift Card</button>
                     {lastGiftCard && (
-                      <div className="md:col-span-2 rounded border border-amber-400/20 bg-amber-950/10 p-4 text-[10px] uppercase tracking-widest text-amber-100/80 space-y-2">
+                      <div className="md:col-span-2 rounded border border-amber-400/20 bg-amber-950/10 p-4 text-[11px] uppercase tracking-widest text-amber-100/80 space-y-2">
                         <p className="text-amber-200 font-bold">Save this PIN now. For security, it will not appear in the active card list again.</p>
                         <p>Card: <span className="select-all text-white">{lastGiftCard.cardNumber.replace(/(\d{4})(?=\d)/g, '$1 ')}</span></p>
                         <p>PIN: <span className="select-all text-white">{lastGiftCard.pin}</span></p>
@@ -2682,7 +2682,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[980px] table-fixed text-left font-mono text-xs text-white/50">
                     <thead>
-                      <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
+                      <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[11px]">
                         <th className="py-4 px-4 font-semibold">Card Number</th>
                         <th className="py-4 px-4 font-semibold">Customer</th>
                         <th className="py-4 px-4 font-semibold text-right">Initial</th>
@@ -2701,14 +2701,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                           <td className="py-4 px-4 text-right text-white">${Number(card.balance || 0).toFixed(2)}</td>
                           <td className="py-4 px-4 text-center text-white/70">{card.expiresAt || 'N/A'}</td>
                           <td className="py-4 px-4 text-center">
-                            <span className="px-2 py-1 rounded-full text-[9px] uppercase tracking-wider font-semibold bg-green-950/30 text-green-300 border border-green-500/15">{card.status}</span>
+                            <span className="px-2 py-1 rounded-full text-[10px] uppercase tracking-wider font-semibold bg-green-950/30 text-green-300 border border-green-500/15">{card.status}</span>
                           </td>
                           <td className="py-4 px-4 text-right">
                             <div className="flex items-center justify-end gap-2">
                               <button
                                 type="button"
                                 onClick={() => setEditingGiftCard({ cardNumber: card.cardNumber, balance: Number(card.balance || 0).toFixed(2), note: card.note || '', customerEmail: card.customerEmail || '' })}
-                                className="px-2 py-1 rounded bg-white/5 text-white/70 hover:bg-white/10 hover:text-white text-[9px] uppercase tracking-widest"
+                                className="px-2 py-1 rounded bg-white/5 text-white/70 hover:bg-white/10 hover:text-white text-[10px] uppercase tracking-widest"
                               >
                                 Edit
                               </button>
@@ -2719,7 +2719,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                                     deleteGiftCard(card.cardNumber);
                                   }
                                 }}
-                                className="px-2 py-1 rounded bg-red-950/30 text-red-300 hover:bg-red-900/30 text-[9px] uppercase tracking-widest"
+                                className="px-2 py-1 rounded bg-red-950/30 text-red-300 hover:bg-red-900/30 text-[10px] uppercase tracking-widest"
                               >
                                 Delete
                               </button>
@@ -2729,7 +2729,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       ))}
                       {adminGiftCards.length === 0 && (
                         <tr>
-                          <td colSpan={8} className="py-8 text-center text-white/30 uppercase tracking-widest text-[10px]">No active gift cards or store credits found.</td>
+                          <td colSpan={8} className="py-8 text-center text-white/30 uppercase tracking-widest text-[11px]">No active gift cards or store credits found.</td>
                         </tr>
                       )}
                     </tbody>
@@ -2739,20 +2739,20 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   <div className="rounded border border-white/10 bg-black/25 p-4 space-y-3">
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <h4 className="text-[10px] uppercase tracking-[0.2em] text-white/70 font-semibold">Adjust Gift Card</h4>
-                        <p className="text-[9px] text-white/30">Update balance, email customer, or disable a gift card.</p>
+                        <h4 className="text-[11px] uppercase tracking-[0.2em] text-white/70 font-semibold">Adjust Gift Card</h4>
+                        <p className="text-[10px] text-white/30">Update balance, email customer, or disable a gift card.</p>
                       </div>
-                      <button type="button" onClick={() => setEditingGiftCard(null)} className="text-[9px] uppercase tracking-widest text-white/50 hover:text-white">Cancel</button>
+                      <button type="button" onClick={() => setEditingGiftCard(null)} className="text-[10px] uppercase tracking-widest text-white/50 hover:text-white">Cancel</button>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                      <div className="bg-white/5 rounded px-3 py-2 text-[10px] text-white">Card: {String(editingGiftCard.cardNumber).replace(/(\d{4})(?=\d)/g, '$1 ')}</div>
+                      <div className="bg-white/5 rounded px-3 py-2 text-[11px] text-white">Card: {String(editingGiftCard.cardNumber).replace(/(\d{4})(?=\d)/g, '$1 ')}</div>
                       <input value={editingGiftCard.customerEmail} onChange={(e) => setEditingGiftCard(prev => prev ? { ...prev, customerEmail: e.target.value } : prev)} placeholder="Customer email" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <input value={editingGiftCard.balance} onChange={(e) => setEditingGiftCard(prev => prev ? { ...prev, balance: e.target.value } : prev)} placeholder="New balance" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                     </div>
                     <textarea value={editingGiftCard.note} onChange={(e) => setEditingGiftCard(prev => prev ? { ...prev, note: e.target.value } : prev)} placeholder="Adjustment note or email message" className="min-h-24 w-full bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                     <div className="flex flex-wrap gap-2">
-                      <button type="button" onClick={() => updateGiftCard()} className="bg-white text-black rounded px-4 py-2 text-[9px] uppercase tracking-widest font-bold">Save Changes</button>
-                      <button type="button" onClick={() => setEditingGiftCard(null)} className="bg-white/5 text-white rounded px-4 py-2 text-[9px] uppercase tracking-widest">Cancel</button>
+                      <button type="button" onClick={() => updateGiftCard()} className="bg-white text-black rounded px-4 py-2 text-[10px] uppercase tracking-widest font-bold">Save Changes</button>
+                      <button type="button" onClick={() => setEditingGiftCard(null)} className="bg-white/5 text-white rounded px-4 py-2 text-[10px] uppercase tracking-widest">Cancel</button>
                     </div>
                   </div>
                 )}
@@ -2766,7 +2766,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               <div className="flex flex-col xl:flex-row xl:items-end gap-3 w-full">
                 {/* Search orders */}
                 <div className="relative w-full xl:w-80">
-                  <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">Search Orders</label>
+                  <label className="block font-mono text-[9px] uppercase tracking-widest text-white/30 mb-1.5">Search Orders</label>
                   <Search className="absolute left-3 top-[35px] h-3.5 w-3.5 text-white/30" />
                   <input
                     id="order-search-input"
@@ -2779,7 +2779,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
 
                 <div className="w-full xl:w-56">
-                  <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">Fulfillment</label>
+                  <label className="block font-mono text-[9px] uppercase tracking-widest text-white/30 mb-1.5">Fulfillment</label>
                   <select
                     id="order-status-filter"
                     value={orderStatusFilter}
@@ -2799,7 +2799,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[180px_180px_auto] gap-3 w-full xl:flex-1">
                   <div>
-                    <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">Export Start</label>
+                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/30 mb-1.5">Export Start</label>
                     <input
                       type="date"
                       value={orderExportStartDate}
@@ -2808,7 +2808,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     />
                   </div>
                   <div>
-                    <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">Export End</label>
+                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/30 mb-1.5">Export End</label>
                     <input
                       type="date"
                       value={orderExportEndDate}
@@ -2832,9 +2832,9 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                       <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Draft Orders & Invoices</h3>
-                      <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest mt-1">Create a manual order, then send a secure Stripe invoice link.</p>
+                      <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest mt-1">Create a manual order, then send a secure Stripe invoice link.</p>
                     </div>
-                    <button onClick={() => setDraftOrderOpen(prev => !prev)} className="px-4 py-2 rounded bg-white text-black text-[9px] uppercase tracking-widest font-bold cursor-pointer">
+                    <button onClick={() => setDraftOrderOpen(prev => !prev)} className="px-4 py-2 rounded bg-white text-black text-[10px] uppercase tracking-widest font-bold cursor-pointer">
                       {draftOrderOpen ? 'Close' : 'New Draft'}
                     </button>
                   </div>
@@ -2846,7 +2846,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       <div className="md:col-span-2 space-y-1">
                         <input ref={draftStreetInputRef} value={draftOrderForm.shippingAddressLine1} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingAddressLine1: e.target.value }))} placeholder="Shipping street address" className="w-full bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                         {draftAddressAutocompleteStatus && (
-                          <p className="text-[9px] uppercase tracking-wider text-white/30">{draftAddressAutocompleteStatus}</p>
+                          <p className="text-[10px] uppercase tracking-wider text-white/30">{draftAddressAutocompleteStatus}</p>
                         )}
                       </div>
                       <input value={draftOrderForm.shippingCity} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingCity: e.target.value }))} placeholder="Shipping city" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
@@ -2855,14 +2855,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       <input value={draftOrderForm.shippingCountry} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingCountry: e.target.value }))} placeholder="Shipping country" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <div className="space-y-1">
                         <input value={draftOrderForm.shippingTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingTotal: e.target.value }))} placeholder="Shipping" className="w-full bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                        <p className="font-mono text-[8px] uppercase tracking-wider text-white/30">Use $15 per new product, plus $5 per duplicate item.</p>
+                        <p className="font-mono text-[9px] uppercase tracking-wider text-white/30">Use $15 per new product, plus $5 per duplicate item.</p>
                       </div>
                       <input value={draftOrderForm.discountTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, discountTotal: e.target.value }))} placeholder="Discount" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <div className="p-3 rounded border border-white/10 bg-white/5 text-white text-xs">
                         <div className="font-semibold uppercase tracking-[0.2em] mb-2">Tax {draftTaxInfo ? `(${draftTaxInfo.label})` : ''}</div>
-                        <div className="text-[11px] font-medium">{draftTaxInfo ? `$${draftTaxTotal.toFixed(2)} CAD` : 'Calculating after address'}</div>
+                        <div className="text-[12px] font-medium">{draftTaxInfo ? `$${draftTaxTotal.toFixed(2)} CAD` : 'Calculating after address'}</div>
                       </div>
-                      <button onClick={createDraftOrder} className="bg-white text-black rounded px-4 py-2 text-[9px] uppercase tracking-widest font-bold cursor-pointer">Create Draft</button>
+                      <button onClick={createDraftOrder} className="bg-white text-black rounded px-4 py-2 text-[10px] uppercase tracking-widest font-bold cursor-pointer">Create Draft</button>
                     </div>
                   )}
                 </div>
@@ -2872,14 +2872,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
                   <div>
                     <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Refund / Return Dashboard</h3>
-                    <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest mt-1">
+                    <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest mt-1">
                       Customer return and exchange requests from account pages.
                     </p>
                   </div>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/35">{returnRequests.length} requests</span>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-white/35">{returnRequests.length} requests</span>
                 </div>
                 {returnRequests.length === 0 ? (
-                  <div className="border border-dashed border-white/10 rounded p-5 text-center text-[10px] uppercase tracking-widest text-white/30">
+                  <div className="border border-dashed border-white/10 rounded p-5 text-center text-[11px] uppercase tracking-widest text-white/30">
                     No return requests yet.
                   </div>
                 ) : (
@@ -2888,16 +2888,16 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       <div key={request.id} className="border border-white/10 bg-black/30 rounded p-4 space-y-3">
                         <div className="flex justify-between gap-3">
                           <div className="min-w-0">
-                            <span className="block text-white text-[11px] uppercase tracking-widest font-bold truncate">{request.orderNumber}</span>
-                            <span className="block text-white/35 text-[9px] uppercase tracking-widest mt-1 truncate">{request.customerEmail}</span>
+                            <span className="block text-white text-[12px] uppercase tracking-widest font-bold truncate">{request.orderNumber}</span>
+                            <span className="block text-white/35 text-[10px] uppercase tracking-widest mt-1 truncate">{request.customerEmail}</span>
                           </div>
-                          <span className="shrink-0 text-[8px] uppercase tracking-widest px-2 py-1 rounded bg-white/10 text-white/70 h-fit">{request.status}</span>
+                          <span className="shrink-0 text-[9px] uppercase tracking-widest px-2 py-1 rounded bg-white/10 text-white/70 h-fit">{request.status}</span>
                         </div>
-                        <p className="text-[10px] text-white/55 uppercase tracking-wider leading-relaxed line-clamp-3">{request.reason}</p>
+                        <p className="text-[11px] text-white/55 uppercase tracking-wider leading-relaxed line-clamp-3">{request.reason}</p>
                         <div className="flex flex-wrap gap-2">
-                          <button onClick={() => updateReturnRequestStatus(request.id!, 'approved')} className="px-3 py-2 rounded bg-white text-black text-[8px] uppercase tracking-widest font-bold cursor-pointer">Approve</button>
-                          <button onClick={() => updateReturnRequestStatus(request.id!, 'denied')} className="px-3 py-2 rounded bg-red-950/30 text-red-300 border border-red-500/20 text-[8px] uppercase tracking-widest font-bold cursor-pointer">Deny</button>
-                          <button onClick={() => closeReturnRequest(request.id!)} className="px-3 py-2 rounded bg-white/5 text-white border border-white/10 text-[8px] uppercase tracking-widest font-bold cursor-pointer">Close</button>
+                          <button onClick={() => updateReturnRequestStatus(request.id!, 'approved')} className="px-3 py-2 rounded bg-white text-black text-[9px] uppercase tracking-widest font-bold cursor-pointer">Approve</button>
+                          <button onClick={() => updateReturnRequestStatus(request.id!, 'denied')} className="px-3 py-2 rounded bg-red-950/30 text-red-300 border border-red-500/20 text-[9px] uppercase tracking-widest font-bold cursor-pointer">Deny</button>
+                          <button onClick={() => closeReturnRequest(request.id!)} className="px-3 py-2 rounded bg-white/5 text-white border border-white/10 text-[9px] uppercase tracking-widest font-bold cursor-pointer">Close</button>
                         </div>
                       </div>
                     ))}
@@ -2917,7 +2917,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     <col className="w-[12%]" />
                   </colgroup>
                   <thead>
-                    <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
+                    <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[11px]">
                       <th className="py-4 px-6 font-semibold">Order Number</th>
                       <th className="py-4 px-6 font-semibold">Customer</th>
                       <th className="py-4 px-6 font-semibold">Total Price</th>
@@ -2935,16 +2935,16 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                           <td className="py-4 px-6">
                             <span className="text-white font-bold block">{o.orderNumber}</span>
                             {o.items?.some((item) => item.preorder || item.fulfillmentType === 'preorder') && (
-                              <span className="inline-block mt-1 rounded border border-amber-300/25 bg-amber-950/20 px-1.5 py-0.5 text-[7px] uppercase tracking-widest text-amber-200">Preorder</span>
+                              <span className="inline-block mt-1 rounded border border-amber-300/25 bg-amber-950/20 px-1.5 py-0.5 text-[8px] uppercase tracking-widest text-amber-200">Preorder</span>
                             )}
                           </td>
                           <td className="py-4 px-6">
                             <span className="text-white font-medium block uppercase text-[12px] truncate">{o.customerName}</span>
-                            <span className="text-white/30 text-[9px] block uppercase mt-0.5 truncate">{o.customerEmail}</span>
+                            <span className="text-white/30 text-[10px] block uppercase mt-0.5 truncate">{o.customerEmail}</span>
                           </td>
                           <td className="py-4 px-6 font-medium text-white text-right">${o.total} CAD</td>
                           <td className="py-4 px-6 text-center">
-                            <span className={`px-2 py-1 rounded-full text-[9px] uppercase tracking-wider font-semibold ${
+                            <span className={`px-2 py-1 rounded-full text-[10px] uppercase tracking-wider font-semibold ${
                               o.paymentStatus === 'paid'
                                 ? 'bg-green-950/30 text-green-400'
                                 : o.paymentStatus === 'refunded' || o.paymentStatus === 'partially_refunded'
@@ -2955,7 +2955,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                             </span>
                           </td>
                           <td className="py-4 px-6 text-center">
-                            <span className={`px-2 py-1 rounded-full text-[9px] uppercase tracking-widest font-semibold ${o.fulfillmentStatus === 'delivered' ? 'bg-white/10 text-white' : 'bg-brand-black text-white/50 border border-white/10'}`}>
+                            <span className={`px-2 py-1 rounded-full text-[10px] uppercase tracking-widest font-semibold ${o.fulfillmentStatus === 'delivered' ? 'bg-white/10 text-white' : 'bg-brand-black text-white/50 border border-white/10'}`}>
                               {o.fulfillmentStatus}
                             </span>
                           </td>
@@ -2967,7 +2967,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                                 setTrackingNumberForm({ number: o.trackingNumber || '', carrier: o.carrier || '' });
                                 setItemTrackingForms(getOrderItemTrackingDrafts(o));
                               }}
-                              className="bg-white/5 border border-white/10 hover:bg-white/15 px-3 py-1.5 rounded text-[10px] uppercase tracking-[0.15em] text-white/80 transition cursor-pointer"
+                              className="bg-white/5 border border-white/10 hover:bg-white/15 px-3 py-1.5 rounded text-[11px] uppercase tracking-[0.15em] text-white/80 transition cursor-pointer"
                             >
                               Details
                             </button>
@@ -2987,13 +2987,13 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 <div className="flex flex-col lg:flex-row lg:items-end gap-3">
                   <div className="flex-1">
                     <p className="font-mono text-xs uppercase tracking-widest text-white/80">Revenue Time Frame</p>
-                    <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest mt-1">
+                    <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest mt-1">
                       Filter graph and summary cards by order date. Refunded and failed orders stay in records but are excluded from revenue.
                     </p>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[180px_180px_auto] gap-3 w-full lg:w-auto">
                     <div>
-                      <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">Start Date</label>
+                      <label className="block font-mono text-[9px] uppercase tracking-widest text-white/30 mb-1.5">Start Date</label>
                       <input
                         type="date"
                         value={revenueStartDate}
@@ -3002,7 +3002,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       />
                     </div>
                     <div>
-                      <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">End Date</label>
+                      <label className="block font-mono text-[9px] uppercase tracking-widest text-white/30 mb-1.5">End Date</label>
                       <input
                         type="date"
                         value={revenueEndDate}
@@ -3030,11 +3030,11 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 
                 <div className="bg-brand-gray border border-white/5 p-6 rounded relative">
                   <header className="flex justify-between items-center pb-2">
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">Net Sales Volume</span>
+                    <span className="font-mono text-[11px] uppercase tracking-widest text-white/40">Net Sales Volume</span>
                     <DollarSign className="h-4 w-4 text-white/30" />
                   </header>
                   <p className="font-display font-light text-3xl tracking-wide">${analytics.totalRev.toLocaleString()}</p>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-white/20 block mt-2">
                     {analytics.ordersInRange} paid orders
                     {analytics.refundedOrdersInRange > 0 ? ` / ${analytics.refundedOrdersInRange} refunded ($${analytics.refundedTotal.toFixed(2)})` : ''}
                   </span>
@@ -3042,20 +3042,20 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 <div className="bg-brand-gray border border-white/5 p-6 rounded relative">
                   <header className="flex justify-between items-center pb-2">
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">Average Transaction Ticket</span>
+                    <span className="font-mono text-[11px] uppercase tracking-widest text-white/40">Average Transaction Ticket</span>
                     <ArrowUpRight className="h-4 w-4 text-white/30" />
                   </header>
                   <p className="font-display font-light text-3xl tracking-wide">${analytics.avgOrderVal.toFixed(2)}</p>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/20 block mt-2">Calculated from paid orders only</span>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-white/20 block mt-2">Calculated from paid orders only</span>
                 </div>
 
                 <div className="bg-brand-gray border border-white/5 p-6 rounded relative">
                   <header className="flex justify-between items-center pb-2">
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">Sales Active This Week</span>
+                    <span className="font-mono text-[11px] uppercase tracking-widest text-white/40">Sales Active This Week</span>
                     <Calendar className="h-4 w-4 text-white/30" />
                   </header>
                   <p className="font-display font-light text-3xl tracking-wide">${analytics.revToday.toLocaleString()}</p>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/25 block mt-2">{analytics.ordersToday} orders today</span>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-white/25 block mt-2">{analytics.ordersToday} orders today</span>
                 </div>
 
               </div>
@@ -3064,7 +3064,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
                 <div>
                   <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">NET REVENUE GRAPH (CAD $)</h3>
-                  <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest">Paid order totals only. Refunded orders are excluded.</p>
+                  <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest">Paid order totals only. Refunded orders are excluded.</p>
                 </div>
 
                 <div className="h-80 w-full pt-4">
@@ -3088,7 +3088,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
                 <header>
                   <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">ORDER FREQUENCY</h3>
-                  <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest">Paid checkout count by date. Refunded orders are excluded.</p>
+                  <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest">Paid checkout count by date. Refunded orders are excluded.</p>
                 </header>
 
                 <div className="h-64 w-full pt-4">
@@ -3110,10 +3110,10 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     {analytics.salesByCategory.length > 0 ? analytics.salesByCategory.map(item => (
                       <div key={item.name} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
                         <span className="text-xs uppercase tracking-widest text-white/70 truncate">{item.name}</span>
-                        <span className="font-mono text-[10px] uppercase tracking-widest text-white/45">{item.sold} sold / ${item.revenue.toFixed(2)}</span>
+                        <span className="font-mono text-[11px] uppercase tracking-widest text-white/45">{item.sold} sold / ${item.revenue.toFixed(2)}</span>
                       </div>
                     )) : (
-                      <p className="font-mono text-[10px] uppercase tracking-widest text-white/30">No category sales in this time frame.</p>
+                      <p className="font-mono text-[11px] uppercase tracking-widest text-white/30">No category sales in this time frame.</p>
                     )}
                   </div>
                 </div>
@@ -3123,10 +3123,10 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     {analytics.salesByDrop.length > 0 ? analytics.salesByDrop.map(item => (
                       <div key={item.name} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
                         <span className="text-xs uppercase tracking-widest text-white/70 truncate">{item.name}</span>
-                        <span className="font-mono text-[10px] uppercase tracking-widest text-white/45">{item.sold} sold / ${item.revenue.toFixed(2)}</span>
+                        <span className="font-mono text-[11px] uppercase tracking-widest text-white/45">{item.sold} sold / ${item.revenue.toFixed(2)}</span>
                       </div>
                     )) : (
-                      <p className="font-mono text-[10px] uppercase tracking-widest text-white/30">No drop sales in this time frame.</p>
+                      <p className="font-mono text-[11px] uppercase tracking-widest text-white/30">No drop sales in this time frame.</p>
                     )}
                   </div>
                 </div>
@@ -3142,13 +3142,13 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 <div className="flex flex-col xl:flex-row xl:items-end gap-3">
                   <div className="flex-1">
                     <p className="font-mono text-xs uppercase tracking-widest text-white/80">PostHog Traffic</p>
-                    <p className="font-mono text-[9px] text-white/35 uppercase tracking-widest mt-2 leading-relaxed max-w-3xl">
+                    <p className="font-mono text-[10px] text-white/35 uppercase tracking-widest mt-2 leading-relaxed max-w-3xl">
                       Live site analytics from PostHog. Admin routes are excluded from browser capture.
                     </p>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[180px_180px_auto_auto] gap-3 w-full xl:w-auto">
                     <div>
-                      <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">Start Date</label>
+                      <label className="block font-mono text-[9px] uppercase tracking-widest text-white/30 mb-1.5">Start Date</label>
                       <input
                         type="date"
                         value={posthogStartDate}
@@ -3157,7 +3157,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       />
                     </div>
                     <div>
-                      <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">End Date</label>
+                      <label className="block font-mono text-[9px] uppercase tracking-widest text-white/30 mb-1.5">End Date</label>
                       <input
                         type="date"
                         value={posthogEndDate}
@@ -3194,7 +3194,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 <div className="bg-red-950/30 border border-red-500/20 rounded p-5 text-red-100">
                   <p className="font-mono text-xs uppercase tracking-widest font-semibold">PostHog setup needed</p>
                   <p className="mt-2 text-sm text-red-100/80 leading-relaxed">{posthogError}</p>
-                  <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-red-100/50">
+                  <p className="mt-3 font-mono text-[11px] uppercase tracking-widest text-red-100/50">
                     Add POSTHOG_PERSONAL_API_KEY and POSTHOG_PROJECT_ID in Hostinger to read stats into this panel.
                   </p>
                 </div>
@@ -3217,7 +3217,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       ['Unique Users', posthogStats.totals?.uniqueUsers || 0]
                     ].map(([label, value]) => (
                       <div key={String(label)} className="bg-brand-gray border border-white/5 p-5 rounded">
-                        <span className="font-mono text-[9px] uppercase tracking-widest text-white/40">{label}</span>
+                        <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">{label}</span>
                         <p className="font-display font-light text-3xl tracking-wide mt-2">{Number(value).toLocaleString()}</p>
                       </div>
                     ))}
@@ -3227,11 +3227,11 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
                       <div>
                         <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Traffic Trend</h3>
-                        <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest">
+                        <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest">
                           Visitors and page views by day.
                         </p>
                       </div>
-                      <p className="font-mono text-[9px] text-white/25 uppercase tracking-widest">
+                      <p className="font-mono text-[10px] text-white/25 uppercase tracking-widest">
                         Auto-refreshes every 30 seconds / updated {posthogStats.fetchedAt ? new Date(posthogStats.fetchedAt).toLocaleString() : 'recently'}
                       </p>
                     </div>
@@ -3254,7 +3254,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                         </ResponsiveContainer>
                       ) : (
                         <div className="h-full flex items-center justify-center border border-white/5 rounded bg-black/20 text-center px-4">
-                          <p className="font-mono text-[10px] uppercase tracking-widest text-white/35 leading-relaxed">
+                          <p className="font-mono text-[11px] uppercase tracking-widest text-white/35 leading-relaxed">
                             No PostHog traffic found for this date range yet. Open the public site after deploying and this panel will refresh automatically.
                           </p>
                         </div>
@@ -3272,11 +3272,11 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                           return (
                             <div key={visitor.id} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
                               <span className="text-sm text-white/80 truncate">{visitor.path || '/'}</span>
-                              <span className="font-mono text-[10px] uppercase tracking-widest text-white/45">{secondsAgo}s ago</span>
+                              <span className="font-mono text-[11px] uppercase tracking-widest text-white/45">{secondsAgo}s ago</span>
                             </div>
                           );
                         }) : (
-                          <p className="font-mono text-[10px] uppercase tracking-widest text-white/35 leading-relaxed">
+                          <p className="font-mono text-[11px] uppercase tracking-widest text-white/35 leading-relaxed">
                             No active browser heartbeat in the last 45 seconds.
                           </p>
                         )}
@@ -3289,10 +3289,10 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                         {(posthogStats.pages || []).length > 0 ? (posthogStats.pages || []).map((item) => (
                           <div key={item.path} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
                             <span className="text-sm text-white/80 truncate">{item.path}</span>
-                            <span className="font-mono text-[10px] uppercase tracking-widest text-white/45">{item.pageviews.toLocaleString()} views / {item.visitors.toLocaleString()} visitors</span>
+                            <span className="font-mono text-[11px] uppercase tracking-widest text-white/45">{item.pageviews.toLocaleString()} views / {item.visitors.toLocaleString()} visitors</span>
                           </div>
                         )) : (
-                          <p className="font-mono text-[10px] uppercase tracking-widest text-white/35 leading-relaxed">No page views in this date range.</p>
+                          <p className="font-mono text-[11px] uppercase tracking-widest text-white/35 leading-relaxed">No page views in this date range.</p>
                         )}
                       </div>
                     </div>
@@ -3303,10 +3303,10 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                         {(posthogStats.cities || []).length > 0 ? (posthogStats.cities || []).map((item) => (
                           <div key={`${item.city}-${item.country}`} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
                             <span className="text-sm text-white/80 truncate">{item.city}, {item.country}</span>
-                            <span className="font-mono text-[10px] uppercase tracking-widest text-white/45">{item.visitors.toLocaleString()} visitors / {item.pageviews.toLocaleString()} views</span>
+                            <span className="font-mono text-[11px] uppercase tracking-widest text-white/45">{item.visitors.toLocaleString()} visitors / {item.pageviews.toLocaleString()} views</span>
                           </div>
                         )) : (
-                          <p className="font-mono text-[10px] uppercase tracking-widest text-white/35 leading-relaxed">No city data in this date range yet.</p>
+                          <p className="font-mono text-[11px] uppercase tracking-widest text-white/35 leading-relaxed">No city data in this date range yet.</p>
                         )}
                       </div>
                     </div>
@@ -3315,15 +3315,15 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               ) : !posthogLoading && !posthogError && (
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="bg-black/30 border border-white/5 rounded p-5">
-                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40">Tracking Tool</span>
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">Tracking Tool</span>
                     <p className="font-display font-light text-2xl tracking-wide mt-2">PostHog</p>
                   </div>
                   <div className="bg-black/30 border border-white/5 rounded p-5">
-                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40">Admin Traffic</span>
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">Admin Traffic</span>
                     <p className="font-display font-light text-2xl tracking-wide mt-2">Excluded</p>
                   </div>
                   <div className="bg-black/30 border border-white/5 rounded p-5">
-                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40">Event Mode</span>
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">Event Mode</span>
                     <p className="font-display font-light text-2xl tracking-wide mt-2">Live Capture</p>
                   </div>
                 </div>
@@ -3351,7 +3351,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               <div className="bg-brand-gray border border-white/5 rounded overflow-x-auto">
                 <table className="w-full min-w-[960px] lg:min-w-full table-fixed text-left font-mono text-xs text-white/50 border-collapse">
                   <thead>
-                    <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[10px]">
+                    <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[11px]">
                       <th className="py-4 px-6 font-semibold">User shopper</th>
                       <th className="py-4 px-6 font-semibold">Email</th>
                       <th className="py-4 px-6 font-semibold text-center font-medium">Baskets Checked Out</th>
@@ -3377,7 +3377,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                           <td className="py-4 px-6 text-right">
                             <button
                               onClick={() => deleteCustomerAccount(c)}
-                              className="inline-flex items-center gap-1.5 text-red-400 hover:text-red-300 uppercase tracking-widest text-[9px] cursor-pointer"
+                              className="inline-flex items-center gap-1.5 text-red-400 hover:text-red-300 uppercase tracking-widest text-[10px] cursor-pointer"
                             >
                               <Trash2 className="h-3 w-3" />
                               Delete
@@ -3397,7 +3397,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
                 <div>
                   <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Customer Reviews</h3>
-                  <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest mt-1">Sort by product and remove reviews when needed.</p>
+                  <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest mt-1">Sort by product and remove reviews when needed.</p>
                 </div>
                 <select
                   value={reviewProductFilter}
@@ -3420,7 +3420,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       return (
                         <div key={review.id} className="p-5 flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                           <div className="space-y-2 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2 text-[9px] uppercase tracking-widest">
+                            <div className="flex flex-wrap items-center gap-2 text-[10px] uppercase tracking-widest">
                               <span className="text-[#d6cbbc]">{product?.name || review.productName || 'Unknown Product'}</span>
                               <span className="text-white/25">/</span>
                               <span className="text-white/45">{review.userName || review.customerName || review.customerEmail || 'Customer'}</span>
@@ -3431,7 +3431,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                           </div>
                           <button
                             onClick={() => deleteReview(review.id)}
-                            className="inline-flex items-center gap-1.5 text-red-400 hover:text-red-300 uppercase tracking-widest text-[9px] cursor-pointer shrink-0"
+                            className="inline-flex items-center gap-1.5 text-red-400 hover:text-red-300 uppercase tracking-widest text-[10px] cursor-pointer shrink-0"
                           >
                             <Trash2 className="h-3 w-3" />
                             Delete Review
@@ -3440,7 +3440,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       );
                     })}
                   {reviews.filter(review => !reviewProductFilter || review.productId === reviewProductFilter).length === 0 && (
-                    <div className="p-8 text-center text-white/30 uppercase tracking-widest font-mono text-[10px]">No reviews found.</div>
+                    <div className="p-8 text-center text-white/30 uppercase tracking-widest font-mono text-[11px]">No reviews found.</div>
                   )}
                 </div>
               </div>
@@ -3453,7 +3453,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               <form onSubmit={sendMassEmail} className="bg-brand-gray border border-white/10 rounded p-6 space-y-5">
                 <div className="flex flex-col lg:flex-row lg:items-end gap-4">
                   <div className="flex-1">
-                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Send To</label>
+                    <label className="block font-mono text-[10px] uppercase tracking-widest text-white/40 mb-1.5">Send To</label>
                     <select
                       value={massEmailList}
                       onChange={(e) => setMassEmailList(e.target.value as any)}
@@ -3465,7 +3465,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     </select>
                   </div>
                   <div className="flex-[2]">
-                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Subject Line</label>
+                    <label className="block font-mono text-[10px] uppercase tracking-widest text-white/40 mb-1.5">Subject Line</label>
                     <input
                       value={massEmailSubject}
                       onChange={(e) => setMassEmailSubject(e.target.value)}
@@ -3475,7 +3475,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   </div>
                 </div>
                 <div>
-                  <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Message Body</label>
+                  <label className="block font-mono text-[10px] uppercase tracking-widest text-white/40 mb-1.5">Message Body</label>
                   <textarea
                     value={massEmailBody}
                     onChange={(e) => setMassEmailBody(e.target.value)}
@@ -3503,7 +3503,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
                   <div>
-                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Template</label>
+                    <label className="block font-mono text-[10px] uppercase tracking-widest text-white/40 mb-1.5">Template</label>
                     <select
                       value={manualEmailTemplate}
                       onChange={(e) => handleManualEmailTemplateChange(e.target.value as keyof typeof manualEmailTemplates)}
@@ -3515,7 +3515,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     </select>
                   </div>
                   <div>
-                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Order Number / Doc ID</label>
+                    <label className="block font-mono text-[10px] uppercase tracking-widest text-white/40 mb-1.5">Order Number / Doc ID</label>
                     <input
                       value={manualEmailOrderLookup}
                       onChange={(e) => setManualEmailOrderLookup(e.target.value)}
@@ -3524,7 +3524,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     />
                   </div>
                   <div>
-                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Subject</label>
+                    <label className="block font-mono text-[10px] uppercase tracking-widest text-white/40 mb-1.5">Subject</label>
                     <input
                       value={manualEmailSubject}
                       onChange={(e) => setManualEmailSubject(e.target.value)}
@@ -3535,7 +3535,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                   <div>
-                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Recipients</label>
+                    <label className="block font-mono text-[10px] uppercase tracking-widest text-white/40 mb-1.5">Recipients</label>
                     <textarea
                       value={manualEmailRecipients}
                       onChange={(e) => setManualEmailRecipients(e.target.value)}
@@ -3546,17 +3546,17 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   </div>
                   <div>
                     <div className="flex items-center justify-between gap-3 mb-1.5">
-                      <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40">Message Body</label>
-                      <span className="text-[9px] text-white/30 uppercase tracking-widest">Use {'{placeholders}'}</span>
+                      <label className="block font-mono text-[10px] uppercase tracking-widest text-white/40">Message Body</label>
+                      <span className="text-[10px] text-white/30 uppercase tracking-widest">Use {'{placeholders}'}</span>
                     </div>
                     <div className="flex flex-wrap gap-2 mb-2">
-                      <button type="button" onClick={() => insertManualEmailText('**', '**', 'bold text')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Bold</button>
-                      <button type="button" onClick={() => insertManualEmailText('*', '*', 'italic text')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Italic</button>
-                      <button type="button" onClick={() => insertManualEmailLine('# Large heading')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Large</button>
-                      <button type="button" onClick={() => insertManualEmailLine('## Medium heading')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Medium</button>
-                      <button type="button" onClick={() => insertManualEmailLine('### Small heading')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Small</button>
-                      <button type="button" onClick={() => insertManualEmailLine('[button:Shop now|{siteUrl}/shop]')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">Button</button>
-                      <label className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[10px] font-mono text-white/70 hover:text-white cursor-pointer">
+                      <button type="button" onClick={() => insertManualEmailText('**', '**', 'bold text')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[11px] font-mono text-white/70 hover:text-white cursor-pointer">Bold</button>
+                      <button type="button" onClick={() => insertManualEmailText('*', '*', 'italic text')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[11px] font-mono text-white/70 hover:text-white cursor-pointer">Italic</button>
+                      <button type="button" onClick={() => insertManualEmailLine('# Large heading')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[11px] font-mono text-white/70 hover:text-white cursor-pointer">Large</button>
+                      <button type="button" onClick={() => insertManualEmailLine('## Medium heading')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[11px] font-mono text-white/70 hover:text-white cursor-pointer">Medium</button>
+                      <button type="button" onClick={() => insertManualEmailLine('### Small heading')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[11px] font-mono text-white/70 hover:text-white cursor-pointer">Small</button>
+                      <button type="button" onClick={() => insertManualEmailLine('[button:Shop now|{siteUrl}/shop]')} className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[11px] font-mono text-white/70 hover:text-white cursor-pointer">Button</button>
+                      <label className="px-3 py-1.5 rounded border border-white/10 bg-black/40 text-[11px] font-mono text-white/70 hover:text-white cursor-pointer">
                         Upload Image
                         <input
                           type="file"
@@ -3572,7 +3572,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                           key={token}
                           type="button"
                           onClick={() => insertManualEmailText(token)}
-                          className="px-2.5 py-1 rounded bg-white/5 text-[9px] font-mono text-white/45 hover:text-white border border-white/5 cursor-pointer"
+                          className="px-2.5 py-1 rounded bg-white/5 text-[10px] font-mono text-white/45 hover:text-white border border-white/5 cursor-pointer"
                         >
                           {token}
                         </button>
@@ -3586,16 +3586,16 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       placeholder="Write the email message..."
                       className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-xs leading-relaxed text-white focus:outline-none resize-y"
                     />
-                    <p className="text-[10px] text-white/35 mt-2 leading-relaxed">
+                    <p className="text-[11px] text-white/35 mt-2 leading-relaxed">
                       Formatting: <span className="text-white/55">**bold**</span>, <span className="text-white/55">*italic*</span>, <span className="text-white/55"># headings</span>, <span className="text-white/55">[button:Text|url]</span>, <span className="text-white/55">[image:url|alt text]</span>.
                     </p>
-                    {uploadingImage === 'email-images' && <span className="text-[10px] text-yellow-400 block mt-1 animate-pulse">Uploading image to Firebase Storage...</span>}
+                    {uploadingImage === 'email-images' && <span className="text-[11px] text-yellow-400 block mt-1 animate-pulse">Uploading image to Firebase Storage...</span>}
                   </div>
                 </div>
                 {manualEmailTemplate === 'tracking-update' && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Carrier</label>
+                      <label className="block font-mono text-[10px] uppercase tracking-widest text-white/40 mb-1.5">Carrier</label>
                       <input
                         value={manualEmailCarrier}
                         onChange={(e) => setManualEmailCarrier(e.target.value)}
@@ -3604,7 +3604,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       />
                     </div>
                     <div>
-                      <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Tracking Number</label>
+                      <label className="block font-mono text-[10px] uppercase tracking-widest text-white/40 mb-1.5">Tracking Number</label>
                       <input
                         value={manualEmailTrackingNumber}
                         onChange={(e) => setManualEmailTrackingNumber(e.target.value)}
@@ -3616,14 +3616,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 )}
                 {manualEmailTemplate === 'draft-invoice' && (
                   <div>
-                    <label className="block font-mono text-[9px] uppercase tracking-widest text-white/40 mb-1.5">Manual Invoice Link</label>
+                    <label className="block font-mono text-[10px] uppercase tracking-widest text-white/40 mb-1.5">Manual Invoice Link</label>
                     <input
                       value={manualEmailInvoiceUrl}
                       onChange={(e) => setManualEmailInvoiceUrl(e.target.value)}
                       placeholder="https://checkout.stripe.com/..."
                       className="w-full bg-black/50 border border-white/10 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none"
                     />
-                    <p className="mt-2 text-[10px] text-white/35 leading-relaxed">This fills the {'{invoiceUrl}'} button in the draft invoice template.</p>
+                    <p className="mt-2 text-[11px] text-white/35 leading-relaxed">This fills the {'{invoiceUrl}'} button in the draft invoice template.</p>
                   </div>
                 )}
                 <div className="flex justify-end">
@@ -3644,7 +3644,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Manual Abandoned Cart Emails</h3>
                     <p className="text-xs text-white/45 mt-1">Logged-in customers with saved cart items. Pick one and press send when you want the reminder to go out.</p>
                   </div>
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/35">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-white/35">
                     {customers.filter(customer => (customer.savedCart || []).length > 0).length} active saved carts
                   </span>
                 </div>
@@ -3655,9 +3655,9 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     .map(customer => (
                       <div key={customer.id} className="border border-white/10 bg-black/30 rounded p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div className="min-w-0">
-                          <span className="block text-white text-[11px] uppercase tracking-widest font-bold truncate">{customer.name || customer.email}</span>
-                          <span className="block text-white/35 text-[9px] uppercase tracking-widest mt-1 truncate">{customer.email}</span>
-                          <span className="block text-[#d6cbbc] text-[9px] uppercase tracking-widest mt-1">{(customer.savedCart || []).length} cart item(s)</span>
+                          <span className="block text-white text-[12px] uppercase tracking-widest font-bold truncate">{customer.name || customer.email}</span>
+                          <span className="block text-white/35 text-[10px] uppercase tracking-widest mt-1 truncate">{customer.email}</span>
+                          <span className="block text-[#d6cbbc] text-[10px] uppercase tracking-widest mt-1">{(customer.savedCart || []).length} cart item(s)</span>
                         </div>
                         <button
                           type="button"
@@ -3667,14 +3667,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                             setManualEmailSubject('Your NOX. Afterhours cart is still saved');
                             window.requestAnimationFrame(() => manualEmailBodyRef.current?.focus());
                           }}
-                          className="shrink-0 px-4 py-2 rounded bg-white text-black text-[9px] uppercase tracking-widest font-bold cursor-pointer"
+                          className="shrink-0 px-4 py-2 rounded bg-white text-black text-[10px] uppercase tracking-widest font-bold cursor-pointer"
                         >
                           Prepare Email
                         </button>
                       </div>
                     ))}
                   {customers.filter(customer => (customer.savedCart || []).length > 0).length === 0 && (
-                    <div className="lg:col-span-2 border border-dashed border-white/10 rounded p-5 text-center text-[10px] uppercase tracking-widest text-white/30">
+                    <div className="lg:col-span-2 border border-dashed border-white/10 rounded p-5 text-center text-[11px] uppercase tracking-widest text-white/30">
                       No logged-in saved carts right now.
                     </div>
                   )}
@@ -3688,14 +3688,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   <h3 className="font-mono text-xs uppercase tracking-widest text-white/80 mb-4 flex items-center gap-2"><Mail className="h-4 w-4"/> Waitlist Users ({waitlistUsers.length})</h3>
                   <div className="space-y-2 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
                     {waitlistUsers.map((u, i) => (
-                      <div key={u.id || i} className="text-[10px] font-mono text-white/60 bg-black/40 p-2 rounded border border-white/5 flex items-center justify-between gap-2">
+                      <div key={u.id || i} className="text-[11px] font-mono text-white/60 bg-black/40 p-2 rounded border border-white/5 flex items-center justify-between gap-2">
                         <span className="truncate">{u.email}</span>
                         <button onClick={() => removeEmailListUser('WaitlistUsers', u.id, u.email)} className="text-red-400 hover:text-red-300 shrink-0 cursor-pointer" aria-label="Remove waitlist email">
                           <X className="h-3 w-3" />
                         </button>
                       </div>
                     ))}
-                    {waitlistUsers.length === 0 && <div className="text-[9px] text-white/30 uppercase">No entries</div>}
+                    {waitlistUsers.length === 0 && <div className="text-[10px] text-white/30 uppercase">No entries</div>}
                   </div>
                 </div>
 
@@ -3704,14 +3704,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   <h3 className="font-mono text-xs uppercase tracking-widest text-white/80 mb-4 flex items-center gap-2"><Mail className="h-4 w-4"/> Restock Alerts ({restockUsers.length})</h3>
                   <div className="space-y-2 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
                     {restockUsers.map((u, i) => (
-                      <div key={u.id || i} className="text-[10px] font-mono text-white/60 bg-black/40 p-2 rounded border border-white/5 flex items-center justify-between gap-2">
+                      <div key={u.id || i} className="text-[11px] font-mono text-white/60 bg-black/40 p-2 rounded border border-white/5 flex items-center justify-between gap-2">
                         <span className="truncate">{u.email}</span>
                         <button onClick={() => removeEmailListUser('RestockUsers', u.id, u.email)} className="text-red-400 hover:text-red-300 shrink-0 cursor-pointer" aria-label="Remove restock email">
                           <X className="h-3 w-3" />
                         </button>
                       </div>
                     ))}
-                    {restockUsers.length === 0 && <div className="text-[9px] text-white/30 uppercase">No entries</div>}
+                    {restockUsers.length === 0 && <div className="text-[10px] text-white/30 uppercase">No entries</div>}
                   </div>
                 </div>
 
@@ -3720,14 +3720,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   <h3 className="font-mono text-xs uppercase tracking-widest text-white/80 mb-4 flex items-center gap-2"><Mail className="h-4 w-4"/> Newsletter ({newsletterUsers.length})</h3>
                   <div className="space-y-2 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
                     {newsletterUsers.map((u, i) => (
-                      <div key={u.id || i} className="text-[10px] font-mono text-white/60 bg-black/40 p-2 rounded border border-white/5 flex items-center justify-between gap-2">
+                      <div key={u.id || i} className="text-[11px] font-mono text-white/60 bg-black/40 p-2 rounded border border-white/5 flex items-center justify-between gap-2">
                         <span className="truncate">{u.email}</span>
                         <button onClick={() => removeEmailListUser('Newsletter', u.id, u.email)} className="text-red-400 hover:text-red-300 shrink-0 cursor-pointer" aria-label="Remove newsletter email">
                           <X className="h-3 w-3" />
                         </button>
                       </div>
                     ))}
-                    {newsletterUsers.length === 0 && <div className="text-[9px] text-white/30 uppercase">No entries</div>}
+                    {newsletterUsers.length === 0 && <div className="text-[10px] text-white/30 uppercase">No entries</div>}
                   </div>
                 </div>
 
@@ -3760,7 +3760,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   {faqs.map((f, idx) => (
                     <div key={f.id} className="p-6 hover:bg-white/5 transition flex items-start justify-between gap-4 text-xs font-mono">
                       <div className="space-y-2">
-                        <span className="text-white/30 text-[9px] tracking-widest block uppercase">FAQ #{idx + 1} (Sort Order: {f.sortOrder})</span>
+                        <span className="text-white/30 text-[10px] tracking-widest block uppercase">FAQ #{idx + 1} (Sort Order: {f.sortOrder})</span>
                         <h4 className="text-white font-semibold text-sm uppercase">{f.question}</h4>
                         <p className="text-white/60 leading-relaxed max-w-2xl">{f.answer}</p>
                       </div>
@@ -3784,7 +3784,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     </div>
                   ))}
                   {faqs.length === 0 && (
-                    <div className="p-6 text-center text-white/30 uppercase tracking-widest font-mono text-[10px]">No FAQ questions registered.</div>
+                    <div className="p-6 text-center text-white/30 uppercase tracking-widest font-mono text-[11px]">No FAQ questions registered.</div>
                   )}
                 </div>
               </div>
@@ -3799,19 +3799,19 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-6">
                 <div>
                   <h3 className="font-mono text-xs uppercase tracking-widest text-white/70">ADMIN TOOLS</h3>
-                  <p className="font-mono text-[10px] text-white/30 tracking-widest uppercase mt-1">Manage catalog cleanup and admin access</p>
+                  <p className="font-mono text-[11px] text-white/30 tracking-widest uppercase mt-1">Manage catalog cleanup and admin access</p>
                 </div>
 
                 <div className="space-y-4">
                   <div className="p-4 bg-red-950/20 border border-red-500/10 rounded space-y-3">
                     <span className="block font-display text-sm tracking-wider uppercase font-semibold text-red-400">Danger Zone: Reset Store Database</span>
-                    <p className="font-mono text-[10.5px] leading-relaxed text-red-200/50 uppercase">
+                    <p className="font-mono text-[11.5px] leading-relaxed text-red-200/50 uppercase">
                       This will permanently delete all products, collections/drops, categories, discount codes, reviews, customers, and order history from Firestore database.
                     </p>
                     <button
                       id="reset-database-btn"
                       onClick={resetCatalog}
-                      className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-mono text-[9px] uppercase tracking-widest rounded transition cursor-pointer font-bold"
+                      className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-mono text-[10px] uppercase tracking-widest rounded transition cursor-pointer font-bold"
                     >
                       RESET STORE DATABASE
                     </button>
@@ -3819,12 +3819,12 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
 
                 <div className="space-y-2 pt-4 border-t border-white/5">
-                  <span className="block text-[9px] font-mono uppercase tracking-widest text-white/40">Active Administrators</span>
+                  <span className="block text-[10px] font-mono uppercase tracking-widest text-white/40">Active Administrators</span>
                   {admins.map(a => (
                     <div key={a.id} className="flex justify-between items-center p-3 rounded bg-black/40 border border-white/5 text-xs font-mono">
                       <span>{a.email}</span>
                       <div className="flex items-center gap-3">
-                        <span className="text-[9px] uppercase tracking-widest text-white/30 font-semibold">{a.role}</span>
+                        <span className="text-[10px] uppercase tracking-widest text-white/30 font-semibold">{a.role}</span>
                         {adminRole === 'root' && a.role !== 'root' && (
                           <button
                             onClick={() => removeAdmin(a.id, a.email, a.role)}
@@ -3867,7 +3867,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               <form onSubmit={saveProduct} className="space-y-4 font-mono text-xs text-white/50">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Product Name</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Product Name</label>
                     <input
                       id="p-form-name"
                       type="text"
@@ -3879,7 +3879,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     />
                   </div>
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">URL Link / Slug (Hyphenated)</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">URL Link / Slug (Hyphenated)</label>
                     <input
                       id="p-form-slug"
                       type="text"
@@ -3894,7 +3894,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Price ($ CAD)</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Price ($ CAD)</label>
                     <input
                       id="p-form-price"
                       type="number"
@@ -3907,7 +3907,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     />
                   </div>
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Sale Price ($ CAD - Optional)</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Sale Price ($ CAD - Optional)</label>
                     <input
                       id="p-form-saleprice"
                       type="number"
@@ -3922,7 +3922,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Category</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Category</label>
                     <select
                       id="p-form-catId"
                       name="categoryId"
@@ -3935,7 +3935,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">SKU / Item Code</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">SKU / Item Code</label>
                     <input
                       id="p-form-sku"
                       type="text"
@@ -3950,7 +3950,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Inventory Stock</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Inventory Stock</label>
                     <input
                       id="p-form-inventory"
                       type="number"
@@ -3961,7 +3961,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     />
                   </div>
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Assigned Drop</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Assigned Drop</label>
                     <select
                       id="p-form-dropId"
                       name="dropId"
@@ -3973,7 +3973,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Display Status</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Display Status</label>
                     <select
                       id="p-form-status"
                       name="status"
@@ -3988,7 +3988,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 <div>
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Stock Label</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Stock Label</label>
                     <select
                       id="p-form-stockLabel"
                       name="stockLabel"
@@ -4005,8 +4005,8 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 <div>
                   <div className="flex justify-between items-center mb-1">
-                    <label className="block text-[9px] uppercase tracking-wider text-white/40">Product Images (Comma separated URLs)</label>
-                    <label className="text-[9px] text-white hover:underline cursor-pointer flex items-center gap-1">
+                    <label className="block text-[10px] uppercase tracking-wider text-white/40">Product Images (Comma separated URLs)</label>
+                    <label className="text-[10px] text-white hover:underline cursor-pointer flex items-center gap-1">
                       Upload File
                       <input
                         type="file"
@@ -4036,12 +4036,12 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       body="Recommended upload size: 1600 x 2000 px. Product cards use a fixed 4:5 frame and product pages fit images inside the frame without stretching, so transparent empty space stays transparent."
                     />
                   </div>
-                  {uploadingImage === 'products' && <span className="text-[10px] text-yellow-400 block mt-1 animate-pulse">Uploading file to storage...</span>}
+                  {uploadingImage === 'products' && <span className="text-[11px] text-yellow-400 block mt-1 animate-pulse">Uploading file to storage...</span>}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Available Sizes (Comma separated)</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Available Sizes (Comma separated)</label>
                     <input
                       id="p-form-sizes"
                       type="text"
@@ -4051,7 +4051,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     />
                   </div>
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Available Colors (Comma separated)</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Available Colors (Comma separated)</label>
                     <input
                       id="p-form-colors"
                       type="text"
@@ -4064,7 +4064,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Short Description</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Short Description</label>
                     <input
                       id="p-form-shortDesc"
                       type="text"
@@ -4075,7 +4075,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     />
                   </div>
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Feature Status</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Feature Status</label>
                     <select
                       id="p-form-featured"
                       name="featured"
@@ -4090,7 +4090,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">New Arrival Status</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">New Arrival Status</label>
                     <select
                       id="p-form-newarrival"
                       name="isNewArrival"
@@ -4102,7 +4102,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Final Sale Status</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Final Sale Status</label>
                     <select
                       id="p-form-finalsale"
                       name="isFinalSale"
@@ -4116,7 +4116,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
 
                 <div>
-                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Broad Description (Markdown supported)</label>
+                  <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Broad Description (Markdown supported)</label>
                   <textarea
                     id="p-form-desc"
                     name="description"
@@ -4160,7 +4160,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
               <form onSubmit={saveCategory} className="space-y-4 font-mono text-xs text-white/50">
                 <div>
-                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Category Name</label>
+                  <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Category Name</label>
                   <input
                     id="cat-form-name"
                     type="text"
@@ -4173,7 +4173,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
 
                 <div>
-                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Category URL Link / Slug (Hyphenated)</label>
+                  <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Category URL Link / Slug (Hyphenated)</label>
                   <input
                     id="cat-form-slug"
                     type="text"
@@ -4187,7 +4187,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Display Priority Order</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Display Priority Order</label>
                     <input
                       id="cat-form-order"
                       type="number"
@@ -4198,7 +4198,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     />
                   </div>
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Display Status</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Display Status</label>
                     <select
                       id="cat-form-status"
                       name="status"
@@ -4213,8 +4213,8 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 <div>
                   <div className="flex justify-between items-center mb-1">
-                    <label className="block text-[9px] uppercase tracking-wider text-white/40">Banner Image URL</label>
-                    <label className="text-[9px] text-white hover:underline cursor-pointer flex items-center gap-1">
+                    <label className="block text-[10px] uppercase tracking-wider text-white/40">Banner Image URL</label>
+                    <label className="text-[10px] text-white hover:underline cursor-pointer flex items-center gap-1">
                       Upload File
                       <input
                         type="file"
@@ -4241,11 +4241,11 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       body="Recommended upload size: 1920 x 1080 px. Category tiles use responsive cover cropping, so keep the main subject centered with extra room near the edges."
                     />
                   </div>
-                  {uploadingImage === 'categories' && <span className="text-[10px] text-yellow-400 block mt-1 animate-pulse">Uploading file to storage...</span>}
+                  {uploadingImage === 'categories' && <span className="text-[11px] text-yellow-400 block mt-1 animate-pulse">Uploading file to storage...</span>}
                 </div>
 
                 <div>
-                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Description</label>
+                  <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Description</label>
                   <textarea
                     id="cat-form-desc"
                     name="description"
@@ -4288,7 +4288,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
               <form onSubmit={saveDiscount} className="space-y-4 font-mono text-xs text-white/50">
                 <div>
-                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Coupon Core Code</label>
+                  <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Coupon Core Code</label>
                   <input
                     id="disc-form-code"
                     type="text"
@@ -4302,7 +4302,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Coupon Formula Type</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Coupon Formula Type</label>
                     <select
                       id="disc-form-type"
                       name="type"
@@ -4314,7 +4314,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Discount Factor value</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Discount Factor value</label>
                     <input
                       id="disc-form-value"
                       type="number"
@@ -4329,7 +4329,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Active Status</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Active Status</label>
                     <select
                       id="disc-form-active"
                       name="active"
@@ -4341,7 +4341,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Max Coupon Claims (Limits)</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Max Coupon Claims (Limits)</label>
                     <input
                       id="disc-form-limit"
                       type="number"
@@ -4354,7 +4354,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
 
                 <div>
-                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Expiry deadline date (YYYY-MM-DD)</label>
+                  <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Expiry deadline date (YYYY-MM-DD)</label>
                   <input
                     id="disc-form-expires"
                     type="date"
@@ -4402,14 +4402,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 {/* Shopper / Customer Delivery */}
                 <div className="space-y-3">
                   <div>
-                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">SHOPPER</span>
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40 block">SHOPPER</span>
                     <span className="text-xs font-semibold block uppercase mt-1">{viewingOrder.customerName}</span>
-                    <span className="font-mono text-[10px] text-white/50 block mt-0.5 break-all">{viewingOrder.customerEmail}</span>
+                    <span className="font-mono text-[11px] text-white/50 block mt-0.5 break-all">{viewingOrder.customerEmail}</span>
                   </div>
 
                   <div>
-                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">DELIVERY ADDRESS</span>
-                    <p className="font-mono text-[10px] leading-relaxed text-white/70 block mt-1 uppercase">
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40 block">DELIVERY ADDRESS</span>
+                    <p className="font-mono text-[11px] leading-relaxed text-white/70 block mt-1 uppercase">
                       {viewingOrder.shippingAddress.addressLine1} <br />
                       {viewingOrder.shippingAddress.addressLine2 && <>{viewingOrder.shippingAddress.addressLine2} <br /></>}
                       {viewingOrder.shippingAddress.city}, {viewingOrder.shippingAddress.state} <br />
@@ -4419,29 +4419,29 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                   {/* Status updates buttons */}
                   <div className="space-y-2 pt-2 border-t border-white/5">
-                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">Shipping update</span>
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40 block">Shipping update</span>
                     <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => updateOrderStatus(viewingOrder.id!, 'processing', viewingOrder.paymentStatus)}
-                        className={`px-3 py-1 bg-black rounded font-mono text-[9px] uppercase tracking-wider border hover:text-white transition cursor-pointer ${viewingOrder.fulfillmentStatus === 'processing' ? 'border-white text-white' : 'border-white/10 text-white/40'}`}
+                        className={`px-3 py-1 bg-black rounded font-mono text-[10px] uppercase tracking-wider border hover:text-white transition cursor-pointer ${viewingOrder.fulfillmentStatus === 'processing' ? 'border-white text-white' : 'border-white/10 text-white/40'}`}
                       >
                         Process
                       </button>
                       <button
                         onClick={() => updateOrderStatus(viewingOrder.id!, 'shipped', viewingOrder.paymentStatus)}
-                        className={`px-3 py-1 bg-black rounded font-mono text-[9px] uppercase tracking-wider border hover:text-white transition cursor-pointer ${viewingOrder.fulfillmentStatus === 'shipped' ? 'border-white text-white' : 'border-white/10 text-white/40'}`}
+                        className={`px-3 py-1 bg-black rounded font-mono text-[10px] uppercase tracking-wider border hover:text-white transition cursor-pointer ${viewingOrder.fulfillmentStatus === 'shipped' ? 'border-white text-white' : 'border-white/10 text-white/40'}`}
                       >
                         Ship
                       </button>
                       <button
                         onClick={() => updateOrderStatus(viewingOrder.id!, 'delivered', 'paid')}
-                        className={`px-3 py-1 bg-black rounded font-mono text-[9px] uppercase tracking-wider border hover:text-white transition cursor-pointer ${viewingOrder.fulfillmentStatus === 'delivered' ? 'border-white text-white font-bold' : 'border-white/10 text-white/40'}`}
+                        className={`px-3 py-1 bg-black rounded font-mono text-[10px] uppercase tracking-wider border hover:text-white transition cursor-pointer ${viewingOrder.fulfillmentStatus === 'delivered' ? 'border-white text-white font-bold' : 'border-white/10 text-white/40'}`}
                       >
                         Deliver
                       </button>
                       <button
                         onClick={() => updateOrderStatus(viewingOrder.id!, 'cancelled', viewingOrder.paymentStatus)}
-                        className={`px-3 py-1 bg-red-950/20 text-red-400 rounded font-mono text-[9px] uppercase tracking-wider border border-red-500/10 hover:border-red-500/20 transition cursor-pointer`}
+                        className={`px-3 py-1 bg-red-950/20 text-red-400 rounded font-mono text-[10px] uppercase tracking-wider border border-red-500/10 hover:border-red-500/20 transition cursor-pointer`}
                       >
                         Cancel
                       </button>
@@ -4449,12 +4449,12 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   </div>
 
                   <div className="space-y-2 pt-2 border-t border-white/5">
-                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">Payment status</span>
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40 block">Payment status</span>
                     <div className="flex flex-wrap gap-2">
                       {viewingOrder.paymentStatus === 'paid' && (
                         <button
                           onClick={() => updateOrderStatus(viewingOrder.id!, viewingOrder.fulfillmentStatus, 'refunded')}
-                          className="px-3 py-1 bg-black rounded font-mono text-[9px] uppercase tracking-wider border border-white/10 text-white hover:text-white hover:border-white/30 transition cursor-pointer"
+                          className="px-3 py-1 bg-black rounded font-mono text-[10px] uppercase tracking-wider border border-white/10 text-white hover:text-white hover:border-white/30 transition cursor-pointer"
                         >
                           Mark Refunded
                         </button>
@@ -4462,7 +4462,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       {viewingOrder.paymentStatus === 'refunded' && (
                         <button
                           onClick={() => updateOrderStatus(viewingOrder.id!, viewingOrder.fulfillmentStatus, 'paid')}
-                          className="px-3 py-1 bg-black rounded font-mono text-[9px] uppercase tracking-wider border border-white/10 text-white/50 hover:text-white hover:border-white/30 transition cursor-pointer"
+                          className="px-3 py-1 bg-black rounded font-mono text-[10px] uppercase tracking-wider border border-white/10 text-white/50 hover:text-white hover:border-white/30 transition cursor-pointer"
                         >
                           Mark Paid
                         </button>
@@ -4473,7 +4473,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 {/* Items loop */}
                 <div className="space-y-3">
-                  <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">ORDER BASKET</span>
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-white/40 block">ORDER BASKET</span>
                   <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                     {viewingOrder.items.map((it, i) => {
                       const trackingKey = getItemTrackingKey(viewingOrder.id || viewingOrder.orderNumber, i);
@@ -4483,18 +4483,18 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                         <div className="flex gap-3 justify-between items-center">
                           <img src={it.image} alt="" className="h-10 w-8 object-contain p-1 rounded bg-transparent shrink-0" />
                           <div className="flex-1 overflow-hidden ml-1">
-                            <span className="text-white block uppercase truncate font-medium text-[11px]">{it.name}</span>
-                            <span className="text-white/40 text-[8px] font-mono tracking-widest block uppercase">Qty: {it.quantity} &bull; Size: {it.size || 'OS'} &bull; {it.color || 'Default'}</span>
+                            <span className="text-white block uppercase truncate font-medium text-[12px]">{it.name}</span>
+                            <span className="text-white/40 text-[9px] font-mono tracking-widest block uppercase">Qty: {it.quantity} &bull; Size: {it.size || 'OS'} &bull; {it.color || 'Default'}</span>
                             <div className="flex flex-wrap gap-1 mt-1">
                               {(it.preorder || it.fulfillmentType === 'preorder') && (
-                                <span className="rounded border border-amber-300/25 bg-amber-950/20 px-1.5 py-0.5 text-[7px] uppercase tracking-widest text-amber-200">Preorder</span>
+                                <span className="rounded border border-amber-300/25 bg-amber-950/20 px-1.5 py-0.5 text-[8px] uppercase tracking-widest text-amber-200">Preorder</span>
                               )}
                               {(it.trackingNumber || viewingOrder.trackingNumber) && (
-                                <span className="rounded border border-green-300/20 bg-green-950/20 px-1.5 py-0.5 text-[7px] uppercase tracking-widest text-green-200">Tracked</span>
+                                <span className="rounded border border-green-300/20 bg-green-950/20 px-1.5 py-0.5 text-[8px] uppercase tracking-widest text-green-200">Tracked</span>
                               )}
                             </div>
                           </div>
-                          <span className="font-mono text-[10px] text-white shrink-0 font-medium">${(it.price * it.quantity).toFixed(2)}</span>
+                          <span className="font-mono text-[11px] text-white shrink-0 font-medium">${(it.price * it.quantity).toFixed(2)}</span>
                         </div>
                         <form onSubmit={(e) => saveItemTrackingInfo(e, viewingOrder, i)} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
                           <input
@@ -4503,7 +4503,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                             placeholder="Carrier"
                             value={itemTracking.carrier}
                             onChange={(e) => setItemTrackingForms(prev => ({ ...prev, [trackingKey]: { ...itemTracking, carrier: e.target.value } }))}
-                            className="bg-black/80 border border-white/10 rounded px-2 py-1.5 text-[9px] font-mono uppercase text-white focus:outline-none focus:border-white/30"
+                            className="bg-black/80 border border-white/10 rounded px-2 py-1.5 text-[10px] font-mono uppercase text-white focus:outline-none focus:border-white/30"
                           />
                           <input
                             type="text"
@@ -4511,9 +4511,9 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                             placeholder="Tracking number"
                             value={itemTracking.number}
                             onChange={(e) => setItemTrackingForms(prev => ({ ...prev, [trackingKey]: { ...itemTracking, number: e.target.value } }))}
-                            className="bg-black/80 border border-white/10 rounded px-2 py-1.5 text-[9px] font-mono uppercase text-white focus:outline-none focus:border-white/30"
+                            className="bg-black/80 border border-white/10 rounded px-2 py-1.5 text-[10px] font-mono uppercase text-white focus:outline-none focus:border-white/30"
                           />
-                          <button type="submit" className="bg-white hover:bg-neutral-200 text-black rounded px-3 py-1.5 text-[8px] font-mono uppercase tracking-widest font-semibold cursor-pointer duration-200">
+                          <button type="submit" className="bg-white hover:bg-neutral-200 text-black rounded px-3 py-1.5 text-[9px] font-mono uppercase tracking-widest font-semibold cursor-pointer duration-200">
                             Save
                           </button>
                         </form>
@@ -4523,7 +4523,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   </div>
 
                   {/* Pricing summaries */}
-                  <div className="border-t border-white/5 pt-3 space-y-1.5 font-mono text-[10px] uppercase tracking-wider text-white/40">
+                  <div className="border-t border-white/5 pt-3 space-y-1.5 font-mono text-[11px] uppercase tracking-wider text-white/40">
                     <div className="flex justify-between">
                       <span>Subtotal</span>
                       <span className="text-white/80">${Number(viewingOrder.subtotal || 0).toFixed(2)}</span>
@@ -4544,10 +4544,10 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 border-t border-white/5 pt-4">
                 <div className="rounded border border-white/10 bg-black/25 p-4 space-y-3">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40">Stripe fraud / risk</span>
-                    <button onClick={() => refreshStripeRisk(viewingOrder.id!)} className="px-3 py-1 rounded bg-white/5 border border-white/10 text-[8px] uppercase tracking-widest text-white/70 cursor-pointer">Refresh</button>
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">Stripe fraud / risk</span>
+                    <button onClick={() => refreshStripeRisk(viewingOrder.id!)} className="px-3 py-1 rounded bg-white/5 border border-white/10 text-[9px] uppercase tracking-widest text-white/70 cursor-pointer">Refresh</button>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-[10px] uppercase tracking-wider">
+                  <div className="grid grid-cols-2 gap-2 text-[11px] uppercase tracking-wider">
                     <div className="rounded bg-black/40 p-3">
                       <span className="block text-white/30">Risk Level</span>
                       <span className="text-white font-bold">{viewingOrder.stripeRiskLevel || 'Not loaded'}</span>
@@ -4557,14 +4557,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       <span className="text-white font-bold">{viewingOrder.stripeRiskScore ?? 'N/A'}</span>
                     </div>
                   </div>
-                  <p className="text-[10px] leading-relaxed text-white/45">{viewingOrder.stripeRiskReason || 'Open Refresh after payment to pull Stripe charge risk indicators.'}</p>
+                  <p className="text-[11px] leading-relaxed text-white/45">{viewingOrder.stripeRiskReason || 'Open Refresh after payment to pull Stripe charge risk indicators.'}</p>
                 </div>
 
               </div>
 
               {/* COURIER ATTACH FORM */}
               <div className="border-t border-white/5 pt-4 space-y-3">
-                <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">Whole-order tracking fallback</span>
+                <span className="font-mono text-[10px] uppercase tracking-widest text-white/40 block">Whole-order tracking fallback</span>
                 
                 <form onSubmit={(e) => saveTrackingInfo(e, viewingOrder.id!)} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <input
@@ -4618,7 +4618,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
               <form onSubmit={saveDrop} className="space-y-4 font-mono text-xs text-white/50">
                 <div>
-                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Drop Name</label>
+                  <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Drop Name</label>
                   <input
                     type="text"
                     required
@@ -4630,7 +4630,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
 
                 <div>
-                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Slug (Hyphenated)</label>
+                  <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Slug (Hyphenated)</label>
                   <input
                     type="text"
                     required
@@ -4643,7 +4643,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Launch Date</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Launch Date</label>
                     <input
                       type="date"
                       name="launchDate"
@@ -4652,7 +4652,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     />
                   </div>
                   <div>
-                    <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Display Status</label>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Display Status</label>
                     <select
                       name="status"
                       defaultValue={editingDrop?.status || 'active'}
@@ -4665,7 +4665,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
 
                 <div>
-                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Display Priority Status</label>
+                  <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Display Priority Status</label>
                   <select
                     name="featured"
                     defaultValue={editingDrop?.featured ? 'true' : 'false'}
@@ -4678,8 +4678,8 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 <div>
                   <div className="flex justify-between items-center mb-1">
-                    <label className="block text-[9px] uppercase tracking-wider text-white/40">Drop Image URL</label>
-                    <label className="text-[9px] text-white hover:underline cursor-pointer flex items-center gap-1">
+                    <label className="block text-[10px] uppercase tracking-wider text-white/40">Drop Image URL</label>
+                    <label className="text-[10px] text-white hover:underline cursor-pointer flex items-center gap-1">
                       Upload File
                       <input
                         type="file"
@@ -4706,11 +4706,11 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       body="Recommended upload size: 1920 x 1080 px. Drop artwork is best as a wide campaign/banner image with centered text or product focus."
                     />
                   </div>
-                  {uploadingImage === 'collections' && <span className="text-[10px] text-yellow-400 block mt-1 animate-pulse">Uploading file to storage...</span>}
+                  {uploadingImage === 'collections' && <span className="text-[11px] text-yellow-400 block mt-1 animate-pulse">Uploading file to storage...</span>}
                 </div>
 
                 <div>
-                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Description</label>
+                  <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Description</label>
                   <textarea
                     name="description"
                     rows={3}
@@ -4751,7 +4751,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
               <form onSubmit={saveFaq} className="space-y-4 font-mono text-xs text-white/50">
                 <div>
-                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Question</label>
+                  <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Question</label>
                   <input
                     type="text"
                     required
@@ -4763,7 +4763,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
 
                 <div>
-                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Sort Order (Priority)</label>
+                  <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Sort Order (Priority)</label>
                   <input
                     type="number"
                     required
@@ -4774,7 +4774,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
 
                 <div>
-                  <label className="block text-[9px] uppercase tracking-wider mb-1 text-white/40">Answer</label>
+                  <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Answer</label>
                   <textarea
                     required
                     name="answer"
@@ -4825,7 +4825,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </h3>
               </div>
 
-              <p className="text-[10px] text-white/50 leading-relaxed uppercase tracking-wider">
+              <p className="text-[11px] text-white/50 leading-relaxed uppercase tracking-wider">
                 {confirmModal.message}
               </p>
 
@@ -4833,7 +4833,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 <button
                   type="button"
                   onClick={() => setConfirmModal(prev => prev ? { ...prev, isOpen: false } : null)}
-                  className="px-4 py-2 rounded text-[9px] uppercase tracking-widest text-white/40 hover:text-white bg-white/5 hover:bg-white/10 transition cursor-pointer"
+                  className="px-4 py-2 rounded text-[10px] uppercase tracking-widest text-white/40 hover:text-white bg-white/5 hover:bg-white/10 transition cursor-pointer"
                 >
                   Cancel
                 </button>
@@ -4844,7 +4844,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     setConfirmModal(null);
                     await action();
                   }}
-                  className="px-4 py-2 rounded text-[9px] uppercase tracking-widest bg-red-600 hover:bg-red-500 text-white transition cursor-pointer font-bold"
+                  className="px-4 py-2 rounded text-[10px] uppercase tracking-widest bg-red-600 hover:bg-red-500 text-white transition cursor-pointer font-bold"
                 >
                   {confirmModal.actionLabel}
                 </button>
