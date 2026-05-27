@@ -118,7 +118,7 @@ export default function Navbar({
   };
 
   return (
-    <header ref={headerRef} className="sticky top-0 bg-brand-black/50 lg:bg-brand-black border-b border-white/5 z-40 px-6 sm:px-12 py-4 sm:py-5 lg:py-5 transition-all duration-300 relative">
+    <header ref={headerRef} className="sticky top-0 bg-brand-black/80 lg:bg-brand-black border-b border-white/5 z-40 px-6 sm:px-12 py-4 sm:py-5 lg:py-5 transition-all duration-300 relative">
       <div className="relative z-20 max-w-[1500px] mx-auto flex items-center justify-between">
         
         {/* Brand Logo */}
@@ -359,14 +359,14 @@ export default function Navbar({
                 setMobileShopOpen(false);
                 setMobileDropsOpen(false);
               }}
-              className="fixed inset-0 z-0 cursor-default bg-brand-black/50 border-0 lg:hidden"
+              className="fixed inset-0 z-0 cursor-default bg-brand-black/80 border-0 lg:hidden"
             />
           <motion.div 
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.3 }}
-            className="absolute left-0 right-0 top-full z-20 lg:hidden px-6 sm:px-12 py-4 border-t border-white/5 bg-brand-black/50 shadow-2xl font-mono flex flex-col gap-3.5 text-left max-h-[calc(100svh-88px)] overflow-y-auto"
+            className="absolute left-0 right-0 top-full z-20 lg:hidden px-6 sm:px-12 py-4 border-t border-white/5 bg-brand-black/80 shadow-2xl font-mono flex flex-col gap-3.5 text-left max-h-[calc(100svh-88px)] overflow-y-auto"
           >
             {navLinks.map((link) => {
               if (link.dropdownType === 'shop') {
