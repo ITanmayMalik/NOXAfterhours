@@ -488,6 +488,11 @@ export default function Storefront() {
   // Product selection state
   const [chosenSize, setChosenSize] = useState('');
   const [chosenColor, setChosenColor] = useState('');
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
+  const [quickViewMode, setQuickViewMode] = useState<'view' | 'add'>('view');
+  const [quickViewSize, setQuickViewSize] = useState('');
+  const [quickViewColor, setQuickViewColor] = useState('');
+  const [quickViewImageIndex, setQuickViewImageIndex] = useState(0);
   const [cookieConsent, setCookieConsent] = useState(() => localStorage.getItem('nox_cookie_consent') === 'accepted');
   const [activeImageIndex, setActiveImageIndex] = useState(0);
 
@@ -849,18 +854,17 @@ export default function Storefront() {
     setCartOpen(true);
   };
 
-  const canQuickAddProduct = (product: Product) => {
-    const sizeCount = product.sizes?.length || 0;
-    const colorCount = product.colors?.length || 0;
-    return sizeCount <= 1 && colorCount <= 1 && (isPreorderProduct(product) || (!product.isOutOfStock && getTotalStock(product) > 0));
+  const openQuickView = (product: Product, mode: 'view' | 'add' = 'view') => {
+    openProduct(product);
+    setQuickViewProduct(product);
+    setQuickViewMode(mode);
+    setQuickViewSize(product.sizes?.length === 1 ? product.sizes[0] : '');
+    setQuickViewColor(product.colors?.length === 1 ? product.colors[0] : '');
+    setQuickViewImageIndex(0);
   };
 
   const quickAddProduct = (product: Product) => {
-    if (!canQuickAddProduct(product)) {
-      openProductForSelection(product);
-      return;
-    }
-    addToCart(product, product.sizes?.[0] || 'OS', product.colors?.[0] || 'Default');
+    openQuickView(product, 'add');
   };
 
   const isRecentlyViewedProduct = (productId?: string) => {
@@ -871,6 +875,7 @@ export default function Storefront() {
 
   const openProductForSelection = (product: Product) => {
     setCartOpen(false);
+    setQuickViewProduct(null);
     openProduct(product);
     navigateTo(`/product/${product.slug || product.id}`);
   };
@@ -1362,7 +1367,7 @@ export default function Storefront() {
                   <p className="text-[10px] uppercase text-white/30 tracking-widest font-sans">No products available yet.</p>
                 </div>
               ) : (
-                <div id="featured-items-grid" className="grid grid-cols-2 md:grid-cols-2 xl:grid-cols-3 gap-x-4 sm:gap-x-8 xl:gap-x-12 gap-y-10 sm:gap-y-16">
+                <div id="featured-items-grid" className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-8 xl:gap-x-10 gap-y-10 sm:gap-y-16">
                   {products
                     .filter(p => p.status === 'active' && (p.isFeatured || p.isNewArrival))
                     .slice(0, 3)
@@ -1378,7 +1383,7 @@ export default function Storefront() {
                         isRecentlyViewed={isRecentlyViewedProduct(product.id)}
                         onToggleWishlist={toggleWishlist}
                         onQuickAdd={quickAddProduct}
-                        onQuickView={openProductForSelection}
+                        onQuickView={(product) => openQuickView(product, 'view')}
                       />
                     ))}
                 </div>
@@ -1512,6 +1517,9 @@ export default function Storefront() {
                 (isPreorder || (!productToRender.isOutOfStock && selectedStock > 0)) &&
                 (!needsSize || Boolean(chosenSize)) &&
                 (!needsColor || Boolean(chosenColor));
+              const completeTheFitProducts = activeProducts
+                .filter(p => p.id !== productToRender.id && p.categoryId !== productToRender.categoryId)
+                .slice(0, 4);
               const nextImage = (delta: number) => {
                 setActiveImageIndex((current) => (current + delta + productImages.length) % productImages.length);
               };
@@ -1729,6 +1737,31 @@ export default function Storefront() {
                 <Suspense fallback={<div className="text-[10px] uppercase tracking-widest text-white/30">Loading reviews...</div>}>
                   <ProductReviews productId={productToRender.id} productToRender={productToRender} />
                 </Suspense>
+                {completeTheFitProducts.length > 0 && (
+                  <section className="mt-14 border-t border-white/5 pt-8 space-y-6 text-left">
+                    <div>
+                      <span className="text-[8.5px] uppercase tracking-[0.25em] text-white/30 font-semibold">Recommended Products</span>
+                      <h2 className="font-display font-light text-xl uppercase tracking-wider text-white/95 mt-1">Complete The Fit</h2>
+                    </div>
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">
+                      {completeTheFitProducts.map(product => (
+                        <ProductCard
+                          key={product.id}
+                          product={product}
+                          onClick={() => {
+                            openProduct(product);
+                            navigateTo(`/product/${product.slug || product.id}`);
+                          }}
+                          isWishlisted={!!product.id && wishlistIds.includes(product.id)}
+                          isRecentlyViewed={isRecentlyViewedProduct(product.id)}
+                          onToggleWishlist={toggleWishlist}
+                          onQuickAdd={quickAddProduct}
+                          onQuickView={(product) => openQuickView(product, 'view')}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                )}
                 <nav className="mt-14 border-t border-white/5 pt-8 text-left" aria-label="Related NOX Afterhours pages">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-xs uppercase tracking-wider">
                     <div className="space-y-3">
@@ -1763,9 +1796,7 @@ export default function Storefront() {
                     </div>
                     <div className="space-y-3">
                       <h2 className="text-[9px] tracking-[0.3em] text-white/35 font-bold">Complete The Fit</h2>
-                      {activeProducts
-                        .filter(p => p.id !== productToRender.id && p.categoryId !== productToRender.categoryId)
-                        .slice(0, 6)
+                      {completeTheFitProducts
                         .map(product => (
                           <a key={product.id} href={`/product/${product.slug || product.id}`} onClick={(e) => { e.preventDefault(); openProduct(product); navigateTo(`/product/${product.slug || product.id}`); }} className="block text-white/65 hover:text-white">
                             {product.name}
@@ -1800,7 +1831,7 @@ export default function Storefront() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-3 gap-x-4 sm:gap-x-8 gap-y-10 sm:gap-y-12">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-8 gap-y-10 sm:gap-y-12">
                 {wishlistProducts.map(product => (
                   <ProductCard
                     key={product.id}
@@ -1813,7 +1844,7 @@ export default function Storefront() {
                     isRecentlyViewed={isRecentlyViewedProduct(product.id)}
                     onToggleWishlist={toggleWishlist}
                     onQuickAdd={quickAddProduct}
-                    onQuickView={openProductForSelection}
+                    onQuickView={(product) => openQuickView(product, 'view')}
                   />
                 ))}
               </div>
@@ -2866,7 +2897,7 @@ export default function Storefront() {
             ) : (
               /* PRODUCTS MAIN GRID */
               <>
-              <div className="grid grid-cols-2 md:grid-cols-2 2xl:grid-cols-3 gap-x-4 sm:gap-x-8 xl:gap-x-12 gap-y-10 sm:gap-y-16">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-8 xl:gap-x-10 gap-y-10 sm:gap-y-16">
                 {finalDisplayCatalog.map(product => (
                   <ProductCard
                     key={product.id}
@@ -2879,7 +2910,7 @@ export default function Storefront() {
                     isRecentlyViewed={isRecentlyViewedProduct(product.id)}
                     onToggleWishlist={toggleWishlist}
                     onQuickAdd={quickAddProduct}
-                    onQuickView={openProductForSelection}
+                    onQuickView={(product) => openQuickView(product, 'view')}
                   />
                 ))}
               </div>
@@ -2891,7 +2922,7 @@ export default function Storefront() {
                       <h2 className="font-display font-light text-xl uppercase tracking-wider text-white/95 mt-1">Complete The Fit</h2>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">
                     {activeProducts
                       .filter(product => product.categoryId !== filterCategory)
                       .slice(0, 4)
@@ -2907,7 +2938,7 @@ export default function Storefront() {
                           isRecentlyViewed={isRecentlyViewedProduct(product.id)}
                           onToggleWishlist={toggleWishlist}
                           onQuickAdd={quickAddProduct}
-                          onQuickView={openProductForSelection}
+                          onQuickView={(product) => openQuickView(product, 'view')}
                         />
                       ))}
                   </div>
@@ -3086,6 +3117,237 @@ export default function Storefront() {
           </div>
         </div>
       )}
+
+      <AnimatePresence>
+        {quickViewProduct && (() => {
+          const product = quickViewProduct;
+          const productImages = product.images?.length
+            ? product.images
+            : ['https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80'];
+          const safeImageIndex = Math.min(quickViewImageIndex, productImages.length - 1);
+          const sizeOptions = product.sizes || [];
+          const colorOptions = product.colors || [];
+          const needsSize = sizeOptions.length > 0;
+          const needsColor = colorOptions.length > 0;
+          const totalStock = getTotalStock(product);
+          const isPreorder = isPreorderProduct(product);
+          const canAdd =
+            (isPreorder || (!product.isOutOfStock && totalStock > 0)) &&
+            (!needsSize || Boolean(quickViewSize)) &&
+            (!needsColor || Boolean(quickViewColor));
+          const hasSalePrice = product.salePrice > 0 && product.salePrice < product.price;
+
+          return (
+            <div className="fixed inset-0 z-[92] flex items-center justify-center p-3 sm:p-6 bg-black/85">
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setQuickViewProduct(null)}
+                className="absolute inset-0"
+              />
+              <motion.div
+                initial={{ opacity: 0, scale: 0.96, y: 14 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.96, y: 14 }}
+                transition={{ duration: 0.18 }}
+                className="relative z-10 w-full max-w-5xl max-h-[92dvh] overflow-y-auto rounded border border-white/10 bg-[#070707] text-white shadow-2xl"
+                role="dialog"
+                aria-modal="true"
+                aria-label={`Quick view ${product.name}`}
+              >
+                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/10 bg-[#070707]/95 px-4 sm:px-5 py-3">
+                  <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-white/45">
+                    {quickViewMode === 'add' ? 'Quick Add' : 'Quick View'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setQuickViewProduct(null)}
+                    className="h-8 w-8 rounded-full border border-white/10 bg-white/5 text-white/60 hover:text-white hover:border-white/30 flex items-center justify-center"
+                    aria-label="Close quick view"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-[0.9fr_1fr] gap-6 p-4 sm:p-6">
+                  <div className="space-y-3">
+                    <div className="relative aspect-[4/5] rounded border border-white/5 bg-transparent overflow-hidden">
+                      <img src={productImages[safeImageIndex]} alt={product.name} className="h-full w-full object-contain p-3 sm:p-5" />
+                      {productImages.length > 1 && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setQuickViewImageIndex((current) => (current - 1 + productImages.length) % productImages.length)}
+                            className="absolute left-3 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full border border-white/10 bg-black/70 text-white/70 hover:text-white"
+                            aria-label="Previous image"
+                          >
+                            <ChevronLeft className="h-4 w-4 mx-auto" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setQuickViewImageIndex((current) => (current + 1) % productImages.length)}
+                            className="absolute right-3 top-1/2 -translate-y-1/2 h-8 w-8 rounded-full border border-white/10 bg-black/70 text-white/70 hover:text-white"
+                            aria-label="Next image"
+                          >
+                            <ChevronRight className="h-4 w-4 mx-auto" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                    {productImages.length > 1 && (
+                      <div className="flex gap-2 overflow-x-auto pb-1">
+                        {productImages.map((image, index) => (
+                          <button
+                            key={`${image}-${index}`}
+                            type="button"
+                            onClick={() => setQuickViewImageIndex(index)}
+                            className={`h-14 w-14 shrink-0 rounded border overflow-hidden ${safeImageIndex === index ? 'border-white' : 'border-white/10 opacity-60 hover:opacity-100'}`}
+                            aria-label={`View image ${index + 1}`}
+                          >
+                            <img src={image} alt="" className="h-full w-full object-contain p-1" />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-5 text-left">
+                    <div className="space-y-2 border-b border-white/5 pb-4">
+                      <span className="text-[9px] uppercase tracking-[0.25em] text-[#d6cbbc]">{product.categoryName || 'GENERAL APPAREL'}</span>
+                      <h2 className="font-display text-2xl sm:text-3xl font-light uppercase tracking-wide leading-tight">{product.name}</h2>
+                      {product.dropName && (
+                        <span className="block text-[9px] uppercase tracking-wider text-white/35">From the {product.dropName} drop</span>
+                      )}
+                    </div>
+
+                    {product.shortDescription && (
+                      <p className="text-xs sm:text-sm uppercase tracking-wide leading-relaxed text-white/60">{product.shortDescription}</p>
+                    )}
+
+                    <div className="text-xl font-bold text-white">
+                      {hasSalePrice ? (
+                        <div className="flex items-baseline gap-2.5">
+                          <span className="text-red-400">{formatCurrency(product.salePrice, { showCadNote: true })}</span>
+                          <span className="text-xs text-white/30 line-through">{formatCurrency(product.price)}</span>
+                        </div>
+                      ) : (
+                        <span>{formatCurrency(product.price, { showCadNote: true })}</span>
+                      )}
+                    </div>
+
+                    {sizeOptions.length > 0 && (
+                      <div className="space-y-2">
+                        <span className="block text-[9px] uppercase tracking-widest text-[#d6cbbc] font-bold">Size</span>
+                        <div className="flex flex-wrap gap-2">
+                          {sizeOptions.map(size => (
+                            <button
+                              key={size}
+                              type="button"
+                              onClick={() => setQuickViewSize(size)}
+                              className={`px-4 py-2.5 rounded border text-[9px] uppercase tracking-widest font-bold ${quickViewSize === size ? 'bg-white text-black border-white' : 'bg-transparent text-white/75 border-white/10 hover:border-white/30'}`}
+                            >
+                              {size}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {colorOptions.length > 0 && (
+                      <div className="space-y-2">
+                        <span className="block text-[9px] uppercase tracking-widest text-[#d6cbbc] font-bold">Color</span>
+                        <div className="flex flex-wrap gap-2">
+                          {colorOptions.map(color => (
+                            <button
+                              key={color}
+                              type="button"
+                              onClick={() => setQuickViewColor(color)}
+                              className={`px-4 py-2.5 rounded border text-[9px] uppercase tracking-wider font-semibold ${quickViewColor === color ? 'bg-white text-black border-white' : 'bg-transparent text-white/75 border-white/10 hover:border-white/30'}`}
+                            >
+                              {color}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="space-y-1 text-[8.5px] uppercase tracking-widest text-white/35">
+                      <div>Availability: {isPreorder ? 'PREORDER AVAILABLE' : (product.isOutOfStock || totalStock <= 0) ? 'OUT OF STOCK' : 'IN STOCK'}</div>
+                      {product.stockLabel && product.stockLabel !== 'permanent' && (
+                        <div>Stock type: {String(product.stockLabel).replace(/-/g, ' ')}</div>
+                      )}
+                    </div>
+
+                    {isPreorder && (
+                      <p className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-3 text-[9px] uppercase tracking-wider leading-relaxed text-[#d6cbbc]/80">
+                        This item is available for preorder. We'll email you when it's back in stock and being delivered.
+                      </p>
+                    )}
+
+                    <div className="grid grid-cols-[1fr_auto] gap-3">
+                      <button
+                        type="button"
+                        disabled={!canAdd}
+                        onClick={() => {
+                          if (!canAdd) return;
+                          addToCart(product, quickViewSize || 'OS', quickViewColor || 'Default');
+                          setQuickViewProduct(null);
+                        }}
+                        className="w-full rounded bg-white py-3.5 text-[9.5px] font-bold uppercase tracking-[0.2em] text-black hover:bg-neutral-200 disabled:bg-white/10 disabled:text-white/25 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                      >
+                        <ShoppingBag className="h-3.5 w-3.5" />
+                        {isPreorder ? 'Preorder Item' : (product.isOutOfStock || totalStock <= 0) ? 'Out Of Stock' : 'Add To Cart'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => toggleWishlist(product)}
+                        className={`aspect-square rounded border px-4 flex items-center justify-center ${product.id && wishlistIds.includes(product.id) ? 'bg-white text-black border-white' : 'bg-white/5 text-white/60 border-white/10 hover:text-white hover:border-white/30'}`}
+                        aria-label="Toggle wishlist"
+                      >
+                        <Heart className={`h-4 w-4 ${product.id && wishlistIds.includes(product.id) ? 'fill-current' : ''}`} />
+                      </button>
+                    </div>
+
+                    {!canAdd && !(product.isOutOfStock || totalStock <= 0) && (
+                      <p className="text-[9px] uppercase tracking-widest text-white/35">Choose your size and color before adding this piece.</p>
+                    )}
+
+                    {product.description && (
+                      <div className="border-t border-white/5 pt-4">
+                        <p className="text-sm leading-relaxed tracking-wide text-white/60">{product.description}</p>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-3">
+                        <ShieldCheck className="h-4 w-4 text-[#d6cbbc] mb-2" />
+                        <span className="block text-[8px] uppercase tracking-widest text-white font-bold">Secure Stripe Payment</span>
+                      </div>
+                      <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-3">
+                        <Truck className="h-4 w-4 text-[#d6cbbc] mb-2" />
+                        <span className="block text-[8px] uppercase tracking-widest text-white font-bold">$25 CAD Flat Shipping</span>
+                      </div>
+                      <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-3">
+                        <Clock3 className="h-4 w-4 text-[#d6cbbc] mb-2" />
+                        <span className="block text-[8px] uppercase tracking-widest text-white font-bold">Business-Day Timing</span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => openProductForSelection(product)}
+                      className="w-full rounded border border-white/10 bg-white/5 py-3 text-[9px] font-bold uppercase tracking-[0.18em] text-white hover:bg-white/10"
+                    >
+                      View Full Product Page
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          );
+        })()}
+      </AnimatePresence>
 
       {/* SECURE CART SYSTEM SLIDEOUT DRAWER */}
       <CartDrawer
