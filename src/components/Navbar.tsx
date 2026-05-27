@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Menu, X, ShoppingBag, ChevronDown, User, Search, Heart } from 'lucide-react';
 import { Category, Collection } from '../types';
@@ -22,6 +22,7 @@ export default function Navbar({
   searchQuery,
   setSearchQuery
 }: NavbarProps) {
+  const headerRef = useRef<HTMLElement | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileShopOpen, setMobileShopOpen] = useState(false);
   const [mobileDropsOpen, setMobileDropsOpen] = useState(false);
@@ -43,6 +44,22 @@ export default function Navbar({
 
   const activeCategories = sortByPriority(categories.filter(c => c.status === 'active'));
   const activeDrops = sortByPriority(collections.filter(d => d.status === 'active'));
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && headerRef.current && !headerRef.current.contains(target)) {
+        setMobileMenuOpen(false);
+        setMobileShopOpen(false);
+        setMobileDropsOpen(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
+  }, [mobileMenuOpen]);
 
   interface NavLink {
     label: string;
@@ -79,6 +96,8 @@ export default function Navbar({
       navigateTo('/');
     }
     setMobileMenuOpen(false);
+    setMobileShopOpen(false);
+    setMobileDropsOpen(false);
     setHoveredMenu(null);
   };
 
@@ -90,7 +109,7 @@ export default function Navbar({
   };
 
   return (
-    <header className="sticky top-0 bg-brand-black/90 backdrop-blur-md border-b border-white/5 z-40 px-6 sm:px-12 py-4 sm:py-5 lg:py-5 transition-all duration-300">
+    <header ref={headerRef} className="sticky top-0 bg-brand-black/90 backdrop-blur-md border-b border-white/5 z-40 px-6 sm:px-12 py-4 sm:py-5 lg:py-5 transition-all duration-300">
       <div className="max-w-[1500px] mx-auto flex items-center justify-between">
         
         {/* Brand Logo */}
