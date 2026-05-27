@@ -551,7 +551,7 @@ async function sendGiftCardEmail(card: { customerEmail: string; cardNumber: stri
     `Value: ${formatMoney(card.amount)}`,
     '',
     'This card is redeemable for merchandise at www.noxafterhours.com. It is non-refundable, cannot be exchanged for cash, and will not be replaced if lost or stolen. Check your balance at www.noxafterhours.com/gift-card-balance.'
-  ].join('\n');
+  ].filter(Boolean).join('\n');
   await sendNoxEmail(card.customerEmail, title, text, html);
 }
 
@@ -1202,7 +1202,7 @@ app.post('/api/checkout/validate-discount', requireAppCheck, rateLimit('checkout
       promoDiscount = Number(promoResult.discount || 0);
     }
 
-    const shippingTotal = 25;
+    const shippingTotal = calculateShippingTotal(validation.items);
     const taxInfo = getCanadianClothingTaxRateAndLabel(
       String(customerInfo?.state || ''),
       String(customerInfo?.country || '')
@@ -1473,7 +1473,7 @@ app.post('/api/checkout/create-payment-intent', requireAppCheck, rateLimit('chec
     let giftCardDiscount = 0;
     let discountCodeType = '';
 
-    const shippingTotal = 25;
+    const shippingTotal = calculateShippingTotal(validation.items);
     if (activePromoCode) {
       const discountVal = await validateDiscountCode(activePromoCode, validation.subtotal);
       if (!discountVal.valid) {
@@ -1642,7 +1642,7 @@ app.post('/api/checkout/redeem-gift-card', requireAppCheck, rateLimit('checkout-
       promoDiscount = discountVal.discount || 0;
     }
 
-    const shippingTotal = 25;
+    const shippingTotal = calculateShippingTotal(validation.items);
     const taxInfo = getCanadianClothingTaxRateAndLabel(info?.state, info?.country);
     const taxableBase = Math.max(0, validation.subtotal - promoDiscount + shippingTotal);
     const taxTotal = Math.round(taxableBase * taxInfo.rate * 100) / 100;
@@ -2002,8 +2002,15 @@ app.post('/api/admin/orders/:orderId/tracking', requireAdminUser, async (req, re
     const orderId = String(req.params.orderId || '').trim();
     const carrier = String(req.body?.carrier || '').trim();
     const trackingNumber = String(req.body?.trackingNumber || '').trim();
+    const itemIndexRaw = req.body?.itemIndex;
+    const itemIndex = itemIndexRaw === undefined || itemIndexRaw === null || itemIndexRaw === ''
+      ? null
+      : Number(itemIndexRaw);
     if (!orderId || !trackingNumber) {
       return res.status(400).json({ error: 'Order id and tracking number are required.' });
+    }
+    if (itemIndex !== null && (!Number.isInteger(itemIndex) || itemIndex < 0)) {
+      return res.status(400).json({ error: 'Valid item index is required for item tracking.' });
     }
 
     const orderRef = db.collection('orders').doc(orderId);
@@ -2013,17 +2020,37 @@ app.post('/api/admin/orders/:orderId/tracking', requireAdminUser, async (req, re
     }
 
     const orderData = { id: orderSnap.id, ...orderSnap.data() };
-    await orderRef.update({
-      trackingNumber,
-      carrier,
+    const updateData: Record<string, any> = {
       fulfillmentStatus: 'shipped',
       trackingEmailSent: false,
       trackingEmailError: admin.firestore.FieldValue.delete(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+    };
+
+    let trackedItemName = '';
+    if (itemIndex !== null) {
+      const items = Array.isArray((orderData as any).items) ? [...(orderData as any).items] : [];
+      if (!items[itemIndex]) {
+        return res.status(400).json({ error: 'Order item was not found.' });
+      }
+      trackedItemName = String(items[itemIndex].name || '').trim();
+      items[itemIndex] = {
+        ...items[itemIndex],
+        carrier,
+        trackingNumber,
+        fulfillmentStatus: 'shipped',
+        trackingUpdatedAt: admin.firestore.Timestamp.now()
+      };
+      updateData.items = items;
+    } else {
+      updateData.trackingNumber = trackingNumber;
+      updateData.carrier = carrier;
+    }
+
+    await orderRef.update(updateData);
 
     try {
-      await sendTrackingEmail(orderData, carrier, trackingNumber);
+      await sendTrackingEmail({ ...orderData, trackedItemName }, carrier, trackingNumber);
       await orderRef.update({
         trackingEmailSent: true,
         trackingEmailSentAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -2425,6 +2452,23 @@ interface CartValidation {
   reason?: string;
   subtotal: number;
   items: any[];
+}
+
+function calculateShippingTotal(items: any[]) {
+  const byProduct = new Map<string, number>();
+  for (const item of items || []) {
+    const productId = String(item.productId || item.product?.id || '').trim();
+    const quantity = Math.max(0, Number(item.quantity || 0));
+    if (!productId || quantity <= 0) continue;
+    byProduct.set(productId, (byProduct.get(productId) || 0) + quantity);
+  }
+
+  let total = 0;
+  byProduct.forEach((quantity) => {
+    total += 15;
+    total += Math.max(0, quantity - 1) * 5;
+  });
+  return total;
 }
 
 function getCanadianClothingTaxRateAndLabel(stateStr: string, countryStr: string) {
@@ -3212,10 +3256,12 @@ async function sendOrderConfirmationEmail(orderData: any) {
 async function sendTrackingEmail(orderData: any, carrier: string, trackingNumber: string) {
   const shippingAddress = formatAddress(orderData.shippingAddress);
   const subject = `Tracking added for order ${orderData.orderNumber} - NOX. Afterhours`;
+  const itemLine = orderData.trackedItemName ? `Item: ${orderData.trackedItemName}` : '';
   const text = [
     'NOX. Afterhours by The NOX Projects',
     '',
     `Tracking has been added to order ${orderData.orderNumber}.`,
+    itemLine,
     `Carrier: ${carrier || 'Carrier not specified'}`,
     `Tracking number: ${trackingNumber}`,
     '',
@@ -3226,12 +3272,13 @@ async function sendTrackingEmail(orderData: any, carrier: string, trackingNumber
     `You've received this email because tracking information was added to your NOX. Afterhours order.`,
     `Terms & Conditions: ${getSitePageUrl('/terms-of-service')}`,
     `Privacy Policy: ${getSitePageUrl('/privacy-policy')}`
-  ].join('\n');
+  ].filter(Boolean).join('\n');
   const html = noxEmailShell('Your order tracking is ready', `
     <p style="color:#cfcfcf;font-size:14px;line-height:1.7;margin:0 0 18px;">Tracking information has been added to your NOX. Afterhours order.</p>
     <div style="background:#0b0b0b;border:1px solid #252525;padding:18px;margin:20px 0;">
       <div style="color:#888;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px;">Order</div>
       <div style="color:#fff;font-weight:700;margin-bottom:14px;">${escapeHtml(orderData.orderNumber)}</div>
+      ${orderData.trackedItemName ? `<div style="color:#888;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px;">Item</div><div style="color:#fff;font-weight:700;margin-bottom:14px;">${escapeHtml(orderData.trackedItemName)}</div>` : ''}
       <div style="color:#888;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px;">Carrier</div>
       <div style="color:#fff;font-weight:700;margin-bottom:14px;">${escapeHtml(carrier || 'Carrier not specified')}</div>
       <div style="color:#888;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px;">Tracking Number</div>
@@ -3681,7 +3728,7 @@ async function bootstrapDatabase() {
       {
         id: 'faq-shipping-cost',
         question: 'How much is shipping?',
-        answer: 'NOX. Afterhours uses a $25.00 CAD flat shipping rate for all orders.',
+        answer: 'NOX. Afterhours shipping is $15.00 CAD for each new product, plus $5.00 CAD for each duplicate item of that product.',
         sortOrder: 2
       },
       {

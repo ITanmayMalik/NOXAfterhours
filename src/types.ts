@@ -86,6 +86,12 @@ export interface OrderItem {
   size: string;
   color: string;
   image: string;
+  preorder?: boolean;
+  fulfillmentType?: 'standard' | 'preorder';
+  trackingNumber?: string;
+  carrier?: string;
+  trackingUpdatedAt?: any;
+  fulfillmentStatus?: 'unfulfilled' | 'processing' | 'shipped' | 'delivered';
 }
 
 export interface Address {

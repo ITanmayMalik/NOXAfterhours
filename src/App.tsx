@@ -11,7 +11,6 @@ import Restocking from './components/Restocking';
 import Storefront from './components/Storefront';
 import ModePolicyPage, { type PolicyKey } from './components/ModePolicyPage';
 import { CurrencyProvider } from './lib/currency';
-import ThemeToggle from './components/ThemeToggle';
 
 const AdminLogin = lazy(() => import('./components/AdminLogin'));
 const AdminPanel = lazy(() => import('./components/AdminPanel'));
@@ -242,9 +241,6 @@ export default function App() {
   if (isAdminRoute) {
     return (
       <div className="min-h-screen bg-brand-black text-white selection:bg-white selection:text-black relative">
-        <div className="fixed right-4 top-4 z-[70]">
-          <ThemeToggle />
-        </div>
         <AnimatePresence mode="wait">
           {adminUser ? (
             <motion.div key="panel" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>

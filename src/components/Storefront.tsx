@@ -9,6 +9,7 @@ import { navigateTo } from '../lib/navigation';
 import { getApiUrl, getAppCheckHeaders } from '../lib/api';
 import { useCurrency } from '../lib/currency';
 import { getTotalStock, getVariantStock, isLowStock, isPreorderProduct, variantKey } from '../lib/productVariants';
+import { getShippingTotal, SHIPPING_RATE_LABEL } from '../lib/shipping';
 
 // Import our custom modular sub-components
 import Navbar from './Navbar';
@@ -112,7 +113,7 @@ const CATEGORY_SEO_COPY: Record<string, { title: string; description: string; ke
 
 const DEFAULT_FAQS = [
   { id: 'faq-shipping-time', question: 'When will my order ship?', answer: 'Orders usually process within 3 to 5 business days after payment is received. Delivery timing depends on the carrier, destination, customs, weather, and high-volume periods. Tracking is emailed when it is available.' },
-  { id: 'faq-shipping-cost', question: 'How much is shipping?', answer: 'NOX. Afterhours uses a $25.00 CAD flat shipping rate for all orders.' },
+  { id: 'faq-shipping-cost', question: 'How much is shipping?', answer: 'NOX. Afterhours shipping is $15.00 CAD for each new product, plus $5.00 CAD for each duplicate item of that product.' },
   { id: 'faq-account-checkout', question: 'Do I need an account to checkout?', answer: 'Yes. Customers must create or sign in to an account before checkout so order history, saved address details, and checkout updates can be connected to the right customer profile.' },
   { id: 'faq-size-color', question: 'Do I need to choose a size and color before adding to cart?', answer: 'Yes. If a product has size or color options, you must select the available size and color before adding it to your cart. If an option is unavailable, it may be sold out or not offered for that item.' },
   { id: 'faq-returns', question: 'Can I return or exchange an item?', answer: 'Return requests must be made within 14 days of delivery and are reviewed for defective items, wrong items, or the wrong size sent by NOX. Afterhours. Items must be unworn, unwashed, unaltered, and approved before being sent back.' },
@@ -916,6 +917,11 @@ export default function Storefront() {
 
   // Cart count utility
   const totalCartCount = cart.reduce((total, item) => total + item.quantity, 0);
+  const cartSubtotal = cart.reduce((total, i) => {
+    const price = i.product.salePrice > 0 && i.product.salePrice < i.product.price ? i.product.salePrice : i.product.price;
+    return total + (price * i.quantity);
+  }, 0);
+  const cartShippingTotal = getShippingTotal(cart);
   const wishlistProducts = products.filter(product => product.id && wishlistIds.includes(product.id));
 
   // Sorting and Filtering logic
@@ -1024,12 +1030,12 @@ export default function Storefront() {
     const name = category.name || 'Streetwear';
     return {
       title: `${name} | NOX AFTERHOURS`,
-      description: withSeoDescription(`Shop NOX AFTERHOURS ${name}. ${category.description || 'Limited-run premium streetwear and activewear designed in Alberta with $25 CAD flat-rate shipping.'}`),
+      description: withSeoDescription(`Shop NOX AFTERHOURS ${name}. ${category.description || 'Limited-run premium streetwear and activewear designed in Alberta with per-product CAD shipping.'}`),
       keywords: withSeoEntities(`NOX ${name}, ${name} Canada, Calgary streetwear, Alberta clothing brand, NOX Afterhours`)
     };
   };
   const getProductSeoDescription = (product: Product) => clampDescription(
-    `${product.description || product.shortDescription || `Shop ${product.name} by NOX AFTERHOURS. ${product.categoryName || 'Premium streetwear'} designed in Alberta with secure checkout and $25 CAD flat-rate shipping.`} ${seoEntityDescription}`
+    `${product.description || product.shortDescription || `Shop ${product.name} by NOX AFTERHOURS. ${product.categoryName || 'Premium streetwear'} designed in Alberta with secure checkout and per-product CAD shipping.`} ${seoEntityDescription}`
   );
   const itemListStructuredData = (name: string, url: string, itemUrls: string[]) => ({
     '@context': 'https://schema.org',
@@ -1177,7 +1183,7 @@ export default function Storefront() {
         {(() => {
           const shopItemUrls = activeProducts.map(p => pageUrl(`/product/${p.slug || p.id}`));
           const policyDescriptions: Record<string, { title: string; description: string; path: string }> = {
-            'shipping-policy': { title: 'Shipping Policy | NOX AFTERHOURS', description: withSeoDescription('NOX AFTERHOURS shipping policy with $25 CAD flat-rate shipping, fulfillment details, delivery expectations, and clothing order support.'), path: '/shipping-policy' },
+            'shipping-policy': { title: 'Shipping Policy | NOX AFTERHOURS', description: withSeoDescription('NOX AFTERHOURS shipping policy with per-product CAD shipping, fulfillment details, delivery expectations, and clothing order support.'), path: '/shipping-policy' },
             'refund-policy': { title: 'Refund Policy | NOX AFTERHOURS', description: withSeoDescription('NOX AFTERHOURS refund policy covering payment credits, refund eligibility, and post-purchase support.'), path: '/refund-policy' },
             'privacy-policy': { title: 'Privacy Policy | NOX AFTERHOURS', description: withSeoDescription('Read how NOX AFTERHOURS handles customer account, order, checkout, and contact information.'), path: '/privacy-policy' },
             'terms-of-service': { title: 'Terms of Service | NOX AFTERHOURS', description: withSeoDescription('NOX AFTERHOURS terms of service for shopping, product availability, limited drops, accounts, and site use.'), path: '/terms-of-service' },
@@ -1185,9 +1191,9 @@ export default function Storefront() {
           };
 
           if (currentView === 'home') return <SEO title="NOX AFTERHOURS | Canadian Streetwear & Activewear Calgary" description={withSeoDescription('NOX AFTERHOURS is a premium Canadian streetwear and activewear brand based in Calgary and Edmonton, Alberta. Shop limited drops, hoodies, tees, pants, activewear, and accessories.')} canonical={pageUrl('/')} image={pageUrl('/og-image.jpg')} keywords={withSeoEntities('NOX Afterhours, Calgary streetwear, Alberta clothing brand, Edmonton clothing brand, premium hoodies, activewear Canada')} structuredData={[brandStructuredData, websiteStructuredData, organizationStructuredData]} />;
-          if (currentView === 'shop') return <SEO title="Shop All Clothing | NOX AFTERHOURS" description={withSeoDescription('Browse the full NOX AFTERHOURS apparel catalog: hoodies, tees, pants, activewear, accessories, sale pieces, and limited drops with $25 CAD flat-rate shipping.')} canonical={pageUrl('/shop')} image={pageUrl('/og-image.jpg')} keywords={withSeoEntities('shop NOX Afterhours, premium streetwear Canada, Calgary clothing, Edmonton clothing, hoodies, t-shirts, pants, activewear, accessories')} structuredData={[collectionPageStructuredData('Shop NOX AFTERHOURS Clothing', pageUrl('/shop'), shopItemUrls), itemListStructuredData('NOX AFTERHOURS Product Catalog', pageUrl('/shop'), shopItemUrls), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Shop', url: pageUrl('/shop') }])]} />;
+          if (currentView === 'shop') return <SEO title="Shop All Clothing | NOX AFTERHOURS" description={withSeoDescription('Browse the full NOX AFTERHOURS apparel catalog: hoodies, tees, pants, activewear, accessories, sale pieces, and limited drops with per-product CAD shipping.')} canonical={pageUrl('/shop')} image={pageUrl('/og-image.jpg')} keywords={withSeoEntities('shop NOX Afterhours, premium streetwear Canada, Calgary clothing, Edmonton clothing, hoodies, t-shirts, pants, activewear, accessories')} structuredData={[collectionPageStructuredData('Shop NOX AFTERHOURS Clothing', pageUrl('/shop'), shopItemUrls), itemListStructuredData('NOX AFTERHOURS Product Catalog', pageUrl('/shop'), shopItemUrls), breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Shop', url: pageUrl('/shop') }])]} />;
           if (currentView === 'cart') return <SEO title="Cart | NOX AFTERHOURS" description="Review your NOX AFTERHOURS cart, saved wishlist items, shipping details, and checkout options before completing your clothing order." canonical={pageUrl('/cart')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Cart', url: pageUrl('/cart') }])} />;
-          if (currentView === 'checkout') return <SEO title="Checkout | NOX AFTERHOURS" description="Secure NOX AFTERHOURS checkout with Stripe payments, saved account addresses, customer account verification, and $25 CAD flat-rate shipping." canonical={pageUrl('/checkout')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Checkout', url: pageUrl('/checkout') }])} />;
+          if (currentView === 'checkout') return <SEO title="Checkout | NOX AFTERHOURS" description="Secure NOX AFTERHOURS checkout with Stripe payments, saved account addresses, customer account verification, and per-product CAD shipping." canonical={pageUrl('/checkout')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Checkout', url: pageUrl('/checkout') }])} />;
           if (currentView === 'account') return <SEO title="Customer Account | NOX AFTERHOURS" description="Access your NOX AFTERHOURS customer account, saved address, order history, product images, and checkout profile." canonical={pageUrl('/account')} robots="noindex, follow" structuredData={breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Account', url: pageUrl('/account') }])} />;
           if (currentView === 'contact') return <SEO title="Contact NOX AFTERHOURS | Alberta Clothing Brand Support" description={withSeoDescription('Contact NOX AFTERHOURS for order help, product questions, clothing drop information, customer support, and brand inquiries at info@noxafterhours.com.')} canonical={pageUrl('/contact')} keywords={withSeoEntities('contact NOX Afterhours, Calgary clothing support, Edmonton clothing support, NOX order help')} structuredData={[brandStructuredData, organizationStructuredData, breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Contact', url: pageUrl('/contact') }])]} />;
           if (currentView === 'gift-cards') return <SEO title="Gift Cards | NOX AFTERHOURS" description={withSeoDescription('Buy digital NOX AFTERHOURS gift cards for yourself or someone else. Choose preset values or a custom amount and check balances online.')} canonical={pageUrl('/gift-cards')} keywords={withSeoEntities('NOX Afterhours gift card, clothing gift card Canada, streetwear gift card, Alberta clothing gift card')} structuredData={[breadcrumbStructuredData([{ name: 'Home', url: pageUrl('/') }, { name: 'Gift Cards', url: pageUrl('/gift-cards') }]), organizationStructuredData]} />;
@@ -1729,8 +1735,8 @@ export default function Storefront() {
                       </div>
                       <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-4 shadow-[0_0_24px_rgba(214,203,188,0.05)]">
                         <Truck className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                        <span className="block text-[9px] uppercase tracking-widest text-white font-bold">$25 CAD Flat Shipping</span>
-                        <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">Universal rate</span>
+                        <span className="block text-[9px] uppercase tracking-widest text-white font-bold">$15 + $5 Duplicates</span>
+                        <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">{SHIPPING_RATE_LABEL}</span>
                       </div>
                       <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-4 shadow-[0_0_24px_rgba(214,203,188,0.05)]">
                         <Clock3 className="h-4 w-4 text-[#d6cbbc] mb-2" />
@@ -1990,21 +1996,18 @@ export default function Storefront() {
                   <div className="space-y-3 text-[9.5px] uppercase tracking-wider text-white/40">
                     <div className="flex flex-wrap justify-between gap-2 font-sans">
                       <span>Subtotal</span>
-                      <span className="text-white font-semibold">{formatCurrency(cart.reduce((total, i) => {
-                        const price = i.product.salePrice > 0 && i.product.salePrice < i.product.price ? i.product.salePrice : i.product.price;
-                        return total + (price * i.quantity);
-                      }, 0), { showCadNote: true })}</span>
+                      <span className="text-white font-semibold">{formatCurrency(cartSubtotal, { showCadNote: true })}</span>
                     </div>
                     <div className="flex flex-wrap justify-between gap-2">
-                      <span>Flat Rate Shipping</span>
-                      <span className="text-white font-semibold">{formatCurrency(25, { showCadNote: true })}</span>
+                      <span>Shipping</span>
+                      <span className="text-white font-semibold">{formatCurrency(cartShippingTotal, { showCadNote: true })}</span>
                     </div>
+                    <p className="text-[8px] leading-relaxed text-white/25 normal-case">
+                      Shipping is $15 CAD per product, plus $5 CAD for each duplicate item.
+                    </p>
                     <div className="flex flex-wrap justify-between gap-2 border-t border-white/5 pt-3 text-white font-bold text-[10.5px]">
                       <span>TOTAL DUE</span>
-                      <span>{formatCurrency((cart.reduce((total, i) => {
-                        const price = i.product.salePrice > 0 && i.product.salePrice < i.product.price ? i.product.salePrice : i.product.price;
-                        return total + (price * i.quantity);
-                      }, 0) + 25), { showCadNote: true })}</span>
+                      <span>{formatCurrency(cartSubtotal + cartShippingTotal, { showCadNote: true })}</span>
                     </div>
                     {currency !== 'CAD' && (
                       <p className="text-[8px] leading-relaxed text-white/25 normal-case">
@@ -2229,7 +2232,7 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">3. Shipping Rates</p>
                       <p className="mt-2 text-neutral-300">
-                        We charge a universal flat shipping fee of <strong>$25.00 CAD</strong> for every order.
+                        Shipping is charged at <strong>$15.00 CAD for each new product</strong> in the order, plus <strong>$5.00 CAD for each duplicate item</strong> of that product.
                       </p>
                     </div>
 
@@ -2278,7 +2281,7 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[10.5px] tracking-widest">10. Return Processing and Consumer Disclosures</p>
                       <p className="mt-2 text-neutral-300">
-                        Approved returns are reviewed after the item is received and inspected. If approved, eligible refunds are issued to the original payment method within <strong>5 to 10 business days</strong>, subject to bank or payment processor timing. All prices are shown in Canadian Dollars before checkout, shipping is disclosed as a universal <strong>$25.00 CAD</strong> flat fee, and estimated processing and delivery windows are shown before purchase. Nothing in this policy limits non-waivable rights customers may have under applicable Canadian provincial consumer protection laws.
+                        Approved returns are reviewed after the item is received and inspected. If approved, eligible refunds are issued to the original payment method within <strong>5 to 10 business days</strong>, subject to bank or payment processor timing. All prices are shown in Canadian Dollars before checkout, shipping is disclosed before purchase at <strong>$15.00 CAD per product plus $5.00 CAD per duplicate item</strong>, and estimated processing and delivery windows are shown before purchase. Nothing in this policy limits non-waivable rights customers may have under applicable Canadian provincial consumer protection laws.
                       </p>
                     </div>
 
@@ -3387,7 +3390,8 @@ export default function Storefront() {
                       </div>
                       <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-3">
                         <Truck className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                        <span className="block text-[8px] uppercase tracking-widest text-white font-bold">$25 CAD Flat Shipping</span>
+                        <span className="block text-[8px] uppercase tracking-widest text-white font-bold">$15 + $5 Duplicates</span>
+                        <span className="block text-[7px] uppercase tracking-wider text-white/40 mt-1">{SHIPPING_RATE_LABEL}</span>
                       </div>
                       <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-3">
                         <Clock3 className="h-4 w-4 text-[#d6cbbc] mb-2" />

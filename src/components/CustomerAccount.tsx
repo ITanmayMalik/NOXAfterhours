@@ -1295,14 +1295,14 @@ export default function CustomerAccount() {
                 const orderExpanded = expandedOrderIds.includes(orderKey);
 
                 return (
-                  <div key={orderKey} className="border border-white/10 bg-[#090909]/60 rounded p-5 sm:p-7 space-y-5">
+                  <div key={orderKey} className="border border-white/10 bg-[#090909]/60 rounded p-4 sm:p-5 space-y-4">
                     
                     {/* Order summary header */}
                     <button
                       type="button"
                       onClick={() => toggleOrderExpanded(orderKey)}
                       aria-expanded={orderExpanded}
-                      className="w-full grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto] gap-3 border-b border-white/5 pb-4 text-xs uppercase tracking-wider text-white/45 text-left cursor-pointer bg-transparent"
+                      className="w-full grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto] gap-2 border-b border-white/5 pb-3 text-[11px] uppercase tracking-wider text-white/45 text-left cursor-pointer bg-transparent"
                     >
                       <div className="space-y-1 min-w-0">
                         <span className="block">ORDER NO</span>
@@ -1329,25 +1329,25 @@ export default function CustomerAccount() {
                           animate={{ height: 'auto', opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
                           transition={{ duration: 0.22 }}
-                          className="overflow-hidden space-y-5"
+                          className="overflow-hidden space-y-4"
                         >
                           {/* Order items */}
-                          <div className="space-y-3">
+                          <div className="space-y-2">
                             {order.items?.map((item: any, itemIdx: number) => {
                               const itemImage = getOrderItemImage(item);
                               const itemPrice = Number(item.price || (order.subtotal / (order.items?.length || 1)) || 0);
                               const productPath = getOrderItemProductPath(item);
 
                               return (
-                              <div key={itemIdx} className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 sm:gap-5 text-sm">
+                              <div key={itemIdx} className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2 sm:gap-4 text-sm rounded border border-white/5 bg-black/20 p-2">
                                 <button
                                   type="button"
                                   disabled={!productPath}
                                   onClick={() => productPath && navigateTo(productPath)}
-                                  className="flex items-center gap-4 min-w-0 text-left bg-transparent border-0 p-0 cursor-pointer disabled:cursor-default group"
+                                  className="flex items-center gap-3 min-w-0 text-left bg-transparent border-0 p-0 cursor-pointer disabled:cursor-default group"
                                   title={productPath ? `Open ${item.name || 'product'}` : undefined}
                                 >
-                                  <div className="h-20 w-16 sm:h-24 sm:w-20 shrink-0 overflow-hidden rounded border border-white/10 bg-transparent flex items-center justify-center">
+                                  <div className="h-14 w-12 sm:h-16 sm:w-14 shrink-0 overflow-hidden rounded border border-white/10 bg-transparent flex items-center justify-center">
                                     {itemImage ? (
                                       <img
                                         src={itemImage}
@@ -1361,10 +1361,20 @@ export default function CustomerAccount() {
                                     )}
                                   </div>
                                   <div className="space-y-0.5 min-w-0">
-                                    <span className={`text-white uppercase font-medium block break-words ${productPath ? 'group-hover:underline decoration-white/35 underline-offset-4' : ''}`}>{item.name}</span>
+                                    <span className={`text-white uppercase font-medium block break-words text-[12px] ${productPath ? 'group-hover:underline decoration-white/35 underline-offset-4' : ''}`}>{item.name}</span>
                                     <span className="block text-[11px] text-white/45 uppercase break-words">
                                       SIZE: {item.size || 'OS'} | COLOR: {item.color || 'Default'} | QTY: {item.quantity || 1}
                                     </span>
+                                    <div className="flex flex-wrap gap-1 pt-1">
+                                      {(item.preorder || item.fulfillmentType === 'preorder') && (
+                                        <span className="rounded border border-amber-300/25 bg-amber-950/20 px-1.5 py-0.5 text-[7px] uppercase tracking-widest text-amber-200">Preorder</span>
+                                      )}
+                                      {(item.trackingNumber || order.trackingNumber) && (
+                                        <span className="rounded border border-green-300/20 bg-green-950/20 px-1.5 py-0.5 text-[7px] uppercase tracking-widest text-green-200">
+                                          {item.trackingNumber ? `${item.carrier || order.carrier || 'Carrier'} ${item.trackingNumber}` : 'Tracking added'}
+                                        </span>
+                                      )}
+                                    </div>
                                   </div>
                                 </button>
                                 <span className="text-white/65 text-sm font-mono shrink-0 sm:text-right">

@@ -227,6 +227,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
   const [viewingOrder, setViewingOrder] = useState<Order | null>(null);
   const [trackingNumberForm, setTrackingNumberForm] = useState({ number: '', carrier: '' });
+  const [itemTrackingForms, setItemTrackingForms] = useState<Record<string, { number: string; carrier: string }>>({});
   const [draftOrderOpen, setDraftOrderOpen] = useState(false);
   const draftStreetInputRef = useRef<HTMLInputElement | null>(null);
   const [draftAddressAutocompleteStatus, setDraftAddressAutocompleteStatus] = useState('');
@@ -236,7 +237,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
     customerName: '',
     customerEmail: '',
     itemsText: 'Hoodie | 1 | 75 | M | Black',
-    shippingTotal: '25',
+    shippingTotal: '15',
     discountTotal: '0',
     shippingAddressLine1: '',
     shippingCity: '',
@@ -280,6 +281,19 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       throw new Error(data.error || 'Admin request failed.');
     }
     return data;
+  };
+
+  const getItemTrackingKey = (orderId: string, itemIndex: number) => `${orderId}-${itemIndex}`;
+
+  const getOrderItemTrackingDrafts = (order: Order) => {
+    const drafts: Record<string, { number: string; carrier: string }> = {};
+    order.items?.forEach((item, index) => {
+      drafts[getItemTrackingKey(order.id || order.orderNumber, index)] = {
+        number: item.trackingNumber || order.trackingNumber || '',
+        carrier: item.carrier || order.carrier || ''
+      };
+    });
+    return drafts;
   };
 
   const fetchAdminJson = async (path: string) => {
@@ -1116,6 +1130,34 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       }
     } catch (e: any) {
       triggerToast(e.message || 'Failed to save tracking information.', 'error');
+    }
+  };
+
+  const saveItemTrackingInfo = async (e: React.FormEvent, order: Order, itemIndex: number) => {
+    e.preventDefault();
+    const orderId = order.id!;
+    const key = getItemTrackingKey(orderId, itemIndex);
+    const draft = itemTrackingForms[key] || { number: '', carrier: '' };
+    try {
+      const result = await postAdminJson(`/admin/orders/${orderId}/tracking`, {
+        trackingNumber: draft.number,
+        carrier: draft.carrier,
+        itemIndex
+      });
+      triggerToast(result.emailSent ? 'Item tracking saved and customer email sent.' : 'Item tracking saved, but email failed to send.');
+      setViewingOrder(prev => {
+        if (!prev || prev.id !== orderId) return prev;
+        const items = [...(prev.items || [])];
+        items[itemIndex] = {
+          ...items[itemIndex],
+          trackingNumber: draft.number,
+          carrier: draft.carrier,
+          fulfillmentStatus: 'shipped'
+        };
+        return { ...prev, items, fulfillmentStatus: 'shipped' };
+      });
+    } catch (e: any) {
+      triggerToast(e.message || 'Failed to save item tracking.', 'error');
     }
   };
 
@@ -2811,7 +2853,10 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       <input value={draftOrderForm.shippingState} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingState: e.target.value }))} placeholder="Shipping province / state" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <input value={draftOrderForm.shippingPostal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingPostal: e.target.value }))} placeholder="Shipping postal / ZIP" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <input value={draftOrderForm.shippingCountry} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingCountry: e.target.value }))} placeholder="Shipping country" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                      <input value={draftOrderForm.shippingTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingTotal: e.target.value }))} placeholder="Shipping" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <div className="space-y-1">
+                        <input value={draftOrderForm.shippingTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingTotal: e.target.value }))} placeholder="Shipping" className="w-full bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                        <p className="font-mono text-[8px] uppercase tracking-wider text-white/30">Use $15 per new product, plus $5 per duplicate item.</p>
+                      </div>
                       <input value={draftOrderForm.discountTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, discountTotal: e.target.value }))} placeholder="Discount" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <div className="p-3 rounded border border-white/10 bg-white/5 text-white text-xs">
                         <div className="font-semibold uppercase tracking-[0.2em] mb-2">Tax {draftTaxInfo ? `(${draftTaxInfo.label})` : ''}</div>
@@ -2889,6 +2934,9 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                         <tr key={o.id} className="hover:bg-white/5 transition-colors">
                           <td className="py-4 px-6">
                             <span className="text-white font-bold block">{o.orderNumber}</span>
+                            {o.items?.some((item) => item.preorder || item.fulfillmentType === 'preorder') && (
+                              <span className="inline-block mt-1 rounded border border-amber-300/25 bg-amber-950/20 px-1.5 py-0.5 text-[7px] uppercase tracking-widest text-amber-200">Preorder</span>
+                            )}
                           </td>
                           <td className="py-4 px-6">
                             <span className="text-white font-medium block uppercase text-[12px] truncate">{o.customerName}</span>
@@ -2916,7 +2964,8 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                               id={`view-order-btn-${o.orderNumber}`}
                               onClick={() => {
                                 setViewingOrder(o);
-                              setTrackingNumberForm({ number: o.trackingNumber || '', carrier: o.carrier || '' });
+                                setTrackingNumberForm({ number: o.trackingNumber || '', carrier: o.carrier || '' });
+                                setItemTrackingForms(getOrderItemTrackingDrafts(o));
                               }}
                               className="bg-white/5 border border-white/10 hover:bg-white/15 px-3 py-1.5 rounded text-[10px] uppercase tracking-[0.15em] text-white/80 transition cursor-pointer"
                             >
@@ -4338,7 +4387,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-2xl bg-brand-gray border border-white/10 rounded overflow-hidden relative z-10 p-6 space-y-6 max-h-[90svh] overflow-y-auto text-white"
+              className="w-full max-w-3xl bg-brand-gray border border-white/10 rounded overflow-hidden relative z-10 p-4 sm:p-5 space-y-4 max-h-[90svh] overflow-y-auto text-white"
             >
               <div className="flex justify-between items-center border-b border-white/5 pb-3">
                 <div>
@@ -4348,19 +4397,19 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 <button onClick={() => setViewingOrder(null)} className="text-white/40 hover:text-white transition cursor-pointer"><X className="h-4 w-4" /></button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-[0.85fr_1.15fr] gap-4 text-xs">
                 
                 {/* Shopper / Customer Delivery */}
-                <div className="space-y-4">
+                <div className="space-y-3">
                   <div>
                     <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">SHOPPER</span>
-                    <span className="text-sm font-semibold block uppercase mt-1">{viewingOrder.customerName}</span>
-                    <span className="font-mono text-[11px] text-white/50 block mt-0.5">{viewingOrder.customerEmail}</span>
+                    <span className="text-xs font-semibold block uppercase mt-1">{viewingOrder.customerName}</span>
+                    <span className="font-mono text-[10px] text-white/50 block mt-0.5 break-all">{viewingOrder.customerEmail}</span>
                   </div>
 
                   <div>
                     <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">DELIVERY ADDRESS</span>
-                    <p className="font-mono text-[11px] leading-relaxed text-white/70 block mt-1 uppercase">
+                    <p className="font-mono text-[10px] leading-relaxed text-white/70 block mt-1 uppercase">
                       {viewingOrder.shippingAddress.addressLine1} <br />
                       {viewingOrder.shippingAddress.addressLine2 && <>{viewingOrder.shippingAddress.addressLine2} <br /></>}
                       {viewingOrder.shippingAddress.city}, {viewingOrder.shippingAddress.state} <br />
@@ -4423,34 +4472,69 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
 
                 {/* Items loop */}
-                <div className="space-y-4">
+                <div className="space-y-3">
                   <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">ORDER BASKET</span>
-                  <div className="space-y-3 max-h-48 overflow-y-auto pr-2">
-                    {viewingOrder.items.map((it, i) => (
-                      <div key={i} className="flex gap-3 justify-between items-center bg-black/30 border border-white/5 p-2 rounded">
-                        <img src={it.image} alt="" className="h-10 w-8 object-contain p-1 rounded bg-transparent shrink-0" />
-                        <div className="flex-1 overflow-hidden ml-1">
-                          <span className="text-white block uppercase truncate font-medium">{it.name}</span>
-                          <span className="text-white/40 text-[9px] font-mono tracking-widest block uppercase">Qty: {it.quantity} &bull; Size: {it.size}</span>
+                  <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                    {viewingOrder.items.map((it, i) => {
+                      const trackingKey = getItemTrackingKey(viewingOrder.id || viewingOrder.orderNumber, i);
+                      const itemTracking = itemTrackingForms[trackingKey] || { number: it.trackingNumber || viewingOrder.trackingNumber || '', carrier: it.carrier || viewingOrder.carrier || '' };
+                      return (
+                      <div key={i} className="bg-black/30 border border-white/5 p-2 rounded space-y-2">
+                        <div className="flex gap-3 justify-between items-center">
+                          <img src={it.image} alt="" className="h-10 w-8 object-contain p-1 rounded bg-transparent shrink-0" />
+                          <div className="flex-1 overflow-hidden ml-1">
+                            <span className="text-white block uppercase truncate font-medium text-[11px]">{it.name}</span>
+                            <span className="text-white/40 text-[8px] font-mono tracking-widest block uppercase">Qty: {it.quantity} &bull; Size: {it.size || 'OS'} &bull; {it.color || 'Default'}</span>
+                            <div className="flex flex-wrap gap-1 mt-1">
+                              {(it.preorder || it.fulfillmentType === 'preorder') && (
+                                <span className="rounded border border-amber-300/25 bg-amber-950/20 px-1.5 py-0.5 text-[7px] uppercase tracking-widest text-amber-200">Preorder</span>
+                              )}
+                              {(it.trackingNumber || viewingOrder.trackingNumber) && (
+                                <span className="rounded border border-green-300/20 bg-green-950/20 px-1.5 py-0.5 text-[7px] uppercase tracking-widest text-green-200">Tracked</span>
+                              )}
+                            </div>
+                          </div>
+                          <span className="font-mono text-[10px] text-white shrink-0 font-medium">${(it.price * it.quantity).toFixed(2)}</span>
                         </div>
-                        <span className="font-mono text-[11px] text-white shrink-0 font-medium">${it.price * it.quantity}</span>
+                        <form onSubmit={(e) => saveItemTrackingInfo(e, viewingOrder, i)} className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-2">
+                          <input
+                            type="text"
+                            required
+                            placeholder="Carrier"
+                            value={itemTracking.carrier}
+                            onChange={(e) => setItemTrackingForms(prev => ({ ...prev, [trackingKey]: { ...itemTracking, carrier: e.target.value } }))}
+                            className="bg-black/80 border border-white/10 rounded px-2 py-1.5 text-[9px] font-mono uppercase text-white focus:outline-none focus:border-white/30"
+                          />
+                          <input
+                            type="text"
+                            required
+                            placeholder="Tracking number"
+                            value={itemTracking.number}
+                            onChange={(e) => setItemTrackingForms(prev => ({ ...prev, [trackingKey]: { ...itemTracking, number: e.target.value } }))}
+                            className="bg-black/80 border border-white/10 rounded px-2 py-1.5 text-[9px] font-mono uppercase text-white focus:outline-none focus:border-white/30"
+                          />
+                          <button type="submit" className="bg-white hover:bg-neutral-200 text-black rounded px-3 py-1.5 text-[8px] font-mono uppercase tracking-widest font-semibold cursor-pointer duration-200">
+                            Save
+                          </button>
+                        </form>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
 
                   {/* Pricing summaries */}
                   <div className="border-t border-white/5 pt-3 space-y-1.5 font-mono text-[10px] uppercase tracking-wider text-white/40">
                     <div className="flex justify-between">
-                      <span>Gear Basket subtotal</span>
-                      <span className="text-white/80">${viewingOrder.subtotal}</span>
+                      <span>Subtotal</span>
+                      <span className="text-white/80">${Number(viewingOrder.subtotal || 0).toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>Shipping premium</span>
-                      <span className="text-white/80">${viewingOrder.shippingTotal}</span>
+                      <span>Shipping</span>
+                      <span className="text-white/80">${Number(viewingOrder.shippingTotal || 0).toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between font-display text-white text-xs tracking-wider border-t border-white/5 pt-1.5 font-bold">
-                      <span>Total Invoice sum</span>
-                      <span className="text-sm font-semibold">${viewingOrder.total} CAD</span>
+                      <span>Total</span>
+                      <span className="text-sm font-semibold">${Number(viewingOrder.total || 0).toFixed(2)} CAD</span>
                     </div>
                   </div>
                 </div>
@@ -4480,7 +4564,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
               {/* COURIER ATTACH FORM */}
               <div className="border-t border-white/5 pt-4 space-y-3">
-                <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">AFFIX COURIER TRACKING DATA</span>
+                <span className="font-mono text-[9px] uppercase tracking-widest text-white/40 block">Whole-order tracking fallback</span>
                 
                 <form onSubmit={(e) => saveTrackingInfo(e, viewingOrder.id!)} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <input
@@ -4506,7 +4590,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     type="submit"
                     className="bg-white hover:bg-neutral-200 text-black rounded px-4 py-2 text-xs font-mono uppercase tracking-widest font-semibold cursor-pointer duration-200"
                   >
-                    DISPATCH SIGNAL
+                    Save tracking
                   </button>
                 </form>
               </div>

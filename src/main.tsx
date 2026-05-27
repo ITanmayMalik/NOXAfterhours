@@ -3,11 +3,8 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 import {startLivePresence} from './lib/livePresence';
-import {initializeSavedTheme} from './components/ThemeToggle';
 
 const env = ((import.meta as any).env || {}) as Record<string, string | undefined>;
-
-initializeSavedTheme();
 
 const posthogOptions = {
   api_host: env.VITE_POSTHOG_HOST || 'https://us.i.posthog.com',

@@ -11,6 +11,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { navigateTo } from '../lib/navigation';
 import { useCurrency } from '../lib/currency';
 import { isPreorderProduct } from '../lib/productVariants';
+import { getShippingTotal, SHIPPING_RATE_LABEL } from '../lib/shipping';
 
 interface CheckoutPageProps {
   cart: CartItem[];
@@ -417,7 +418,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
   // Calculations
   const discountAmount = appliedPromo?.discount || 0;
   const giftCardDiscount = appliedGiftCard?.discount || 0;
-  const shippingTotal = 25; // Flat shipping cost of $25
+  const shippingTotal = getShippingTotal(cart);
   const hasTaxAddress = !!state.trim() && !!country.trim();
   const taxInfo = hasTaxAddress ? getCanadianClothingTaxRateAndLabel(state, country) : null;
   const taxableBase = Math.max(0, subtotal - discountAmount + shippingTotal);
@@ -776,8 +777,8 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                 </div>
                 <div className="rounded border border-[#d6cbbc]/25 bg-[#d6cbbc]/10 p-4 text-left shadow-[0_0_24px_rgba(214,203,188,0.06)]">
                   <Truck className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                  <span className="block text-[9px] uppercase tracking-widest text-white font-bold">$25 CAD Flat Shipping</span>
-                  <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">Universal rate</span>
+                  <span className="block text-[9px] uppercase tracking-widest text-white font-bold">Shipping {formatCurrency(shippingTotal, { showCadNote: true })}</span>
+                  <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">{SHIPPING_RATE_LABEL}</span>
                 </div>
                 <div className="rounded border border-[#d6cbbc]/25 bg-[#d6cbbc]/10 p-4 text-left shadow-[0_0_24px_rgba(214,203,188,0.06)]">
                   <Clock3 className="h-4 w-4 text-[#d6cbbc] mb-2" />
@@ -1051,9 +1052,12 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
             )}
 
             <div className="flex flex-wrap justify-between gap-2">
-              <span>SHIPPING (FLAT RATE)</span>
+              <span>SHIPPING</span>
               <span className="text-white/95">{formatCurrency(shippingTotal, { showCadNote: true })}</span>
             </div>
+            <p className="text-[8px] leading-relaxed text-white/25">
+              Shipping is $15 CAD per product, plus $5 CAD for each duplicate item.
+            </p>
 
             {taxInfo ? (
               <div className="flex flex-wrap justify-between gap-2">
