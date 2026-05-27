@@ -135,6 +135,22 @@ export default function Storefront() {
   const [checkoutCustomer, setCheckoutCustomer] = useState<FirebaseUser | null>(null);
   const [checkoutAuthReady, setCheckoutAuthReady] = useState(false);
   const [checkoutAccountPromptOpen, setCheckoutAccountPromptOpen] = useState(false);
+  const consumeRecentOrderConfirmation = (orderNumber: string) => {
+    try {
+      const raw = window.sessionStorage.getItem('nox_recent_order_confirmation');
+      if (!raw) return false;
+      const parsed = JSON.parse(raw);
+      const storedOrderNumber = String(parsed?.orderNumber || '').trim();
+      const createdAt = Number(parsed?.createdAt || 0);
+      const isFresh = Number.isFinite(createdAt) && Date.now() - createdAt < 15 * 60 * 1000;
+      if (storedOrderNumber !== orderNumber || !isFresh) return false;
+      window.sessionStorage.removeItem('nox_recent_order_confirmation');
+      return true;
+    } catch {
+      window.sessionStorage.removeItem('nox_recent_order_confirmation');
+      return false;
+    }
+  };
   const [loadHomeCategoryImages, setLoadHomeCategoryImages] = useState(false);
 
   // Newsletter State
@@ -525,6 +541,7 @@ export default function Storefront() {
   const [stripeSuccessOrderNum, setStripeSuccessOrderNum] = useState<string | null>(null);
   const [verifyingSession, setVerifyingSession] = useState(false);
   const [verificationError, setVerificationError] = useState<string | null>(null);
+  const [orderConfirmationReady, setOrderConfirmationReady] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -557,7 +574,12 @@ export default function Storefront() {
           if (!res.ok) {
             throw new Error(data.error || 'Failed to verify embedded payment.');
           }
-          setStripeSuccessOrderNum(data.order?.orderNumber || 'NX-CONFIRMED');
+          const verifiedOrderNumber = String(data.order?.orderNumber || '').trim();
+          if (!verifiedOrderNumber) {
+            throw new Error('Payment was verified, but no order number was returned.');
+          }
+          setStripeSuccessOrderNum(verifiedOrderNumber);
+          setOrderConfirmationReady(true);
           clearCartAfterOrder();
           window.history.replaceState({}, document.title, window.location.pathname);
         })
@@ -594,8 +616,14 @@ export default function Storefront() {
     // Check query params for stripe redirects: ?payment_success=true&order_id=...
     const params = new URLSearchParams(window.location.search);
     if (params.get('payment_success') === 'true' && params.get('order_id')) {
-      const oid = params.get('order_id') || 'NX-STRIPE';
+      const oid = String(params.get('order_id') || '').trim();
+      if (!oid) return;
+      if (!consumeRecentOrderConfirmation(oid)) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+        return;
+      }
       setStripeSuccessOrderNum(oid);
+      setOrderConfirmationReady(true);
       clearCartAfterOrder();
       window.history.replaceState({}, document.title, window.location.pathname);
     }
@@ -1955,6 +1983,27 @@ export default function Storefront() {
                   </button>
                 </div>
               </div>
+            ) : !orderConfirmationReady || !stripeSuccessOrderNum ? (
+              <div className="space-y-6 py-12">
+                <div className="h-16 w-16 bg-white/5 border border-white/10 rounded-full flex items-center justify-center mx-auto text-white/45">
+                  <ShoppingBag className="h-8 w-8 stroke-[1.5]" />
+                </div>
+                <div className="space-y-2">
+                  <span className="text-[9px] tracking-[0.25em] text-white/35 uppercase block font-bold">No recent order</span>
+                  <h1 className="font-display font-light text-2xl uppercase tracking-wider text-white mt-1">Order confirmation expired</h1>
+                  <p className="text-[10px] uppercase text-white/40 tracking-widest max-w-sm mx-auto mt-2">
+                    This page only appears right after a successful checkout.
+                  </p>
+                </div>
+                <div>
+                  <button
+                    onClick={() => setView('shop')}
+                    className="bg-white hover:bg-neutral-200 text-black px-6 py-3 rounded font-sans text-[9.5px] uppercase tracking-[0.2em] font-bold transition cursor-pointer"
+                  >
+                    Return to Shop
+                  </button>
+                </div>
+              </div>
             ) : (
               <>
                 <div className="h-16 w-16 bg-emerald-950/30 border border-emerald-500/30 rounded-full flex items-center justify-center mx-auto text-emerald-400">
@@ -1964,7 +2013,7 @@ export default function Storefront() {
                   <span className="text-[9px] tracking-[0.25em] text-emerald-400 uppercase block font-bold">Thanks for shopping NOX. Afterhours</span>
                   <h1 className="font-display font-light text-3xl uppercase tracking-wider text-white mt-1">ORDER CONFIRMED</h1>
                   <p className="text-[10px] uppercase text-white/40 tracking-widest font-sans">
-                    ORDER ID: {stripeSuccessOrderNum || 'NX-' + Date.now().toString().slice(-6)}
+                    ORDER ID: {stripeSuccessOrderNum}
                   </p>
                 </div>
                 <div className="bg-[#090909] border border-white/5 p-6 rounded text-left space-y-4 text-[10px] uppercase tracking-wider text-white/50">
@@ -3005,41 +3054,6 @@ export default function Storefront() {
         )}
       </AnimatePresence>
 
-      {/* STRIPE SECURE PAYMENT APPROVED OVERLAYS */}
-      <AnimatePresence>
-        {stripeSuccessOrderNum && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-brand-black/95">
-            <div className="grain pointer-events-none" />
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9 }}
-              className="text-center max-w-md bg-brand-gray/60 border border-white/10 backdrop-blur-md p-8 rounded shadow-2xl relative space-y-6"
-            >
-              <div className="h-16 w-16 bg-white text-black rounded-full flex items-center justify-center mx-auto border-4 border-black box-content">
-                <Check className="h-7 w-7 stroke-[2.5]" />
-              </div>
-
-              <div className="space-y-2">
-                <span className="font-sans text-[8.5px] uppercase tracking-[0.25em] text-green-400 block font-bold">PAYMENT APPROVED</span>
-                <h3 className="font-display font-light text-xl uppercase tracking-wider text-white">ORDER SUCCESSFULLY PLACED</h3>
-                <p className="font-sans text-[10px] text-white/50 tracking-wider">ORDER NUMBER: <span className="text-white font-bold">{stripeSuccessOrderNum}</span></p>
-              </div>
-
-              <p className="font-sans text-[9.5px] leading-relaxed tracking-wider text-white/40 max-w-xs mx-auto uppercase">
-                Your payment was successfully processed. Your items have been reserved and will be shipped from our warehouse.
-              </p>
-
-              <button
-                onClick={() => setStripeSuccessOrderNum(null)}
-                className="w-full bg-white hover:bg-neutral-200 text-black py-3 rounded.5 font-sans text-[9px] uppercase tracking-[0.2em] cursor-pointer transition font-bold"
-              >
-                RETURN TO SHOP
-              </button>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

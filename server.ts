@@ -2040,6 +2040,7 @@ app.post('/api/admin/orders/:orderId/tracking', requireAdminUser, async (req, re
 
 app.post('/api/checkout/verify-payment-intent', requireAppCheck, rateLimit('checkout-verify-payment-intent', 30, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
   try {
+    const decoded = (req as any).firebaseUser;
     const paymentIntentId = String(req.body?.paymentIntentId || '').trim();
     if (!paymentIntentId) {
       return res.status(400).json({ error: 'PaymentIntent ID is required.' });
@@ -2051,7 +2052,16 @@ app.post('/api/checkout/verify-payment-intent', requireAppCheck, rateLimit('chec
       return res.status(400).json({ error: `Payment is not completed. Payment status: ${paymentIntent.status}` });
     }
 
+    const paymentCustomerId = String(paymentIntent.metadata?.customerId || '').trim();
+    if (paymentCustomerId && paymentCustomerId !== decoded.uid) {
+      return res.status(403).json({ error: 'Payment does not belong to this customer account.' });
+    }
+
     const orderRecord = await finalizePaidPaymentIntent(paymentIntent);
+    if (String((orderRecord as any).customerId || '') !== decoded.uid) {
+      return res.status(403).json({ error: 'Order does not belong to this customer account.' });
+    }
+
     res.json({
       success: true,
       order: {

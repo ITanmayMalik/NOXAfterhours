@@ -440,6 +440,12 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
     const end = addBusinessDays(now, 19);
     return `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
   })();
+  const rememberRecentOrder = (orderNumber: string) => {
+    window.sessionStorage.setItem('nox_recent_order_confirmation', JSON.stringify({
+      orderNumber,
+      createdAt: Date.now()
+    }));
+  };
 
   useEffect(() => {
     if (clientSecret) {
@@ -525,8 +531,13 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
           throw new Error('No embedded payment details received from server.');
         }
       } else {
+        const orderNumber = String(data.orderNumber || '').trim();
+        if (!orderNumber) {
+          throw new Error('Order was placed, but no order number was returned.');
+        }
+        rememberRecentOrder(orderNumber);
         onOrderPlaced?.();
-        window.location.href = `/order-confirmation?payment_success=true&order_id=${encodeURIComponent(data.orderNumber || '')}`;
+        window.location.href = `/order-confirmation?payment_success=true&order_id=${encodeURIComponent(orderNumber)}`;
       }
     } catch (err: any) {
       console.error('Checkout request failure:', err);
@@ -552,7 +563,11 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
     if (!res.ok) {
       throw new Error(data.error || 'Payment succeeded, but order verification failed.');
     }
-    const orderNumber = data.order?.orderNumber || paidPaymentIntentId;
+    const orderNumber = String(data.order?.orderNumber || '').trim();
+    if (!orderNumber) {
+      throw new Error('Payment succeeded, but no order number was returned.');
+    }
+    rememberRecentOrder(orderNumber);
     onOrderPlaced?.();
     window.location.href = `/order-confirmation?payment_success=true&order_id=${encodeURIComponent(orderNumber)}`;
   };
