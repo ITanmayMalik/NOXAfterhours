@@ -255,6 +255,14 @@ service cloud.firestore {
         validCustomerFields();
     }
 
+    function validCustomerCartSync(customerId) {
+      return customerId == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['savedCart', 'wishlistIds', 'updatedAt']) &&
+        validCustomerTimestamp('updatedAt') &&
+        (!('savedCart' in incoming()) || (incoming().savedCart is list && incoming().savedCart.size() <= 100)) &&
+        (!('wishlistIds' in incoming()) || (incoming().wishlistIds is list && incoming().wishlistIds.size() <= 250));
+    }
+
     function validReviewCreate() {
       let product = get(/databases/$(database)/documents/products/$(incoming().productId));
       return isSignedIn() &&
@@ -407,7 +415,7 @@ service cloud.firestore {
     match /customers/{customerId} {
       allow read: if isAdmin() || (isSignedIn() && customerId == request.auth.uid);
       allow create: if isAdmin() || (isSignedIn() && validCustomerCreate(customerId));
-      allow update: if isAdmin() || (isSignedIn() && validCustomerUpdate(customerId));
+      allow update: if isAdmin() || (isSignedIn() && (validCustomerUpdate(customerId) || validCustomerCartSync(customerId)));
       allow delete: if isAdmin();
     }
     
