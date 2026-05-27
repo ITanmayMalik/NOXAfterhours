@@ -406,9 +406,7 @@ service cloud.firestore {
     // --- Customers Collection ---
     match /customers/{customerId} {
       allow read: if isAdmin() || (isSignedIn() && customerId == request.auth.uid);
-      allow create: if isAdmin() || (isSignedIn() && validCustomerCreate(customerId) &&
-                       exists(/databases/$(database)/documents/email_verifications/$(request.auth.token.email.lower())) && 
-                       get(/databases/$(database)/documents/email_verifications/$(request.auth.token.email.lower())).data.verified == true);
+      allow create: if isAdmin() || (isSignedIn() && validCustomerCreate(customerId));
       allow update: if isAdmin() || (isSignedIn() && validCustomerUpdate(customerId));
       allow delete: if isAdmin();
     }
