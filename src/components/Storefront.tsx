@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Mail, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon, Truck, Clock3, Instagram } from 'lucide-react';
 import { db } from '../lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
-import { collection, onSnapshot, doc, setDoc, serverTimestamp, query, where } from 'firebase/firestore';
+import { collection, onSnapshot, doc, setDoc, serverTimestamp, query, where, getDoc } from 'firebase/firestore';
 import { Product, Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
 import { getApiUrl, getAppCheckHeaders } from '../lib/api';
@@ -433,12 +433,16 @@ export default function Storefront() {
     wishlistIds: [...nextWishlistIds].sort()
   });
 
-  const saveCustomerCartAndWishlist = async (customerId: string, nextCart: CartItem[], nextWishlistIds: string[]) => {
+  const saveCustomerCartAndWishlist = async (customerId: string, nextCart: CartItem[], nextWishlistIds: string[], customerEmail = '') => {
     if (!customerId) return;
     try {
-      await setDoc(doc(db, 'customers', customerId), {
+      const customerRef = doc(db, 'customers', customerId);
+      const customerSnap = await getDoc(customerRef).catch(() => null);
+      await setDoc(customerRef, {
+        ...(customerEmail ? { email: customerEmail.toLowerCase().trim() } : {}),
         savedCart: nextCart,
         wishlistIds: nextWishlistIds,
+        ...(customerSnap?.exists() ? {} : { createdAt: serverTimestamp() }),
         updatedAt: serverTimestamp()
       }, { merge: true });
     } catch (error) {
@@ -453,7 +457,7 @@ export default function Storefront() {
     localStorage.removeItem('nox_cart_list');
     lastSavedCartSnapshotRef.current = getCartSyncSnapshot([], wishlistIds);
     if (cartSyncUser) {
-      saveCustomerCartAndWishlist(cartSyncUser.uid, [], wishlistIds);
+      saveCustomerCartAndWishlist(cartSyncUser.uid, [], wishlistIds, cartSyncUser.email || '');
     }
   };
 
@@ -666,7 +670,7 @@ export default function Storefront() {
       }, 0);
 
       if (isFirstSnapshot && nextSnapshot !== remoteSnapshot) {
-        saveCustomerCartAndWishlist(cartSyncUser.uid, nextCart, nextWishlist);
+        saveCustomerCartAndWishlist(cartSyncUser.uid, nextCart, nextWishlist, cartSyncUser.email || '');
       }
 
       if (isFirstSnapshot && orderJustPlacedRef.current) {
@@ -689,7 +693,7 @@ export default function Storefront() {
     const nextSnapshot = getCartSyncSnapshot(cart, wishlistIds);
     if (nextSnapshot === lastSavedCartSnapshotRef.current) return;
     lastSavedCartSnapshotRef.current = nextSnapshot;
-    saveCustomerCartAndWishlist(cartSyncUser.uid, cart, wishlistIds);
+    saveCustomerCartAndWishlist(cartSyncUser.uid, cart, wishlistIds, cartSyncUser.email || '');
   }, [cartSyncUser, cart, wishlistIds]);
 
   // Real-time catalog subscription from database

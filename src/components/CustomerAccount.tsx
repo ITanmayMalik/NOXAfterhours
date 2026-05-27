@@ -126,7 +126,7 @@ export default function CustomerAccount() {
 
       if (currentUser) {
         // Fetch order history
-        fetchOrders(currentUser.email || '');
+        fetchOrders(currentUser.uid);
         fetchReviews(currentUser.uid, currentUser.email || '');
         // Fetch profile/saved address
         fetchAddress(currentUser.uid);
@@ -146,13 +146,13 @@ export default function CustomerAccount() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  const fetchOrders = async (userEmail: string) => {
-    if (!userEmail) return;
+  const fetchOrders = async (uid: string) => {
+    if (!uid) return;
     setOrdersLoading(true);
     try {
       const q = query(
         collection(db, 'orders'),
-        where('customerEmail', '==', userEmail.toLowerCase().trim())
+        where('customerId', '==', uid)
       );
       const snap = await getDocs(q);
       const items: any[] = [];
@@ -484,7 +484,8 @@ export default function CustomerAccount() {
       await setDoc(doc(db, 'customers', userCredential.user.uid), {
         name,
         email: cleanEmail,
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
       });
 
       // Reset flow variables

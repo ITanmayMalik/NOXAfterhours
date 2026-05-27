@@ -1380,11 +1380,11 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       `Delete the customer login/profile for ${customer.email}? Order records will remain for tax and support history.`,
       async () => {
         try {
-          await postAdminJson('/admin/customers/delete', {
+          const result = await postAdminJson('/admin/customers/delete', {
             customerId: customer.id,
             email: customer.email
           });
-          triggerToast('Customer account deleted.');
+          triggerToast(result.emailSent ? 'Customer account deleted and email sent.' : 'Customer account deleted.');
         } catch (err: any) {
           triggerToast(err.message || 'Failed to delete customer account.', 'error');
         }

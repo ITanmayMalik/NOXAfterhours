@@ -7,6 +7,7 @@ import dotenv from 'dotenv';
 import fs from 'fs';
 import crypto from 'crypto';
 import { onRequest } from 'firebase-functions/v2/https';
+import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 
 dotenv.config();
 
@@ -389,6 +390,135 @@ async function sendNoxEmail(to: string, subject: string, text: string, html: str
     text,
     html
   });
+}
+
+function customerDeletionNoticeId(uid?: string, email?: string) {
+  const basis = String(email || uid || 'unknown').toLowerCase().trim();
+  return crypto.createHash('sha256').update(basis).digest('hex');
+}
+
+async function sendCustomerDeletedEmailOnce(customer: { uid?: string; email?: string; name?: string }) {
+  const email = String(customer.email || '').toLowerCase().trim();
+  if (!email) {
+    return { emailSent: false, skipped: true, reason: 'missing-email' };
+  }
+
+  const uid = String(customer.uid || '').trim();
+  const noticeRef = db.collection('customerDeletionNotices').doc(customerDeletionNoticeId(uid, email));
+  let shouldSend = false;
+
+  await db.runTransaction(async (tx) => {
+    const existingNotice = await tx.get(noticeRef);
+    if (existingNotice.exists) return;
+
+    shouldSend = true;
+    tx.create(noticeRef, {
+      uid,
+      email,
+      status: 'sending',
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+  });
+
+  if (!shouldSend) {
+    return { emailSent: false, skipped: true, reason: 'already-sent' };
+  }
+
+  try {
+    const displayName = String(customer.name || '').trim();
+    const greeting = displayName ? `Hi ${displayName},` : 'Hi,';
+    await sendNoxEmail(
+      email,
+      'Your NOX. Afterhours account was deleted',
+      `NOX. Afterhours by The NOX Projects\n\n${greeting}\n\nYour NOX. Afterhours customer account has been deleted successfully. You can create a new account anytime if you choose to shop with us again.\n\nOrder records may be retained where required for tax, payment, fraud prevention, or customer support obligations.\n\nIf you did not request this deletion or believe this was a mistake, contact info@noxafterhours.com.\n\nYou've received this email because your NOX. Afterhours customer account was deleted.\nTerms & Conditions: ${getSitePageUrl('/terms-of-service')}\nPrivacy Policy: ${getSitePageUrl('/privacy-policy')}`,
+      noxEmailShell('Account deleted successfully', `
+        <p style="color:#cfcfcf;font-size:14px;line-height:1.7;margin:0 0 18px;">${escapeHtml(greeting)}</p>
+        <p style="color:#cfcfcf;font-size:14px;line-height:1.7;margin:0 0 18px;">Your NOX. Afterhours customer account has been deleted successfully.</p>
+        <div style="background:#0b0b0b;border:1px solid #252525;padding:18px;margin:20px 0;">
+          <div style="color:#888;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px;">Deleted account</div>
+          <div style="color:#fff;font-weight:700;word-break:break-word;">${escapeHtml(email)}</div>
+        </div>
+        <p style="color:#888;font-size:13px;line-height:1.7;margin:0 0 12px;">You can create a new account anytime if you choose to shop with us again.</p>
+        <p style="color:#888;font-size:13px;line-height:1.7;margin:0;">Order records may be retained where required for tax, payment, fraud prevention, or customer support obligations. If you did not request this deletion or believe this was a mistake, reply to this email or contact info@noxafterhours.com.</p>
+      `, 'your NOX. Afterhours customer account was deleted')
+    );
+
+    await noticeRef.set({
+      uid,
+      email,
+      status: 'sent',
+      sentAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    return { emailSent: true, skipped: false };
+  } catch (err: any) {
+    await noticeRef.set({
+      uid,
+      email,
+      status: 'failed',
+      error: err.message || String(err),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+    throw err;
+  }
+}
+
+async function resolveCustomerDeleteTarget(customerId?: string, email?: string, deletedData?: any) {
+  const cleanCustomerId = String(customerId || '').trim();
+  let cleanEmail = String(email || deletedData?.email || deletedData?.customerEmail || '').toLowerCase().trim();
+  let uid = cleanCustomerId && !cleanCustomerId.includes('@') ? cleanCustomerId : '';
+  const name = String(deletedData?.name || deletedData?.customerName || '').trim();
+
+  if (uid) {
+    try {
+      const userRecord = await admin.auth().getUser(uid);
+      cleanEmail = cleanEmail || String(userRecord.email || '').toLowerCase().trim();
+    } catch {
+      // Firestore-only customer records may not have a matching Auth user.
+    }
+  }
+
+  if (!uid && cleanEmail) {
+    try {
+      const userRecord = await admin.auth().getUserByEmail(cleanEmail);
+      uid = userRecord.uid;
+    } catch {
+      // Firestore-only customer records may not have a matching Auth user.
+    }
+  }
+
+  return { uid, email: cleanEmail, name };
+}
+
+async function deleteCustomerAccountCompletely(target: { uid?: string; email?: string; name?: string }) {
+  const uid = String(target.uid || '').trim();
+  const email = String(target.email || '').toLowerCase().trim();
+  const cleanupTasks: Promise<unknown>[] = [];
+
+  if (uid) {
+    cleanupTasks.push(db.collection('customers').doc(uid).delete().catch(() => {}));
+    cleanupTasks.push(db.collection('livePresence').doc(uid).delete().catch(() => {}));
+    cleanupTasks.push(admin.auth().deleteUser(uid).catch((err) => {
+      if (err?.code !== 'auth/user-not-found') throw err;
+    }));
+  }
+
+  if (email) {
+    cleanupTasks.push(db.collection('customers').doc(email).delete().catch(() => {}));
+    cleanupTasks.push(db.collection('email_verifications').doc(email).delete().catch(() => {}));
+  }
+
+  await Promise.all(cleanupTasks);
+  const emailResult = await sendCustomerDeletedEmailOnce(target);
+  return {
+    success: true,
+    uid,
+    email,
+    emailSent: emailResult.emailSent,
+    emailSkipped: emailResult.skipped === true
+  };
 }
 
 async function sendGiftCardEmail(card: { customerEmail: string; cardNumber: string; pin: string; expiresAt: string; amount: number; recipientName?: string; purchaserName?: string; gifted?: boolean }) {
@@ -1653,25 +1783,20 @@ app.post('/api/admin/customers/delete', requireAdminUser, async (req, res) => {
       return res.status(400).json({ error: 'Customer id or email is required.' });
     }
 
-    let uid = customerId;
-    if (email) {
-      try {
-        const userRecord = await admin.auth().getUserByEmail(email);
-        uid = userRecord.uid;
-      } catch {
-        // Firestore-only customer records may not have a matching Auth user.
-      }
+    let existingCustomerData: any = null;
+    if (customerId) {
+      const snap = await db.collection('customers').doc(customerId).get().catch(() => null);
+      existingCustomerData = snap?.exists ? snap.data() : existingCustomerData;
+    }
+    if (!existingCustomerData && email) {
+      const snap = await db.collection('customers').doc(email).get().catch(() => null);
+      existingCustomerData = snap?.exists ? snap.data() : existingCustomerData;
     }
 
-    if (uid) {
-      await db.collection('customers').doc(uid).delete().catch(() => {});
-      await admin.auth().deleteUser(uid).catch(() => {});
-    }
-    if (email) {
-      await db.collection('customers').doc(email).delete().catch(() => {});
-    }
+    const target = await resolveCustomerDeleteTarget(customerId, email, existingCustomerData);
+    const result = await deleteCustomerAccountCompletely(target);
 
-    res.json({ success: true });
+    res.json(result);
   } catch (err: any) {
     console.error('Admin customer deletion error:', err);
     res.status(500).json({ error: err.message || 'Failed to delete customer account.' });
@@ -3628,6 +3753,25 @@ export const api = onRequest({
   timeoutSeconds: 60,
   memory: '256MiB'
 }, app);
+
+export const onCustomerDeleted = onDocumentDeleted({
+  document: 'customers/{customerId}',
+  ...(firebaseFirestoreDatabaseId ? { database: firebaseFirestoreDatabaseId } : {}),
+  maxInstances: 10,
+  timeoutSeconds: 60,
+  memory: '256MiB'
+}, async (event) => {
+  const deletedData = event.data?.data() || {};
+  const customerId = String(event.params.customerId || '').trim();
+  const target = await resolveCustomerDeleteTarget(customerId, undefined, deletedData);
+
+  if (!target.uid && !target.email) {
+    console.warn('Customer delete trigger skipped because no Auth uid or email could be resolved.', { customerId });
+    return;
+  }
+
+  await deleteCustomerAccountCompletely(target);
+});
 
 // Only skip the HTTP listener inside managed Firebase/Cloud Run functions.
 // Hostinger may have FIREBASE_CONFIG set as a normal env var, so do not use

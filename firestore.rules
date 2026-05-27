@@ -228,16 +228,20 @@ service cloud.firestore {
         (!('defaultShippingAddress' in incoming()) || isValidAddress(incoming().defaultShippingAddress));
     }
 
+    function validCustomerTimestamp(key) {
+      return !(key in incoming()) ||
+        incoming()[key] == request.time ||
+        (incoming()[key] is string && incoming()[key].size() <= 30);
+    }
+
     function validCustomerCreate(customerId) {
       return customerId == request.auth.uid &&
         incoming().keys().hasOnly([
           'name', 'email', 'phone', 'createdAt', 'updatedAt', 'shippingAddress',
           'defaultShippingAddress', 'emailConsent', 'savedCart', 'wishlistIds'
         ]) &&
-        incoming().createdAt is string &&
-        incoming().createdAt.size() <= 30 &&
-        incoming().updatedAt is string &&
-        incoming().updatedAt.size() <= 30 &&
+        validCustomerTimestamp('createdAt') &&
+        validCustomerTimestamp('updatedAt') &&
         validCustomerFields();
     }
 
@@ -247,8 +251,7 @@ service cloud.firestore {
           'name', 'email', 'phone', 'updatedAt', 'shippingAddress',
           'defaultShippingAddress', 'emailConsent', 'savedCart', 'wishlistIds'
         ]) &&
-        incoming().updatedAt is string &&
-        incoming().updatedAt.size() <= 30 &&
+        validCustomerTimestamp('updatedAt') &&
         validCustomerFields();
     }
 
