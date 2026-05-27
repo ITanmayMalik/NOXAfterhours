@@ -94,12 +94,6 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
           )}
         </div>
 
-        {product.dropName && (
-          <span className="absolute bottom-2 left-2 max-w-[calc(100%-3.25rem)] bg-black/80 font-sans text-[9px] uppercase tracking-wider py-1 px-2 rounded border border-white/5 text-white/90 break-words sm:bottom-auto sm:top-3 sm:left-3 sm:max-w-[calc(100%-5rem)] sm:text-[11px] sm:py-1.5 sm:px-3">
-            DROP: {product.dropName}
-          </span>
-        )}
-
         {onToggleWishlist && (
           <button
             type="button"

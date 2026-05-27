@@ -535,6 +535,15 @@ export default function Storefront() {
     setZoomImage({ src, alt });
   };
 
+  const scrollProductRail = (railId: string, direction: -1 | 1) => {
+    const rail = document.getElementById(railId);
+    if (!rail) return;
+    rail.scrollBy({
+      left: direction * rail.clientWidth * 0.86,
+      behavior: 'smooth'
+    });
+  };
+
   const resolveCheckoutCustomer = async () => {
     const [{ onAuthStateChanged }, { getFirebaseAuth: getAuthInstance }] = await Promise.all([
       import('firebase/auth'),
@@ -1500,25 +1509,43 @@ export default function Storefront() {
                   <p className="text-[11px] uppercase text-white/30 tracking-widest font-sans">No featured products available yet.</p>
                 </div>
               ) : (
-                <div id="featured-items-grid" className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:gap-6">
-                  {products
-                    .filter(p => p.status === 'active' && p.isFeatured)
-                    .map(product => (
-                      <div key={product.id} className="w-[72vw] max-w-[290px] shrink-0 snap-start sm:w-[38vw] lg:w-[calc((100%_-_6rem)/5)] lg:max-w-none">
-                        <ProductCard
-                          product={product}
-                          onClick={() => {
-                            openProduct(product);
-                            navigateTo(`/product/${product.slug || product.id}`);
-                          }}
-                          isWishlisted={!!product.id && wishlistIds.includes(product.id)}
-                          isRecentlyViewed={isRecentlyViewedProduct(product.id)}
-                          onToggleWishlist={toggleWishlist}
-                          onQuickAdd={quickAddProduct}
-                          onQuickView={(product) => openQuickView(product, 'view')}
-                        />
-                      </div>
-                    ))}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => scrollProductRail('featured-items-grid', -1)}
+                    className="absolute left-2 top-[38%] z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/85 text-white/70 shadow-xl transition hover:border-white/30 hover:text-white lg:left-0 lg:h-10 lg:w-10 lg:-translate-x-1/2"
+                    aria-label="Scroll featured items left"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <div id="featured-items-grid" className="flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-hidden pb-1 sm:gap-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {products
+                      .filter(p => p.status === 'active' && p.isFeatured)
+                      .map(product => (
+                        <div key={product.id} className="w-[calc((100%_-_1rem)/2)] shrink-0 snap-start sm:w-[38vw] lg:w-[calc((100%_-_6rem)/5)] lg:max-w-none">
+                          <ProductCard
+                            product={product}
+                            onClick={() => {
+                              openProduct(product);
+                              navigateTo(`/product/${product.slug || product.id}`);
+                            }}
+                            isWishlisted={!!product.id && wishlistIds.includes(product.id)}
+                            isRecentlyViewed={isRecentlyViewedProduct(product.id)}
+                            onToggleWishlist={toggleWishlist}
+                            onQuickAdd={quickAddProduct}
+                            onQuickView={(product) => openQuickView(product, 'view')}
+                          />
+                        </div>
+                      ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => scrollProductRail('featured-items-grid', 1)}
+                    className="absolute right-2 top-[38%] z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/85 text-white/70 shadow-xl transition hover:border-white/30 hover:text-white lg:right-0 lg:h-10 lg:w-10 lg:translate-x-1/2"
+                    aria-label="Scroll featured items right"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
                 </div>
               )}
             </section>
@@ -1544,25 +1571,43 @@ export default function Storefront() {
                   <p className="text-[11px] uppercase text-white/30 tracking-widest font-sans">No new releases available yet.</p>
                 </div>
               ) : (
-                <div id="new-releases-grid" className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 sm:gap-6">
-                  {products
-                    .filter(p => p.status === 'active' && p.isNewArrival)
-                    .map(product => (
-                      <div key={product.id} className="w-[72vw] max-w-[290px] shrink-0 snap-start sm:w-[38vw] lg:w-[calc((100%_-_6rem)/5)] lg:max-w-none">
-                        <ProductCard
-                          product={product}
-                          onClick={() => {
-                            openProduct(product);
-                            navigateTo(`/product/${product.slug || product.id}`);
-                          }}
-                          isWishlisted={!!product.id && wishlistIds.includes(product.id)}
-                          isRecentlyViewed={isRecentlyViewedProduct(product.id)}
-                          onToggleWishlist={toggleWishlist}
-                          onQuickAdd={quickAddProduct}
-                          onQuickView={(product) => openQuickView(product, 'view')}
-                        />
-                      </div>
-                    ))}
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => scrollProductRail('new-releases-grid', -1)}
+                    className="absolute left-2 top-[38%] z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/85 text-white/70 shadow-xl transition hover:border-white/30 hover:text-white lg:left-0 lg:h-10 lg:w-10 lg:-translate-x-1/2"
+                    aria-label="Scroll new releases left"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <div id="new-releases-grid" className="flex snap-x snap-mandatory gap-4 overflow-x-auto overflow-y-hidden pb-1 sm:gap-6 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {products
+                      .filter(p => p.status === 'active' && p.isNewArrival)
+                      .map(product => (
+                        <div key={product.id} className="w-[calc((100%_-_1rem)/2)] shrink-0 snap-start sm:w-[38vw] lg:w-[calc((100%_-_6rem)/5)] lg:max-w-none">
+                          <ProductCard
+                            product={product}
+                            onClick={() => {
+                              openProduct(product);
+                              navigateTo(`/product/${product.slug || product.id}`);
+                            }}
+                            isWishlisted={!!product.id && wishlistIds.includes(product.id)}
+                            isRecentlyViewed={isRecentlyViewedProduct(product.id)}
+                            onToggleWishlist={toggleWishlist}
+                            onQuickAdd={quickAddProduct}
+                            onQuickView={(product) => openQuickView(product, 'view')}
+                          />
+                        </div>
+                      ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => scrollProductRail('new-releases-grid', 1)}
+                    className="absolute right-2 top-[38%] z-10 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/85 text-white/70 shadow-xl transition hover:border-white/30 hover:text-white lg:right-0 lg:h-10 lg:w-10 lg:translate-x-1/2"
+                    aria-label="Scroll new releases right"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
                 </div>
               )}
             </section>
@@ -1777,9 +1822,6 @@ export default function Storefront() {
                     <div className="border-b border-white/5 pb-5 space-y-2">
                       <span className="text-[10px] font-sans tracking-[0.25em] text-[#d6cbbc] uppercase">{productToRender.categoryName || 'GENERAL APPAREL'}</span>
                       <h1 className="font-display font-light text-4xl sm:text-5xl tracking-normal uppercase text-white leading-tight font-sans">{productToRender.name}</h1>
-                      {productToRender.dropName && (
-                      <span className="text-[10.5px] uppercase tracking-wider text-white/30 block">From the {productToRender.dropName} drop</span>
-                      )}
                     </div>
 
                     {productToRender.shortDescription && (
@@ -1966,11 +2008,6 @@ export default function Storefront() {
                           className="block text-white/65 hover:text-white"
                         >
                           More {productToRender.categoryName}
-                        </a>
-                      )}
-                      {productToRender.dropSlug && (
-                        <a href={`/collections/${productToRender.dropSlug}`} onClick={(e) => { e.preventDefault(); setView(`drop-${productToRender.dropSlug}`); }} className="block text-white/65 hover:text-white">
-                          {productToRender.dropName || 'Drop Collection'}
                         </a>
                       )}
                     </div>
@@ -3469,9 +3506,6 @@ export default function Storefront() {
                     <div className="space-y-2 border-b border-white/5 pb-4">
                       <span className="text-[10px] uppercase tracking-[0.25em] text-[#d6cbbc]">{product.categoryName || 'GENERAL APPAREL'}</span>
                       <h2 className="font-display text-2xl sm:text-3xl font-light uppercase tracking-wide leading-tight">{product.name}</h2>
-                      {product.dropName && (
-                        <span className="block text-[10px] uppercase tracking-wider text-white/35">From the {product.dropName} drop</span>
-                      )}
                     </div>
 
                     {product.shortDescription && (
