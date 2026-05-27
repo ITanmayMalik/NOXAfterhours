@@ -8,7 +8,7 @@ import { Product, Category, Collection } from '../types';
 import { navigateTo } from '../lib/navigation';
 import { getApiUrl, getAppCheckHeaders } from '../lib/api';
 import { useCurrency } from '../lib/currency';
-import { getTotalStock, getVariantStock, isLowStock, variantKey } from '../lib/productVariants';
+import { getTotalStock, getVariantStock, isLowStock, isPreorderProduct, variantKey } from '../lib/productVariants';
 
 // Import our custom modular sub-components
 import Navbar from './Navbar';
@@ -382,6 +382,14 @@ export default function Storefront() {
   const [filterStatus, setFilterStatus] = useState<string>('all'); // 'all', 'featured', 'sale', 'new'
   const [sortBy, setSortBy] = useState<string>('newest'); // 'newest', 'price-low', 'price-high', 'best-seller', 'drop-name'
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [recentlyViewed, setRecentlyViewed] = useState<Array<{ id: string; viewedAt: number }>>(() => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem('nox_recently_viewed_products') || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
 
   // Cart operations
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -806,11 +814,20 @@ export default function Storefront() {
 
   const openProduct = (_product: Product) => {
     setActiveImageIndex(0);
+    if (!_product.id) return;
+    const now = Date.now();
+    const next = [
+      { id: _product.id, viewedAt: now },
+      ...recentlyViewed.filter(item => item.id !== _product.id && now - Number(item.viewedAt || 0) < 15 * 60 * 1000)
+    ].slice(0, 12);
+    setRecentlyViewed(next);
+    localStorage.setItem('nox_recently_viewed_products', JSON.stringify(next));
   };
 
   const addToCart = (product: Product, size: string, color: string) => {
     const stock = getVariantStock(product);
-    if (product.isOutOfStock || stock <= 0) return;
+    const isPreorder = isPreorderProduct(product);
+    if (!isPreorder && (product.isOutOfStock || stock <= 0)) return;
 
     const existingId = cart.findIndex(
       item => item.product.id === product.id && item.size === size && item.color === color
@@ -819,7 +836,7 @@ export default function Storefront() {
     let nextCart = [...cart];
     if (existingId >= 0) {
       const nextQty = nextCart[existingId].quantity + 1;
-      const maxInv = stock ?? 99;
+      const maxInv = isPreorder ? 20 : stock ?? 99;
       if (nextQty <= maxInv) {
         nextCart[existingId].quantity = nextQty;
       }
@@ -830,6 +847,26 @@ export default function Storefront() {
     setCart(nextCart);
     localStorage.setItem('nox_cart_list', JSON.stringify(nextCart));
     setCartOpen(true);
+  };
+
+  const canQuickAddProduct = (product: Product) => {
+    const sizeCount = product.sizes?.length || 0;
+    const colorCount = product.colors?.length || 0;
+    return sizeCount <= 1 && colorCount <= 1 && (isPreorderProduct(product) || (!product.isOutOfStock && getTotalStock(product) > 0));
+  };
+
+  const quickAddProduct = (product: Product) => {
+    if (!canQuickAddProduct(product)) {
+      openProductForSelection(product);
+      return;
+    }
+    addToCart(product, product.sizes?.[0] || 'OS', product.colors?.[0] || 'Default');
+  };
+
+  const isRecentlyViewedProduct = (productId?: string) => {
+    if (!productId) return false;
+    const now = Date.now();
+    return recentlyViewed.some(item => item.id === productId && now - Number(item.viewedAt || 0) < 15 * 60 * 1000);
   };
 
   const openProductForSelection = (product: Product) => {
@@ -1338,7 +1375,10 @@ export default function Storefront() {
                           navigateTo(`/product/${product.slug || product.id}`);
                         }}
                         isWishlisted={!!product.id && wishlistIds.includes(product.id)}
+                        isRecentlyViewed={isRecentlyViewedProduct(product.id)}
                         onToggleWishlist={toggleWishlist}
+                        onQuickAdd={quickAddProduct}
+                        onQuickView={openProductForSelection}
                       />
                     ))}
                 </div>
@@ -1467,9 +1507,9 @@ export default function Storefront() {
               const needsColor = colorOptions.length > 0;
               const selectedStock = getVariantStock(productToRender);
               const totalStock = getTotalStock(productToRender);
+              const isPreorder = isPreorderProduct(productToRender);
               const canAddProductToCart =
-                !productToRender.isOutOfStock &&
-                selectedStock > 0 &&
+                (isPreorder || (!productToRender.isOutOfStock && selectedStock > 0)) &&
                 (!needsSize || Boolean(chosenSize)) &&
                 (!needsColor || Boolean(chosenColor));
               const nextImage = (delta: number) => {
@@ -1606,8 +1646,8 @@ export default function Storefront() {
                     )}
 
                     <div className="text-[8.5px] font-sans tracking-widest text-white/30 uppercase mt-2 space-y-1">
-                      <div>Availability: {(productToRender.isOutOfStock || totalStock <= 0) ? 'OUT OF STOCK' : selectedStock > 0 ? 'IN STOCK' : 'SELECTED VARIANT SOLD OUT'}</div>
-                      {isLowStock(productToRender) && (
+                      <div>Availability: {isPreorder ? 'PREORDER AVAILABLE' : (productToRender.isOutOfStock || totalStock <= 0) ? 'OUT OF STOCK' : selectedStock > 0 ? 'IN STOCK' : 'SELECTED VARIANT SOLD OUT'}</div>
+                      {isLowStock(productToRender) && !isPreorder && (
                         <div className="text-[#d6cbbc]">Only {selectedStock} left in this size/color.</div>
                       )}
                       {productToRender.stockLabel && productToRender.stockLabel !== 'permanent' && (
@@ -1626,7 +1666,7 @@ export default function Storefront() {
                         className="w-full bg-white hover:bg-neutral-200 text-black font-sans text-[9.5px] uppercase font-bold tracking-[0.2em] py-4 rounded duration-150 cursor-pointer disabled:bg-white/10 disabled:text-white/20 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                       >
                         <ShoppingBag className="h-3.5 w-3.5" />
-                        {(productToRender.isOutOfStock || totalStock <= 0) ? 'OUT OF STOCK' : selectedStock <= 0 ? 'VARIANT SOLD OUT' : 'ADD TO CART'}
+                        {isPreorder ? 'PREORDER ITEM' : (productToRender.isOutOfStock || totalStock <= 0) ? 'OUT OF STOCK' : selectedStock <= 0 ? 'VARIANT SOLD OUT' : 'ADD TO CART'}
                       </button>
                       <button
                         type="button"
@@ -1641,9 +1681,14 @@ export default function Storefront() {
                         <Heart className={`h-4 w-4 ${productToRender.id && wishlistIds.includes(productToRender.id) ? 'fill-current' : ''}`} />
                       </button>
                     </div>
-                    {!canAddProductToCart && !(productToRender.isOutOfStock || totalStock <= 0) && (
+                    {!canAddProductToCart && !isPreorder && !(productToRender.isOutOfStock || totalStock <= 0) && (
                       <p className="text-[10px] uppercase tracking-widest text-white/35">
                         Choose your size and color before adding this piece to your cart.
+                      </p>
+                    )}
+                    {isPreorder && (
+                      <p className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-3 text-[9px] uppercase tracking-wider leading-relaxed text-[#d6cbbc]/80">
+                        This item is available for preorder. We'll email you when it's back in stock and being delivered.
                       </p>
                     )}
                     {selectedStock <= 0 && totalStock > 0 && chosenSize && chosenColor && (
@@ -1717,9 +1762,9 @@ export default function Storefront() {
                       ))}
                     </div>
                     <div className="space-y-3">
-                      <h2 className="text-[9px] tracking-[0.3em] text-white/35 font-bold">Pieces You May Like</h2>
+                      <h2 className="text-[9px] tracking-[0.3em] text-white/35 font-bold">Complete The Fit</h2>
                       {activeProducts
-                        .filter(p => p.id !== productToRender.id && p.categoryId === productToRender.categoryId)
+                        .filter(p => p.id !== productToRender.id && p.categoryId !== productToRender.categoryId)
                         .slice(0, 6)
                         .map(product => (
                           <a key={product.id} href={`/product/${product.slug || product.id}`} onClick={(e) => { e.preventDefault(); openProduct(product); navigateTo(`/product/${product.slug || product.id}`); }} className="block text-white/65 hover:text-white">
@@ -1765,7 +1810,10 @@ export default function Storefront() {
                       navigateTo(`/product/${product.slug || product.id}`);
                     }}
                     isWishlisted={!!product.id && wishlistIds.includes(product.id)}
+                    isRecentlyViewed={isRecentlyViewedProduct(product.id)}
                     onToggleWishlist={toggleWishlist}
+                    onQuickAdd={quickAddProduct}
+                    onQuickView={openProductForSelection}
                   />
                 ))}
               </div>
@@ -1796,7 +1844,11 @@ export default function Storefront() {
             ) : (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
                 <div className="lg:col-span-2 space-y-6">
-                  {cart.map((item, idx) => (
+                  {cart.map((item, idx) => {
+                    const isPreorder = isPreorderProduct(item.product);
+                    const maxQuantity = isPreorder ? 20 : item.product.inventory ?? 99;
+
+                    return (
                     <div 
                       key={`${item.product.id}-${item.size}-${item.color}-${idx}`} 
                       className="flex flex-col sm:flex-row gap-4 p-4 border border-white/5 bg-[#080808]/60 rounded-md relative text-left"
@@ -1826,6 +1878,11 @@ export default function Storefront() {
                           <span>•</span>
                           <span>Color: <span className="text-white">{item.color}</span></span>
                         </div>
+                        {isPreorder && (
+                          <span className="inline-flex rounded border border-[#d6cbbc]/30 bg-[#d6cbbc]/10 px-2 py-1 text-[7.5px] font-bold uppercase tracking-widest text-[#d6cbbc]">
+                            Preorder
+                          </span>
+                        )}
                         <div className="text-[9px] font-semibold text-white/85 pt-1">
                           {formatCurrency(((item.product.salePrice > 0 && item.product.salePrice < item.product.price) ? item.product.salePrice : item.product.price), { showCadNote: true })}
                         </div>
@@ -1861,19 +1918,22 @@ export default function Storefront() {
                           <span className="text-[9.5px] font-semibold text-white px-1.5">{item.quantity}</span>
                           <button 
                             onClick={() => {
+                              if (item.quantity >= maxQuantity) return;
                               const nextCart = [...cart];
                               nextCart[idx].quantity = item.quantity + 1;
                               setCart(nextCart);
                               localStorage.setItem('nox_cart_list', JSON.stringify(nextCart));
                             }}
-                            className="p-0.5 text-white/40 hover:text-white transition cursor-pointer"
+                            disabled={item.quantity >= maxQuantity}
+                            className="p-0.5 text-white/40 hover:not-disabled:text-white disabled:opacity-25 transition cursor-pointer"
                           >
                             <Plus className="h-2.5 w-2.5" />
                           </button>
                         </div>
                       </div>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 <div className="bg-[#070707]/90 border border-white/5 rounded-md p-6 h-fit space-y-6">
@@ -1901,6 +1961,11 @@ export default function Storefront() {
                     {currency !== 'CAD' && (
                       <p className="text-[8px] leading-relaxed text-white/25 normal-case">
                         Display prices are estimates. Checkout is charged in CAD.
+                      </p>
+                    )}
+                    {cart.some(item => isPreorderProduct(item.product)) && (
+                      <p className="text-[8px] leading-relaxed text-[#d6cbbc]/75 normal-case">
+                        Some items are preorder. We'll email you when they're back in stock and being delivered.
                       </p>
                     )}
                   </div>
@@ -1939,7 +2004,7 @@ export default function Storefront() {
                             <span className="block text-[8px] text-white/35 mt-0.5">{formatCurrency(product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price, { showCadNote: true })}</span>
                             <button
                               type="button"
-                              disabled={product.isOutOfStock || getTotalStock(product) <= 0}
+                              disabled={!isPreorderProduct(product) && (product.isOutOfStock || getTotalStock(product) <= 0)}
                         onClick={() => openProductForSelection(product)}
                         className="mt-2 text-[8px] uppercase tracking-widest text-white hover:text-[#d6cbbc] disabled:text-white/20 cursor-pointer disabled:cursor-not-allowed bg-transparent border-0 p-0"
                       >
@@ -2800,6 +2865,7 @@ export default function Storefront() {
               </div>
             ) : (
               /* PRODUCTS MAIN GRID */
+              <>
               <div className="grid grid-cols-2 md:grid-cols-2 2xl:grid-cols-3 gap-x-4 sm:gap-x-8 xl:gap-x-12 gap-y-10 sm:gap-y-16">
                 {finalDisplayCatalog.map(product => (
                   <ProductCard
@@ -2810,10 +2876,44 @@ export default function Storefront() {
                       navigateTo(`/product/${product.slug || product.id}`);
                     }}
                     isWishlisted={!!product.id && wishlistIds.includes(product.id)}
+                    isRecentlyViewed={isRecentlyViewedProduct(product.id)}
                     onToggleWishlist={toggleWishlist}
+                    onQuickAdd={quickAddProduct}
+                    onQuickView={openProductForSelection}
                   />
                 ))}
               </div>
+              {filterCategory !== 'all' && activeProducts.some(product => product.categoryId !== filterCategory) && (
+                <section className="mt-16 border-t border-white/5 pt-8 space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 text-left">
+                    <div>
+                      <span className="text-[8.5px] uppercase tracking-[0.25em] text-white/30 font-semibold">Recommended Products</span>
+                      <h2 className="font-display font-light text-xl uppercase tracking-wider text-white/95 mt-1">Complete The Fit</h2>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">
+                    {activeProducts
+                      .filter(product => product.categoryId !== filterCategory)
+                      .slice(0, 4)
+                      .map(product => (
+                        <ProductCard
+                          key={product.id}
+                          product={product}
+                          onClick={() => {
+                            openProduct(product);
+                            navigateTo(`/product/${product.slug || product.id}`);
+                          }}
+                          isWishlisted={!!product.id && wishlistIds.includes(product.id)}
+                          isRecentlyViewed={isRecentlyViewedProduct(product.id)}
+                          onToggleWishlist={toggleWishlist}
+                          onQuickAdd={quickAddProduct}
+                          onQuickView={openProductForSelection}
+                        />
+                      ))}
+                  </div>
+                </section>
+              )}
+              </>
             )}
 
           </div>

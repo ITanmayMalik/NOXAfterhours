@@ -1192,7 +1192,6 @@ app.post('/api/checkout/validate-discount', requireAppCheck, rateLimit('checkout
     if (!validation.valid) {
       return res.status(400).json({ error: validation.reason });
     }
-
     let promoDiscount = 0;
     const cleanPromoCode = String(promoCode || '').trim();
     if (cleanPromoCode) {
@@ -1465,6 +1464,7 @@ app.post('/api/checkout/create-payment-intent', requireAppCheck, rateLimit('chec
     if (!validation.valid) {
       return res.status(400).json({ error: validation.reason });
     }
+    const hasPreorderItems = validation.items.some(item => item.preorder === true);
 
     const activePromoCode = String(promoCode || discountCode || '').trim() || null;
     const activeGiftCardCode = String(giftCardCode || '').trim() || null;
@@ -1530,6 +1530,7 @@ app.post('/api/checkout/create-payment-intent', requireAppCheck, rateLimit('chec
         shippingTotal: shippingTotal.toString(),
         taxTotal: taxTotal.toString(),
         total: amountDue.toString(),
+        hasPreorderItems: String(hasPreorderItems),
         promoCode: activePromoCode || '',
         giftCardCode: activeGiftCardCode || ''
       },
@@ -1556,6 +1557,7 @@ app.post('/api/checkout/create-payment-intent', requireAppCheck, rateLimit('chec
       shippingAddress,
       billingAddress: shippingAddress,
       items: validation.items,
+      hasPreorderItems,
       subtotal: validation.subtotal,
       discountCode: activeGiftCardCode || activePromoCode || '',
       discountCodeType,
@@ -1625,6 +1627,7 @@ app.post('/api/checkout/redeem-gift-card', requireAppCheck, rateLimit('checkout-
     if (!validation.valid) {
       return res.status(400).json({ error: validation.reason });
     }
+    const hasPreorderItems = validation.items.some(item => item.preorder === true);
 
     const activePromoCode = String(promoCode || discountCode || '').trim() || null;
     let promoDiscount = 0;
@@ -1685,6 +1688,7 @@ app.post('/api/checkout/redeem-gift-card', requireAppCheck, rateLimit('checkout-
         country: info.country || ''
       },
       items: validation.items,
+      hasPreorderItems,
       subtotal: validation.subtotal,
       discountCode: String(giftCardCode || ''),
       discountCodeType: 'gift_credit',
@@ -1715,6 +1719,7 @@ app.post('/api/checkout/redeem-gift-card', requireAppCheck, rateLimit('checkout-
     batch.set(orderRef, orderData);
 
     for (const item of validation.items) {
+      if (item.preorder === true) continue;
       const productRef = db.collection('products').doc(item.productId);
       batch.update(productRef, {
         inventory: admin.firestore.FieldValue.increment(-item.quantity),
@@ -2490,15 +2495,20 @@ async function validateCartItems(items: any[]): Promise<CartValidation> {
     }
 
     const product = pSnap.data();
-    if (!product || product.status !== 'active' || product.isOutOfStock) {
+    if (!product || product.status !== 'active') {
       return { valid: false, reason: `Product ${item.name} is currently out of stock or inactive.`, subtotal: 0, items: [] };
     }
 
     const size = item.size || 'OS';
     const color = item.color || 'Default';
     const availableInventory = Number(product.inventory || 0);
+    const isPreorder = product.stockLabel === 'restock-coming' && (product.isOutOfStock === true || availableInventory <= 0);
 
-    if (quantity > availableInventory) {
+    if (!isPreorder && product.isOutOfStock) {
+      return { valid: false, reason: `Product ${item.name} is currently out of stock or inactive.`, subtotal: 0, items: [] };
+    }
+
+    if (!isPreorder && quantity > availableInventory) {
       return {
         valid: false,
         reason: `Insufficient inventory for ${item.name}. Only ${availableInventory} items remaining for ${size} / ${color}.`,
@@ -2520,7 +2530,9 @@ async function validateCartItems(items: any[]): Promise<CartValidation> {
       size,
       color,
       image: product.images?.[0] || '',
-      sku: product.sku || ''
+      sku: product.sku || '',
+      preorder: isPreorder,
+      fulfillmentType: isPreorder ? 'preorder' : 'standard'
     });
   }
 
@@ -3088,6 +3100,7 @@ async function sendOrderConfirmationEmail(orderData: any) {
     const imageUrl = String(item.image || item.imageUrl || (Array.isArray(item.images) ? item.images[0] : '') || '').trim();
     const productKey = String(item.slug || item.productSlug || item.productId || '').trim();
     const productUrl = productKey ? `${siteUrl}/product/${encodeURIComponent(productKey)}` : siteUrl;
+    const preorderLabel = item.preorder === true ? '<div style="color:#8a6b36;font-size:10px;letter-spacing:.16em;text-transform:uppercase;margin-top:6px;">Preorder item</div>' : '';
     return `
       <tr>
         <td style="padding: 12px 0; border-bottom: 1px solid #222;">
@@ -3101,6 +3114,7 @@ async function sendOrderConfirmationEmail(orderData: any) {
               <td style="vertical-align:middle;">
                 <a href="${escapeHtml(productUrl)}" style="color:#111;text-decoration:underline;font-weight:700;">${escapeHtml(item.name)}</a>
                 <div style="color: #777; font-size: 11px; margin-top: 4px;">Size: ${escapeHtml(item.size)} / Color: ${escapeHtml(item.color)} / Qty: ${escapeHtml(item.quantity)}</div>
+                ${preorderLabel}
               </td>
             </tr>
           </table>
@@ -3120,6 +3134,7 @@ async function sendOrderConfirmationEmail(orderData: any) {
   ].join('');
 
   const shippingAddress = formatAddress(orderData.shippingAddress);
+  const hasPreorderItems = orderData.hasPreorderItems === true || (orderData.items || []).some((item: any) => item.preorder === true);
   const subject = `Order ${orderData.orderNumber} confirmed - NOX. Afterhours`;
   const text = [
     `NOX. Afterhours by The NOX Projects`,
@@ -3141,6 +3156,8 @@ async function sendOrderConfirmationEmail(orderData: any) {
     ``,
     `Ship to: ${shippingAddress}`,
     ``,
+    hasPreorderItems ? `Preorder note: Some items in this order are preorder. We'll email you when they're back in stock and being delivered.` : '',
+    hasPreorderItems ? `` : '',
     `Processing usually takes 3-5 business days. Shipping usually takes 7-14 business days after processing, excluding weekends and holidays.`,
     ``,
     `You've received this email because you placed an order with NOX. Afterhours.`,
@@ -3169,6 +3186,7 @@ async function sendOrderConfirmationEmail(orderData: any) {
         <div style="color: #ddd; line-height: 1.6;">${escapeHtml(orderData.customerName)}<br />${escapeHtml(shippingAddress)}</div>
       </div>
 
+      ${hasPreorderItems ? '<p style="color:#8a6b36;background:#f5ead8;border:1px solid #d7c39f;border-radius:10px;padding:12px;font-size:12px;line-height:1.6;margin-top:20px;">Some items in this order are preorder. We will email you when they are back in stock and being delivered.</p>' : ''}
       <p style="color: #777; font-size: 12px; line-height: 1.6; margin-top: 24px;">Processing usually takes 3-5 business days. Shipping usually takes 7-14 business days after processing, excluding weekends and holidays. Tracking will be emailed when your order ships.</p>
     `, 'you placed an order with NOX. Afterhours')}
   `;
@@ -3417,6 +3435,7 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
     },
     billingAddress: pending.billingAddress || pending.shippingAddress || {},
     items,
+    hasPreorderItems: pending.hasPreorderItems === true || items.some((item: any) => item.preorder === true),
     subtotal: Number(pending.subtotal || 0),
     discountCode: pending.discountCode || '',
     discountCodeType: pending.discountCodeType || '',
@@ -3454,6 +3473,7 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
   batch.set(orderRef, orderData);
 
   for (const item of items) {
+    if (item.preorder === true) continue;
     const productRef = db.collection('products').doc(item.productId);
     const updatePayload: Record<string, any> = {
       inventory: admin.firestore.FieldValue.increment(-item.quantity),

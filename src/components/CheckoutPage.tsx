@@ -10,6 +10,7 @@ import { onAuthStateChanged, User } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 import { navigateTo } from '../lib/navigation';
 import { useCurrency } from '../lib/currency';
+import { isPreorderProduct } from '../lib/productVariants';
 
 interface CheckoutPageProps {
   cart: CartItem[];
@@ -141,6 +142,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
   };
 
   const subtotal = getSubtotal();
+  const hasPreorderItems = cart.some(item => isPreorderProduct(item.product));
   const googleMapsApiKey = ((import.meta as any).env || {}).VITE_GOOGLE_MAPS_API_KEY || '';
   const getCheckoutItemsPayload = () => cart.map(item => ({
     productId: item.product.id || '',
@@ -779,8 +781,14 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                 </div>
                 <div className="rounded border border-[#d6cbbc]/25 bg-[#d6cbbc]/10 p-4 text-left shadow-[0_0_24px_rgba(214,203,188,0.06)]">
                   <Clock3 className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                  <span className="block text-[9px] uppercase tracking-widest text-white font-bold">Est. Delivery {estimatedDelivery}</span>
-                  <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">3-5 processing + 7-14 shipping business days. Weekends and holidays excluded.</span>
+                  <span className="block text-[9px] uppercase tracking-widest text-white font-bold">
+                    {hasPreorderItems ? `Est. Delivery after restock ${estimatedDelivery}` : `Est. Delivery ${estimatedDelivery}`}
+                  </span>
+                  <span className="block text-[8px] uppercase tracking-wider text-white/45 mt-1">
+                    {hasPreorderItems
+                      ? "Some items are preorder. We'll email you when they're back in stock and being delivered."
+                      : '3-5 processing + 7-14 shipping business days. Weekends and holidays excluded.'}
+                  </span>
                 </div>
               </div>
               <div className="space-y-3">
@@ -949,6 +957,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
           {/* Cart products */}
           <div className="space-y-4 max-h-[300px] overflow-y-auto pr-2">
             {cart.map((item, id) => {
+              const isPreorder = isPreorderProduct(item.product);
               const price = item.product.salePrice > 0 && item.product.salePrice < item.product.price
                 ? item.product.salePrice
                 : item.product.price;
@@ -961,6 +970,11 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                     <div>
                       <h4 className="font-medium uppercase text-white/90 break-words">{item.product.name}</h4>
                       <p className="text-[9px] text-white/40 tracking-wider uppercase mt-0.5 break-words">SIZE: {item.size} | COLOR: {item.color}</p>
+                      {isPreorder && (
+                        <span className="mt-1 inline-flex rounded border border-[#d6cbbc]/30 bg-[#d6cbbc]/10 px-2 py-1 text-[7.5px] font-bold uppercase tracking-widest text-[#d6cbbc]">
+                          Preorder
+                        </span>
+                      )}
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
                       <span className="text-white/40">QTY: {item.quantity}</span>
@@ -1072,6 +1086,11 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
             {currency !== 'CAD' && (
               <p className="text-[8px] leading-relaxed text-white/25">
                 Display currency is estimated. Your card is charged in CAD by Stripe.
+              </p>
+            )}
+            {hasPreorderItems && (
+              <p className="text-[8px] leading-relaxed text-[#d6cbbc]/75">
+                Some items are preorder. Normal delivery timing starts after restock; we'll email you when they're back in stock and being delivered.
               </p>
             )}
           </div>

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ShoppingBag, X, Plus, Minus, Trash, AlertCircle } from 'lucide-react';
 import { Product } from '../types';
 import { useCurrency } from '../lib/currency';
+import { isPreorderProduct } from '../lib/productVariants';
 
 export interface CartItem {
   product: Product;
@@ -50,7 +51,7 @@ export default function CartDrawer({
       copy.splice(idx, 1);
     } else {
       // Enforce product limits: prevent quantity above available database inventory!
-      const maxStock = item.product.inventory ?? 99;
+      const maxStock = isPreorderProduct(item.product) ? 20 : item.product.inventory ?? 99;
       if (newQty > maxStock) {
         // Prevent increment!
         return;
@@ -75,14 +76,16 @@ export default function CartDrawer({
     }, 0);
   };
 
-  // Check if cart contains any out-of-stock products
+  const hasPreorderItems = cart.some(item => isPreorderProduct(item.product));
+
+  // Check if cart contains any out-of-stock products that cannot be preordered
   const hasOutOfStockItems = cart.some(
-    item => item.product.isOutOfStock || (item.product.inventory <= 0)
+    item => !isPreorderProduct(item.product) && (item.product.isOutOfStock || (item.product.inventory <= 0))
   );
 
   // Check if cart contains quantities exceeding current inventory due to background changes
   const hasExceededInventoryItems = cart.some(
-    item => item.quantity > (item.product.inventory ?? 0)
+    item => !isPreorderProduct(item.product) && item.quantity > (item.product.inventory ?? 0)
   );
 
   const subtotal = getSubtotal();
@@ -147,6 +150,16 @@ export default function CartDrawer({
                   </div>
                 )}
 
+                {hasPreorderItems && (
+                  <div className="bg-[#d6cbbc]/10 border border-[#d6cbbc]/25 p-4 rounded flex items-start gap-2 text-xs font-mono text-[#d6cbbc]">
+                    <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold uppercase tracking-wider">Preorder Items</p>
+                      <p className="text-[10px] text-[#d6cbbc]/75 mt-1">Some items are preorder. We'll email you when they're back in stock and being delivered.</p>
+                    </div>
+                  </div>
+                )}
+
                 {cart.length === 0 ? (
                   <div className="h-[60%] flex flex-col items-center justify-center text-center gap-3">
                     <ShoppingBag className="h-10 w-10 text-white/10 stroke-[1]" />
@@ -154,7 +167,9 @@ export default function CartDrawer({
                   </div>
                 ) : (
                   cart.map((item, idx) => {
-                    const isItemOOS = item.product.isOutOfStock || (item.product.inventory <= 0);
+                    const isPreorder = isPreorderProduct(item.product);
+                    const isItemOOS = !isPreorder && (item.product.isOutOfStock || (item.product.inventory <= 0));
+                    const maxQuantity = isPreorder ? 20 : item.product.inventory ?? 99;
                     const currentPrice = item.product.salePrice > 0 && item.product.salePrice < item.product.price
                       ? item.product.salePrice
                       : item.product.price;
@@ -189,6 +204,11 @@ export default function CartDrawer({
                             >
                               {item.product.name}
                             </button>
+                            {isPreorder && (
+                              <span className="inline-flex w-fit rounded border border-[#d6cbbc]/30 bg-[#d6cbbc]/10 px-2 py-1 font-mono text-[7.5px] uppercase tracking-widest text-[#d6cbbc]">
+                                Preorder
+                              </span>
+                            )}
                             <p className="font-mono text-[9.5px] text-white/40 tracking-wider break-words">
                               SIZE: <span className="text-white/80">{item.size}</span> &nbsp;|&nbsp; COLOR: <span className="text-white/80">{item.color}</span>
                             </p>
@@ -206,7 +226,7 @@ export default function CartDrawer({
                               <span className="font-mono text-xs font-semibold px-1">{item.quantity}</span>
                               <button 
                                 onClick={() => updateQuantity(idx, 1)} 
-                                disabled={item.quantity >= (item.product.inventory ?? 99) || isItemOOS}
+                                disabled={item.quantity >= maxQuantity || isItemOOS}
                                 className="hover:not-disabled:text-white disabled:opacity-25 text-white/40 cursor-pointer"
                               >
                                 <Plus className="h-3 w-3" />
@@ -251,7 +271,7 @@ export default function CartDrawer({
                           </div>
                           <button
                             type="button"
-                            disabled={product.isOutOfStock || product.inventory <= 0}
+                            disabled={!isPreorderProduct(product) && (product.isOutOfStock || product.inventory <= 0)}
                             onClick={() => onAddWishlistItem?.(product)}
                             className="shrink-0 px-3 py-2 rounded bg-white/5 hover:bg-white/10 disabled:opacity-30 border border-white/10 text-white font-mono text-[8px] uppercase tracking-widest cursor-pointer disabled:cursor-not-allowed"
                           >
