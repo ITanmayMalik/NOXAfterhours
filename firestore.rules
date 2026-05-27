@@ -12,19 +12,15 @@ service cloud.firestore {
     }
 
     function isEmailVerified() {
-      return isSignedIn() && (request.auth.token.email_verified == true || !('email_verified' in request.auth.token) || request.auth.token.email_verified == null);
+      return isSignedIn() && request.auth.token.email_verified == true;
     }
 
     function isAdmin() {
-      return isSignedIn() && (
-        exists(/databases/$(database)/documents/adminUsers/$(request.auth.uid))
-      );
+      return isSignedIn() && request.auth.token.admin == true;
     }
 
     function isRootAdmin() {
-      return isSignedIn() && (
-        get(/databases/$(database)/documents/adminUsers/$(request.auth.uid)).data.role == 'root'
-      );
+      return isSignedIn() && request.auth.token.rootAdmin == true;
     }
 
     function isValidId(id) {
@@ -190,6 +186,7 @@ service cloud.firestore {
 
     function validMarketingSignup(email) {
       return isValidId(email) &&
+        incoming().email == email &&
         incoming().keys().hasOnly(['email', 'createdAt', 'source', 'mode', 'restockAlert', 'productId', 'productName', 'productSlug', 'size', 'color', 'variantKey']) &&
         incoming().email is string &&
         isEmail(incoming().email) &&
@@ -203,13 +200,32 @@ service cloud.firestore {
         (!('variantKey' in incoming()) || (incoming().variantKey is string && incoming().variantKey.size() <= 140));
     }
 
+    function isValidAddress(address) {
+      return address is map &&
+        address.keys().hasOnly(['name', 'street', 'addressLine1', 'city', 'state', 'province', 'region', 'postal', 'postalCode', 'zip', 'country', 'phone']) &&
+        (!('name' in address) || (address.name is string && address.name.size() <= 120)) &&
+        (!('street' in address) || (address.street is string && address.street.size() <= 200)) &&
+        (!('addressLine1' in address) || (address.addressLine1 is string && address.addressLine1.size() <= 200)) &&
+        (!('city' in address) || (address.city is string && address.city.size() <= 100)) &&
+        (!('state' in address) || (address.state is string && address.state.size() <= 100)) &&
+        (!('province' in address) || (address.province is string && address.province.size() <= 100)) &&
+        (!('region' in address) || (address.region is string && address.region.size() <= 100)) &&
+        (!('postal' in address) || (address.postal is string && address.postal.size() <= 40)) &&
+        (!('postalCode' in address) || (address.postalCode is string && address.postalCode.size() <= 40)) &&
+        (!('zip' in address) || (address.zip is string && address.zip.size() <= 40)) &&
+        (!('country' in address) || (address.country is string && address.country.size() <= 100)) &&
+        (!('phone' in address) || (address.phone is string && address.phone.size() <= 40));
+    }
+
     function validCustomerFields() {
       return (!('name' in incoming()) || (incoming().name is string && incoming().name.size() <= 120)) &&
         (!('email' in incoming()) || incoming().email == request.auth.token.email.lower()) &&
         (!('phone' in incoming()) || (incoming().phone is string && incoming().phone.size() <= 40)) &&
         (!('emailConsent' in incoming()) || incoming().emailConsent is bool) &&
         (!('savedCart' in incoming()) || (incoming().savedCart is list && incoming().savedCart.size() <= 100)) &&
-        (!('wishlistIds' in incoming()) || (incoming().wishlistIds is list && incoming().wishlistIds.size() <= 250));
+        (!('wishlistIds' in incoming()) || (incoming().wishlistIds is list && incoming().wishlistIds.size() <= 250)) &&
+        (!('shippingAddress' in incoming()) || isValidAddress(incoming().shippingAddress)) &&
+        (!('defaultShippingAddress' in incoming()) || isValidAddress(incoming().defaultShippingAddress));
     }
 
     function validCustomerCreate(customerId) {
@@ -218,6 +234,10 @@ service cloud.firestore {
           'name', 'email', 'phone', 'createdAt', 'updatedAt', 'shippingAddress',
           'defaultShippingAddress', 'emailConsent', 'savedCart', 'wishlistIds'
         ]) &&
+        incoming().createdAt is string &&
+        incoming().createdAt.size() <= 30 &&
+        incoming().updatedAt is string &&
+        incoming().updatedAt.size() <= 30 &&
         validCustomerFields();
     }
 
@@ -227,10 +247,13 @@ service cloud.firestore {
           'name', 'email', 'phone', 'updatedAt', 'shippingAddress',
           'defaultShippingAddress', 'emailConsent', 'savedCart', 'wishlistIds'
         ]) &&
+        incoming().updatedAt is string &&
+        incoming().updatedAt.size() <= 30 &&
         validCustomerFields();
     }
 
     function validReviewCreate() {
+      let product = get(/databases/$(database)/documents/products/$(incoming().productId));
       return isSignedIn() &&
         incoming().keys().hasOnly([
           'productId', 'productName', 'userId', 'customerId', 'userName', 'userEmail',
@@ -241,13 +264,18 @@ service cloud.firestore {
         incoming().userEmail == request.auth.token.email.lower() &&
         incoming().productId is string &&
         incoming().productId.size() <= 128 &&
+        exists(/databases/$(database)/documents/products/$(incoming().productId)) &&
+        incoming().productName == product.data.name &&
+        incoming().productSlug == product.data.slug &&
+        (incoming().productImage == null || incoming().productImage in product.data.images) &&
         incoming().rating is int &&
         incoming().rating >= 1 &&
         incoming().rating <= 5 &&
         incoming().comment is string &&
         incoming().comment.size() <= 2000 &&
         (!('verifiedBuyer' in incoming()) || incoming().verifiedBuyer == false) &&
-        (!('edited' in incoming()) || incoming().edited == false);
+        (!('edited' in incoming()) || incoming().edited == false) &&
+        incoming().createdAt == request.time;
     }
 
     function validReviewEdit() {
@@ -257,7 +285,26 @@ service cloud.firestore {
         incoming().rating <= 5 &&
         incoming().comment is string &&
         incoming().comment.size() <= 2000 &&
-        incoming().edited == true;
+        incoming().edited == true &&
+        incoming().editedAt == request.time &&
+        incoming().updatedAt == request.time;
+    }
+
+    function validReturnRequest() {
+      return isSignedIn() &&
+        incoming().keys().hasOnly(['orderId', 'orderNumber', 'customerId', 'customerEmail', 'requestType', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().orderId is string &&
+        incoming().orderId.size() <= 128 &&
+        incoming().orderNumber is string &&
+        incoming().orderNumber.size() <= 64 &&
+        incoming().customerId == request.auth.uid &&
+        incoming().customerEmail == request.auth.token.email.lower() &&
+        incoming().status == 'requested' &&
+        incoming().requestType in ['return', 'exchange'] &&
+        incoming().reason is string &&
+        incoming().reason.size() <= 2000 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
     }
 
     // --- WaitlistUsers Collection ---
@@ -346,13 +393,7 @@ service cloud.firestore {
         isSignedIn() &&
         resource.data.customerId == request.auth.uid
       );
-      allow create: if isSignedIn() &&
-                    incoming().customerId == request.auth.uid &&
-                    incoming().customerEmail == request.auth.token.email.lower() &&
-                    incoming().status == 'requested' &&
-                    incoming().requestType in ['return', 'exchange'] &&
-                    incoming().createdAt == request.time &&
-                    incoming().updatedAt == request.time;
+      allow create: if validReturnRequest();
       allow update, delete: if isAdmin();
     }
 
@@ -374,7 +415,7 @@ service cloud.firestore {
     // --- Reviews Collection ---
     match /reviews/{reviewId} {
       allow read, list: if true;
-      allow create: if validReviewCreate();
+      allow create: if reviewId == request.auth.uid + '_' + incoming().productId && validReviewCreate();
       allow update: if isAdmin() || (isSignedIn() && existing().customerId == request.auth.uid && validReviewEdit());
       allow delete: if isAdmin();
     }
@@ -395,7 +436,10 @@ service cloud.firestore {
                               incoming().id == presenceId &&
                               incoming().lastSeenAt == request.time &&
                               incoming().updatedAt == request.time &&
-                              incoming().keys().hasOnly(['id', 'path', 'title', 'hostname', 'lastSeenAt', 'updatedAt']);
+                              incoming().keys().hasOnly(['id', 'path', 'title', 'hostname', 'lastSeenAt', 'updatedAt']) &&
+                              incoming().path is string && incoming().path.size() <= 2048 &&
+                              incoming().title is string && incoming().title.size() <= 300 &&
+                              incoming().hostname is string && incoming().hostname.size() <= 128;
     }
   }
 }

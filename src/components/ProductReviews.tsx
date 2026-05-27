@@ -10,6 +10,7 @@ import {
   addDoc,
   doc,
   updateDoc,
+  setDoc,
   serverTimestamp,
 } from 'firebase/firestore';
 import { Star, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
@@ -94,7 +95,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
           updatedAt: serverTimestamp()
         });
       } else {
-        await addDoc(collection(db, 'reviews'), {
+        await setDoc(doc(db, 'reviews', `${user.uid}_${productId}`), {
           productId,
           productName: productToRender.name,
           userId: user.uid,
