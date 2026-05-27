@@ -48,6 +48,11 @@ export default function Navbar({
   useEffect(() => {
     if (!mobileMenuOpen) return;
 
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+
     const closeOnOutsideClick = (event: PointerEvent) => {
       const target = event.target;
       if (target instanceof Node && headerRef.current && !headerRef.current.contains(target)) {
@@ -58,7 +63,11 @@ export default function Navbar({
     };
 
     document.addEventListener('pointerdown', closeOnOutsideClick);
-    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
+    return () => {
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overflow = previousHtmlOverflow;
+      document.removeEventListener('pointerdown', closeOnOutsideClick);
+    };
   }, [mobileMenuOpen]);
 
   interface NavLink {
