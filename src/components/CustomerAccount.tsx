@@ -233,8 +233,9 @@ export default function CustomerAccount() {
     setEmailPreferencesLoading(true);
     try {
       const idToken = await currentUser.getIdToken();
+      const appCheckHeaders = await getAppCheckHeaders();
       const resp = await fetch(getApiUrl('/account/email-preferences'), {
-        headers: { Authorization: `Bearer ${idToken}` }
+        headers: { Authorization: `Bearer ${idToken}`, ...appCheckHeaders }
       });
       const result = await readJsonResponse(resp);
       if (!resp.ok) throw new Error(result.error || 'Failed to load email preferences.');
@@ -329,11 +330,13 @@ export default function CustomerAccount() {
     setAuthError(null);
     try {
       const idToken = await user.getIdToken();
+      const appCheckHeaders = await getAppCheckHeaders();
       const resp = await fetch(getApiUrl('/account/email-preferences'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`
+          Authorization: `Bearer ${idToken}`,
+          ...appCheckHeaders
         },
         body: JSON.stringify({ list, subscribed })
       });
@@ -369,9 +372,10 @@ export default function CustomerAccount() {
       await updatePassword(user, newPassword);
 
       const idToken = await user.getIdToken(true);
+      const appCheckHeaders = await getAppCheckHeaders();
       const resp = await fetch(getApiUrl('/account/password-changed'), {
         method: 'POST',
-        headers: { Authorization: `Bearer ${idToken}` }
+        headers: { Authorization: `Bearer ${idToken}`, ...appCheckHeaders }
       });
       const result = await readJsonResponse(resp);
       if (!resp.ok) throw new Error(result.error || 'Password changed, but confirmation email failed.');
@@ -685,9 +689,10 @@ export default function CustomerAccount() {
     setAuthError(null);
     try {
       const idToken = await user.getIdToken();
+      const appCheckHeaders = await getAppCheckHeaders();
       const resp = await fetch(getApiUrl('/account/send-delete-code'), {
         method: 'POST',
-        headers: { Authorization: `Bearer ${idToken}` }
+        headers: { Authorization: `Bearer ${idToken}`, ...appCheckHeaders }
       });
       const result = await readJsonResponse(resp);
       if (!resp.ok) throw new Error(result.error || 'Failed to send deletion code.');
@@ -705,11 +710,13 @@ export default function CustomerAccount() {
     setAuthError(null);
     try {
       const idToken = await user.getIdToken();
+      const appCheckHeaders = await getAppCheckHeaders();
       const resp = await fetch(getApiUrl('/account/delete'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${idToken}`
+          Authorization: `Bearer ${idToken}`,
+          ...appCheckHeaders
         },
         body: JSON.stringify({ code: deleteAccountCode })
       });

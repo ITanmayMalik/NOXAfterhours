@@ -134,10 +134,65 @@ function clientIp(req: express.Request) {
 }
 
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+let lastRateLimitCleanup = 0;
+function shouldUseFirestoreRateLimit() {
+  return process.env.NODE_ENV === 'production' || process.env.RATE_LIMIT_BACKEND === 'firestore';
+}
+
+async function checkFirestoreRateLimit(key: string, name: string, max: number, windowMs: number) {
+  const docId = crypto.createHash('sha256').update(key).digest('hex');
+  const ref = db.collection('_rateLimits').doc(docId);
+  const now = Date.now();
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const data = snap.exists ? snap.data() || {} : {};
+    const resetAt = Number(data.resetAtMillis || 0);
+    const count = Number(data.count || 0);
+
+    if (!snap.exists || resetAt <= now) {
+      tx.set(ref, {
+        name,
+        count: 1,
+        resetAtMillis: now + windowMs,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+      return true;
+    }
+
+    if (count >= max) return false;
+
+    tx.update(ref, {
+      count: count + 1,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    return true;
+  });
+}
+
 function rateLimit(name: string, max: number, windowMs: number) {
-  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+  return async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     const key = `${name}:${clientIp(req)}`;
     const now = Date.now();
+
+    if (shouldUseFirestoreRateLimit()) {
+      try {
+        const allowed = await checkFirestoreRateLimit(key, name, max, windowMs);
+        return allowed
+          ? next()
+          : res.status(429).json({ error: 'Too many requests. Please try again later.' });
+      } catch (err) {
+        console.error('Firestore rate limit check failed:', err);
+        return res.status(503).json({ error: 'Rate limit service unavailable. Please try again later.' });
+      }
+    }
+
+    if (rateBuckets.size > 10000 || now - lastRateLimitCleanup > 5 * 60 * 1000) {
+      for (const [bucketKey, bucket] of rateBuckets.entries()) {
+        if (bucket.resetAt <= now) rateBuckets.delete(bucketKey);
+      }
+      lastRateLimitCleanup = now;
+    }
+
     const bucket = rateBuckets.get(key);
 
     if (!bucket || bucket.resetAt <= now) {
@@ -1229,7 +1284,7 @@ app.post('/api/checkout/validate-discount', requireAppCheck, rateLimit('checkout
   }
 });
 
-app.post('/api/account/send-delete-code', rateLimit('account-delete-code', 3, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+app.post('/api/account/send-delete-code', requireAppCheck, rateLimit('account-delete-code', 3, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
   try {
     const decoded = (req as any).firebaseUser;
     const email = String(decoded.email || '').toLowerCase().trim();
@@ -1266,7 +1321,7 @@ app.post('/api/account/send-delete-code', rateLimit('account-delete-code', 3, 15
   }
 });
 
-app.post('/api/account/delete', rateLimit('account-delete', 5, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+app.post('/api/account/delete', requireAppCheck, rateLimit('account-delete', 5, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
   try {
     const decoded = (req as any).firebaseUser;
     const uid = String(decoded.uid || '');
@@ -1573,6 +1628,7 @@ app.post('/api/checkout/create-payment-intent', requireAppCheck, rateLimit('chec
       total: amountDue,
       currency: 'CAD',
       status: 'pending',
+      expiresAt: admin.firestore.Timestamp.fromDate(new Date(Date.now() + CHECKOUT_PENDING_MAX_AGE_MS)),
       createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
@@ -1659,8 +1715,12 @@ app.post('/api/checkout/redeem-gift-card', requireAppCheck, rateLimit('checkout-
     }
 
     const orderNumber = await generateUniqueOrderNumber();
-    const batch = db.batch();
     const orderRef = db.collection('orders').doc();
+    const promoUsageSnap = activePromoCode ? await getDiscountSnapshotByCode(activePromoCode) : null;
+    if (activePromoCode && !promoUsageSnap?.exists) {
+      return res.status(400).json({ error: 'Promo code is invalid.' });
+    }
+    const promoUsageRef = promoUsageSnap?.exists ? promoUsageSnap.ref : null;
 
     const orderData = {
       orderNumber,
@@ -1716,29 +1776,36 @@ app.post('/api/checkout/redeem-gift-card', requireAppCheck, rateLimit('checkout-
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     };
 
-    batch.set(orderRef, orderData);
+    await db.runTransaction(async (tx) => {
+      const currentSubtotal = await validateCheckoutItemsForFulfillment(tx, validation.items);
+      assertMoneyClose(currentSubtotal, validation.subtotal, 'Cart subtotal');
+      const giftRedemption = await getGiftCardRedemptionInTransaction(tx, giftCardCode, giftCardDiscount);
+      if (promoUsageRef) {
+        await assertDiscountUsableInTransaction(tx, promoUsageRef);
+      }
 
-    for (const item of validation.items) {
-      if (item.preorder === true) continue;
-      const productRef = db.collection('products').doc(item.productId);
-      batch.update(productRef, {
-        inventory: admin.firestore.FieldValue.increment(-item.quantity),
+      for (const item of validation.items) {
+        if (item.preorder === true) continue;
+        const productRef = db.collection('products').doc(item.productId);
+        tx.update(productRef, {
+          inventory: admin.firestore.FieldValue.increment(-item.quantity),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+      }
+
+      tx.update(giftRedemption.creditRef, {
+        balance: giftRedemption.nextBalance,
+        lastUsedOrderNumber: orderNumber,
         updatedAt: admin.firestore.FieldValue.serverTimestamp()
       });
-    }
-
-    const giftRef = db.collection('giftCredits').doc(parseGiftCardCredential(giftCardCode).cardNumber);
-    batch.update(giftRef, {
-      balance: admin.firestore.FieldValue.increment(-giftCardDiscount),
-      lastUsedOrderNumber: orderNumber,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      if (promoUsageRef) {
+        tx.update(promoUsageRef, {
+          usageCount: admin.firestore.FieldValue.increment(1),
+          updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        });
+      }
+      tx.set(orderRef, orderData);
     });
-
-    await batch.commit();
-
-    if (activePromoCode) {
-      await incrementDiscountUsage(activePromoCode).catch((err) => console.error('Promo usage increment failed:', err));
-    }
 
     await syncCustomerAfterOrder(orderData).catch((err) => console.error('Customer profile synchronization failed:', err));
 
@@ -1751,7 +1818,7 @@ app.post('/api/checkout/redeem-gift-card', requireAppCheck, rateLimit('checkout-
   }
 });
 
-app.post('/api/account/password-changed', rateLimit('account-password-changed', 5, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+app.post('/api/account/password-changed', requireAppCheck, rateLimit('account-password-changed', 5, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
   try {
     const decoded = (req as any).firebaseUser;
     const email = String(decoded.email || '').toLowerCase().trim();
@@ -1934,7 +2001,7 @@ app.post('/api/admin/emails/send-manual', rateLimit('admin-manual-email', 30, 60
   }
 });
 
-app.get('/api/account/email-preferences', rateLimit('account-email-preferences-get', 60, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+app.get('/api/account/email-preferences', requireAppCheck, rateLimit('account-email-preferences-get', 60, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
   try {
     const decoded = (req as any).firebaseUser;
     const email = String(decoded.email || '').toLowerCase().trim();
@@ -1959,7 +2026,7 @@ app.get('/api/account/email-preferences', rateLimit('account-email-preferences-g
   }
 });
 
-app.post('/api/account/email-preferences', rateLimit('account-email-preferences-update', 30, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+app.post('/api/account/email-preferences', requireAppCheck, rateLimit('account-email-preferences-update', 30, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
   try {
     const decoded = (req as any).firebaseUser;
     const email = String(decoded.email || '').toLowerCase().trim();
@@ -2454,6 +2521,8 @@ interface CartValidation {
   items: any[];
 }
 
+const CHECKOUT_PENDING_MAX_AGE_MS = 30 * 60 * 1000;
+
 function calculateShippingTotal(items: any[]) {
   const byProduct = new Map<string, number>();
   for (const item of items || []) {
@@ -2469,6 +2538,116 @@ function calculateShippingTotal(items: any[]) {
     total += Math.max(0, quantity - 1) * 5;
   });
   return total;
+}
+
+function assertPendingCheckoutFresh(pending: any) {
+  const createdAt = pending?.createdAt;
+  const createdTime = createdAt?.toDate ? createdAt.toDate().getTime() : 0;
+  if (!createdTime || Date.now() - createdTime > CHECKOUT_PENDING_MAX_AGE_MS) {
+    throw new Error('Checkout session expired. Please review your cart and start checkout again.');
+  }
+}
+
+function assertMoneyClose(actual: number, expected: number, label: string) {
+  if (Math.abs(Number(actual || 0) - Number(expected || 0)) > 0.01) {
+    throw new Error(`${label} changed. Please review your cart and start checkout again.`);
+  }
+}
+
+async function validateCheckoutItemsForFulfillment(
+  tx: admin.firestore.Transaction,
+  items: any[]
+) {
+  let subtotal = 0;
+  const quantitiesByProduct = new Map<string, number>();
+
+  for (const item of items || []) {
+    const productId = String(item.productId || '').trim();
+    const quantity = Number(item.quantity || 0);
+    if (!productId || !Number.isInteger(quantity) || quantity < 1 || quantity > 5) {
+      throw new Error('Checkout contains an invalid item.');
+    }
+    quantitiesByProduct.set(productId, (quantitiesByProduct.get(productId) || 0) + quantity);
+    if ((quantitiesByProduct.get(productId) || 0) > 5) {
+      throw new Error('Maximum quantity is 5 per product.');
+    }
+
+    const productRef = db.collection('products').doc(productId);
+    const productSnap = await tx.get(productRef);
+    if (!productSnap.exists) {
+      throw new Error(`Product ${item.name || productId} is no longer available.`);
+    }
+
+    const product = productSnap.data() || {};
+    if (product.status !== 'active') {
+      throw new Error(`Product ${product.name || item.name || productId} is no longer active.`);
+    }
+
+    const size = item.size || 'OS';
+    const color = item.color || 'Default';
+    const allowedSizes = Array.isArray(product.sizes) ? product.sizes.map((value: any) => String(value)) : [];
+    const allowedColors = Array.isArray(product.colors) ? product.colors.map((value: any) => String(value)) : [];
+    if ((allowedSizes.length > 0 && !allowedSizes.includes(size)) || (allowedSizes.length === 0 && size !== 'OS')) {
+      throw new Error(`Selected size is no longer available for ${product.name || item.name}.`);
+    }
+    if ((allowedColors.length > 0 && !allowedColors.includes(color)) || (allowedColors.length === 0 && color !== 'Default')) {
+      throw new Error(`Selected color is no longer available for ${product.name || item.name}.`);
+    }
+
+    const realPrice = product.salePrice > 0 && product.salePrice < product.price ? product.salePrice : product.price;
+    assertMoneyClose(realPrice, Number(item.price || 0), `Price for ${product.name || item.name}`);
+    subtotal += realPrice * quantity;
+
+    const availableInventory = Number(product.inventory || 0);
+    const isPreorder = product.status === 'active' && (product.isOutOfStock === true || availableInventory <= 0);
+    if (!isPreorder && (quantitiesByProduct.get(productId) || quantity) > availableInventory) {
+      throw new Error(`Insufficient inventory for ${product.name || item.name}.`);
+    }
+  }
+
+  return Math.round(subtotal * 100) / 100;
+}
+
+async function redeemGiftCardInTransaction(
+  tx: admin.firestore.Transaction,
+  rawGiftCardCode: any,
+  amount: number,
+  orderNumber: string
+) {
+  const redemption = await getGiftCardRedemptionInTransaction(tx, rawGiftCardCode, amount);
+  tx.update(redemption.creditRef, {
+    balance: redemption.nextBalance,
+    lastUsedOrderNumber: orderNumber,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp()
+  });
+}
+
+async function getGiftCardRedemptionInTransaction(
+  tx: admin.firestore.Transaction,
+  rawGiftCardCode: any,
+  amount: number
+) {
+  const giftCredential = parseGiftCardCredential(rawGiftCardCode);
+  const creditRef = db.collection('giftCredits').doc(giftCredential.cardNumber);
+  const creditSnap = await tx.get(creditRef);
+  if (!creditSnap.exists) {
+    throw new Error('Gift card could not be found.');
+  }
+
+  const credit = creditSnap.data() || {};
+  if (credit.pinHash && !verifyGiftCardPin(giftCredential.pin, String(credit.pinHash || ''))) {
+    throw new Error('Gift card PIN is required or incorrect.');
+  }
+  const cardStatus = getGiftCardRuntimeStatus(credit);
+  const currentBalance = Number(credit.balance || 0);
+  if (cardStatus !== 'active' || currentBalance < amount) {
+    throw new Error('Gift card balance changed. Please review checkout and try again.');
+  }
+
+  return {
+    creditRef,
+    nextBalance: Math.round((currentBalance - amount) * 100) / 100
+  };
 }
 
 function getCanadianClothingTaxRateAndLabel(stateStr: string, countryStr: string) {
@@ -2682,10 +2861,43 @@ async function incrementDiscountUsage(code: string) {
   if (!normCode) return;
   const discountSnap = await getDiscountSnapshotByCode(normCode);
   if (!discountSnap.exists) return;
-  await discountSnap.ref.update({
+  await db.runTransaction(async (tx) => {
+    await incrementDiscountUsageInTransaction(tx, discountSnap.ref);
+  });
+}
+
+async function incrementDiscountUsageInTransaction(
+  tx: admin.firestore.Transaction,
+  discountRef: admin.firestore.DocumentReference
+) {
+  await assertDiscountUsableInTransaction(tx, discountRef);
+  tx.update(discountRef, {
     usageCount: admin.firestore.FieldValue.increment(1),
     updatedAt: admin.firestore.FieldValue.serverTimestamp()
   });
+}
+
+async function assertDiscountUsableInTransaction(
+  tx: admin.firestore.Transaction,
+  discountRef: admin.firestore.DocumentReference
+) {
+  const freshSnap = await tx.get(discountRef);
+  if (!freshSnap.exists) return;
+  const discount = freshSnap.data() || {};
+  const usageLimit = Number(discount.usageLimit || 0);
+  const usageCount = Number(discount.usageCount || 0);
+  if (!discount.active) {
+    throw new Error('This promotional code has been deactivated.');
+  }
+  if (discount.expiresAt) {
+    const expires = new Date(discount.expiresAt);
+    if (expires.getTime() < Date.now()) {
+      throw new Error('This promotional opportunity has expired.');
+    }
+  }
+  if (usageLimit > 0 && usageCount >= usageLimit) {
+    throw new Error('Promo code usage limit has been exceeded.');
+  }
 }
 
 async function syncCustomerAfterOrder(orderData: any) {
@@ -3317,11 +3529,10 @@ async function finalizeGiftCardPaymentIntent(paymentIntent: Stripe.PaymentIntent
   }
 
   const pendingRef = db.collection('pendingGiftCardPurchases').doc(paymentIntent.id);
-  const pendingSnap = await pendingRef.get();
-  const pending = pendingSnap.exists ? pendingSnap.data() || {} : {};
-
   const existingCard = await db.collection('giftCredits').where('stripePaymentIntentId', '==', paymentIntent.id).limit(1).get();
   if (!existingCard.empty) {
+    const pendingSnap = await pendingRef.get();
+    const pending = pendingSnap.exists ? pendingSnap.data() || {} : {};
     const existingData = existingCard.docs[0].data() || {};
     return {
       deliveryMode: pending.deliveryMode || paymentIntent.metadata?.deliveryMode || 'self',
@@ -3330,88 +3541,121 @@ async function finalizeGiftCardPaymentIntent(paymentIntent: Stripe.PaymentIntent
     };
   }
 
-  if (pending.status === 'paid' && pending.cardNumber) {
-    return {
-      deliveryMode: pending.deliveryMode || 'self',
-      recipientEmail: pending.recipientEmail || pending.buyerEmail || '',
-      cardLast4: String(pending.cardNumber).slice(-4)
-    };
-  }
-
-  const amount = Math.round(Number(pending.amount || paymentIntent.metadata?.amount || (paymentIntent.amount_received / 100)) * 100) / 100;
-  const buyerName = String(pending.buyerName || paymentIntent.metadata?.buyerName || 'NOX Customer').trim();
-  const buyerEmail = String(pending.buyerEmail || paymentIntent.metadata?.buyerEmail || paymentIntent.receipt_email || '').toLowerCase().trim();
-  const deliveryMode = String(pending.deliveryMode || paymentIntent.metadata?.deliveryMode || 'self') === 'gift' ? 'gift' : 'self';
-  const recipientName = String(pending.recipientName || paymentIntent.metadata?.recipientName || buyerName).trim();
-  const recipientEmail = String(pending.recipientEmail || paymentIntent.metadata?.recipientEmail || buyerEmail).toLowerCase().trim();
-
-  if (!amount || amount <= 0 || !isValidEmail(buyerEmail) || !isValidEmail(recipientEmail)) {
-    throw new Error('Gift card purchase data is incomplete.');
-  }
-
   const { cardNumber, pin, expiresAt } = await generateUniqueGiftCardCredential();
-  await db.collection('giftCredits').doc(cardNumber).create({
-    code: cardNumber,
-    cardNumber,
-    cardLast4: cardNumber.slice(-4),
-    pinHash: hashGiftCardPin(pin),
-    pinEncrypted: encryptGiftCardPin(pin),
-    expiresAt,
-    customerEmail: recipientEmail,
-    purchaserEmail: buyerEmail,
-    purchaserName: buyerName,
-    recipientName,
-    recipientEmail,
-    initialValue: amount,
-    balance: amount,
-    status: 'active',
-    source: 'customer_purchase',
-    stripePaymentIntentId: paymentIntent.id,
-    note: deliveryMode === 'gift' ? `Gift purchased by ${buyerName} for ${recipientName}` : 'Customer purchased digital gift card',
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  });
+  const issued = await db.runTransaction(async (tx) => {
+    const pendingSnap = await tx.get(pendingRef);
+    const pending = pendingSnap.exists ? pendingSnap.data() || {} : {};
 
-  await sendGiftCardEmail({
-    customerEmail: recipientEmail,
-    cardNumber,
-    pin,
-    expiresAt,
-    amount,
-    recipientName,
-    purchaserName: buyerName,
-    gifted: deliveryMode === 'gift'
-  });
+    if (pending.status === 'paid' && pending.cardNumber) {
+      return {
+        alreadyIssued: true,
+        deliveryMode: pending.deliveryMode || 'self',
+        recipientEmail: pending.recipientEmail || pending.buyerEmail || '',
+        cardLast4: String(pending.cardNumber).slice(-4),
+        cardNumber: String(pending.cardNumber),
+        pin: '',
+        expiresAt: String(pending.expiresAt || ''),
+        amount: Number(pending.amount || 0),
+        buyerName: String(pending.buyerName || 'NOX Customer'),
+        buyerEmail: String(pending.buyerEmail || ''),
+        recipientName: String(pending.recipientName || pending.buyerName || 'NOX Customer')
+      };
+    }
 
-  if (deliveryMode === 'gift' && buyerEmail !== recipientEmail) {
-    await sendGiftCardBuyerConfirmationEmail({
-      buyerEmail,
-      buyerName,
+    const amount = Math.round(Number(pending.amount || paymentIntent.metadata?.amount || (paymentIntent.amount_received / 100)) * 100) / 100;
+    const paidAmount = Math.round(Number(paymentIntent.amount_received || 0));
+    const expectedAmount = Math.round(amount * 100);
+    const buyerName = String(pending.buyerName || paymentIntent.metadata?.buyerName || 'NOX Customer').trim();
+    const buyerEmail = String(pending.buyerEmail || paymentIntent.metadata?.buyerEmail || paymentIntent.receipt_email || '').toLowerCase().trim();
+    const deliveryMode = String(pending.deliveryMode || paymentIntent.metadata?.deliveryMode || 'self') === 'gift' ? 'gift' : 'self';
+    const recipientName = String(pending.recipientName || paymentIntent.metadata?.recipientName || buyerName).trim();
+    const recipientEmail = String(pending.recipientEmail || paymentIntent.metadata?.recipientEmail || buyerEmail).toLowerCase().trim();
+
+    if (!amount || amount <= 0 || paidAmount !== expectedAmount || !isValidEmail(buyerEmail) || !isValidEmail(recipientEmail)) {
+      throw new Error('Gift card purchase data is incomplete or payment amount changed.');
+    }
+
+    const giftRef = db.collection('giftCredits').doc(cardNumber);
+    tx.create(giftRef, {
+      code: cardNumber,
+      cardNumber,
+      cardLast4: cardNumber.slice(-4),
+      pinHash: hashGiftCardPin(pin),
+      pinEncrypted: encryptGiftCardPin(pin),
+      expiresAt,
+      customerEmail: recipientEmail,
+      purchaserEmail: buyerEmail,
+      purchaserName: buyerName,
       recipientName,
       recipientEmail,
-      amount
+      initialValue: amount,
+      balance: amount,
+      status: 'active',
+      source: 'customer_purchase',
+      stripePaymentIntentId: paymentIntent.id,
+      note: deliveryMode === 'gift' ? `Gift purchased by ${buyerName} for ${recipientName}` : 'Customer purchased digital gift card',
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
+
+    tx.set(pendingRef, {
+      paymentIntentId: paymentIntent.id,
+      amount,
+      buyerName,
+      buyerEmail,
+      deliveryMode,
+      recipientName,
+      recipientEmail,
+      status: 'paid',
+      cardNumber,
+      cardLast4: cardNumber.slice(-4),
+      expiresAt,
+      paidAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    return {
+      alreadyIssued: false,
+      deliveryMode,
+      recipientEmail,
+      cardLast4: cardNumber.slice(-4),
+      cardNumber,
+      pin,
+      expiresAt,
+      amount,
+      buyerName,
+      buyerEmail,
+      recipientName
+    };
+  });
+
+  if (!issued.alreadyIssued) {
+    await sendGiftCardEmail({
+      customerEmail: issued.recipientEmail,
+      cardNumber: issued.cardNumber,
+      pin: issued.pin,
+      expiresAt: issued.expiresAt,
+      amount: issued.amount,
+      recipientName: issued.recipientName,
+      purchaserName: issued.buyerName,
+      gifted: issued.deliveryMode === 'gift'
+    });
+
+    if (issued.deliveryMode === 'gift' && issued.buyerEmail !== issued.recipientEmail) {
+      await sendGiftCardBuyerConfirmationEmail({
+        buyerEmail: issued.buyerEmail,
+        buyerName: issued.buyerName,
+        recipientName: issued.recipientName,
+        recipientEmail: issued.recipientEmail,
+        amount: issued.amount
+      });
+    }
   }
 
-  await pendingRef.set({
-    paymentIntentId: paymentIntent.id,
-    amount,
-    buyerName,
-    buyerEmail,
-    deliveryMode,
-    recipientName,
-    recipientEmail,
-    status: 'paid',
-    cardNumber,
-    cardLast4: cardNumber.slice(-4),
-    paidAt: admin.firestore.FieldValue.serverTimestamp(),
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
-  }, { merge: true });
-
   return {
-    deliveryMode,
-    recipientEmail,
-    cardLast4: cardNumber.slice(-4)
+    deliveryMode: issued.deliveryMode,
+    recipientEmail: issued.recipientEmail,
+    cardLast4: issued.cardLast4
   };
 }
 
@@ -3472,6 +3716,12 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
   if (items.length === 0) {
     throw new Error('Pending checkout is missing order items.');
   }
+  assertPendingCheckoutFresh(pending);
+  const stripeAmountReceived = Math.round(Number(paymentIntent.amount_received || 0));
+  const pendingAmount = Math.round(Number(pending.total || 0) * 100);
+  if (stripeAmountReceived !== pendingAmount) {
+    throw new Error('Paid amount does not match the trusted checkout total.');
+  }
 
   const orderNumber = await generateUniqueOrderNumber();
   const stripeRisk = await getStripePaymentRisk(paymentIntent.id).catch((err) => {
@@ -3530,46 +3780,66 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
     throw new Error('Paid checkout is missing customer email.');
   }
 
-  const batch = db.batch();
   const orderRef = db.collection('orders').doc();
-  batch.set(orderRef, orderData);
-
-  for (const item of items) {
-    if (item.preorder === true) continue;
-    const productRef = db.collection('products').doc(item.productId);
-    const updatePayload: Record<string, any> = {
-      inventory: admin.firestore.FieldValue.increment(-item.quantity),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    };
-    batch.update(productRef, updatePayload);
+  const promoUsageCode = pending.promoCode || (pending.discountCode && pending.discountCodeType !== 'gift_credit' ? pending.discountCode : '');
+  const promoUsageSnap = promoUsageCode ? await getDiscountSnapshotByCode(promoUsageCode) : null;
+  if (promoUsageCode && !promoUsageSnap?.exists) {
+    throw new Error('Promo code is no longer valid.');
   }
+  const promoUsageRef = promoUsageSnap?.exists ? promoUsageSnap.ref : null;
+  await db.runTransaction(async (tx) => {
+    const freshPendingSnap = await tx.get(pendingRef);
+    if (!freshPendingSnap.exists) {
+      throw new Error('Missing pending checkout payload.');
+    }
+    const freshPending = freshPendingSnap.data() || {};
+    if (freshPending.status === 'paid') {
+      throw new Error('Checkout has already been finalized.');
+    }
+    assertPendingCheckoutFresh(freshPending);
 
-  if (pending.discountCode && pending.discountCodeType === 'gift_credit') {
-    const giftCredential = parseGiftCardCredential(pending.giftCardCode || pending.discountCode);
-    const creditRef = db.collection('giftCredits').doc(giftCredential.cardNumber);
-    batch.update(creditRef, {
-      balance: admin.firestore.FieldValue.increment(-Number(pending.giftCardDiscount || 0)),
-      lastUsedOrderNumber: orderNumber,
+    const currentSubtotal = await validateCheckoutItemsForFulfillment(tx, items);
+    assertMoneyClose(currentSubtotal, Number(pending.subtotal || 0), 'Cart subtotal');
+    assertMoneyClose(calculateShippingTotal(items), Number(pending.shippingTotal || 0), 'Shipping total');
+    const giftRedemption = pending.discountCode && pending.discountCodeType === 'gift_credit'
+      ? await getGiftCardRedemptionInTransaction(tx, pending.giftCardCode || pending.discountCode, Number(pending.giftCardDiscount || 0))
+      : null;
+    if (promoUsageRef) {
+      await assertDiscountUsableInTransaction(tx, promoUsageRef);
+    }
+
+    for (const item of items) {
+      if (item.preorder === true) continue;
+      const productRef = db.collection('products').doc(item.productId);
+      tx.update(productRef, {
+        inventory: admin.firestore.FieldValue.increment(-item.quantity),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+    }
+
+    if (giftRedemption) {
+      tx.update(giftRedemption.creditRef, {
+        balance: giftRedemption.nextBalance,
+        lastUsedOrderNumber: orderNumber,
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+    }
+    if (promoUsageRef) {
+      tx.update(promoUsageRef, {
+        usageCount: admin.firestore.FieldValue.increment(1),
+        updatedAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+    }
+
+    tx.set(orderRef, orderData);
+    tx.update(pendingRef, {
+      status: 'paid',
+      orderNumber,
+      orderId: orderRef.id,
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
-  } else if (pending.discountCode) {
-    // Promo usage is incremented after the order batch commits so codes saved under
-    // custom document IDs still resolve through the indexed `code` field.
-  }
-
-  batch.update(pendingRef, {
-    status: 'paid',
-    orderNumber,
-    orderId: orderRef.id,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp()
   });
-
-  await batch.commit();
   console.log(`Embedded payment order ${orderNumber} securely persisted inside Firebase DB.`);
-
-  if (pending.promoCode || (pending.discountCode && pending.discountCodeType !== 'gift_credit')) {
-    await incrementDiscountUsage(pending.promoCode || pending.discountCode).catch((err) => console.error('Promo usage increment failed:', err));
-  }
 
   try {
     await syncCustomerAfterOrder({ ...orderData, customerId: pending.customerId || '' });
