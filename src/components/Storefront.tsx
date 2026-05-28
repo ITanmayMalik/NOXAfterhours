@@ -1328,7 +1328,7 @@ export default function Storefront() {
         })()}
 
         {breadcrumbItems.length > 0 && (
-          <nav className="max-w-[1700px] mx-auto px-6 sm:px-14 pt-5 text-left font-sans" aria-label="Breadcrumb">
+          <nav className="max-w-[1700px] mx-auto px-6 sm:px-14 pt-3 text-left font-sans" aria-label="Breadcrumb">
             <ol className="flex min-w-0 flex-wrap items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.22em] text-white/35">
               <li>
                 <a
@@ -1381,7 +1381,7 @@ export default function Storefront() {
               />
             </Suspense>
           ) : (
-            <div className="max-w-xl mx-auto px-6 py-24 min-h-[60vh] text-center font-sans">
+          <div className="max-w-xl mx-auto px-6 py-14 min-h-[60vh] text-center font-sans">
               <div className="border border-white/10 bg-[#080808]/80 rounded p-8 space-y-6">
                 <div className="h-12 w-12 rounded-full border border-white/10 bg-white/5 flex items-center justify-center mx-auto">
                   <UserIcon className="h-5 w-5 text-white/70" />
@@ -2035,7 +2035,7 @@ export default function Storefront() {
             })()}
           </div>
         ) : currentView === 'wishlist' ? (
-          <div className="max-w-[1500px] mx-auto px-6 sm:px-12 py-24 text-left font-sans">
+          <div className="max-w-[1500px] mx-auto px-6 sm:px-12 py-14 text-left font-sans">
             <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between">
               <div>
                 <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Pieces you're thinking about</span>
@@ -2077,7 +2077,7 @@ export default function Storefront() {
           </div>
         ) : currentView === 'cart' ? (
           /* DEDICATED FULL SCREEN CART PAGE */
-          <div className="max-w-5xl mx-auto px-6 sm:px-10 py-20 text-left font-sans">
+          <div className="max-w-5xl mx-auto px-6 sm:px-10 py-12 text-left font-sans">
             <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between font-sans">
               <div>
                 <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Review before checkout</span>
@@ -2278,7 +2278,7 @@ export default function Storefront() {
           </div>
         ) : currentView === 'order-confirmation' ? (
           /* DEDICATED ORDER CONFIRMATION SCREEN */
-          <div className="max-w-2xl mx-auto px-6 py-20 text-center font-sans space-y-8 animate-fade-in">
+          <div className="max-w-2xl mx-auto px-6 py-12 text-center font-sans space-y-8 animate-fade-in">
             {verifyingSession ? (
               <div className="space-y-4 py-12">
                 <div className="h-8 w-8 border-2 border-white/10 border-t-white rounded-full animate-spin mx-auto" />
@@ -2359,7 +2359,7 @@ export default function Storefront() {
           </div>
         ) : ['shipping-policy', 'refund-policy', 'privacy-policy', 'terms-of-service', 'cookie-notice', 'faq'].includes(currentView) ? (
           /* DEDICATED INFO/POLICY INLINE ROUTE PAGES */
-          <div className="max-w-7xl mx-auto px-6 py-12 text-left font-sans animate-fade-in">
+          <div className="max-w-7xl mx-auto px-6 py-8 text-left font-sans animate-fade-in">
             {/* Header section with brand watermark */}
             <div className="border-b border-white/5 pb-6 mb-10">
               <span className="text-[10px] tracking-[0.25em] text-[#d6cbbc]/60 uppercase block font-mono font-semibold">NOX AFTERHOURS CUSTOMER CARE</span>
@@ -2796,7 +2796,7 @@ export default function Storefront() {
           </div>
         ) : currentView === 'collections' ? (
           /* ALL COLLECTIONS OVERVIEW PAGE */
-          <div className="max-w-7xl mx-auto px-6 sm:px-12 py-12 space-y-12">
+          <div className="max-w-7xl mx-auto px-6 sm:px-12 py-8 space-y-10">
             <div className="border-b border-white/5 pb-4 text-left">
               <span className="font-sans text-[10px] tracking-[0.25em] text-white/30 uppercase block font-semibold">Our Collections</span>
               <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">Collections</h2>
@@ -2854,7 +2854,7 @@ export default function Storefront() {
             <GiftCardPurchasePage />
           </Suspense>
         ) : currentView === 'gift-card-balance' ? (
-          <section className="px-4 sm:px-6 lg:px-10 py-28 min-h-[70vh] max-w-2xl mx-auto">
+          <section className="px-4 sm:px-6 lg:px-10 py-14 min-h-[70vh] max-w-2xl mx-auto">
             <div className="mb-8">
               <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Gift cards</span>
               <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">BALANCE CHECKER</h2>
@@ -2900,7 +2900,7 @@ export default function Storefront() {
           </section>
         ) : currentView === 'contact' ? (
           /* CONTACT PAGE */
-          <div className="max-w-2xl mx-auto px-6 py-16 space-y-8 text-left font-sans">
+          <div className="max-w-2xl mx-auto px-6 py-10 space-y-8 text-left font-sans">
             <div className="border-b border-white/5 pb-4">
               <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Need help?</span>
               <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">CONTACT SUPPORT</h2>
@@ -2992,10 +2992,10 @@ export default function Storefront() {
           </div>
         ) : (
           /* GENERAL SHOP VIEW FOR APPAREL CATALOGS */
-          <div className="max-w-[1700px] mx-auto px-6 sm:px-14 py-16 font-sans">
+          <div className="max-w-[1700px] mx-auto px-6 sm:px-14 py-10 font-sans">
             
             {/* Sector Title header */}
-            <div className="flex flex-col gap-1 text-left mb-10 pb-4 border-b border-white/5">
+            <div className="flex flex-col gap-1 text-left mb-6 pb-4 border-b border-white/5">
               <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95">
                 {currentView.startsWith('category-') 
                   ? `${categories.find(c => c.slug === currentView.replace('category-', ''))?.name || 'Category'}`
