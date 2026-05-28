@@ -1,7 +1,6 @@
 import { initializeApp } from 'firebase/app';
-import { AppCheck, initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
+import type { AppCheck } from 'firebase/app-check';
 import { getFirestore } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
 import firebaseConfigFile from '../../firebase-applet-config.json';
 
 const env = ((import.meta as any).env || {}) as Record<string, string | undefined>;
@@ -18,14 +17,29 @@ const firebaseConfig = {
 
 export const firebaseApp = initializeApp(firebaseConfig);
 export let firebaseAppCheck: AppCheck | null = null;
-if (env.VITE_FIREBASE_APPCHECK_SITE_KEY) {
-  firebaseAppCheck = initializeAppCheck(firebaseApp, {
-    provider: new ReCaptchaV3Provider(env.VITE_FIREBASE_APPCHECK_SITE_KEY),
-    isTokenAutoRefreshEnabled: true
-  });
+let firebaseAppCheckPromise: Promise<AppCheck | null> | null = null;
+
+export async function getFirebaseAppCheck(): Promise<AppCheck | null> {
+  if (firebaseAppCheck) return firebaseAppCheck;
+  if (!env.VITE_FIREBASE_APPCHECK_SITE_KEY) return null;
+
+  firebaseAppCheckPromise ||= import('firebase/app-check')
+    .then(({ initializeAppCheck, ReCaptchaV3Provider }) => {
+      firebaseAppCheck = initializeAppCheck(firebaseApp, {
+        provider: new ReCaptchaV3Provider(env.VITE_FIREBASE_APPCHECK_SITE_KEY!),
+        isTokenAutoRefreshEnabled: true
+      });
+      return firebaseAppCheck;
+    })
+    .catch((error) => {
+      firebaseAppCheckPromise = null;
+      console.warn('Firebase App Check failed to initialize:', error);
+      return null;
+    });
+
+  return firebaseAppCheckPromise;
 }
 export const db = getFirestore(firebaseApp, firebaseConfig.firestoreDatabaseId); /* CRITICAL: The app will break without this line */
-export const storage = getStorage(firebaseApp);
 
 
 export enum OperationType {

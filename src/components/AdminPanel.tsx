@@ -806,8 +806,11 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
     setUploadingImage(folder);
 
     try {
-      const { ref, uploadBytes, getDownloadURL } = await import('firebase/storage');
-      const { storage } = await import('../lib/firebase');
+      const [{ ref, uploadBytes, getDownloadURL, getStorage }, { firebaseApp }] = await Promise.all([
+        import('firebase/storage'),
+        import('../lib/firebase')
+      ]);
+      const storage = getStorage(firebaseApp);
       const uploadFile = await compressImageForUpload(file, folder);
       const cleanedName = uploadFile.name.replace(/[^a-zA-Z0-9.-]/g, '_');
       const storageRef = ref(storage, `${folder}/${Date.now()}_${cleanedName}`);
@@ -2323,11 +2326,12 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               {/* PRODUCTS CATALOG TABLE */}
               <div className="bg-brand-gray border border-white/5 rounded overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[920px] lg:min-w-full table-fixed text-left border-collapse text-xs font-mono text-white/50" id="products-crud-table">
+                  <table className="w-full min-w-[1080px] lg:min-w-full table-fixed text-left border-collapse text-xs font-mono text-white/50" id="products-crud-table">
                     <thead>
                       <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[11px]">
                         <th className="py-4 px-6 font-semibold">SKU / Item Details</th>
                         <th className="py-4 px-6 font-semibold">Collection Group</th>
+                        <th className="py-4 px-6 font-semibold text-center">Stock Badge</th>
                         <th className="py-4 px-6 font-semibold text-center">Drop</th>
                         <th className="py-4 px-6 font-semibold text-right">Price</th>
                         <th className="py-4 px-6 font-semibold text-center">In Stock</th>
@@ -2355,16 +2359,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                             </td>
                             <td className="py-4 px-6 text-white/70 uppercase tracking-wider">{p.categoryName}</td>
                             <td className="py-4 px-6 text-center">
-                              {p.stockLabel === 'permanent' && (
-                                <span className="inline-block px-2 py-1 rounded text-[10px] uppercase tracking-wider font-semibold bg-white/10 border border-white/10 text-white/80">
-                                  PERMANENT
-                                </span>
-                              )}
-                              {p.dropName && (
-                                <span className="inline-block px-2 py-1 rounded text-[10px] uppercase tracking-wider font-semibold bg-black/80 border border-white/20 text-white">
-                                  {p.dropName}
-                                </span>
-                              )}
+                              <span className="inline-block px-2 py-1 rounded text-[10px] uppercase tracking-wider font-semibold bg-white/10 border border-white/10 text-white/80">
+                                {String(p.stockLabel || 'permanent').replace(/-/g, ' ')}
+                              </span>
+                            </td>
+                            <td className="py-4 px-6 text-center">
+                              <span className={`inline-block px-2 py-1 rounded text-[10px] uppercase tracking-wider font-semibold ${p.dropName ? 'bg-black/80 border border-white/20 text-white' : 'bg-transparent border border-white/10 text-white/30'}`}>
+                                {p.dropName || 'General Catalog'}
+                              </span>
                             </td>
                             <td className="py-4 px-6 text-right font-medium text-white">
                               {p.salePrice > 0 ? (

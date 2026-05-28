@@ -41,14 +41,12 @@ export function getApiUrl(subpath: string): string {
 }
 
 export async function getAppCheckHeaders(): Promise<Record<string, string>> {
-  const [{ getToken }, { firebaseAppCheck }] = await Promise.all([
-    import('firebase/app-check'),
-    import('./firebase')
-  ]);
-
+  const { getFirebaseAppCheck } = await import('./firebase');
+  const firebaseAppCheck = await getFirebaseAppCheck();
   if (!firebaseAppCheck) return {};
 
   try {
+    const { getToken } = await import('firebase/app-check');
     const token = await getToken(firebaseAppCheck, false);
     return token?.token ? { 'X-Firebase-AppCheck': token.token } : {};
   } catch {

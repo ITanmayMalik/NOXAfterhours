@@ -29,6 +29,11 @@ export default defineConfig(() => {
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
     build: {
+      modulePreload: {
+        resolveDependencies(_url, deps) {
+          return deps.filter((dep) => !/(analytics-vendor|firebase-app-check-vendor|firebase-auth-vendor|firebase-storage-vendor|charts-vendor)/.test(dep));
+        }
+      },
       rollupOptions: {
         output: {
           manualChunks(id) {
@@ -36,8 +41,20 @@ export default defineConfig(() => {
             if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) {
               return 'react-vendor';
             }
+            if (id.includes('/firebase/app-check') || id.includes('/@firebase/app-check')) {
+              return 'firebase-app-check-vendor';
+            }
+            if (id.includes('/firebase/auth') || id.includes('/@firebase/auth')) {
+              return 'firebase-auth-vendor';
+            }
+            if (id.includes('/firebase/storage') || id.includes('/@firebase/storage')) {
+              return 'firebase-storage-vendor';
+            }
+            if (id.includes('/firebase/firestore') || id.includes('/@firebase/firestore')) {
+              return 'firebase-firestore-vendor';
+            }
             if (id.includes('/firebase/')) {
-              return 'firebase-vendor';
+              return 'firebase-core-vendor';
             }
             if (id.includes('/motion/')) {
               return 'motion-vendor';

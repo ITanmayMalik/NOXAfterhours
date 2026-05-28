@@ -33,8 +33,19 @@ const checkIsAdminPath = () => {
 
 const posthogToken = env.VITE_POSTHOG_TOKEN || '';
 const isAdminPath = checkIsAdminPath();
+
+const runAfterPageStart = (callback: () => void, delay: number) => {
+  const schedule = () => window.setTimeout(callback, delay);
+
+  if (document.readyState === 'complete') {
+    schedule();
+  } else {
+    window.addEventListener('load', schedule, { once: true });
+  }
+};
+
 if (posthogToken && !isAdminPath) {
-  window.setTimeout(async () => {
+  runAfterPageStart(async () => {
     try {
       const { default: posthog } = await import('posthog-js');
       posthog.init(posthogToken, posthogOptions);
@@ -45,7 +56,7 @@ if (posthogToken && !isAdminPath) {
 }
 
 if (!isAdminPath) {
-  window.setTimeout(async () => {
+  runAfterPageStart(async () => {
     try {
       const { startLivePresence } = await import('./lib/livePresence');
       startLivePresence();
