@@ -1328,7 +1328,7 @@ export default function Storefront() {
         })()}
 
         {breadcrumbItems.length > 0 && (
-          <nav className="max-w-[1700px] mx-auto px-6 sm:px-14 pt-3 text-left font-sans" aria-label="Breadcrumb">
+          <nav className="max-w-[1700px] mx-auto px-6 sm:px-14 pt-5 text-left font-sans" aria-label="Breadcrumb">
             <ol className="flex min-w-0 flex-wrap items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.22em] text-white/35">
               <li>
                 <a
