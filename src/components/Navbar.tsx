@@ -359,20 +359,44 @@ export default function Navbar({
                 setMobileShopOpen(false);
                 setMobileDropsOpen(false);
               }}
-              className="fixed inset-0 z-0 cursor-default bg-brand-black/80 border-0 lg:hidden"
+              className="fixed inset-0 z-40 cursor-default bg-black/70 backdrop-blur-sm border-0 lg:hidden"
             />
           <motion.div 
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.3 }}
-            className="absolute left-0 right-0 top-full z-20 lg:hidden px-6 sm:px-12 py-4 border-t border-white/5 bg-brand-black/80 shadow-2xl font-mono flex flex-col gap-3.5 text-left max-h-[calc(100svh-88px)] overflow-y-auto"
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed inset-y-0 right-0 z-50 flex w-[min(88vw,390px)] max-w-full flex-col border-l border-white/10 bg-brand-black shadow-2xl lg:hidden"
           >
-            {navLinks.map((link) => {
-              if (link.dropdownType === 'shop') {
-                return (
-                  <div key={link.label} className="flex flex-col">
-                    <div className="flex items-center justify-between py-2.5 hover:bg-white/5 rounded pr-2">
+            <div className="flex items-center justify-between border-b border-white/10 px-5 py-5">
+              <button
+                type="button"
+                onClick={() => handleLinkClick('home')}
+                className="bg-transparent border-0 p-0 cursor-pointer"
+              >
+                <img src="/nox-logo-small.png" alt="NOX AFTERHOURS." className="h-10 w-auto nox-logo-on-dark" width="420" height="175" decoding="async" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setMobileShopOpen(false);
+                  setMobileDropsOpen(false);
+                }}
+                className="h-11 w-11 rounded-full border border-white/15 bg-white/5 text-white/80 flex items-center justify-center cursor-pointer"
+                aria-label="Close mobile navigation"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-5 py-5 font-mono text-left">
+              <div className="flex flex-col gap-2.5">
+              {navLinks.map((link) => {
+                if (link.dropdownType === 'shop') {
+                  return (
+                    <div key={link.label} className="flex flex-col">
+                      <div className="flex items-center justify-between py-2.5 hover:bg-white/5 rounded pr-2">
                       <button
                         onClick={() => handleLinkClick(link.view)}
                         className={`text-sm uppercase tracking-wider cursor-pointer pl-2 text-left flex-1 bg-transparent border-0 ${
@@ -407,15 +431,15 @@ export default function Navbar({
                           ))}
                         </motion.div>
                       )}
-                    </AnimatePresence>
-                  </div>
-                );
-              }
+                      </AnimatePresence>
+                    </div>
+                  );
+                }
 
-              if (link.dropdownType === 'drops') {
-                return (
-                  <div key={link.label} className="flex flex-col">
-                    <div className="flex items-center justify-between py-2.5 hover:bg-white/5 rounded pr-2">
+                if (link.dropdownType === 'drops') {
+                  return (
+                    <div key={link.label} className="flex flex-col">
+                      <div className="flex items-center justify-between py-2.5 hover:bg-white/5 rounded pr-2">
                       <button
                         onClick={() => handleLinkClick(link.view)}
                         className={`text-sm uppercase tracking-wider cursor-pointer pl-2 text-left flex-1 bg-transparent border-0 ${
@@ -450,28 +474,31 @@ export default function Navbar({
                           ))}
                         </motion.div>
                       )}
-                    </AnimatePresence>
-                  </div>
-                );
-              }
+                      </AnimatePresence>
+                    </div>
+                  );
+                }
 
-              return (
-                <button
-                  key={link.label}
-                  onClick={() => handleLinkClick(link.view)}
-                  className={`text-sm uppercase tracking-wider py-3 cursor-pointer pl-2 w-full text-left rounded hover:bg-white/5 transition duration-150 bg-transparent border-0 ${
-                    currentView === link.view 
-                      ? 'text-white font-bold bg-white/5 pl-4' 
-                      : link.isSale 
-                      ? 'text-red-500 font-semibold' 
-                      : 'text-white/50 hover:text-white'
-                  }`}
-                >
-                  {link.label}
-                </button>
-              );
-            })}
-            <div className="mt-3 pt-4 border-t border-white/10 space-y-3">
+                return (
+                  <button
+                    key={link.label}
+                    onClick={() => handleLinkClick(link.view)}
+                    className={`text-sm uppercase tracking-wider py-3 cursor-pointer pl-2 w-full text-left rounded hover:bg-white/5 transition duration-150 bg-transparent border-0 ${
+                      currentView === link.view 
+                        ? 'text-white font-bold bg-white/5 pl-4' 
+                        : link.isSale 
+                        ? 'text-red-500 font-semibold' 
+                        : 'text-white/50 hover:text-white'
+                    }`}
+                  >
+                    {link.label}
+                  </button>
+                );
+              })}
+              </div>
+            </div>
+
+            <div className="border-t border-white/10 px-5 py-4 space-y-3">
               <select
                 value={currency}
                 onChange={(e) => setCurrency(e.target.value as DisplayCurrency)}

@@ -86,9 +86,9 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
         />
 
         {/* Float tags */}
-        <div className="absolute top-2 sm:top-3 left-2 sm:left-3 right-10 sm:right-14 flex flex-col gap-1.5 items-start">
+        <div className="absolute top-1.5 sm:top-3 left-1.5 sm:left-3 right-9 sm:right-14 flex flex-col gap-1 sm:gap-1.5 items-start">
           {isRecentlyViewed && (
-            <span className="max-w-full bg-white text-black font-sans text-[8px] sm:text-[9px] uppercase tracking-wider py-1 px-2 rounded font-bold">
+            <span className="max-w-full bg-white text-black font-sans text-[6.5px] sm:text-[9px] uppercase tracking-[0.08em] sm:tracking-wider py-0.5 px-1.5 sm:py-1 sm:px-2 rounded font-bold">
               Recently viewed
             </span>
           )}
@@ -149,11 +149,11 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
         )}
 
         {/* Float badges */}
-        <div className="absolute top-2 sm:top-3 right-2 sm:right-3 left-2 sm:left-3 flex flex-col gap-1.5 items-end pointer-events-none">
+        <div className="absolute top-1.5 sm:top-3 right-1.5 sm:right-3 left-1.5 sm:left-3 flex flex-col gap-1 sm:gap-1.5 items-end pointer-events-none">
           {badges.map((badge, idx) => (
             <span
               key={idx}
-            className={`max-w-[70%] sm:max-w-[62%] text-right font-sans text-[8px] sm:text-[10px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.15em] py-1 px-1.5 sm:py-1.5 sm:px-2.5 rounded break-words ${badge.bg} ${badge.textCol}`}
+            className={`max-w-[58%] sm:max-w-[62%] text-right font-sans text-[6.5px] sm:text-[10px] font-semibold uppercase tracking-[0.08em] sm:tracking-[0.15em] py-0.5 px-1 sm:py-1.5 sm:px-2.5 rounded break-words ${badge.bg} ${badge.textCol}`}
             >
               {badge.text}
             </span>

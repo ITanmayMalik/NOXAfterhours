@@ -1,6 +1,3 @@
-import { getToken } from 'firebase/app-check';
-import { firebaseAppCheck } from './firebase';
-
 /**
  * Resolves the correct API path depending on whether the app is running in
  * development, preview, or live on Hostinger.
@@ -44,6 +41,11 @@ export function getApiUrl(subpath: string): string {
 }
 
 export async function getAppCheckHeaders(): Promise<Record<string, string>> {
+  const [{ getToken }, { firebaseAppCheck }] = await Promise.all([
+    import('firebase/app-check'),
+    import('./firebase')
+  ]);
+
   if (!firebaseAppCheck) return {};
 
   try {

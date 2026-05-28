@@ -28,5 +28,35 @@ export default defineConfig(() => {
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (!id.includes('node_modules')) return;
+            if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) {
+              return 'react-vendor';
+            }
+            if (id.includes('/firebase/')) {
+              return 'firebase-vendor';
+            }
+            if (id.includes('/motion/')) {
+              return 'motion-vendor';
+            }
+            if (id.includes('/lucide-react/')) {
+              return 'icons-vendor';
+            }
+            if (id.includes('/@stripe/') || id.includes('/stripe/')) {
+              return 'stripe-vendor';
+            }
+            if (id.includes('/recharts/') || id.includes('/d3-')) {
+              return 'charts-vendor';
+            }
+            if (id.includes('/posthog-js/')) {
+              return 'analytics-vendor';
+            }
+          }
+        }
+      }
+    },
   };
 });

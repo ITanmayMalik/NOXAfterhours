@@ -2,7 +2,6 @@ import {StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
-import {startLivePresence} from './lib/livePresence';
 
 const env = ((import.meta as any).env || {}) as Record<string, string | undefined>;
 
@@ -46,9 +45,14 @@ if (posthogToken && !isAdminPath) {
 }
 
 if (!isAdminPath) {
-  window.setTimeout(() => {
-    startLivePresence();
-  }, 5000);
+  window.setTimeout(async () => {
+    try {
+      const { startLivePresence } = await import('./lib/livePresence');
+      startLivePresence();
+    } catch (error) {
+      console.warn('Live presence failed to initialize:', error);
+    }
+  }, 12000);
 }
 
 createRoot(document.getElementById('root')!).render(

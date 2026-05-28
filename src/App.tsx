@@ -1,17 +1,15 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
-import { db } from './lib/firebase';
-import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore';
 import { SiteSettings } from './types';
 import type { AdminSession } from './lib/adminAuth';
+import type { PolicyKey } from './components/ModePolicyPage';
 
 // Custom core layouts
-import Waitlist from './components/Waitlist';
-import Restocking from './components/Restocking';
-import Storefront from './components/Storefront';
-import ModePolicyPage, { type PolicyKey } from './components/ModePolicyPage';
 import { CurrencyProvider } from './lib/currency';
 
+const Waitlist = lazy(() => import('./components/Waitlist'));
+const Restocking = lazy(() => import('./components/Restocking'));
+const Storefront = lazy(() => import('./components/Storefront'));
+const ModePolicyPage = lazy(() => import('./components/ModePolicyPage'));
 const AdminLogin = lazy(() => import('./components/AdminLogin'));
 const AdminPanel = lazy(() => import('./components/AdminPanel'));
 
@@ -56,32 +54,44 @@ export default function App() {
   useEffect(() => {
     // Keep the public storefront paint fast, then let Firebase override the default mode.
     let unsubSettings: (() => void) | undefined;
-    const startSettingsSubscription = () => {
-    unsubSettings = onSnapshot(doc(db, 'siteSettings', 'main'), (dSnap) => {
-      if (dSnap.exists()) {
-        setSiteSettings(dSnap.data() as SiteSettings);
-      } else {
-        // Safe bootstrapping if database was freshly provisioned and empty
-        const defaultSettings: SiteSettings = {
-          waitlistMode: true,
-          restockingMode: false,
-          ecommerceMode: false,
-          updatedAt: serverTimestamp(),
-          updatedBy: 'System Bootstrap'
-        };
-        setDoc(doc(db, 'siteSettings', 'main'), defaultSettings).catch(err => {
-          console.warn("Bootstrap write bypassed:", err);
+    const startSettingsSubscription = async () => {
+      try {
+        const [{ db }, { doc, onSnapshot, setDoc, serverTimestamp }] = await Promise.all([
+          import('./lib/firebase'),
+          import('firebase/firestore')
+        ]);
+
+        unsubSettings = onSnapshot(doc(db, 'siteSettings', 'main'), (dSnap) => {
+          if (dSnap.exists()) {
+            setSiteSettings(dSnap.data() as SiteSettings);
+          } else {
+            // Safe bootstrapping if database was freshly provisioned and empty
+            const defaultSettings: SiteSettings = {
+              waitlistMode: true,
+              restockingMode: false,
+              ecommerceMode: false,
+              updatedAt: serverTimestamp(),
+              updatedBy: 'System Bootstrap'
+            };
+            setDoc(doc(db, 'siteSettings', 'main'), defaultSettings).catch(err => {
+              console.warn("Bootstrap write bypassed:", err);
+            });
+            setSiteSettings(defaultSettings);
+          }
+          setLoading(false);
+          setSettingsReady(true);
+        }, (err) => {
+          console.warn("Settings listener restriction (using local state count fallbacks):", err);
+          setSiteSettings(defaultSiteSettings);
+          setLoading(false);
+          setSettingsReady(true);
         });
-        setSiteSettings(defaultSettings);
+      } catch (err) {
+        console.warn("Settings listener failed to initialize:", err);
+        setSiteSettings(defaultSiteSettings);
+        setLoading(false);
+        setSettingsReady(true);
       }
-      setLoading(false);
-      setSettingsReady(true);
-    }, (err) => {
-      console.warn("Settings listener restriction (using local state count fallbacks):", err);
-      setSiteSettings(defaultSiteSettings);
-      setLoading(false);
-      setSettingsReady(true);
-    });
     };
 
     const timer = window.setTimeout(startSettingsSubscription, isAdminRoute ? 0 : 1200);
@@ -241,21 +251,15 @@ export default function App() {
   if (isAdminRoute) {
     return (
       <div className="min-h-screen bg-brand-black text-white selection:bg-white selection:text-black relative">
-        <AnimatePresence mode="wait">
-          {adminUser ? (
-            <motion.div key="panel" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white/40 text-[11px] uppercase tracking-widest">Loading admin panel...</div>}>
-                <AdminPanel adminEmail={adminUser.email} adminRole={adminUser.role} />
-              </Suspense>
-            </motion.div>
-          ) : (
-            <motion.div key="login" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white/40 text-[11px] uppercase tracking-widest">Loading secure login...</div>}>
-                <AdminLogin onSuccess={(email) => setAdminUser(email)} />
-              </Suspense>
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {adminUser ? (
+          <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white/40 text-[11px] uppercase tracking-widest">Loading admin panel...</div>}>
+            <AdminPanel adminEmail={adminUser.email} adminRole={adminUser.role} />
+          </Suspense>
+        ) : (
+          <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white/40 text-[11px] uppercase tracking-widest">Loading secure login...</div>}>
+            <AdminLogin onSuccess={(email) => setAdminUser(email)} />
+          </Suspense>
+        )}
       </div>
     );
   }
@@ -304,19 +308,13 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-brand-black relative overflow-x-clip max-w-full">
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={navigationKey}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.5 }}
-        >
+      <div key={navigationKey}>
+        <Suspense fallback={<div className="min-h-screen bg-brand-black" />}>
           <CurrencyProvider>
             {activeLayoutComponent}
           </CurrencyProvider>
-        </motion.div>
-      </AnimatePresence>
+        </Suspense>
+      </div>
     </div>
   );
 }
