@@ -27,7 +27,6 @@ export default function Navbar({
   const [mobileShopOpen, setMobileShopOpen] = useState(false);
   const [mobileDropsOpen, setMobileDropsOpen] = useState(false);
   const [hoveredMenu, setHoveredMenu] = useState<'shop' | 'drops' | null>(null);
-  const [openDesktopMenu, setOpenDesktopMenu] = useState<'shop' | 'drops' | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const { currency, setCurrency, rates, ratesLoading } = useCurrency();
 
@@ -71,20 +70,6 @@ export default function Navbar({
     };
   }, [mobileMenuOpen]);
 
-  useEffect(() => {
-    if (!openDesktopMenu) return;
-
-    const closeOnOutsideClick = (event: PointerEvent) => {
-      const target = event.target;
-      if (target instanceof Node && headerRef.current && !headerRef.current.contains(target)) {
-        setOpenDesktopMenu(null);
-      }
-    };
-
-    document.addEventListener('pointerdown', closeOnOutsideClick);
-    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
-  }, [openDesktopMenu]);
-
   interface NavLink {
     label: string;
     view: string;
@@ -123,7 +108,6 @@ export default function Navbar({
     setMobileShopOpen(false);
     setMobileDropsOpen(false);
     setHoveredMenu(null);
-    setOpenDesktopMenu(null);
   };
 
   const handleSearchChange = (value: string) => {
@@ -151,7 +135,7 @@ export default function Navbar({
             const isActive = currentView === link.view;
             const tightenAfterDrops = ['gift-cards', 'shop-sale', 'contact'].includes(link.view);
             if (link.hasDropdown) {
-              const isMenuOpen = hoveredMenu === link.dropdownType || openDesktopMenu === link.dropdownType;
+              const isMenuOpen = hoveredMenu === link.dropdownType;
               const isShopDropdownActive = link.dropdownType === 'shop' && (currentView === 'shop' || currentView.startsWith('category-'));
               const isDropsDropdownActive = link.dropdownType === 'drops' && (currentView === 'collections' || currentView.startsWith('drop-'));
 
@@ -164,7 +148,7 @@ export default function Navbar({
                 >
                   <button
                     type="button"
-                    onClick={() => setOpenDesktopMenu((current) => current === link.dropdownType ? null : link.dropdownType || null)}
+                    onClick={() => handleLinkClick(link.view)}
                     aria-expanded={isMenuOpen}
                     className={`font-mono text-sm uppercase tracking-[0.18em] flex items-center gap-1.5 cursor-pointer bg-transparent border-0 ${
                       isShopDropdownActive || isDropsDropdownActive ? 'text-white font-medium' : 'text-white/40 group-hover:text-white/80'
