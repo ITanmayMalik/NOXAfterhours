@@ -118,7 +118,7 @@ export default function Navbar({
   };
 
   return (
-    <header ref={headerRef} className="sticky top-0 bg-brand-black/80 lg:bg-brand-black border-b border-white/5 z-40 px-6 sm:px-12 py-4 sm:py-5 lg:py-5 transition-all duration-300 relative">
+    <header ref={headerRef} className="sticky top-0 bg-brand-black border-b border-white/5 z-40 px-6 sm:px-12 py-4 sm:py-5 lg:py-5 transition-all duration-300 relative">
       <div className="relative z-20 max-w-[1500px] mx-auto flex items-center justify-between">
         
         {/* Brand Logo */}
