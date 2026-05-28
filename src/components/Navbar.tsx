@@ -27,6 +27,7 @@ export default function Navbar({
   const [mobileShopOpen, setMobileShopOpen] = useState(false);
   const [mobileDropsOpen, setMobileDropsOpen] = useState(false);
   const [hoveredMenu, setHoveredMenu] = useState<'shop' | 'drops' | null>(null);
+  const [openDesktopMenu, setOpenDesktopMenu] = useState<'shop' | 'drops' | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const { currency, setCurrency, rates, ratesLoading } = useCurrency();
 
@@ -70,6 +71,20 @@ export default function Navbar({
     };
   }, [mobileMenuOpen]);
 
+  useEffect(() => {
+    if (!openDesktopMenu) return;
+
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Node && headerRef.current && !headerRef.current.contains(target)) {
+        setOpenDesktopMenu(null);
+      }
+    };
+
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
+  }, [openDesktopMenu]);
+
   interface NavLink {
     label: string;
     view: string;
@@ -108,6 +123,7 @@ export default function Navbar({
     setMobileShopOpen(false);
     setMobileDropsOpen(false);
     setHoveredMenu(null);
+    setOpenDesktopMenu(null);
   };
 
   const handleSearchChange = (value: string) => {
@@ -130,12 +146,12 @@ export default function Navbar({
         </button>
 
         {/* Desktop Nav Items */}
-        <nav className="hidden lg:flex items-center gap-3 xl:gap-5 relative translate-x-4 xl:translate-x-16">
+        <nav className="hidden xl:flex items-center gap-5 relative translate-x-16">
           {navLinks.map((link) => {
             const isActive = currentView === link.view;
             const tightenAfterDrops = ['gift-cards', 'shop-sale', 'contact'].includes(link.view);
             if (link.hasDropdown) {
-              const isMenuHovered = hoveredMenu === link.dropdownType;
+              const isMenuOpen = hoveredMenu === link.dropdownType || openDesktopMenu === link.dropdownType;
               const isShopDropdownActive = link.dropdownType === 'shop' && (currentView === 'shop' || currentView.startsWith('category-'));
               const isDropsDropdownActive = link.dropdownType === 'drops' && (currentView === 'collections' || currentView.startsWith('drop-'));
 
@@ -147,18 +163,20 @@ export default function Navbar({
                   onMouseLeave={() => setHoveredMenu(null)}
                 >
                   <button
-                    onClick={() => handleLinkClick(link.view)}
+                    type="button"
+                    onClick={() => setOpenDesktopMenu((current) => current === link.dropdownType ? null : link.dropdownType || null)}
+                    aria-expanded={isMenuOpen}
                     className={`font-mono text-sm uppercase tracking-[0.18em] flex items-center gap-1.5 cursor-pointer bg-transparent border-0 ${
                       isShopDropdownActive || isDropsDropdownActive ? 'text-white font-medium' : 'text-white/40 group-hover:text-white/80'
                     }`}
                   >
                     {link.label}
-                    <ChevronDown className="h-3.5 w-3.5 transition-transform duration-200 group-hover:rotate-180" />
+                    <ChevronDown className={`h-3.5 w-3.5 transition-transform duration-200 ${isMenuOpen ? 'rotate-180' : ''}`} />
                   </button>
 
                   {/* Dropdown Menu */}
                   <AnimatePresence>
-                    {isMenuHovered && (
+                    {isMenuOpen && (
                       <motion.div 
                         initial={{ opacity: 0, y: 10 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -241,7 +259,7 @@ export default function Navbar({
           <select
             value={currency}
             onChange={(e) => setCurrency(e.target.value as DisplayCurrency)}
-            className="hidden lg:block h-12 rounded-full bg-black/50 border border-white/10 px-3 text-[11px] font-mono uppercase tracking-[0.16em] text-white/75 cursor-pointer focus:outline-none focus:border-white/30"
+            className="hidden xl:block h-12 rounded-full bg-black/50 border border-white/10 px-3 text-[11px] font-mono uppercase tracking-[0.16em] text-white/75 cursor-pointer focus:outline-none focus:border-white/30"
             aria-label="Display currency"
             title={ratesLoading ? 'Loading live currency rates' : 'Display currency'}
           >
@@ -250,7 +268,7 @@ export default function Navbar({
             ))}
           </select>
 
-          <div className={`relative flex items-center transition-all ${searchOpen ? 'w-[150px] sm:w-[240px]' : 'w-10 sm:w-12 lg:w-auto'}`}>
+          <div className={`relative flex items-center transition-all ${searchOpen ? 'w-[150px] sm:w-[240px]' : 'w-10 sm:w-12 xl:w-auto'}`}>
             {searchOpen ? (
               <div className="relative w-full">
                 <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-white/45">
@@ -292,7 +310,7 @@ export default function Navbar({
           {/* Wishlist button */}
           <button
             onClick={() => handleLinkClick('wishlist')}
-            className={`h-12 w-12 items-center justify-center border rounded-full transition cursor-pointer bg-transparent hidden lg:flex ${
+            className={`h-12 w-12 items-center justify-center border rounded-full transition cursor-pointer bg-transparent hidden xl:flex ${
               currentView === 'wishlist'
                 ? 'border-white bg-white/15 text-white'
                 : 'border-white/10 hover:border-white/30 hover:bg-white/5 text-white/45 hover:text-white'
@@ -306,7 +324,7 @@ export default function Navbar({
           {/* Account button */}
           <button
             onClick={() => handleLinkClick('account')}
-            className={`h-12 w-12 items-center justify-center border rounded-full transition cursor-pointer bg-transparent hidden lg:flex ${
+            className={`h-12 w-12 items-center justify-center border rounded-full transition cursor-pointer bg-transparent hidden xl:flex ${
               currentView === 'account'
                 ? 'border-white bg-white/15 text-white'
                 : 'border-white/10 hover:border-white/30 hover:bg-white/5 text-white/45 hover:text-white'
@@ -335,7 +353,7 @@ export default function Navbar({
           {/* Mobile Hamburguer Toggle */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="lg:hidden h-14 w-14 border border-white/20 rounded-full flex items-center justify-center cursor-pointer hover:bg-white/10 text-white"
+            className="xl:hidden h-14 w-14 border border-white/20 rounded-full flex items-center justify-center cursor-pointer hover:bg-white/10 text-white"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -359,14 +377,14 @@ export default function Navbar({
                 setMobileShopOpen(false);
                 setMobileDropsOpen(false);
               }}
-              className="fixed inset-0 z-40 cursor-default bg-black/70 backdrop-blur-sm border-0 lg:hidden"
+              className="fixed inset-0 z-40 cursor-default bg-black/70 backdrop-blur-sm border-0 xl:hidden"
             />
           <motion.div 
             initial={{ x: '100%' }}
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed inset-y-0 right-0 z-50 flex w-[min(88vw,390px)] max-w-full flex-col border-l border-white/10 bg-brand-black shadow-2xl lg:hidden"
+            className="fixed inset-y-0 right-0 z-50 flex w-[min(88vw,390px)] max-w-full flex-col border-l border-white/10 bg-brand-black shadow-2xl xl:hidden"
           >
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-5">
               <button

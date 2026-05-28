@@ -3948,7 +3948,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Inventory Stock</label>
                     <input
@@ -3959,18 +3959,6 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       defaultValue={editingProduct?.inventory ?? 20}
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Assigned Drop</label>
-                    <select
-                      id="p-form-dropId"
-                      name="dropId"
-                      defaultValue={editingProduct?.dropId || ''}
-                      className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none uppercase"
-                    >
-                      <option value="">No Drop (General Catalog)</option>
-                      {drops.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-                    </select>
                   </div>
                   <div>
                     <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Display Status</label>
@@ -3986,8 +3974,23 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   </div>
                 </div>
 
-                <div>
-                  <div>
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div className="rounded border border-white/10 bg-white/[0.025] p-4">
+                    <span className="block text-[10px] uppercase tracking-[0.22em] text-white/35 mb-3">Drop Assignment</span>
+                    <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Assigned Drop</label>
+                    <select
+                      id="p-form-dropId"
+                      name="dropId"
+                      defaultValue={editingProduct?.dropId || ''}
+                      className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none uppercase"
+                    >
+                      <option value="">No Drop (General Catalog)</option>
+                      {drops.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    </select>
+                  </div>
+
+                  <div className="rounded border border-white/10 bg-white/[0.025] p-4">
+                    <span className="block text-[10px] uppercase tracking-[0.22em] text-white/35 mb-3">Stock Badge</span>
                     <label className="block text-[10px] uppercase tracking-wider mb-1 text-white/40">Stock Label</label>
                     <select
                       id="p-form-stockLabel"
@@ -3996,7 +3999,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     >
                       <option value="permanent">Permanent</option>
-                      <option value="limited-drop">Limited Drop</option>
+                      <option value="limited-drop">Limited Stock Badge</option>
                       <option value="restock-coming">Restock Coming</option>
                       <option value="sold-out">Sold Out</option>
                     </select>
