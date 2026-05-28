@@ -3007,8 +3007,9 @@ export default function Storefront() {
               </h2>
             </div>
 
+            <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)] lg:gap-8 xl:gap-10 lg:items-start">
             {/* FILTERS PANEL */}
-            <section className="bg-[#080808] border border-white/5 rounded-lg p-4 sm:p-6 mb-12 text-left text-[11px] space-y-4">
+            <section className="bg-[#080808] border border-white/5 rounded-lg p-4 sm:p-6 mb-12 lg:mb-0 lg:sticky lg:top-28 text-left text-[11px] space-y-4">
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen((open) => !open)}
@@ -3018,7 +3019,7 @@ export default function Storefront() {
                 <ChevronRight className={`h-3.5 w-3.5 transition-transform ${mobileFiltersOpen ? 'rotate-90' : ''}`} />
               </button>
 
-              <div className={`${mobileFiltersOpen ? 'grid' : 'hidden'} md:grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6`}>
+              <div className={`${mobileFiltersOpen ? 'grid' : 'hidden'} md:grid lg:flex grid-cols-1 md:grid-cols-4 lg:flex-col gap-4 md:gap-6 lg:gap-5`}>
 
               {/* Category selector */}
               <div className="space-y-2">
@@ -3087,6 +3088,7 @@ export default function Storefront() {
 
             </section>
 
+            <div className="min-w-0">
             {/* Filter tags summary */}
             {(filterCategory !== 'all' || filterDrop !== 'all' || filterStatus !== 'all' || searchQuery.trim() !== '') && (
               <div className="flex flex-wrap items-center gap-2 mb-8">
@@ -3184,6 +3186,8 @@ export default function Storefront() {
               )}
               </>
             )}
+            </div>
+            </div>
 
           </div>
         )}
