@@ -2153,6 +2153,40 @@ app.post('/api/reviews', requireAppCheck, rateLimit('review-submit', 20, 15 * 60
   }
 });
 
+app.post('/api/reviews/delete', requireAppCheck, rateLimit('review-delete', 20, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+  try {
+    const decoded = (req as any).firebaseUser;
+    const reviewId = String(req.body?.reviewId || '').trim();
+    if (!reviewId) {
+      return res.status(400).json({ error: 'Review id is required.' });
+    }
+
+    const reviewRef = db.collection('reviews').doc(reviewId);
+    const reviewSnap = await reviewRef.get();
+    if (!reviewSnap.exists) {
+      return res.status(404).json({ error: 'Review not found.' });
+    }
+
+    const review = reviewSnap.data() || {};
+    const userEmail = String(decoded.email || '').toLowerCase().trim();
+    const reviewEmail = String(review.userEmail || review.customerEmail || '').toLowerCase().trim();
+    const ownsReview =
+      String(review.userId || '') === decoded.uid ||
+      String(review.customerId || '') === decoded.uid ||
+      Boolean(userEmail && reviewEmail && userEmail === reviewEmail);
+
+    if (!ownsReview) {
+      return res.status(403).json({ error: 'You can only delete your own reviews.' });
+    }
+
+    await reviewRef.delete();
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('Customer review deletion error:', err);
+    res.status(500).json({ error: err.message || 'Failed to delete review.' });
+  }
+});
+
 async function sendOrderStatusUpdateEmail(orderData: any, nextFulfillmentStatus: string) {
   const statusLabel = String(nextFulfillmentStatus || '').replace(/-/g, ' ');
   const subject = `Shipping update for order ${orderData.orderNumber} - NOX. Afterhours`;

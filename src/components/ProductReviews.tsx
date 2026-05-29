@@ -9,7 +9,6 @@ import {
   getDocs,
   doc,
   updateDoc,
-  deleteDoc,
   serverTimestamp,
 } from 'firebase/firestore';
 import { Star, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
@@ -199,7 +198,20 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
     setError(null);
     setSuccess(false);
     try {
-      await deleteDoc(doc(db, 'reviews', review.id));
+      const idToken = await user.getIdToken();
+      const response = await fetch(getApiUrl('/api/reviews/delete'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+          ...(await getAppCheckHeaders())
+        },
+        body: JSON.stringify({ reviewId: review.id })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to delete review.');
+      }
       if (editingReviewId === review.id) {
         setEditingReviewId(null);
         setComment('');

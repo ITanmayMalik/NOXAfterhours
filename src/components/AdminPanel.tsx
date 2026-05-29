@@ -1835,18 +1835,22 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
     const chartToRender = totalOrdersCount > 0 || revenueStartDate || revenueEndDate ? chartData : fallbackChartData;
 
     // Hot Selling products
-    const prodCounts: { [name: string]: { name: string; sold: number; revenue: number } } = {};
+    const prodCounts: { [key: string]: { id: string; name: string; image: string; sold: number; revenue: number } } = {};
     const categoryCounts: { [name: string]: { name: string; sold: number; revenue: number } } = {};
     const dropCounts: { [name: string]: { name: string; sold: number; revenue: number } } = {};
     salesCountOrders.forEach(o => {
-      o.items.forEach(it => {
-        if (!prodCounts[it.name]) {
-          prodCounts[it.name] = { name: it.name, sold: 0, revenue: 0 };
-        }
-        prodCounts[it.name].sold += it.quantity;
-        prodCounts[it.name].revenue += (it.price * it.quantity);
-
+      (o.items || []).forEach(it => {
         const productMeta = products.find(product => product.id === it.productId);
+        const productKey = String(it.productId || `${it.name}-${it.size || ''}-${it.color || ''}`).trim();
+        const productName = productMeta?.name || it.name || 'Unknown Product';
+        const productImage = productMeta?.images?.[0] || it.image || '';
+
+        if (!prodCounts[productKey]) {
+          prodCounts[productKey] = { id: productKey, name: productName, image: productImage, sold: 0, revenue: 0 };
+        }
+        prodCounts[productKey].sold += Number(it.quantity || 0);
+        prodCounts[productKey].revenue += (Number(it.price || 0) * Number(it.quantity || 0));
+
         const categoryName = productMeta?.categoryName || 'Uncategorized';
         const dropName = productMeta?.dropName || 'General Catalog';
         if (!categoryCounts[categoryName]) {
@@ -2182,13 +2186,28 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   {orders.length === 0 ? (
                     <p className="font-mono text-[11px] text-white/30 uppercase tracking-widest py-8 text-center">Simulation waiting for Checkout actions.</p>
                   ) : (
-                    <div className="space-y-3.5">
+                    <div className="max-h-[360px] space-y-3.5 overflow-y-auto pr-1 custom-scrollbar">
                       {analytics.topSelling.map((p, idx) => (
-                        <div key={idx} className="flex justify-between items-center p-3 rounded bg-black/40 border border-white/5 text-xs">
-                          <span className="font-display uppercase tracking-wider text-white/80 max-w-xs truncate">{p.name}</span>
-                          <span className="font-mono text-[12px] text-white/40 font-medium">{p.sold} x sold &bull; <span className="text-white font-semibold">${p.revenue}</span></span>
+                        <div key={p.id || idx} className="flex items-center justify-between gap-3 p-3 rounded bg-black/40 border border-white/5 text-xs">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div className="flex h-12 w-10 shrink-0 items-center justify-center overflow-hidden rounded border border-white/10 bg-black/50">
+                              {p.image ? (
+                                <img src={p.image} alt={p.name} className="h-full w-full object-contain p-1" loading="lazy" referrerPolicy="no-referrer" />
+                              ) : (
+                                <Shirt className="h-4 w-4 text-white/20" />
+                              )}
+                            </div>
+                            <div className="min-w-0">
+                              <span className="block font-display uppercase tracking-wider text-white/80 truncate">{p.name}</span>
+                              <span className="block font-mono text-[9px] uppercase tracking-widest text-white/25 truncate">#{idx + 1}</span>
+                            </div>
+                          </div>
+                          <span className="shrink-0 text-right font-mono text-[12px] text-white/40 font-medium">{p.sold} sold<br /><span className="text-white font-semibold">${p.revenue.toFixed(2)}</span></span>
                         </div>
                       ))}
+                      {analytics.topSelling.length === 0 && (
+                        <p className="font-mono text-[11px] text-white/30 uppercase tracking-widest py-8 text-center">No paid product sales yet.</p>
+                      )}
                     </div>
                   )}
                 </div>

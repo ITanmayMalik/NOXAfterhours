@@ -24,7 +24,6 @@ import {
   addDoc,
   setDoc,
   updateDoc,
-  deleteDoc,
   serverTimestamp
 } from 'firebase/firestore';
 import { Loader2, ShoppingBag, User as UserIcon, LogOut, Package, AlertCircle, Settings, ChevronDown, X } from 'lucide-react';
@@ -703,7 +702,20 @@ export default function CustomerAccount() {
     setAuthError(null);
     setAuthSuccess(null);
     try {
-      await deleteDoc(doc(db, 'reviews', review.id));
+      const idToken = await user.getIdToken();
+      const response = await fetch(getApiUrl('/api/reviews/delete'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+          ...(await getAppCheckHeaders())
+        },
+        body: JSON.stringify({ reviewId: review.id })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to delete review.');
+      }
       if (editingReviewId === review.id) {
         setEditingReviewId(null);
         setEditReviewComment('');
@@ -711,9 +723,9 @@ export default function CustomerAccount() {
       }
       await fetchReviews(user.uid, user.email || '');
       setAuthSuccess('Review deleted.');
-    } catch (err) {
+    } catch (err: any) {
       console.error('Failed to delete review:', err);
-      setAuthError('Failed to delete review. Please try again.');
+      setAuthError(err.message || 'Failed to delete review. Please try again.');
     } finally {
       setDeletingReviewId(null);
     }
