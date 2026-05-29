@@ -2125,8 +2125,7 @@ app.post('/api/reviews', requireAppCheck, rateLimit('review-submit', 20, 15 * 60
       return res.status(403).json({ error: 'Only customers who ordered this specific item can leave a review.' });
     }
 
-    const reviewRef = db.collection('reviews').doc(`${decoded.uid}_${productId}`);
-    const existing = await reviewRef.get();
+    const reviewRef = db.collection('reviews').doc();
     const email = String(decoded.email || '').toLowerCase().trim();
     const displayName = String(req.body?.userName || decoded.name || email.split('@')[0] || 'NOX Member').trim();
 
@@ -2142,12 +2141,12 @@ app.post('/api/reviews', requireAppCheck, rateLimit('review-submit', 20, 15 * 60
       rating,
       comment,
       verifiedBuyer: true,
-      edited: existing.exists,
-      ...(existing.exists ? { editedAt: admin.firestore.FieldValue.serverTimestamp() } : { createdAt: admin.firestore.FieldValue.serverTimestamp() }),
+      edited: false,
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
-    }, { merge: true });
+    });
 
-    res.json({ success: true, verifiedBuyer: true });
+    res.json({ success: true, verifiedBuyer: true, reviewId: reviewRef.id });
   } catch (err: any) {
     console.error('Review submit error:', err);
     res.status(500).json({ error: err.message || 'Failed to submit review.' });

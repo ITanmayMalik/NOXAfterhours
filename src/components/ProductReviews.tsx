@@ -7,6 +7,9 @@ import {
   query,
   where,
   getDocs,
+  doc,
+  updateDoc,
+  serverTimestamp,
 } from 'firebase/firestore';
 import { Star, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { navigateTo } from '../lib/navigation';
@@ -114,6 +117,22 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
     setSuccess(false);
 
     try {
+      if (editingReviewId) {
+        await updateDoc(doc(db, 'reviews', editingReviewId), {
+          rating,
+          comment: comment.trim(),
+          edited: true,
+          editedAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+        setComment('');
+        setRating(5);
+        setEditingReviewId(null);
+        setSuccess(true);
+        await fetchReviews();
+        return;
+      }
+
       const idToken = await user.getIdToken();
       const response = await fetch(getApiUrl('/api/reviews'), {
         method: 'POST',
