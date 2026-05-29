@@ -489,6 +489,7 @@ export default function Storefront() {
   // Product selection state
   const [chosenSize, setChosenSize] = useState('');
   const [chosenColor, setChosenColor] = useState('');
+  const [chosenQuantity, setChosenQuantity] = useState(1);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [quickViewMode, setQuickViewMode] = useState<'view' | 'add'>('view');
   const [quickViewSize, setQuickViewSize] = useState('');
@@ -867,6 +868,7 @@ export default function Storefront() {
 
   const openProduct = (_product: Product) => {
     setActiveImageIndex(0);
+    setChosenQuantity(1);
     if (!_product.id) return;
     const now = Date.now();
     const next = [
@@ -877,10 +879,11 @@ export default function Storefront() {
     localStorage.setItem('nox_recently_viewed_products', JSON.stringify(next));
   };
 
-  const addToCart = (product: Product, size: string, color: string) => {
+  const addToCart = (product: Product, size: string, color: string, quantity = 1) => {
     const stock = getVariantStock(product);
     const isPreorder = isPreorderProduct(product);
     if (!isPreorder && (product.isOutOfStock || stock <= 0)) return;
+    const requestedQty = Math.max(1, Math.floor(Number(quantity || 1)));
 
     const existingId = cart.findIndex(
       item => item.product.id === product.id && item.size === size && item.color === color
@@ -888,18 +891,22 @@ export default function Storefront() {
 
     let nextCart = [...cart];
     if (existingId >= 0) {
-      const nextQty = nextCart[existingId].quantity + 1;
+      const existingQty = Number(nextCart[existingId].quantity || 0);
       const productQtyWithoutLine = nextCart.reduce((total, item, index) => (
         index === existingId || item.product.id !== product.id ? total : total + Number(item.quantity || 0)
       ), 0);
       const maxInv = Math.min(isPreorder ? 10 : stock ?? 99, 10);
-      if (nextQty <= maxInv && productQtyWithoutLine + nextQty <= 10) {
+      const nextQty = Math.min(existingQty + requestedQty, maxInv, 10 - productQtyWithoutLine);
+      if (nextQty > existingQty) {
         nextCart[existingId].quantity = nextQty;
       }
     } else {
       const currentProductQty = nextCart.reduce((total, item) => item.product.id === product.id ? total + Number(item.quantity || 0) : total, 0);
       if (currentProductQty >= 10) return;
-      nextCart.push({ product, size, color, quantity: 1 });
+      const maxNewQty = Math.min(isPreorder ? 10 : stock ?? 99, 10 - currentProductQty);
+      const nextQty = Math.min(requestedQty, maxNewQty);
+      if (nextQty <= 0) return;
+      nextCart.push({ product, size, color, quantity: nextQty });
     }
 
     setCart(nextCart);
@@ -1735,10 +1742,25 @@ export default function Storefront() {
               const selectedStock = getVariantStock(productToRender);
               const totalStock = getTotalStock(productToRender);
               const isPreorder = isPreorderProduct(productToRender);
+              const selectedSizeForCart = chosenSize || 'OS';
+              const selectedColorForCart = chosenColor || 'Default';
+              const productQtyInCart = cart.reduce((total, item) => item.product.id === productToRender.id ? total + Number(item.quantity || 0) : total, 0);
+              const selectedLineQtyInCart = cart.reduce((total, item) => (
+                item.product.id === productToRender.id && item.size === selectedSizeForCart && item.color === selectedColorForCart
+                  ? total + Number(item.quantity || 0)
+                  : total
+              ), 0);
+              const maxAddQuantity = Math.max(0, Math.min(
+                isPreorder ? 10 : selectedStock,
+                10 - productQtyInCart,
+                (isPreorder ? 10 : selectedStock) - selectedLineQtyInCart
+              ));
+              const safeChosenQuantity = Math.min(chosenQuantity, Math.max(1, maxAddQuantity || 1));
               const canAddProductToCart =
                 (isPreorder || (!productToRender.isOutOfStock && selectedStock > 0)) &&
                 (!needsSize || Boolean(chosenSize)) &&
-                (!needsColor || Boolean(chosenColor));
+                (!needsColor || Boolean(chosenColor)) &&
+                maxAddQuantity > 0;
               const completeTheFitProducts = activeProducts
                 .filter(p => p.id !== productToRender.id && p.categoryId !== productToRender.categoryId)
                 .slice(0, 4);
@@ -1893,12 +1915,43 @@ export default function Storefront() {
                       )}
                     </div>
 
-                    <div className="grid grid-cols-[1fr_auto] gap-3 mt-4">
+                    <div className="space-y-3 mt-4">
+                      <div className="flex items-center justify-between gap-4 rounded border border-white/10 bg-black/35 px-4 py-3">
+                        <div>
+                          <span className="block text-[10px] uppercase tracking-widest text-[#d6cbbc] font-bold">Quantity</span>
+                          <span className="block text-[9px] uppercase tracking-wider text-white/35 mt-1">
+                            {maxAddQuantity > 0 ? `${maxAddQuantity} available to add` : 'Limit reached'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 rounded border border-white/10 bg-black px-2 py-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setChosenQuantity(current => Math.max(1, current - 1))}
+                            disabled={safeChosenQuantity <= 1}
+                            className="h-8 w-8 rounded text-white/50 hover:not-disabled:text-white disabled:opacity-25 flex items-center justify-center"
+                            aria-label="Decrease quantity"
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <span className="min-w-8 text-center text-sm font-semibold text-white">{safeChosenQuantity}</span>
+                          <button
+                            type="button"
+                            onClick={() => setChosenQuantity(current => Math.min(Math.max(1, maxAddQuantity || 1), current + 1))}
+                            disabled={safeChosenQuantity >= maxAddQuantity}
+                            className="h-8 w-8 rounded text-white/50 hover:not-disabled:text-white disabled:opacity-25 flex items-center justify-center"
+                            aria-label="Increase quantity"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-[1fr_auto] gap-3">
                       <button
                         disabled={!canAddProductToCart}
                         onClick={() => {
                           if (!canAddProductToCart) return;
-                          addToCart(productToRender, chosenSize || 'OS', chosenColor || 'Default');
+                          addToCart(productToRender, selectedSizeForCart, selectedColorForCart, safeChosenQuantity);
+                          setChosenQuantity(1);
                           setCartOpen(true);
                         }}
                         className="w-full bg-white hover:bg-neutral-200 text-black font-sans text-[10.5px] uppercase font-bold tracking-[0.2em] py-4 rounded duration-150 cursor-pointer disabled:bg-white/10 disabled:text-white/20 disabled:cursor-not-allowed flex items-center justify-center gap-2"
@@ -1918,6 +1971,7 @@ export default function Storefront() {
                       >
                         <Heart className={`h-4 w-4 ${productToRender.id && wishlistIds.includes(productToRender.id) ? 'fill-current' : ''}`} />
                       </button>
+                      </div>
                     </div>
                     {!canAddProductToCart && !isPreorder && !(productToRender.isOutOfStock || totalStock <= 0) && (
                       <p className="text-[11px] uppercase tracking-widest text-white/35">
