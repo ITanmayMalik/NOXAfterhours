@@ -1252,6 +1252,22 @@ export default function Storefront() {
     };
   };
 
+  const renderDisplayStars = (ratingValue: number, className = 'h-4 w-4') => (
+    <div className="flex items-center justify-center gap-1 text-[#d6cbbc]" aria-label={`${ratingValue.toFixed(1)} out of 5 rating`}>
+      {[1, 2, 3, 4, 5].map((star) => {
+        const fillPercent = Math.max(0, Math.min(1, ratingValue - star + 1)) * 100;
+        return (
+          <span key={star} className={`relative ${className}`} aria-hidden="true">
+            <Star className={`absolute inset-0 ${className} text-white/20`} />
+            <span className="absolute inset-0 overflow-hidden text-[#d6cbbc]" style={{ width: `${fillPercent}%` }}>
+              <Star className={`${className} min-w-4 fill-[#d6cbbc]`} />
+            </span>
+          </span>
+        );
+      })}
+    </div>
+  );
+
   const getPageBreadcrumbItems = () => {
     if (currentView === 'home') return [];
 
@@ -1722,14 +1738,7 @@ export default function Storefront() {
               <div className="max-w-[1500px] mx-auto px-6 sm:px-12 text-center space-y-4">
                 <span className="font-sans text-[10px] tracking-[0.3em] text-white/30 uppercase block">Customer Reviews</span>
                 <div className="flex flex-col items-center gap-2">
-                  <div className="flex items-center justify-center gap-1 text-[#d6cbbc]" aria-label={`${overallHomeRating} out of 5 overall rating`}>
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star
-                        key={star}
-                        className={`h-4 w-4 ${Number(overallHomeRating) >= star - 0.25 ? 'fill-[#d6cbbc]' : 'fill-transparent text-white/20'}`}
-                      />
-                    ))}
-                  </div>
+                  {renderDisplayStars(Number(overallHomeRating))}
                   <h2 className="font-display text-3xl sm:text-5xl uppercase tracking-wider text-white">
                     {homeReviews.length > 0 ? `${overallHomeRating} / 5` : 'No ratings yet'}
                   </h2>

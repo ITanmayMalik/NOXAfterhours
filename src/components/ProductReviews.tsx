@@ -28,6 +28,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
   const [loading, setLoading] = useState(true);
   const [eligibilityLoading, setEligibilityLoading] = useState(false);
   const [canReview, setCanReview] = useState(false);
+  const [reviewSort, setReviewSort] = useState<'newest' | 'oldest' | 'highest' | 'lowest'>('newest');
 
   // Review Form state
   const [rating, setRating] = useState(5);
@@ -207,22 +208,37 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
   const averageRating = reviews.length > 0 
     ? (reviews.reduce((acc, r) => acc + r.rating, 0) / reviews.length).toFixed(1)
     : '0.0';
+  const getReviewTime = (review: any) => review.createdAt?.seconds || 0;
+  const sortedReviews = [...reviews].sort((a, b) => {
+    if (reviewSort === 'highest') {
+      return Number(b.rating || 0) - Number(a.rating || 0) || getReviewTime(b) - getReviewTime(a);
+    }
+    if (reviewSort === 'lowest') {
+      return Number(a.rating || 0) - Number(b.rating || 0) || getReviewTime(b) - getReviewTime(a);
+    }
+    if (reviewSort === 'oldest') {
+      return getReviewTime(a) - getReviewTime(b);
+    }
+    return getReviewTime(b) - getReviewTime(a);
+  });
 
   const renderStars = (num: number, interactive = false, onSelect?: (n: number) => void) => {
     const stars = [];
     for (let i = 1; i <= 5; i++) {
-      const fill = i <= num;
+      const fillPercent = interactive ? (i <= num ? 100 : 0) : Math.max(0, Math.min(1, num - i + 1)) * 100;
       stars.push(
         <button
           key={i}
-          type={interactive ? 'button' : 'submit'}
+          type="button"
           disabled={!interactive}
           onClick={() => onSelect && onSelect(i)}
-          className={`p-0 bg-transparent border-0 cursor-default ${interactive ? 'cursor-pointer' : ''}`}
+          className={`relative h-4 w-4 p-0 bg-transparent border-0 cursor-default ${interactive ? 'cursor-pointer' : ''}`}
+          aria-label={`${i} star${i === 1 ? '' : 's'}`}
         >
-          <Star 
-            className={`h-4 w-4 ${fill ? 'text-[#d6cbbc] fill-[#d6cbbc]' : 'text-white/20'}`} 
-          />
+          <Star className="absolute inset-0 h-4 w-4 text-white/20" />
+          <span className="absolute inset-0 overflow-hidden text-[#d6cbbc]" style={{ width: `${fillPercent}%` }} aria-hidden="true">
+            <Star className="h-4 w-4 min-w-4 fill-[#d6cbbc]" />
+          </span>
         </button>
       );
     }
@@ -251,7 +267,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
             </div>
             
             <div className="flex items-center gap-3">
-              {renderStars(Math.round(parseFloat(averageRating)))}
+              {renderStars(parseFloat(averageRating))}
               <span className="text-[10px] text-[#d6cbbc] uppercase tracking-widest">{reviews.length} customer reviews</span>
             </div>
           </div>
@@ -346,7 +362,24 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
 
         {/* Right column: Reviews list - 7 Cols */}
         <div className="lg:col-span-7 space-y-6">
-          <span className="block text-[10.5px] uppercase tracking-widest text-[#d6cbbc] font-bold mb-2">Verified Reviews</span>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <span className="block text-[10.5px] uppercase tracking-widest text-[#d6cbbc] font-bold">Verified Reviews</span>
+            {reviews.length > 1 && (
+              <label className="flex items-center gap-2 text-[9px] uppercase tracking-widest text-white/35">
+                Sort
+                <select
+                  value={reviewSort}
+                  onChange={(e) => setReviewSort(e.target.value as typeof reviewSort)}
+                  className="bg-black/60 border border-white/10 rounded px-3 py-2 text-[10px] uppercase tracking-widest text-white focus:outline-none focus:border-white/30"
+                >
+                  <option value="newest">Newest</option>
+                  <option value="oldest">Oldest</option>
+                  <option value="highest">Highest</option>
+                  <option value="lowest">Lowest</option>
+                </select>
+              </label>
+            )}
+          </div>
 
           {loading ? (
             <div className="py-12 flex items-center justify-center gap-2 text-white/30 text-[10.5px] uppercase">
@@ -359,7 +392,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
             </div>
           ) : (
             <div className="space-y-4 max-h-[500px] overflow-y-auto pr-2">
-              {reviews.map((rev) => {
+              {sortedReviews.map((rev) => {
                 const dateStr = rev.createdAt?.seconds 
                   ? new Date(rev.createdAt.seconds * 1000).toLocaleDateString('en-US', {
                       year: 'numeric',

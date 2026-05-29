@@ -301,6 +301,13 @@ service cloud.firestore {
         incoming().updatedAt == request.time;
     }
 
+    function ownsReview() {
+      return isSignedIn() && (
+        existing().customerId == request.auth.uid ||
+        existing().userId == request.auth.uid
+      );
+    }
+
     function validReturnRequest() {
       let order = get(/databases/$(database)/documents/orders/$(incoming().orderId));
       return isSignedIn() &&
@@ -446,8 +453,8 @@ service cloud.firestore {
     match /reviews/{reviewId} {
       allow read, list: if true;
       allow create: if isAdmin();
-      allow update: if isAdmin() || (isSignedIn() && existing().customerId == request.auth.uid && validReviewEdit());
-      allow delete: if isAdmin() || (isSignedIn() && existing().customerId == request.auth.uid);
+      allow update: if isAdmin() || (ownsReview() && validReviewEdit());
+      allow delete: if isAdmin() || ownsReview();
     }
 
     // --- FAQs Collection ---
