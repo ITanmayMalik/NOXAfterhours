@@ -7,14 +7,10 @@ import {
   query,
   where,
   getDocs,
-  addDoc,
-  doc,
-  updateDoc,
-  setDoc,
-  serverTimestamp,
 } from 'firebase/firestore';
 import { Star, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { navigateTo } from '../lib/navigation';
+import { getApiUrl, getAppCheckHeaders } from '../lib/api';
 const auth = getFirebaseAuth();
 
 interface ProductReviewsProps {
@@ -26,6 +22,8 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
   const [user, setUser] = useState<User | null>(null);
   const [reviews, setReviews] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [eligibilityLoading, setEligibilityLoading] = useState(false);
+  const [canReview, setCanReview] = useState(false);
 
   // Review Form state
   const [rating, setRating] = useState(5);
@@ -38,6 +36,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
   useEffect(() => {
     const unsubAuth = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      checkReviewEligibility(currentUser);
     });
 
     fetchReviews();
@@ -46,6 +45,31 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
       unsubAuth();
     };
   }, [productId]);
+
+  const checkReviewEligibility = async (currentUser: User | null) => {
+    setCanReview(false);
+    setError(null);
+    if (!currentUser) return;
+
+    setEligibilityLoading(true);
+    try {
+      const idToken = await currentUser.getIdToken();
+      const response = await fetch(getApiUrl(`/api/reviews/eligibility?productId=${encodeURIComponent(productId)}`), {
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+          ...(await getAppCheckHeaders())
+        }
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Could not check review eligibility.');
+      setCanReview(data.eligible === true);
+    } catch (err) {
+      console.error('Review eligibility error:', err);
+      setCanReview(false);
+    } finally {
+      setEligibilityLoading(false);
+    }
+  };
 
   const fetchReviews = async () => {
     setLoading(true);
@@ -76,6 +100,10 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
   const handleSubmitReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) return;
+    if (!canReview) {
+      setError('Only customers who ordered this specific item can leave a review.');
+      return;
+    }
     if (!comment.trim()) {
       setError('Please provide review comments.');
       return;
@@ -86,30 +114,27 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
     setSuccess(false);
 
     try {
-      if (editingReviewId) {
-        await updateDoc(doc(db, 'reviews', editingReviewId), {
-          rating,
-          comment: comment.trim(),
-          edited: true,
-          editedAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
-        });
-      } else {
-        await setDoc(doc(db, 'reviews', `${user.uid}_${productId}`), {
+      const idToken = await user.getIdToken();
+      const response = await fetch(getApiUrl('/api/reviews'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+          ...(await getAppCheckHeaders())
+        },
+        body: JSON.stringify({
           productId,
           productName: productToRender.name,
-          userId: user.uid,
-          customerId: user.uid,
           userName: user.displayName || user.email?.split('@')[0] || 'Nox Member',
-          userEmail: user.email?.toLowerCase().trim() || '',
           rating,
           comment: comment.trim(),
           productImage: productToRender.images?.[0] || '',
-          productSlug: productToRender.slug || productToRender.id || productId,
-          verifiedBuyer: false,
-          edited: false,
-          createdAt: serverTimestamp()
-        });
+          productSlug: productToRender.slug || productToRender.id || productId
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to record review details.');
       }
 
       setComment('');
@@ -119,7 +144,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
       await fetchReviews();
     } catch (err: any) {
       console.error('Error writing review:', err);
-      setError('Failed to record review details.');
+      setError(err.message || 'Failed to record review details.');
     } finally {
       setSubmitting(false);
     }
@@ -188,7 +213,12 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
 
           {/* Form / Log in prompt */}
           <div className="border-t border-white/5 pt-6 space-y-4">
-            {user ? (
+            {user ? eligibilityLoading ? (
+              <div className="border border-white/5 bg-[#090909]/40 rounded p-6 text-center space-y-4">
+                <Loader2 className="h-4 w-4 animate-spin text-[#d6cbbc] mx-auto" />
+                <span className="block text-[10.5px] uppercase tracking-widest text-[#d6cbbc] font-bold">Checking order history</span>
+              </div>
+            ) : canReview ? (
               <form onSubmit={handleSubmitReview} className="space-y-4">
                 <span className="block text-[10.5px] uppercase tracking-widest text-[#d6cbbc] font-bold">{editingReviewId ? 'EDIT YOUR REVIEW' : 'WRITE A REVIEW'}</span>
                 
@@ -246,6 +276,13 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
               </form>
             ) : (
               <div className="border border-white/5 bg-[#090909]/40 rounded p-6 text-center space-y-4">
+                <span className="block text-[10.5px] uppercase tracking-widest text-[#d6cbbc] font-bold">Verified buyers only</span>
+                <p className="text-[11px] text-white/40 uppercase leading-relaxed max-w-xs mx-auto">
+                  Reviews are open only to customers who ordered this exact piece.
+                </p>
+              </div>
+            ) : (
+              <div className="border border-white/5 bg-[#090909]/40 rounded p-6 text-center space-y-4">
                 <span className="block text-[10.5px] uppercase tracking-widest text-[#d6cbbc] font-bold">WANT TO LEAVE FEEDBACK?</span>
                 <p className="text-[11px] text-white/40 uppercase leading-relaxed max-w-xs mx-auto">
                   Sign in to leave a verified review for this piece.
@@ -294,7 +331,11 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
                         <div className="flex items-center gap-2">
                           {renderStars(rev.rating)}
                           <span className="text-[9px] text-white/30 uppercase tracking-widest">{dateStr}{rev.edited ? ' / Edited' : ''}</span>
-                          {rev.verifiedBuyer && <span className="text-[9px] text-green-300 uppercase tracking-widest">Verified buyer</span>}
+                          {rev.verifiedBuyer && (
+                            <span className="rounded border border-green-300/25 bg-green-950/20 px-2 py-0.5 text-[8.5px] text-green-200 uppercase tracking-widest font-bold">
+                              Verified buyer
+                            </span>
+                          )}
                         </div>
                       </div>
                       {user?.uid === rev.userId && (

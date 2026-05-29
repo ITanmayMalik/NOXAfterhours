@@ -199,6 +199,13 @@ export interface ReturnRequest {
   customerEmail: string;
   requestType: 'return' | 'exchange';
   reason: string;
+  itemIndex?: number;
+  productId?: string;
+  productName?: string;
+  size?: string;
+  color?: string;
+  quantity?: number;
+  image?: string;
   status: 'requested' | 'approved' | 'denied' | 'received' | 'refunded' | 'closed';
   adminNote?: string;
   createdAt: any;

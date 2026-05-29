@@ -2066,6 +2066,202 @@ app.post('/api/account/email-preferences', requireAppCheck, rateLimit('account-e
   }
 });
 
+async function hasCustomerOrderedProduct(uid: string, email: string, productId: string) {
+  const cleanUid = String(uid || '').trim();
+  const cleanEmail = String(email || '').toLowerCase().trim();
+  const cleanProductId = String(productId || '').trim();
+  if (!cleanProductId || (!cleanUid && !cleanEmail)) return false;
+
+  const orderDocs = new Map<string, any>();
+  if (cleanUid) {
+    const snap = await db.collection('orders').where('customerId', '==', cleanUid).limit(100).get();
+    snap.docs.forEach(docSnap => orderDocs.set(docSnap.id, docSnap));
+  }
+  if (cleanEmail) {
+    const snap = await db.collection('orders').where('customerEmail', '==', cleanEmail).limit(100).get();
+    snap.docs.forEach(docSnap => orderDocs.set(docSnap.id, docSnap));
+  }
+
+  return Array.from(orderDocs.values()).some((docSnap) => {
+    const order = docSnap.data();
+    const paymentStatus = String(order.paymentStatus || '').toLowerCase();
+    if (!['paid', 'partially_refunded', 'refunded'].includes(paymentStatus)) return false;
+    const items = Array.isArray(order.items) ? order.items : [];
+    return items.some((item: any) => String(item.productId || item.product?.id || '').trim() === cleanProductId);
+  });
+}
+
+app.get('/api/reviews/eligibility', requireAppCheck, rateLimit('review-eligibility', 120, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+  try {
+    const decoded = (req as any).firebaseUser;
+    const productId = String(req.query?.productId || '').trim();
+    if (!productId) {
+      return res.status(400).json({ error: 'Product id is required.' });
+    }
+
+    const eligible = await hasCustomerOrderedProduct(decoded.uid, decoded.email || '', productId);
+    res.json({ eligible });
+  } catch (err: any) {
+    console.error('Review eligibility error:', err);
+    res.status(500).json({ error: err.message || 'Failed to check review eligibility.' });
+  }
+});
+
+app.post('/api/reviews', requireAppCheck, rateLimit('review-submit', 20, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+  try {
+    const decoded = (req as any).firebaseUser;
+    const productId = String(req.body?.productId || '').trim();
+    const rating = Math.max(1, Math.min(5, Math.round(Number(req.body?.rating || 5))));
+    const comment = String(req.body?.comment || '').trim();
+    if (!productId) {
+      return res.status(400).json({ error: 'Product id is required.' });
+    }
+    if (!comment) {
+      return res.status(400).json({ error: 'Review comment is required.' });
+    }
+
+    const eligible = await hasCustomerOrderedProduct(decoded.uid, decoded.email || '', productId);
+    if (!eligible) {
+      return res.status(403).json({ error: 'Only customers who ordered this specific item can leave a review.' });
+    }
+
+    const reviewRef = db.collection('reviews').doc(`${decoded.uid}_${productId}`);
+    const existing = await reviewRef.get();
+    const email = String(decoded.email || '').toLowerCase().trim();
+    const displayName = String(req.body?.userName || decoded.name || email.split('@')[0] || 'NOX Member').trim();
+
+    await reviewRef.set({
+      productId,
+      productName: String(req.body?.productName || 'NOX. Afterhours Piece').trim(),
+      productImage: String(req.body?.productImage || '').trim(),
+      productSlug: String(req.body?.productSlug || productId).trim(),
+      userId: decoded.uid,
+      customerId: decoded.uid,
+      userName: displayName,
+      userEmail: email,
+      rating,
+      comment,
+      verifiedBuyer: true,
+      edited: existing.exists,
+      ...(existing.exists ? { editedAt: admin.firestore.FieldValue.serverTimestamp() } : { createdAt: admin.firestore.FieldValue.serverTimestamp() }),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    }, { merge: true });
+
+    res.json({ success: true, verifiedBuyer: true });
+  } catch (err: any) {
+    console.error('Review submit error:', err);
+    res.status(500).json({ error: err.message || 'Failed to submit review.' });
+  }
+});
+
+async function sendOrderStatusUpdateEmail(orderData: any, nextFulfillmentStatus: string) {
+  const statusLabel = String(nextFulfillmentStatus || '').replace(/-/g, ' ');
+  const subject = `Shipping update for order ${orderData.orderNumber} - NOX. Afterhours`;
+  const shippingAddress = formatAddress(orderData.shippingAddress);
+  const text = [
+    `NOX. Afterhours by The NOX Projects`,
+    ``,
+    `Shipping update for ${orderData.orderNumber}`,
+    `Status: ${statusLabel.toUpperCase()}`,
+    ``,
+    `Hi ${orderData.customerName || 'NOX Customer'},`,
+    `Your order shipping status has been updated to ${statusLabel}.`,
+    ``,
+    orderData.trackingNumber ? `Tracking number: ${orderData.trackingNumber}` : '',
+    orderData.carrier ? `Carrier: ${orderData.carrier}` : '',
+    ``,
+    `Shipping to: ${shippingAddress}`,
+    ``,
+    `You've received this email because your NOX. Afterhours order shipping status changed.`,
+    `Terms & Conditions: ${getSitePageUrl('/terms-of-service')}`,
+    `Privacy Policy: ${getSitePageUrl('/privacy-policy')}`
+  ].filter(Boolean).join('\n');
+
+  const html = noxEmailShell('Shipping Status Updated', `
+    <p style="color:#444;font-size:14px;line-height:1.7;margin:0 0 18px;">Hi ${escapeHtml(orderData.customerName || 'NOX Customer')}, your order shipping status has changed.</p>
+    <div style="background:#ececea;border:2px solid #111;border-radius:12px;padding:18px;margin:20px 0;">
+      <div style="color:#444;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px;">Order</div>
+      <div style="color:#111;font-weight:700;">${escapeHtml(orderData.orderNumber)}</div>
+    </div>
+    <div style="background:#ececea;border:2px solid #111;border-radius:12px;padding:18px;margin:20px 0;">
+      <div style="color:#444;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px;">New shipping status</div>
+      <div style="color:#111;font-weight:700;text-transform:uppercase;">${escapeHtml(statusLabel)}</div>
+    </div>
+    ${orderData.trackingNumber ? `
+      <div style="background:#ececea;border:2px solid #111;border-radius:12px;padding:18px;margin:20px 0;">
+        <div style="color:#444;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px;">Tracking</div>
+        <div style="color:#111;font-weight:700;word-break:break-word;">${escapeHtml(orderData.carrier || 'Carrier')}: ${escapeHtml(orderData.trackingNumber)}</div>
+      </div>
+    ` : ''}
+    <div style="border-top:2px solid #111;padding-top:18px;margin-top:22px;">
+      <div style="font-size:11px;letter-spacing:.2em;color:#444;text-transform:uppercase;margin-bottom:8px;">Shipping Address</div>
+      <div style="color:#111;line-height:1.6;">${escapeHtml(shippingAddress)}</div>
+    </div>
+  `, 'your NOX. Afterhours order shipping status changed');
+
+  await sendNoxEmail(orderData.customerEmail, subject, text, html);
+}
+
+app.post('/api/admin/orders/:orderId/status', requireAdminUser, async (req, res) => {
+  try {
+    const orderId = String(req.params.orderId || '').trim();
+    const fulfillmentStatus = String(req.body?.fulfillmentStatus || '').trim();
+    const paymentStatus = String(req.body?.paymentStatus || '').trim();
+    const allowedFulfillment = new Set(['draft', 'unfulfilled', 'on_hold', 'processing', 'shipped', 'delivered', 'cancelled']);
+    const allowedPayment = new Set(['pending', 'paid', 'failed', 'partially_refunded', 'refunded']);
+
+    if (!orderId || !allowedFulfillment.has(fulfillmentStatus) || !allowedPayment.has(paymentStatus)) {
+      return res.status(400).json({ error: 'Valid order id, fulfillment status, and payment status are required.' });
+    }
+
+    const orderRef = db.collection('orders').doc(orderId);
+    const orderSnap = await orderRef.get();
+    if (!orderSnap.exists) {
+      return res.status(404).json({ error: 'Order not found.' });
+    }
+
+    const orderData = { id: orderSnap.id, ...orderSnap.data() };
+    const previousFulfillment = String((orderData as any).fulfillmentStatus || '');
+    const fulfillmentChanged = previousFulfillment !== fulfillmentStatus;
+
+    await orderRef.update({
+      fulfillmentStatus,
+      paymentStatus,
+      statusTimeline: admin.firestore.FieldValue.arrayUnion({
+        status: paymentStatus === 'refunded' ? 'refunded' : fulfillmentStatus,
+        label: paymentStatus === 'refunded' ? 'Refund marked' : `Order marked ${fulfillmentStatus.replace(/-/g, ' ')}`,
+        at: admin.firestore.Timestamp.now()
+      }),
+      shippingStatusEmailSent: false,
+      shippingStatusEmailError: admin.firestore.FieldValue.delete(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    if (!fulfillmentChanged || !String((orderData as any).customerEmail || '').trim()) {
+      return res.json({ success: true, emailSent: false, skipped: fulfillmentChanged ? 'missing-email' : 'unchanged' });
+    }
+
+    try {
+      await sendOrderStatusUpdateEmail({ ...orderData, fulfillmentStatus }, fulfillmentStatus);
+      await orderRef.update({
+        shippingStatusEmailSent: true,
+        shippingStatusEmailSentAt: admin.firestore.FieldValue.serverTimestamp(),
+        shippingStatusEmailError: admin.firestore.FieldValue.delete()
+      });
+      res.json({ success: true, emailSent: true });
+    } catch (emailErr: any) {
+      await orderRef.update({
+        shippingStatusEmailSent: false,
+        shippingStatusEmailError: emailErr.message || String(emailErr)
+      });
+      res.json({ success: true, emailSent: false, emailError: emailErr.message || String(emailErr) });
+    }
+  } catch (err: any) {
+    console.error('Order status update error:', err);
+    res.status(500).json({ error: err.message || 'Failed to update order status.' });
+  }
+});
+
 app.post('/api/admin/orders/:orderId/tracking', requireAdminUser, async (req, res) => {
   try {
     const orderId = String(req.params.orderId || '').trim();

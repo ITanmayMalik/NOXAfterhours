@@ -26,7 +26,7 @@ import {
   updateDoc,
   serverTimestamp
 } from 'firebase/firestore';
-import { Loader2, ShoppingBag, User as UserIcon, LogOut, Package, AlertCircle, Settings, ChevronDown } from 'lucide-react';
+import { Loader2, ShoppingBag, User as UserIcon, LogOut, Package, AlertCircle, Settings, ChevronDown, X } from 'lucide-react';
 import { navigateTo } from '../lib/navigation';
 import { getApiUrl, getAppCheckHeaders } from '../lib/api';
 const auth = getFirebaseAuth();
@@ -62,6 +62,35 @@ function getProductImage(product: any) {
   return '';
 }
 
+function formatOrderStatusLabel(value?: string) {
+  return String(value || 'pending').replace(/_/g, ' ');
+}
+
+function getOrderTrackingDetails(order: any) {
+  const orderTrackingNumber = String(order?.trackingNumber || '').trim();
+  const details = orderTrackingNumber
+    ? [{
+        key: 'order',
+        label: 'Order shipment',
+        carrier: String(order?.carrier || 'Carrier').trim(),
+        trackingNumber: orderTrackingNumber
+      }]
+    : [];
+
+  (order?.items || []).forEach((item: any, index: number) => {
+    const itemTrackingNumber = String(item?.trackingNumber || '').trim();
+    if (!itemTrackingNumber) return;
+    details.push({
+      key: `${index}-${itemTrackingNumber}`,
+      label: item?.name || `Item ${index + 1}`,
+      carrier: String(item?.carrier || order?.carrier || 'Carrier').trim(),
+      trackingNumber: itemTrackingNumber
+    });
+  });
+
+  return details;
+}
+
 export default function CustomerAccount() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -91,6 +120,8 @@ export default function CustomerAccount() {
   const [returnReasonByOrder, setReturnReasonByOrder] = useState<Record<string, string>>({});
   const [returnTypeByOrder, setReturnTypeByOrder] = useState<Record<string, 'return' | 'exchange'>>({});
   const [returnSubmittingOrder, setReturnSubmittingOrder] = useState<string | null>(null);
+  const [returnRequestOrder, setReturnRequestOrder] = useState<any | null>(null);
+  const [returnSelectedItemIndex, setReturnSelectedItemIndex] = useState('');
   const [expandedOrderIds, setExpandedOrderIds] = useState<string[]>([]);
 
   // Address Form State
@@ -642,11 +673,32 @@ export default function CustomerAccount() {
     }
   };
 
+  const openReturnRequestModal = (order: any) => {
+    const orderId = order?.id || order?.orderNumber;
+    setReturnRequestOrder(order);
+    setReturnSelectedItemIndex((order?.items || []).length === 1 ? '0' : '');
+    if (orderId && !returnTypeByOrder[orderId]) {
+      setReturnTypeByOrder((current) => ({ ...current, [orderId]: 'return' }));
+    }
+  };
+
+  const closeReturnRequestModal = () => {
+    if (returnSubmittingOrder) return;
+    setReturnRequestOrder(null);
+    setReturnSelectedItemIndex('');
+  };
+
   const handleReturnRequest = async (order: any) => {
     if (!user || !order?.id) return;
     const reason = (returnReasonByOrder[order.id] || '').trim();
     if (!reason) {
       setAuthError('Add a short reason before sending the return or exchange request.');
+      return;
+    }
+    const itemIndex = Number(returnSelectedItemIndex);
+    const selectedItem = Number.isInteger(itemIndex) ? order.items?.[itemIndex] : null;
+    if (!selectedItem) {
+      setAuthError('Select the item you want help with before sending the request.');
       return;
     }
 
@@ -661,11 +713,20 @@ export default function CustomerAccount() {
         customerEmail: (user.email || '').toLowerCase().trim(),
         requestType: returnTypeByOrder[order.id] || 'return',
         reason,
+        itemIndex,
+        productId: selectedItem.productId || '',
+        productName: selectedItem.name || 'NOX. Afterhours Piece',
+        size: selectedItem.size || 'OS',
+        color: selectedItem.color || 'Default',
+        quantity: Number(selectedItem.quantity || 1),
+        image: getOrderItemImage(selectedItem),
         status: 'requested',
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp()
       });
       setReturnReasonByOrder((current) => ({ ...current, [order.id]: '' }));
+      setReturnRequestOrder(null);
+      setReturnSelectedItemIndex('');
       setAuthSuccess('Request sent. NOX. Afterhours will review it and follow up by email.');
     } catch (err) {
       console.error('Return request failed:', err);
@@ -1300,6 +1361,8 @@ export default function CustomerAccount() {
                   : 'Processing';
                 const orderKey = order.id || order.orderNumber;
                 const orderExpanded = expandedOrderIds.includes(orderKey);
+                const trackingDetails = getOrderTrackingDetails(order);
+                const hasTracking = trackingDetails.length > 0;
 
                 return (
                   <div key={orderKey} className="border border-white/10 bg-[#090909]/60 rounded p-4 sm:p-5 space-y-4">
@@ -1309,22 +1372,38 @@ export default function CustomerAccount() {
                       type="button"
                       onClick={() => toggleOrderExpanded(orderKey)}
                       aria-expanded={orderExpanded}
-                      className="w-full grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto] gap-2 border-b border-white/5 pb-3 text-[12px] uppercase tracking-wider text-white/45 text-left cursor-pointer bg-transparent"
+                      className="w-full grid grid-cols-[1fr_auto] sm:grid-cols-[1fr_1fr_1fr_auto] gap-3 border-b border-white/5 pb-3 text-[12px] uppercase tracking-wider text-white/45 text-left cursor-pointer bg-transparent"
                     >
                       <div className="space-y-1 min-w-0">
                         <span className="block">ORDER NO</span>
                         <span className="text-white font-bold break-words">{order.orderNumber}</span>
                       </div>
-                      <div className="space-y-1 sm:text-right min-w-0">
+                      <div className="space-y-1 sm:text-right min-w-0 col-start-1 sm:col-start-auto">
                         <span className="block">DATE PLACED</span>
                         <span className="text-white font-bold break-words">{dateStr}</span>
                       </div>
-                      <div className="space-y-1 sm:text-right min-w-0">
-                        <span className="block">TOTAL AMOUNT</span>
-                        <span className="text-[#d6cbbc] font-bold break-words">${order.total?.toFixed(2)} CAD</span>
+                      <div className="space-y-2 sm:text-right min-w-0 col-start-1 sm:col-start-auto">
+                        <span className="block">ORDER UPDATE</span>
+                        <div className="flex flex-wrap gap-1.5 sm:justify-end">
+                          <span className="rounded border border-green-300/20 bg-green-950/20 px-2 py-1 text-[8.5px] uppercase tracking-widest text-green-200">
+                            Payment: {formatOrderStatusLabel(order.paymentStatus)}
+                          </span>
+                          <span className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 px-2 py-1 text-[8.5px] uppercase tracking-widest text-[#d6cbbc]">
+                            Shipping: {formatOrderStatusLabel(order.fulfillmentStatus)}
+                          </span>
+                          {hasTracking && (
+                            <span className="rounded border border-white/15 bg-white/5 px-2 py-1 text-[8.5px] uppercase tracking-widest text-white/65">
+                              Tracking: {trackingDetails[0].trackingNumber}
+                            </span>
+                          )}
+                        </div>
+                        <span className="block text-[#d6cbbc] font-bold break-words">${order.total?.toFixed(2)} CAD</span>
                       </div>
-                      <span className="flex items-center justify-start sm:justify-end gap-2 text-[10px] uppercase tracking-widest text-white/45">
-                        {orderExpanded ? 'Hide Details' : 'View Details'}
+                      <span
+                        className="row-start-1 col-start-2 sm:row-start-auto sm:col-start-auto flex items-start justify-end text-white/45"
+                        aria-label={orderExpanded ? 'Hide order details' : 'Show order details'}
+                        title={orderExpanded ? 'Hide order details' : 'Show order details'}
+                      >
                         <ChevronDown className={`h-4 w-4 transition-transform ${orderExpanded ? 'rotate-180 text-[#d6cbbc]' : ''}`} />
                       </span>
                     </button>
@@ -1395,12 +1474,28 @@ export default function CustomerAccount() {
                           {/* Order statuses */}
                           <div className="flex flex-col sm:flex-row sm:justify-between gap-2 pt-4 border-t border-white/5 text-xs uppercase tracking-widest text-white/35">
                             <div>
-                              STATUS: <span className="text-green-400 font-bold">{order.paymentStatus}</span>
+                              PAYMENT: <span className="text-green-400 font-bold">{formatOrderStatusLabel(order.paymentStatus)}</span>
                             </div>
                             <div>
-                              DELIVERY: <span className={`${order.fulfillmentStatus === 'shipped' || order.fulfillmentStatus === 'delivered' ? 'text-green-400' : 'text-[#d6cbbc]'} font-bold`}>{order.fulfillmentStatus}</span>
+                              SHIPPING: <span className={`${order.fulfillmentStatus === 'shipped' || order.fulfillmentStatus === 'delivered' ? 'text-green-400' : 'text-[#d6cbbc]'} font-bold`}>{formatOrderStatusLabel(order.fulfillmentStatus)}</span>
                             </div>
                           </div>
+
+                          {hasTracking && (
+                            <div className="border-t border-white/5 pt-4">
+                              <span className="block text-[11px] uppercase tracking-widest text-white font-bold mb-3">Tracking Details</span>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {trackingDetails.map((tracking: any) => (
+                                  <div key={tracking.key} className="rounded border border-green-300/15 bg-green-950/10 px-3 py-2.5">
+                                    <span className="block text-[9px] uppercase tracking-widest text-white/35 truncate">{tracking.label}</span>
+                                    <span className="mt-1 block text-[11px] uppercase tracking-widest text-green-200 break-words">
+                                      {tracking.carrier}: {tracking.trackingNumber}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
 
                           <div className="border-t border-white/5 pt-4">
                             <span className="block text-[11px] uppercase tracking-widest text-white font-bold mb-3">Order Timeline</span>
@@ -1434,30 +1529,15 @@ export default function CustomerAccount() {
                                 <span className="block text-[11px] uppercase tracking-widest text-white font-bold">Return / Exchange Request</span>
                                 <span className="block text-[10px] uppercase tracking-wider text-white/35 mt-1">Send a request for this order. Final sale items may be denied after review.</span>
                               </div>
-                              <select
-                                value={returnTypeByOrder[order.id] || 'return'}
-                                onChange={(e) => setReturnTypeByOrder((current) => ({ ...current, [order.id]: e.target.value as 'return' | 'exchange' }))}
-                                className="bg-black/60 border border-white/10 rounded px-3 py-2 text-[10px] uppercase tracking-widest text-white focus:outline-none focus:border-white/30"
+                              <button
+                                type="button"
+                                disabled={returnSubmittingOrder === order.id}
+                                onClick={() => openReturnRequestModal(order)}
+                                className="w-full sm:w-auto px-5 py-2.5 bg-white hover:bg-neutral-200 text-black rounded font-mono text-[10px] uppercase tracking-widest font-bold cursor-pointer transition border-0 disabled:opacity-50"
                               >
-                                <option value="return">Return</option>
-                                <option value="exchange">Exchange</option>
-                              </select>
+                                {returnSubmittingOrder === order.id ? 'Sending request...' : 'Start Request'}
+                              </button>
                             </div>
-                            <textarea
-                              value={returnReasonByOrder[order.id] || ''}
-                              onChange={(e) => setReturnReasonByOrder((current) => ({ ...current, [order.id]: e.target.value }))}
-                              rows={3}
-                              placeholder="Tell us what happened"
-                              className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white resize-y"
-                            />
-                            <button
-                              type="button"
-                              disabled={returnSubmittingOrder === order.id}
-                              onClick={() => handleReturnRequest(order)}
-                              className="w-full sm:w-auto px-5 py-2.5 bg-white hover:bg-neutral-200 text-black rounded font-mono text-[10px] uppercase tracking-widest font-bold cursor-pointer transition border-0 disabled:opacity-50"
-                            >
-                              {returnSubmittingOrder === order.id ? 'Sending request...' : 'Send Request'}
-                            </button>
                           </div>
                         </motion.div>
                       )}
@@ -1539,7 +1619,11 @@ export default function CustomerAccount() {
                               >
                                 {review.productName || 'NOX. Afterhours Piece'}
                               </button>
-                              <p className="text-[11px] uppercase tracking-widest text-white/40 mt-1">{Number(review.rating || 0)} / 5 stars {review.edited ? '/ Edited' : ''}</p>
+                              <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-widest text-white/40">
+                                <span>{Number(review.rating || 0)} / 5 stars</span>
+                                {review.verifiedBuyer && <span className="rounded border border-green-300/20 bg-green-950/20 px-2 py-0.5 text-[8.5px] text-green-200">Verified buyer</span>}
+                                {review.edited && <span>/ Edited</span>}
+                              </div>
                             </div>
                           </div>
                           <button onClick={() => handleEditReview(review)} className="text-[10px] uppercase tracking-widest text-[#d6cbbc] hover:text-white cursor-pointer">Edit</button>
@@ -1553,6 +1637,122 @@ export default function CustomerAccount() {
             )}
           </div>
         </div>
+
+        <AnimatePresence>
+          {returnRequestOrder && (
+            <motion.div
+              className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 px-3 py-4 sm:p-6"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+            >
+              <motion.div
+                role="dialog"
+                aria-modal="true"
+                aria-label="Return or exchange request"
+                className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded border border-white/10 bg-[#090909] p-4 sm:p-5 shadow-2xl"
+                initial={{ y: 18, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: 18, opacity: 0 }}
+                transition={{ duration: 0.18 }}
+              >
+                <div className="flex items-start justify-between gap-4 border-b border-white/5 pb-4">
+                  <div>
+                    <span className="block text-[11px] uppercase tracking-widest text-white font-bold">Return / Exchange Request</span>
+                    <span className="mt-1 block text-[10px] uppercase tracking-wider text-white/35">
+                      Select the item from {returnRequestOrder.orderNumber} that you would like reviewed.
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={closeReturnRequestModal}
+                    className="h-9 w-9 shrink-0 rounded border border-white/10 bg-white/5 text-white/60 hover:text-white hover:border-white/25 flex items-center justify-center cursor-pointer"
+                    aria-label="Close return request"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="space-y-4 pt-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-3">
+                    <label className="space-y-1">
+                      <span className="block text-[9px] uppercase tracking-widest text-white/35">Request Type</span>
+                      <select
+                        value={returnTypeByOrder[returnRequestOrder.id] || 'return'}
+                        onChange={(e) => setReturnTypeByOrder((current) => ({ ...current, [returnRequestOrder.id]: e.target.value as 'return' | 'exchange' }))}
+                        className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[10px] uppercase tracking-widest text-white focus:outline-none focus:border-white/30"
+                      >
+                        <option value="return">Return</option>
+                        <option value="exchange">Exchange</option>
+                      </select>
+                    </label>
+                    <label className="space-y-1">
+                      <span className="block text-[9px] uppercase tracking-widest text-white/35">Reason</span>
+                      <textarea
+                        value={returnReasonByOrder[returnRequestOrder.id] || ''}
+                        onChange={(e) => setReturnReasonByOrder((current) => ({ ...current, [returnRequestOrder.id]: e.target.value }))}
+                        rows={3}
+                        placeholder="Tell us what happened"
+                        className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white resize-y"
+                      />
+                    </label>
+                  </div>
+
+                  <div className="space-y-2">
+                    <span className="block text-[9px] uppercase tracking-widest text-white/35">Select Item</span>
+                    {(returnRequestOrder.items || []).map((item: any, itemIdx: number) => {
+                      const itemImage = getOrderItemImage(item);
+                      const selected = returnSelectedItemIndex === String(itemIdx);
+                      return (
+                        <button
+                          key={`${item.productId || item.name || 'item'}-${itemIdx}`}
+                          type="button"
+                          onClick={() => setReturnSelectedItemIndex(String(itemIdx))}
+                          className={`w-full rounded border p-3 text-left transition cursor-pointer ${selected ? 'border-[#d6cbbc]/50 bg-[#d6cbbc]/10' : 'border-white/10 bg-black/35 hover:border-white/25'}`}
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className="h-16 w-14 shrink-0 overflow-hidden rounded border border-white/10 bg-black/50 flex items-center justify-center">
+                              {itemImage ? (
+                                <img src={itemImage} alt={item.name || 'Ordered product'} className="h-full w-full object-contain p-1.5" loading="lazy" referrerPolicy="no-referrer" />
+                              ) : (
+                                <ShoppingBag className="h-5 w-5 text-white/20" />
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <span className="block text-[12px] uppercase tracking-wider text-white font-bold break-words">{item.name || 'NOX. Afterhours Piece'}</span>
+                              <span className="mt-1 block text-[10px] uppercase tracking-widest text-white/40 break-words">
+                                Size: {item.size || 'OS'} | Color: {item.color || 'Default'} | Qty: {item.quantity || 1}
+                              </span>
+                            </div>
+                            <span className={`h-4 w-4 rounded-full border ${selected ? 'border-[#d6cbbc] bg-[#d6cbbc]' : 'border-white/20'}`} />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-white/5 pt-4">
+                    <p className="text-[10px] uppercase tracking-wider text-white/35 leading-relaxed">
+                      Final sale items may be denied after review.
+                    </p>
+                    <button
+                      type="button"
+                      disabled={
+                        returnSubmittingOrder === returnRequestOrder.id ||
+                        !returnSelectedItemIndex ||
+                        !(returnReasonByOrder[returnRequestOrder.id] || '').trim()
+                      }
+                      onClick={() => handleReturnRequest(returnRequestOrder)}
+                      className="w-full sm:w-auto px-5 py-2.5 bg-white hover:bg-neutral-200 text-black rounded font-mono text-[10px] uppercase tracking-widest font-bold cursor-pointer transition border-0 disabled:opacity-50"
+                    >
+                      {returnSubmittingOrder === returnRequestOrder.id ? 'Sending request...' : 'Send Request'}
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Right Side: Account settings - 4 Cols */}
         <div className="lg:col-span-4 space-y-6">

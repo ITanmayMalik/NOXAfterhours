@@ -304,7 +304,7 @@ service cloud.firestore {
     function validReturnRequest() {
       let order = get(/databases/$(database)/documents/orders/$(incoming().orderId));
       return isSignedIn() &&
-        incoming().keys().hasOnly(['orderId', 'orderNumber', 'customerId', 'customerEmail', 'requestType', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['orderId', 'orderNumber', 'customerId', 'customerEmail', 'requestType', 'reason', 'itemIndex', 'productId', 'productName', 'size', 'color', 'quantity', 'image', 'status', 'createdAt', 'updatedAt']) &&
         incoming().orderId is string &&
         incoming().orderId.size() <= 128 &&
         incoming().orderNumber is string &&
@@ -317,6 +317,24 @@ service cloud.firestore {
         incoming().requestType in ['return', 'exchange'] &&
         incoming().reason is string &&
         incoming().reason.size() <= 2000 &&
+        incoming().itemIndex is int &&
+        incoming().itemIndex >= 0 &&
+        order.data.items is list &&
+        incoming().itemIndex < order.data.items.size() &&
+        incoming().productId is string &&
+        incoming().productId.size() <= 128 &&
+        order.data.items[incoming().itemIndex].productId == incoming().productId &&
+        incoming().productName is string &&
+        incoming().productName.size() <= 200 &&
+        incoming().size is string &&
+        incoming().size.size() <= 64 &&
+        incoming().color is string &&
+        incoming().color.size() <= 64 &&
+        incoming().quantity is number &&
+        incoming().quantity > 0 &&
+        incoming().quantity <= 999 &&
+        incoming().image is string &&
+        incoming().image.size() <= 2000 &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time;
     }
@@ -427,7 +445,7 @@ service cloud.firestore {
     // --- Reviews Collection ---
     match /reviews/{reviewId} {
       allow read, list: if true;
-      allow create: if reviewId == request.auth.uid + '_' + incoming().productId && validReviewCreate();
+      allow create: if isAdmin();
       allow update: if isAdmin() || (isSignedIn() && existing().customerId == request.auth.uid && validReviewEdit());
       allow delete: if isAdmin();
     }

@@ -14,7 +14,7 @@ import { signOut } from 'firebase/auth';
 import { 
   collection, doc, getDocs, setDoc, 
   addDoc, deleteDoc, updateDoc, serverTimestamp, 
-  onSnapshot, query, orderBy, arrayUnion
+  onSnapshot, query, orderBy
 } from 'firebase/firestore';
 import { 
   BarChart, Bar, XAxis, YAxis, Tooltip, 
@@ -1107,22 +1107,22 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
   // ORDERS MANAGEMENT
   const updateOrderStatus = async (orderId: string, fStatus: any, pStatus: any) => {
     try {
-      await updateDoc(doc(db, 'orders', orderId), {
+      const result = await postAdminJson(`/admin/orders/${orderId}/status`, {
         fulfillmentStatus: fStatus,
-        paymentStatus: pStatus,
-        statusTimeline: arrayUnion({
-          status: pStatus === 'refunded' ? 'refunded' : fStatus,
-          label: pStatus === 'refunded' ? 'Refund marked' : `Order marked ${String(fStatus).replace(/-/g, ' ')}`,
-          at: new Date().toISOString()
-        }),
-        updatedAt: serverTimestamp()
+        paymentStatus: pStatus
       });
-      triggerToast(pStatus === 'refunded' ? 'Order marked as refunded. No payment refund was issued.' : 'Fulfillment & payment status synchronized.');
+      triggerToast(
+        pStatus === 'refunded'
+          ? 'Order marked as refunded. No payment refund was issued.'
+          : result.emailSent
+            ? 'Fulfillment status synchronized and customer email sent.'
+            : 'Fulfillment status synchronized.'
+      );
       if (viewingOrder && viewingOrder.id === orderId) {
         setViewingOrder(prev => prev ? { ...prev, fulfillmentStatus: fStatus, paymentStatus: pStatus } : null);
       }
-    } catch (e) {
-      handleFirestoreError(e, OperationType.UPDATE, `orders/${orderId}`);
+    } catch (e: any) {
+      triggerToast(e.message || 'Failed to update order status.', 'error');
     }
   };
 
@@ -3122,6 +3122,11 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                           <div className="min-w-0">
                             <span className="block text-white text-[12px] uppercase tracking-widest font-bold truncate">{request.orderNumber}</span>
                             <span className="block text-white/35 text-[10px] uppercase tracking-widest mt-1 truncate">{request.customerEmail}</span>
+                            {request.productName && (
+                              <span className="block text-[#d6cbbc]/80 text-[10px] uppercase tracking-widest mt-1 truncate">
+                                {request.productName} {request.size ? `/ ${request.size}` : ''} {request.color ? `/ ${request.color}` : ''}
+                              </span>
+                            )}
                           </div>
                           <span className="shrink-0 text-[9px] uppercase tracking-widest px-2 py-1 rounded bg-white/10 text-white/70 h-fit">{request.status}</span>
                         </div>
@@ -3707,6 +3712,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                               <span className="text-[#d6cbbc]">{product?.name || review.productName || 'Unknown Product'}</span>
                               <span className="text-white/25">/</span>
                               <span className="text-white/45">{review.userName || review.customerName || review.customerEmail || 'Customer'}</span>
+                              {review.verifiedBuyer && <span className="rounded border border-green-300/20 bg-green-950/20 px-2 py-0.5 text-green-200">Verified buyer</span>}
                               {review.edited && <span className="rounded bg-white/10 px-2 py-0.5 text-white/60">Edited</span>}
                             </div>
                             <div className="text-white text-xs uppercase tracking-widest">{Number(review.rating || 0)} / 5 Stars</div>
@@ -4342,7 +4348,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       id="p-form-colors"
                       type="text"
                       name="colors"
-                      defaultValue={editingProduct?.colors?.join(', ') || ''}
+                      defaultValue={editingProduct?.colors?.join(', ') || 'Black, Bone'}
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
                   </div>

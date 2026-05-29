@@ -115,7 +115,7 @@
         "sizes": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "Available stock sizes (e.g., S, M, L, XL)."
+          "description": "Available stock sizes (e.g., S, M, L)."
         },
         "colors": {
           "type": "array",
