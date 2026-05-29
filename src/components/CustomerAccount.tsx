@@ -684,8 +684,18 @@ export default function CustomerAccount() {
     }
   };
 
+  const isOwnReview = (review: any) => {
+    if (!user) return false;
+    const userEmail = String(user.email || '').toLowerCase().trim();
+    return (
+      review.userId === user.uid ||
+      review.customerId === user.uid ||
+      (userEmail && String(review.userEmail || review.customerEmail || '').toLowerCase().trim() === userEmail)
+    );
+  };
+
   const handleDeleteReview = async (review: any) => {
-    if (!user || !review?.id || user.uid !== review.userId) return;
+    if (!user || !review?.id || !isOwnReview(review)) return;
     const confirmed = window.confirm('Delete this review? This cannot be undone.');
     if (!confirmed) return;
 

@@ -1605,6 +1605,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
   };
 
   const isRevenueOrder = (order: Order) => getOrderNetRevenue(order) > 0;
+  const isSalesCountOrder = (order: Order) => ['paid', 'partially_refunded'].includes(order.paymentStatus);
 
   const escapeCsvValue = (value: unknown) => {
     const normalized = value === null || value === undefined ? '' : String(value);
@@ -1734,6 +1735,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
   const getRevenueAnalytics = () => {
     const rangedOrders = orders.filter(order => isOrderInDateRange(order, revenueStartDate, revenueEndDate));
     const revenueOrders = rangedOrders.filter(isRevenueOrder);
+    const salesCountOrders = rangedOrders.filter(isSalesCountOrder);
     const totalRev = revenueOrders.reduce((sum, o) => sum + getOrderNetRevenue(o), 0);
     const totalOrdersCount = revenueOrders.length;
     const refundedOrdersCount = rangedOrders.filter(o => o.paymentStatus === 'refunded' || o.paymentStatus === 'partially_refunded').length;
@@ -1836,7 +1838,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
     const prodCounts: { [name: string]: { name: string; sold: number; revenue: number } } = {};
     const categoryCounts: { [name: string]: { name: string; sold: number; revenue: number } } = {};
     const dropCounts: { [name: string]: { name: string; sold: number; revenue: number } } = {};
-    revenueOrders.forEach(o => {
+    salesCountOrders.forEach(o => {
       o.items.forEach(it => {
         if (!prodCounts[it.name]) {
           prodCounts[it.name] = { name: it.name, sold: 0, revenue: 0 };

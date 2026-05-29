@@ -303,8 +303,10 @@ service cloud.firestore {
 
     function ownsReview() {
       return isSignedIn() && (
-        existing().customerId == request.auth.uid ||
-        existing().userId == request.auth.uid
+        (('customerId' in existing()) && existing().customerId == request.auth.uid) ||
+        (('userId' in existing()) && existing().userId == request.auth.uid) ||
+        (('userEmail' in existing()) && existing().userEmail == request.auth.token.email.lower()) ||
+        (('customerEmail' in existing()) && existing().customerEmail == request.auth.token.email.lower())
       );
     }
 
