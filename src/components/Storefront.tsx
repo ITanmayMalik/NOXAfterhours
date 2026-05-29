@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Mail, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon, Truck, Clock3, Instagram } from 'lucide-react';
+import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Mail, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon, Truck, Clock3, Instagram, Star } from 'lucide-react';
 import { db } from '../lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
 import { collection, onSnapshot, doc, setDoc, serverTimestamp, query, where, getDoc } from 'firebase/firestore';
@@ -21,6 +21,18 @@ const CheckoutPage = lazy(() => import('./CheckoutPage'));
 const CustomerAccount = lazy(() => import('./CustomerAccount'));
 const ProductReviews = lazy(() => import('./ProductReviews'));
 const GiftCardPurchasePage = lazy(() => import('./GiftCardPurchasePage'));
+
+interface HomeReview {
+  id: string;
+  productId?: string;
+  productName?: string;
+  productSlug?: string;
+  userName?: string;
+  rating: number;
+  comment?: string;
+  verifiedBuyer?: boolean;
+  createdAt?: any;
+}
 
 // Default dynamic categories when database is empty
 const BOOTSTRAP_CATEGORIES: Category[] = [
@@ -132,6 +144,7 @@ export default function Storefront() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
   const [faqs, setFaqs] = useState<any[]>([]);
+  const [homeReviews, setHomeReviews] = useState<HomeReview[]>([]);
   const [loading, setLoading] = useState(true);
   const [checkoutCustomer, setCheckoutCustomer] = useState<FirebaseUser | null>(null);
   const [checkoutAuthReady, setCheckoutAuthReady] = useState(false);
@@ -289,6 +302,36 @@ export default function Storefront() {
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [currentPath]);
+
+  useEffect(() => {
+    const reviewQuery = query(collection(db, 'reviews'));
+    const unsubscribe = onSnapshot(reviewQuery, (snapshot) => {
+      const items: HomeReview[] = [];
+      snapshot.forEach((reviewDoc) => {
+        const data = reviewDoc.data();
+        const rating = Number(data.rating || 0);
+        if (!Number.isFinite(rating) || rating <= 0) return;
+        items.push({
+          id: reviewDoc.id,
+          productId: String(data.productId || ''),
+          productName: String(data.productName || 'NOX. Afterhours Piece'),
+          productSlug: String(data.productSlug || data.productId || ''),
+          userName: String(data.userName || data.customerName || 'Verified buyer'),
+          rating,
+          comment: String(data.comment || ''),
+          verifiedBuyer: data.verifiedBuyer === true,
+          createdAt: data.createdAt
+        });
+      });
+      items.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+      setHomeReviews(items);
+    }, (error) => {
+      console.error('Home reviews subscription error:', error);
+      setHomeReviews([]);
+    });
+
+    return unsubscribe;
+  }, []);
 
   // Derive active view from URL path
   const getDerivedViewFromPath = (path: string): string => {
@@ -1067,6 +1110,13 @@ export default function Storefront() {
   const activeCategories = categories.filter(c => c.status === 'active');
   const activeCollections = collections.filter(c => c.status === 'active');
   const activeProducts = products.filter(p => p.status === 'active');
+  const fiveStarHomeReviews = homeReviews.filter(review => Number(review.rating) === 5 && review.comment?.trim());
+  const overallHomeRating = homeReviews.length > 0
+    ? (homeReviews.reduce((total, review) => total + Number(review.rating || 0), 0) / homeReviews.length).toFixed(1)
+    : '0.0';
+  const homeReviewMarqueeItems = fiveStarHomeReviews.length > 0
+    ? [...fiveStarHomeReviews, ...fiveStarHomeReviews]
+    : [];
   const pageUrl = (path: string) => `${siteBaseUrl}${path}`;
   const clampDescription = (value: string) => value.replace(/\s+/g, ' ').trim().slice(0, 158);
   const seoEntityKeywords = 'NOX Afterhours, NOX. Afterhours, The NOX Projects, NOX Studio, NOX. Studio, Canadian clothing brand, Alberta clothing brand, Edmonton clothing brand, Calgary clothing brand, local clothing brand, streetwear Canada';
@@ -1665,6 +1715,73 @@ export default function Storefront() {
               </p>
               <div className="h-px w-20 bg-white/20 mx-auto" />
               <span className="font-sans text-[9.5px] tracking-widest text-white/20 uppercase block">Designed in Alberta. Released in small runs.</span>
+            </section>
+
+            {/* LIVE CUSTOMER REVIEWS */}
+            <section className="w-full overflow-hidden border-y border-white/5 bg-[#080808] py-12 sm:py-14">
+              <div className="max-w-[1500px] mx-auto px-6 sm:px-12 text-center space-y-4">
+                <span className="font-sans text-[10px] tracking-[0.3em] text-white/30 uppercase block">Customer Reviews</span>
+                <div className="flex flex-col items-center gap-2">
+                  <div className="flex items-center justify-center gap-1 text-[#d6cbbc]" aria-label={`${overallHomeRating} out of 5 overall rating`}>
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        className={`h-4 w-4 ${Number(overallHomeRating) >= star - 0.25 ? 'fill-[#d6cbbc]' : 'fill-transparent text-white/20'}`}
+                      />
+                    ))}
+                  </div>
+                  <h2 className="font-display text-3xl sm:text-5xl uppercase tracking-wider text-white">
+                    {homeReviews.length > 0 ? `${overallHomeRating} / 5` : 'No ratings yet'}
+                  </h2>
+                  <p className="font-sans text-[10px] uppercase tracking-[0.24em] text-white/35">
+                    {homeReviews.length > 0 ? `Overall rating from ${homeReviews.length} verified product ${homeReviews.length === 1 ? 'review' : 'reviews'}` : 'Verified reviews will appear here after customers post them.'}
+                  </p>
+                </div>
+              </div>
+
+              {homeReviewMarqueeItems.length > 0 ? (
+                <div className="relative mt-10 overflow-hidden">
+                  <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-20 bg-gradient-to-r from-[#080808] to-transparent sm:w-36" />
+                  <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-20 bg-gradient-to-l from-[#080808] to-transparent sm:w-36" />
+                  <div className="nox-review-marquee flex w-max gap-4 sm:gap-5">
+                    {homeReviewMarqueeItems.map((review, index) => (
+                      <button
+                        key={`${review.id}-${index}`}
+                        type="button"
+                        onClick={() => review.productSlug && navigateTo(`/product/${encodeURIComponent(review.productSlug)}`)}
+                        className="w-[78vw] max-w-[360px] shrink-0 rounded border border-white/10 bg-black/40 p-5 text-left transition hover:border-white/25 hover:bg-black/55 sm:w-[360px]"
+                        aria-label={`Open ${review.productName || 'reviewed product'}`}
+                      >
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-1 text-[#d6cbbc]">
+                            {[1, 2, 3, 4, 5].map((star) => (
+                              <Star key={star} className="h-3.5 w-3.5 fill-[#d6cbbc]" />
+                            ))}
+                          </div>
+                          {review.verifiedBuyer && (
+                            <span className="rounded border border-green-300/20 bg-green-950/20 px-2 py-0.5 font-sans text-[8px] uppercase tracking-widest text-green-200">
+                              Verified
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-4 line-clamp-3 font-sans text-[12px] uppercase tracking-wider leading-relaxed text-white/70">
+                          "{review.comment}"
+                        </p>
+                        <div className="mt-5 space-y-1">
+                          <span className="block truncate font-sans text-[10px] uppercase tracking-widest text-[#d6cbbc]">{review.productName || 'NOX. Afterhours Piece'}</span>
+                          <span className="block truncate font-sans text-[9px] uppercase tracking-widest text-white/35">{review.userName || 'Verified buyer'}</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="mx-auto mt-10 max-w-xl px-6 text-center">
+                  <div className="rounded border border-dashed border-white/10 bg-black/25 p-6 font-sans text-[11px] uppercase tracking-widest text-white/35">
+                    5 star reviews will scroll here once customers add them.
+                  </div>
+                </div>
+              )}
             </section>
 
 

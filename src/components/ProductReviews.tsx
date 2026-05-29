@@ -9,6 +9,7 @@ import {
   getDocs,
   doc,
   updateDoc,
+  deleteDoc,
   serverTimestamp,
 } from 'firebase/firestore';
 import { Star, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
@@ -32,6 +33,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
   const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
+  const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -175,6 +177,30 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
     setComment(review.comment || '');
     setSuccess(false);
     setError(null);
+  };
+
+  const handleDeleteReview = async (review: any) => {
+    if (!user || !review?.id || user.uid !== review.userId) return;
+    const confirmed = window.confirm('Delete this review? This cannot be undone.');
+    if (!confirmed) return;
+
+    setDeletingReviewId(review.id);
+    setError(null);
+    setSuccess(false);
+    try {
+      await deleteDoc(doc(db, 'reviews', review.id));
+      if (editingReviewId === review.id) {
+        setEditingReviewId(null);
+        setComment('');
+        setRating(5);
+      }
+      await fetchReviews();
+    } catch (err: any) {
+      console.error('Error deleting review:', err);
+      setError(err.message || 'Failed to delete review.');
+    } finally {
+      setDeletingReviewId(null);
+    }
   };
 
   // Calculate stats
@@ -358,13 +384,23 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
                         </div>
                       </div>
                       {user?.uid === rev.userId && (
-                        <button
-                          type="button"
-                          onClick={() => startEditReview(rev)}
-                          className="text-[9px] uppercase tracking-widest text-[#d6cbbc] hover:text-white cursor-pointer"
-                        >
-                          Edit
-                        </button>
+                        <div className="flex items-center gap-3">
+                          <button
+                            type="button"
+                            onClick={() => startEditReview(rev)}
+                            className="text-[9px] uppercase tracking-widest text-[#d6cbbc] hover:text-white cursor-pointer"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingReviewId === rev.id}
+                            onClick={() => handleDeleteReview(rev)}
+                            className="text-[9px] uppercase tracking-widest text-red-300 hover:text-red-200 cursor-pointer disabled:opacity-50"
+                          >
+                            {deletingReviewId === rev.id ? 'Deleting...' : 'Delete'}
+                          </button>
+                        </div>
                       )}
                     </div>
                     <p className="text-[11px] text-white/60 leading-relaxed uppercase tracking-wider whitespace-pre-wrap">

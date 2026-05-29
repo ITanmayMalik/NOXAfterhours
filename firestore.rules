@@ -447,7 +447,7 @@ service cloud.firestore {
       allow read, list: if true;
       allow create: if isAdmin();
       allow update: if isAdmin() || (isSignedIn() && existing().customerId == request.auth.uid && validReviewEdit());
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() || (isSignedIn() && existing().customerId == request.auth.uid);
     }
 
     // --- FAQs Collection ---

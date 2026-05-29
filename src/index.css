@@ -189,3 +189,27 @@
   100% { background-position: 0 0 }
 }
 
+.nox-review-marquee {
+  animation: nox-review-marquee 38s linear infinite;
+  will-change: transform;
+}
+
+.nox-review-marquee:hover {
+  animation-play-state: paused;
+}
+
+@keyframes nox-review-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nox-review-marquee {
+    animation-duration: 90s;
+  }
+}
+

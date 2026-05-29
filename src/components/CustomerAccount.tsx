@@ -24,6 +24,7 @@ import {
   addDoc,
   setDoc,
   updateDoc,
+  deleteDoc,
   serverTimestamp
 } from 'firebase/firestore';
 import { Loader2, ShoppingBag, User as UserIcon, LogOut, Package, AlertCircle, Settings, ChevronDown, X } from 'lucide-react';
@@ -135,6 +136,7 @@ export default function CustomerAccount() {
   const [addressAutocompleteStatus, setAddressAutocompleteStatus] = useState('');
   const accountStreetInputRef = useRef<HTMLInputElement | null>(null);
   const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
+  const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null);
   const [editReviewRating, setEditReviewRating] = useState(5);
   const [editReviewComment, setEditReviewComment] = useState('');
   const [deleteAccountStep, setDeleteAccountStep] = useState<'idle' | 'code-sent'>('idle');
@@ -679,6 +681,31 @@ export default function CustomerAccount() {
     setReturnSelectedItemIndex((order?.items || []).length === 1 ? '0' : '');
     if (orderId && !returnTypeByOrder[orderId]) {
       setReturnTypeByOrder((current) => ({ ...current, [orderId]: 'return' }));
+    }
+  };
+
+  const handleDeleteReview = async (review: any) => {
+    if (!user || !review?.id || user.uid !== review.userId) return;
+    const confirmed = window.confirm('Delete this review? This cannot be undone.');
+    if (!confirmed) return;
+
+    setDeletingReviewId(review.id);
+    setAuthError(null);
+    setAuthSuccess(null);
+    try {
+      await deleteDoc(doc(db, 'reviews', review.id));
+      if (editingReviewId === review.id) {
+        setEditingReviewId(null);
+        setEditReviewComment('');
+        setEditReviewRating(5);
+      }
+      await fetchReviews(user.uid, user.email || '');
+      setAuthSuccess('Review deleted.');
+    } catch (err) {
+      console.error('Failed to delete review:', err);
+      setAuthError('Failed to delete review. Please try again.');
+    } finally {
+      setDeletingReviewId(null);
     }
   };
 
@@ -1626,7 +1653,17 @@ export default function CustomerAccount() {
                               </div>
                             </div>
                           </div>
-                          <button onClick={() => handleEditReview(review)} className="text-[10px] uppercase tracking-widest text-[#d6cbbc] hover:text-white cursor-pointer">Edit</button>
+                          <div className="flex items-center gap-3">
+                            <button onClick={() => handleEditReview(review)} className="text-[10px] uppercase tracking-widest text-[#d6cbbc] hover:text-white cursor-pointer">Edit</button>
+                            <button
+                              type="button"
+                              disabled={deletingReviewId === review.id}
+                              onClick={() => handleDeleteReview(review)}
+                              className="text-[10px] uppercase tracking-widest text-red-300 hover:text-red-200 cursor-pointer disabled:opacity-50"
+                            >
+                              {deletingReviewId === review.id ? 'Deleting...' : 'Delete'}
+                            </button>
+                          </div>
                         </div>
                         <p className="text-white/65 text-xs leading-relaxed uppercase tracking-wider whitespace-pre-wrap">{review.comment}</p>
                       </>
