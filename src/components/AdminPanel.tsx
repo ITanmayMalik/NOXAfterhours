@@ -5,7 +5,7 @@ import {
   ShoppingBag, BarChart3, Users, Settings2, LogOut, 
   Plus, Search, Edit2, Trash2, CheckCircle, AlertCircle, 
   User, Mail, Calendar, ArrowUpRight, DollarSign,
-  Star, X,
+  Star, X, Copy,
   Layers, HelpCircle, Menu, PanelLeftClose, PanelLeftOpen, Download
 } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
@@ -796,6 +796,36 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       },
       'Delete'
     );
+  };
+
+  const duplicateProductDoc = async (product: Product) => {
+    const { id, ...productData } = product;
+
+    try {
+      const docRef = await addDoc(collection(db, 'products'), {
+        ...productData,
+        images: [...(productData.images || [])],
+        sizes: [...(productData.sizes || [])],
+        colors: [...(productData.colors || [])],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp()
+      });
+
+      if (productData.dropId) {
+        const dropDoc = drops.find(d => d.id === productData.dropId);
+        if (dropDoc) {
+          const currentIds = dropDoc.productIds || [];
+          await updateDoc(doc(db, 'collections', productData.dropId), {
+            productIds: currentIds.includes(docRef.id) ? currentIds : [...currentIds, docRef.id],
+            updatedAt: serverTimestamp()
+          });
+        }
+      }
+
+      triggerToast('Product duplicated with the same details.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `products/${id || 'duplicate'}`);
+    }
   };
 
   // IMAGE STORAGE UPLOAD HANDLER
@@ -1888,7 +1918,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
             initial={{ opacity: 0, y: -40, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -20, scale: 0.95 }}
-            className={`fixed top-6 right-6 z-50 flex items-center gap-3 px-5 py-4 border rounded-md shadow-2xl backdrop-blur-md max-w-sm ${toast.type === 'success' ? 'bg-zinc-950/90 border-zinc-500/20 text-white' : 'bg-red-950/95 border-red-500/30 text-red-200'}`}
+            className={`fixed top-4 left-3 right-3 sm:left-auto sm:top-6 sm:right-6 z-50 flex items-center gap-3 px-4 sm:px-5 py-3 sm:py-4 border rounded-md shadow-2xl backdrop-blur-md sm:max-w-sm ${toast.type === 'success' ? 'bg-zinc-950/90 border-zinc-500/20 text-white' : 'bg-red-950/95 border-red-500/30 text-red-200'}`}
           >
             {toast.type === 'success' ? (
               <CheckCircle className="h-5 w-5 text-white animate-pulse" />
@@ -1917,11 +1947,11 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
       <aside className={`fixed inset-y-0 left-0 z-40 bg-brand-gray border-r border-white/5 flex flex-col justify-between shrink-0 transition-all duration-300 md:relative md:inset-auto md:h-screen ${
         mobileSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
-      } ${sidebarCollapsed ? 'w-20' : 'w-72'}`}>
+      } w-[min(88vw,20rem)] ${sidebarCollapsed ? 'md:w-20' : 'md:w-72'}`}>
         <div className="min-h-0 flex-1 overflow-y-auto">
           {/* Logo Identity */}
           <div className={`px-4 py-5 border-b border-white/5 flex items-center gap-3 ${sidebarCollapsed ? 'justify-center' : 'justify-between'}`}>
-            <div className={`min-w-0 ${sidebarCollapsed ? 'hidden' : 'block'}`}>
+            <div className={`min-w-0 ${sidebarCollapsed ? 'block md:hidden' : 'block'}`}>
               <img src="/nox-logo-small.png" alt="NOX." className="h-6 w-auto nox-logo-on-dark object-contain" width="420" height="175" decoding="async" />
               <span className="font-mono text-[9px] uppercase tracking-[0.3em] text-white/30 block mt-2">ADMIN PANEL v1.2</span>
             </div>
@@ -1929,7 +1959,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               type="button"
               onClick={() => setSidebarCollapsed(prev => !prev)}
               aria-label={sidebarCollapsed ? 'Expand admin sidebar' : 'Collapse admin sidebar'}
-              className="h-10 w-10 rounded border border-white/10 bg-black/30 text-white/50 hover:text-white hover:border-white/30 flex items-center justify-center transition"
+              className="hidden h-10 w-10 rounded border border-white/10 bg-black/30 text-white/50 hover:text-white hover:border-white/30 md:flex items-center justify-center transition"
             >
               {sidebarCollapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
             </button>
@@ -1954,11 +1984,11 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   onClick={() => handleAdminNav(nav.id)}
                   title={nav.label}
                   className={`w-full flex items-center rounded text-xs font-mono uppercase tracking-widest transition cursor-pointer ${
-                    sidebarCollapsed ? 'justify-center px-0 py-3.5' : 'gap-3.5 px-4 py-3'
+                    sidebarCollapsed ? 'gap-3.5 px-4 py-3 md:justify-center md:gap-0 md:px-0 md:py-3.5' : 'gap-3.5 px-4 py-3'
                   } ${activeTab === nav.id ? 'bg-white text-black font-semibold' : 'text-white/40 hover:text-white/80 hover:bg-white/5'}`}
                 >
                   <ActiveIcon className="h-4 w-4 shrink-0" />
-                  <span className={sidebarCollapsed ? 'sr-only' : 'truncate'}>{nav.label}</span>
+                  <span className={sidebarCollapsed ? 'truncate md:sr-only' : 'truncate'}>{nav.label}</span>
                 </button>
               );
             })}
@@ -1971,7 +2001,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
             <div className="h-8 w-8 rounded-full bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
               <User className="h-4 w-4 text-white/60" />
             </div>
-            <div className={`overflow-hidden ${sidebarCollapsed ? 'hidden' : 'block'}`}>
+            <div className={`overflow-hidden ${sidebarCollapsed ? 'block md:hidden' : 'block'}`}>
               <span className="font-mono text-[10px] uppercase tracking-wider text-white/40 block">Authenticated</span>
               <span className="font-mono text-[11px] text-white/80 truncate block">{adminEmail}</span>
             </div>
@@ -1984,17 +2014,17 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
             className="w-full bg-brand-black hover:bg-neutral-900 border border-white/10 hover:border-white/30 text-white/50 hover:text-white py-2.5 rounded text-[11px] font-mono uppercase tracking-[0.15em] flex items-center justify-center gap-2 transition cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
-            <span className={sidebarCollapsed ? 'sr-only' : ''}>SIGN OUT</span>
+            <span className={sidebarCollapsed ? 'md:sr-only' : ''}>SIGN OUT</span>
           </button>
         </div>
       </aside>
 
       {/* PRIMARY VIEWS CONTAINER */}
-      <main className="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-10 xl:p-12 overflow-y-auto md:h-screen">
-        <div className="w-full max-w-none space-y-10">
+      <main className="flex-1 min-w-0 w-full p-3 sm:p-6 lg:p-10 xl:p-12 overflow-y-auto md:h-screen">
+        <div className="w-full max-w-none space-y-6 sm:space-y-10">
           
           {/* HEADER BAR */}
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b border-white/5 pb-6">
+          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 border-b border-white/5 pb-5 sm:pb-6">
             <div className="flex items-start gap-3 min-w-0">
               <button
                 type="button"
@@ -2005,17 +2035,17 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 <Menu className="h-5 w-5" />
               </button>
               <div className="min-w-0">
-                <h1 className="font-display font-light text-2xl sm:text-4xl uppercase tracking-[0.12em] sm:tracking-[0.15em] text-white break-words">
+                <h1 className="font-display font-light text-xl sm:text-4xl uppercase tracking-[0.08em] sm:tracking-[0.15em] text-white break-words">
                   {activeTab.toUpperCase()}
                 </h1>
-                <p className="font-mono text-[10.5px] uppercase tracking-widest text-white/30 mt-1">
+                <p className="font-mono text-[10px] sm:text-[10.5px] uppercase tracking-[0.14em] sm:tracking-widest text-white/30 mt-1 leading-relaxed">
                   Manage products, orders, customers, and live site mode / {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                 </p>
               </div>
             </div>
 
             {/* QUICK INDICATOR OF ACTIVE MODE */}
-            <div className="bg-brand-gray border border-white/5 py-2.5 px-4 rounded flex items-center gap-3 font-mono text-[11px] tracking-widest uppercase shrink-0">
+            <div className="w-full lg:w-auto bg-brand-gray border border-white/5 py-2.5 px-3 sm:px-4 rounded flex flex-wrap items-center gap-2 sm:gap-3 font-mono text-[10px] sm:text-[11px] tracking-widest uppercase shrink-0">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
@@ -2177,43 +2207,43 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
 
                 <div className="space-y-4 pt-4 border-t border-white/5">
-                  <div className="flex items-center justify-between p-4 bg-brand-black border border-white/10 rounded">
-                    <div>
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-brand-black border border-white/10 rounded">
+                    <div className="min-w-0">
                       <span className="block font-display text-sm tracking-wider uppercase font-semibold">1. WAITLIST COMING SOON</span>
                       <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">Displays original count timer to September 30, 2026.</span>
                     </div>
                     <button
                       id="mode-set-waitlist-btn"
                       onClick={() => updateSiteMode('waitlist')}
-                      className={`px-4 py-2 font-mono text-[10px] uppercase tracking-widest rounded transition ${siteSettings.waitlistMode ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
+                      className={`w-full sm:w-auto px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest rounded transition ${siteSettings.waitlistMode ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
                     >
                       {siteSettings.waitlistMode ? 'ACTIVE' : 'ACTIVATE'}
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between p-4 bg-brand-black border border-white/10 rounded">
-                    <div>
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-brand-black border border-white/10 rounded">
+                    <div className="min-w-0">
                       <span className="block font-display text-sm tracking-wider uppercase font-semibold">2. ARCHIVE RESTOCKING</span>
                       <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">Displays locked stockpile message + priority sign-up form.</span>
                     </div>
                     <button
                       id="mode-set-restock-btn"
                       onClick={() => updateSiteMode('restocking')}
-                      className={`px-4 py-2 font-mono text-[10px] uppercase tracking-widest rounded transition ${siteSettings.restockingMode ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
+                      className={`w-full sm:w-auto px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest rounded transition ${siteSettings.restockingMode ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
                     >
                       {siteSettings.restockingMode ? 'ACTIVE' : 'ACTIVATE'}
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between p-4 bg-brand-black border border-white/10 rounded">
-                    <div>
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-brand-black border border-white/10 rounded">
+                    <div className="min-w-0">
                       <span className="block font-display text-sm tracking-wider uppercase font-semibold">3. CAMPAIGN E-COMMERCE</span>
                       <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">Activates the full clothing catalog and checkout pipeline.</span>
                     </div>
                     <button
                       id="mode-set-ecommerce-btn"
                       onClick={() => updateSiteMode('ecommerce')}
-                      className={`px-4 py-2 font-mono text-[10px] uppercase tracking-widest rounded transition ${siteSettings.ecommerceMode ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
+                      className={`w-full sm:w-auto px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest rounded transition ${siteSettings.ecommerceMode ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
                     >
                       {siteSettings.ecommerceMode ? 'ACTIVE' : 'ACTIVATE'}
                     </button>
@@ -2323,8 +2353,86 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
               )}
 
+              <div className="space-y-3 md:hidden">
+                {sortProducts(
+                  products
+                    .filter(p => !prodSearch || p.name.toLowerCase().includes(prodSearch.toLowerCase()) || p.sku.toLowerCase().includes(prodSearch.toLowerCase()))
+                    .filter(p => !prodCatFilter || p.categoryId === prodCatFilter),
+                  prodSort
+                ).map(p => (
+                  <article key={p.id} className="rounded border border-white/5 bg-brand-gray p-4 font-mono text-xs text-white/50">
+                    <div className="flex gap-3">
+                      <img src={p.images[0]} alt="" className="h-20 w-16 shrink-0 rounded bg-black/30 object-contain p-1" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <h3 className="truncate text-[13px] font-semibold uppercase tracking-widest text-white">{p.name}</h3>
+                            <span className="mt-1 block truncate text-[10px] uppercase tracking-widest text-white/30">SKU: {p.sku || 'N/A'}</span>
+                          </div>
+                          <span className={`shrink-0 rounded-full px-2 py-1 text-[9px] font-semibold uppercase tracking-wider ${p.status === 'active' ? 'bg-white/10 text-white' : 'bg-zinc-800 text-zinc-500'}`}>
+                            {p.status}
+                          </span>
+                        </div>
+                        <div className="mt-3 grid grid-cols-2 gap-2 text-[10px] uppercase tracking-widest">
+                          <div className="rounded bg-black/25 p-2">
+                            <span className="block text-white/30">Price</span>
+                            <span className="mt-1 block text-white">{p.salePrice > 0 ? `$${p.salePrice}` : `$${p.price}`}</span>
+                          </div>
+                          <div className="rounded bg-black/25 p-2">
+                            <span className="block text-white/30">Stock</span>
+                            <span className="mt-1 block text-white">{getTotalStock(p)} units</span>
+                          </div>
+                          <div className="rounded bg-black/25 p-2">
+                            <span className="block text-white/30">Collection</span>
+                            <span className="mt-1 block truncate text-white">{p.categoryName}</span>
+                          </div>
+                          <div className="rounded bg-black/25 p-2">
+                            <span className="block text-white/30">Drop</span>
+                            <span className="mt-1 block truncate text-white">{p.dropName || 'General'}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-4 grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingProduct(p);
+                          setProductFormOpen(true);
+                        }}
+                        className="flex items-center justify-center gap-2 rounded border border-white/10 bg-white/5 px-3 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-white/80"
+                      >
+                        <Edit2 className="h-3.5 w-3.5" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => duplicateProductDoc(p)}
+                        className="flex items-center justify-center gap-2 rounded border border-white/10 bg-white/5 px-3 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-white/80"
+                      >
+                        <Copy className="h-3.5 w-3.5" />
+                        Copy
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteProductDoc(p.id!)}
+                        className="flex items-center justify-center gap-2 rounded border border-red-500/20 bg-red-950/20 px-3 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-red-300"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete
+                      </button>
+                    </div>
+                  </article>
+                ))}
+                {products.length === 0 && (
+                  <div className="rounded border border-white/5 bg-brand-gray p-6 text-center font-mono text-[11px] uppercase tracking-widest text-white/30">
+                    No products registered.
+                  </div>
+                )}
+              </div>
+
               {/* PRODUCTS CATALOG TABLE */}
-              <div className="bg-brand-gray border border-white/5 rounded overflow-hidden">
+              <div className="hidden bg-brand-gray border border-white/5 rounded overflow-hidden md:block">
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[1080px] lg:min-w-full table-fixed text-left border-collapse text-xs font-mono text-white/50" id="products-crud-table">
                     <thead>
@@ -2394,13 +2502,26 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                                     setEditingProduct(p);
                                     setProductFormOpen(true);
                                   }}
+                                  aria-label={`Edit ${p.name}`}
+                                  title="Edit product"
                                   className="p-1 text-white/40 hover:text-white transition cursor-pointer"
                                 >
                                   <Edit2 className="h-4 w-4" />
                                 </button>
                                 <button
+                                  id={`duplicate-item-${p.sku}`}
+                                  onClick={() => duplicateProductDoc(p)}
+                                  aria-label={`Duplicate ${p.name}`}
+                                  title="Duplicate product"
+                                  className="p-1 text-white/40 hover:text-white transition cursor-pointer"
+                                >
+                                  <Copy className="h-4 w-4" />
+                                </button>
+                                <button
                                   id={`delete-item-${p.sku}`}
                                   onClick={() => deleteProductDoc(p.id!)}
+                                  aria-label={`Delete ${p.name}`}
+                                  title="Delete product"
                                   className="p-1 text-red-500/50 hover:text-red-400 transition cursor-pointer"
                                 >
                                   <Trash2 className="h-4 w-4" />
@@ -2434,8 +2555,58 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </button>
               </div>
 
+              <div className="space-y-3 md:hidden">
+                {categories.map(c => (
+                  <article key={c.id} className="rounded border border-white/5 bg-brand-gray p-4 font-mono text-xs text-white/50">
+                    <div className="flex items-center gap-3">
+                      <img src={c.image} alt="" className="h-14 w-16 shrink-0 rounded bg-black/30 object-contain p-1" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <h3 className="truncate text-[13px] font-semibold uppercase tracking-widest text-white">{c.name}</h3>
+                            <span className="mt-1 block truncate text-[10px] uppercase tracking-widest text-white/35">{c.slug}</span>
+                          </div>
+                          <span className={`shrink-0 rounded-full px-2 py-1 text-[9px] font-semibold uppercase tracking-wider ${c.status === 'active' ? 'bg-white/10 text-white' : 'bg-zinc-800 text-zinc-500'}`}>
+                            {c.status}
+                          </span>
+                        </div>
+                        <span className="mt-3 inline-block rounded bg-black/25 px-2 py-1 text-[10px] uppercase tracking-widest text-white/60">
+                          Sort {c.sortOrder}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCategory(c);
+                          setCategoryFormOpen(true);
+                        }}
+                        className="flex items-center justify-center gap-2 rounded border border-white/10 bg-white/5 px-3 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-white/80"
+                      >
+                        <Edit2 className="h-3.5 w-3.5" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteCategoryDoc(c.id!)}
+                        className="flex items-center justify-center gap-2 rounded border border-red-500/20 bg-red-950/20 px-3 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-red-300"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete
+                      </button>
+                    </div>
+                  </article>
+                ))}
+                {categories.length === 0 && (
+                  <div className="rounded border border-white/5 bg-brand-gray p-6 text-center font-mono text-[11px] uppercase tracking-widest text-white/30">
+                    No categories registered.
+                  </div>
+                )}
+              </div>
+
               {/* TABLE LIST */}
-              <div className="bg-brand-gray border border-white/5 rounded overflow-x-auto">
+              <div className="hidden bg-brand-gray border border-white/5 rounded overflow-x-auto md:block">
                 <table className="w-full min-w-[760px] lg:min-w-full table-fixed text-left font-mono text-xs text-white/50" id="category-crud-table">
                   <thead>
                     <tr className="border-b border-white/5 bg-brand-black/60 text-white/40 uppercase tracking-widest select-none text-[11px]">
@@ -2470,6 +2641,8 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                                 setEditingCategory(c);
                                 setCategoryFormOpen(true);
                               }}
+                              aria-label={`Edit ${c.name}`}
+                              title="Edit category"
                               className="p-1 text-white/40 hover:text-white transition cursor-pointer"
                             >
                               <Edit2 className="h-4 w-4" />
@@ -2477,6 +2650,8 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                             <button
                               id={`delete-cat-${c.slug}`}
                               onClick={() => deleteCategoryDoc(c.id!)}
+                              aria-label={`Delete ${c.name}`}
+                              title="Delete category"
                               className="p-1 text-red-500/50 hover:text-red-400 transition cursor-pointer"
                             >
                               <Trash2 className="h-4 w-4" />
@@ -2511,7 +2686,58 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </button>
               </div>
 
-              <div className="bg-brand-gray border border-white/5 rounded overflow-hidden">
+              <div className="space-y-3 md:hidden">
+                {drops.map(d => (
+                  <article key={d.id} className="rounded border border-white/5 bg-brand-gray p-4 font-mono text-xs text-white/50">
+                    <div className="flex items-center gap-3">
+                      <img src={d.image} alt="" className="h-16 w-14 shrink-0 rounded bg-black/30 object-contain p-1" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <h3 className="truncate text-[13px] font-semibold uppercase tracking-widest text-white">{d.name}</h3>
+                            <span className="mt-1 block truncate text-[10px] uppercase tracking-widest text-white/35">{d.slug}</span>
+                          </div>
+                          <span className={`shrink-0 rounded-full px-2 py-1 text-[9px] font-semibold uppercase tracking-wider ${d.status === 'active' ? 'bg-white/10 text-white' : 'bg-zinc-800 text-zinc-500'}`}>
+                            {d.status}
+                          </span>
+                        </div>
+                        <div className="mt-3 flex flex-wrap gap-2 text-[10px] uppercase tracking-widest">
+                          <span className="rounded bg-black/25 px-2 py-1 text-white/60">{d.launchDate || 'No launch date'}</span>
+                          <span className="rounded bg-black/25 px-2 py-1 text-white/60">{(d.productIds || []).length} items</span>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-4 grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingDrop(d);
+                          setDropFormOpen(true);
+                        }}
+                        className="flex items-center justify-center gap-2 rounded border border-white/10 bg-white/5 px-3 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-white/80"
+                      >
+                        <Edit2 className="h-3.5 w-3.5" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteDropDoc(d.id!)}
+                        className="flex items-center justify-center gap-2 rounded border border-red-500/20 bg-red-950/20 px-3 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-red-300"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete
+                      </button>
+                    </div>
+                  </article>
+                ))}
+                {drops.length === 0 && (
+                  <div className="rounded border border-white/5 bg-brand-gray p-6 text-center font-mono text-[11px] uppercase tracking-widest text-white/30">
+                    No drop collections registered.
+                  </div>
+                )}
+              </div>
+
+              <div className="hidden bg-brand-gray border border-white/5 rounded overflow-hidden md:block">
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[780px] lg:min-w-full table-fixed text-left border-collapse text-xs font-mono text-white/50" id="drops-crud-table">
                     <thead>
@@ -2548,12 +2774,16 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                                   setEditingDrop(d);
                                   setDropFormOpen(true);
                                 }}
+                                aria-label={`Edit ${d.name}`}
+                                title="Edit drop"
                                 className="p-1 text-white/40 hover:text-white transition cursor-pointer"
                               >
                                 <Edit2 className="h-4 w-4" />
                               </button>
                               <button
                                 onClick={() => deleteDropDoc(d.id!)}
+                                aria-label={`Delete ${d.name}`}
+                                title="Delete drop"
                                 className="p-1 text-red-500/50 hover:text-red-400 transition cursor-pointer"
                               >
                                 <Trash2 className="h-4 w-4" />
@@ -2908,7 +3138,58 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               </div>
 
               {/* ORDERS TABLE */}
-              <div className="bg-brand-gray border border-white/5 rounded overflow-x-auto" id="orders-list-table">
+              <div className="space-y-3 md:hidden">
+                {orders
+                  .filter(o => !orderSearch || o.orderNumber.toLowerCase().includes(orderSearch.toLowerCase()) || o.customerName.toLowerCase().includes(orderSearch.toLowerCase()))
+                  .filter(o => !orderStatusFilter || o.fulfillmentStatus === orderStatusFilter)
+                  .map(o => (
+                    <article key={o.id} className="rounded border border-white/5 bg-brand-gray p-4 font-mono text-xs text-white/50">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="text-[13px] font-bold uppercase tracking-widest text-white">{o.orderNumber}</h3>
+                          <span className="mt-1 block truncate text-[10px] uppercase tracking-widest text-white/35">{o.customerName}</span>
+                          <span className="mt-0.5 block truncate text-[10px] uppercase tracking-widest text-white/25">{o.customerEmail}</span>
+                        </div>
+                        <span className="shrink-0 text-right text-[12px] font-semibold uppercase tracking-widest text-white">${o.total} CAD</span>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <span className={`rounded-full px-2 py-1 text-[9px] font-semibold uppercase tracking-wider ${
+                          o.paymentStatus === 'paid'
+                            ? 'bg-green-950/30 text-green-400'
+                            : o.paymentStatus === 'refunded' || o.paymentStatus === 'partially_refunded'
+                              ? 'bg-amber-950/40 text-amber-300 border border-amber-500/20'
+                              : 'bg-zinc-800 text-zinc-400'
+                        }`}>
+                          {o.paymentStatus}
+                        </span>
+                        <span className={`rounded-full px-2 py-1 text-[9px] font-semibold uppercase tracking-wider ${o.fulfillmentStatus === 'delivered' ? 'bg-white/10 text-white' : 'bg-brand-black text-white/50 border border-white/10'}`}>
+                          {o.fulfillmentStatus}
+                        </span>
+                        {o.items?.some((item) => item.preorder || item.fulfillmentType === 'preorder') && (
+                          <span className="rounded-full border border-amber-300/25 bg-amber-950/20 px-2 py-1 text-[9px] uppercase tracking-widest text-amber-200">Preorder</span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setViewingOrder(o);
+                          setTrackingNumberForm({ number: o.trackingNumber || '', carrier: o.carrier || '' });
+                          setItemTrackingForms(getOrderItemTrackingDrafts(o));
+                        }}
+                        className="mt-4 w-full rounded border border-white/10 bg-white/5 px-3 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-white/80"
+                      >
+                        Details
+                      </button>
+                    </article>
+                  ))}
+                {orders.length === 0 && (
+                  <div className="rounded border border-white/5 bg-brand-gray p-6 text-center font-mono text-[11px] uppercase tracking-widest text-white/30">
+                    No orders found.
+                  </div>
+                )}
+              </div>
+
+              <div className="hidden bg-brand-gray border border-white/5 rounded overflow-x-auto md:block" id="orders-list-table">
                 <table className="w-full min-w-[900px] lg:min-w-full table-fixed text-left font-mono text-xs text-white/50 border-collapse">
                   <colgroup>
                     <col className="w-[16%]" />
@@ -3852,14 +4133,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       {/* MODAL WINDOW 1: ADD/EDIT PRODUCT */}
       <AnimatePresence>
         {productFormOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-3 pt-6 sm:items-center sm:p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 0.8 }} exit={{ opacity: 0 }} onClick={() => setProductFormOpen(false)} className="absolute inset-0 bg-black/90" />
             
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-xl bg-brand-gray border border-white/10 rounded overflow-hidden relative z-10 p-6 space-y-6 max-h-[90svh] overflow-y-auto"
+              className="w-full max-w-xl bg-brand-gray border border-white/10 rounded overflow-hidden relative z-10 p-4 sm:p-6 space-y-5 sm:space-y-6 max-h-[92svh] overflow-y-auto"
             >
               <div className="flex justify-between items-center border-b border-white/5 pb-3">
                 <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">{editingProduct ? 'EDIT PRODUCT' : 'ADD NEW PRODUCT'}</h3>
@@ -4149,14 +4430,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       {/* MODAL WINDOW 2: ADD/EDIT CATEGORIES */}
       <AnimatePresence>
         {categoryFormOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-3 pt-6 sm:items-center sm:p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 0.8 }} exit={{ opacity: 0 }} onClick={() => setCategoryFormOpen(false)} className="absolute inset-0 bg-black/95" />
             
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md bg-brand-gray border border-white/10 rounded overflow-hidden relative z-10 p-6 space-y-6"
+              className="w-full max-w-md bg-brand-gray border border-white/10 rounded overflow-hidden relative z-10 p-4 sm:p-6 space-y-5 sm:space-y-6 max-h-[92svh] overflow-y-auto"
             >
               <div className="flex justify-between items-center border-b border-white/5 pb-3">
                 <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">{editingCategory ? 'EDIT CATEGORY' : 'ADD NEW CATEGORY'}</h3>
@@ -4277,14 +4558,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       {/* MODAL WINDOW 3: ADD/EDIT DISCOUNTS */}
       <AnimatePresence>
         {discountFormOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-3 pt-6 sm:items-center sm:p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 0.8 }} exit={{ opacity: 0 }} onClick={() => setDiscountFormOpen(false)} className="absolute inset-0 bg-black/95" />
             
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md bg-brand-gray border border-white/10 rounded overflow-hidden relative z-10 p-6 space-y-6"
+              className="w-full max-w-md bg-brand-gray border border-white/10 rounded overflow-hidden relative z-10 p-4 sm:p-6 space-y-5 sm:space-y-6 max-h-[92svh] overflow-y-auto"
             >
               <div className="flex justify-between items-center border-b border-white/5 pb-3">
                 <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">{editingDiscount ? 'REVISE COUPON RULES' : 'CREATE BASKET COUPON'}</h3>
@@ -4385,7 +4666,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       {/* MODAL WINDOW 4: ORDER DETAILS VIEW & UPDATE */}
       <AnimatePresence>
         {viewingOrder && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-3 pt-6 sm:items-center sm:p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 0.8 }} exit={{ opacity: 0 }} onClick={() => setViewingOrder(null)} className="absolute inset-0 bg-black/95" />
             
             <motion.div
@@ -4607,14 +4888,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       {/* MODAL WINDOW 4.5: ADD/EDIT DROP */}
       <AnimatePresence>
         {dropFormOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-3 pt-6 sm:items-center sm:p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 0.8 }} exit={{ opacity: 0 }} onClick={() => setDropFormOpen(false)} className="absolute inset-0 bg-black/95" />
             
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md bg-brand-gray border border-white/10 rounded overflow-hidden relative z-10 p-6 space-y-6"
+              className="w-full max-w-md bg-brand-gray border border-white/10 rounded overflow-hidden relative z-10 p-4 sm:p-6 space-y-5 sm:space-y-6 max-h-[92svh] overflow-y-auto"
             >
               <div className="flex justify-between items-center border-b border-white/5 pb-3">
                 <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">{editingDrop ? 'EDIT DROP COLLECTION' : 'CREATE NEW DROP'}</h3>
@@ -4740,14 +5021,14 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       {/* MODAL WINDOW 8.5: ADD/EDIT FAQ */}
       <AnimatePresence>
         {faqFormOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-3 pt-6 sm:items-center sm:p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 0.8 }} exit={{ opacity: 0 }} onClick={() => setFaqFormOpen(false)} className="absolute inset-0 bg-black/95" />
             
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md bg-brand-gray border border-white/10 rounded overflow-hidden relative z-10 p-6 space-y-6"
+              className="w-full max-w-md bg-brand-gray border border-white/10 rounded overflow-hidden relative z-10 p-4 sm:p-6 space-y-5 sm:space-y-6 max-h-[92svh] overflow-y-auto"
             >
               <div className="flex justify-between items-center border-b border-white/5 pb-3">
                 <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">{editingFaq ? 'EDIT FAQ ENTRY' : 'CREATE FAQ ENTRY'}</h3>
