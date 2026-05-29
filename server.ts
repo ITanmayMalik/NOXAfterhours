@@ -328,6 +328,8 @@ app.use(express.urlencoded({ limit: '1mb', extended: true }));
 app.use('/uploads', express.static(path.join(process.cwd(), 'public', 'uploads'), staticAssetOptions));
 app.use('/uploads', express.static(path.join(process.cwd(), 'dist', 'uploads'), staticAssetOptions));
 
+const ORDER_NOTIFICATION_EMAIL = 'thenoxprojects@gmail.com';
+
 function getEmailLogoUrl() {
   const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
   return `${siteUrl}/nox-logo-email-black.png`;
@@ -1974,7 +1976,7 @@ app.post('/api/admin/emails/send-manual', rateLimit('admin-manual-email', 30, 60
       try {
         const customerData = await findCustomerForManualEmail(recipient);
         if (template === 'order-confirmation' && orderData) {
-          await sendOrderConfirmationEmail({ ...orderData, customerEmail: recipient });
+          await sendOrderConfirmationEmail({ ...orderData, customerEmail: recipient }, { notifyAdmin: false });
         } else if (template === 'tracking-update' && orderData) {
           await sendTrackingEmail({ ...orderData, customerEmail: recipient }, carrier, trackingNumber);
         } else {
@@ -3363,7 +3365,7 @@ function stripManualEmailMarkup(value: string) {
     .replace(/\*(.+?)\*/g, '$1');
 }
 
-async function sendOrderConfirmationEmail(orderData: any) {
+async function sendOrderConfirmationEmail(orderData: any, options: { notifyAdmin?: boolean } = {}) {
   const siteUrl = (process.env.SITE_URL || 'https://www.noxafterhours.com').replace(/\/$/, '');
   const itemRows = (orderData.items || []).map((item: any) => {
     const unitPrice = Number(item.price || 0);
@@ -3436,8 +3438,7 @@ async function sendOrderConfirmationEmail(orderData: any) {
     `Privacy Policy: ${getSitePageUrl('/privacy-policy')}`
   ].filter(Boolean).join('\n');
 
-  const html = `
-    ${noxEmailShell('Order Confirmed', `
+  const orderDetailsHtml = `
       <p style="color: #aaa; margin: 0 0 24px;">Order <strong style="color: #fff;">${escapeHtml(orderData.orderNumber)}</strong> has been paid successfully.</p>
 
       <table style="width: 100%; border-collapse: collapse; margin-bottom: 24px;">
@@ -3459,10 +3460,23 @@ async function sendOrderConfirmationEmail(orderData: any) {
 
       ${hasPreorderItems ? '<p style="color:#8a6b36;background:#f5ead8;border:1px solid #d7c39f;border-radius:10px;padding:12px;font-size:12px;line-height:1.6;margin-top:20px;">Some items in this order are preorder. We will email you when they are back in stock and being delivered.</p>' : ''}
       <p style="color: #777; font-size: 12px; line-height: 1.6; margin-top: 24px;">Processing usually takes 3-5 business days. Shipping usually takes 7-14 business days after processing, excluding weekends and holidays. Tracking will be emailed when your order ships.</p>
-    `, 'you placed an order with NOX. Afterhours')}
-  `;
+    `;
+  const html = noxEmailShell('Order Confirmed', orderDetailsHtml, 'you placed an order with NOX. Afterhours');
 
   await sendNoxEmail(orderData.customerEmail, subject, text, html);
+
+  if (options.notifyAdmin !== false) {
+    try {
+      await sendNoxEmail(
+        ORDER_NOTIFICATION_EMAIL,
+        'NOX: NEW ORDER',
+        text,
+        noxEmailShell('NOX: NEW ORDER', orderDetailsHtml, 'a new order was placed with NOX. Afterhours')
+      );
+    } catch (err) {
+      console.error('Admin new order notification email failed:', err);
+    }
+  }
 }
 
 async function sendTrackingEmail(orderData: any, carrier: string, trackingNumber: string) {
