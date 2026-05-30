@@ -155,6 +155,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
     waitlistMode: true,
     restockingMode: false,
     ecommerceMode: false,
+    issueMode: false,
     updatedAt: null,
     updatedBy: ''
   });
@@ -474,6 +475,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
             waitlistMode: true,
             restockingMode: false,
             ecommerceMode: false,
+            issueMode: false,
             updatedAt: serverTimestamp(),
             updatedBy: adminEmail
           });
@@ -662,11 +664,12 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
   }, [activeTab, posthogStartDate, posthogEndDate]);
 
   // TOGGLING MODES EXCLUSIVELY
-  const updateSiteMode = async (mode: 'waitlist' | 'restocking' | 'ecommerce') => {
+  const updateSiteMode = async (mode: 'waitlist' | 'restocking' | 'ecommerce' | 'issue') => {
     const nextSettings = {
       waitlistMode: mode === 'waitlist',
       restockingMode: mode === 'restocking',
       ecommerceMode: mode === 'ecommerce',
+      issueMode: mode === 'issue',
       updatedAt: serverTimestamp(),
       updatedBy: adminEmail
     };
@@ -2061,6 +2064,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 {siteSettings.waitlistMode && 'WAITLIST'}
                 {siteSettings.restockingMode && 'RESTOCKING'}
                 {siteSettings.ecommerceMode && 'ECOMMERCE SHOP'}
+                {siteSettings.issueMode && 'ISSUE PAUSE'}
               </span>
             </div>
           </div>
@@ -2112,7 +2116,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               {/* QUICK INSTANT LAYOUT TOGGLES */}
               <div className="bg-brand-gray/40 border border-white/5 rounded p-6 space-y-4">
                 <h3 className="font-mono text-[12px] uppercase tracking-widest text-white/70">Exclusive Layout Deployment Switch</h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
                   
                   <button
                     onClick={() => updateSiteMode('waitlist')}
@@ -2144,6 +2148,17 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     <div>
                       <h4 className="font-display uppercase tracking-widest text-sm font-semibold">E-Commerce Shop</h4>
                       <p className="font-mono text-[9px] uppercase tracking-wider opacity-60 mt-1">Launches the active collection catalog</p>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => updateSiteMode('issue')}
+                    className={`p-4 rounded border text-left flex flex-col justify-between h-28 cursor-pointer transition ${siteSettings.issueMode ? 'bg-white text-black border-white' : 'bg-[#0b0b0b] border-white/5 text-white/50 hover:bg-[#111]'}`}
+                  >
+                    <span className="font-mono text-[10px] uppercase tracking-widest font-semibold">Option D</span>
+                    <div>
+                      <h4 className="font-display uppercase tracking-widest text-sm font-semibold">Issue Pause</h4>
+                      <p className="font-mono text-[9px] uppercase tracking-wider opacity-60 mt-1">No email collection, just a temporary fix notice</p>
                     </div>
                   </button>
 
@@ -2267,6 +2282,20 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       className={`w-full sm:w-auto px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest rounded transition ${siteSettings.ecommerceMode ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
                     >
                       {siteSettings.ecommerceMode ? 'ACTIVE' : 'ACTIVATE'}
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-brand-black border border-white/10 rounded">
+                    <div className="min-w-0">
+                      <span className="block font-display text-sm tracking-wider uppercase font-semibold">4. ISSUE PAUSE</span>
+                      <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">Temporarily shuts down the site experience with no email collection.</span>
+                    </div>
+                    <button
+                      id="mode-set-issue-btn"
+                      onClick={() => updateSiteMode('issue')}
+                      className={`w-full sm:w-auto px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest rounded transition ${siteSettings.issueMode ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
+                    >
+                      {siteSettings.issueMode ? 'ACTIVE' : 'ACTIVATE'}
                     </button>
                   </div>
                 </div>

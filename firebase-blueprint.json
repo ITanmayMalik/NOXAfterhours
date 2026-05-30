@@ -58,6 +58,10 @@
           "type": "boolean",
           "description": "True if the site should display the full Shopify-like active ecommerce experience."
         },
+        "issueMode": {
+          "type": "boolean",
+          "description": "True if the site should show a temporary issue notice without collecting emails."
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time",
@@ -68,7 +72,7 @@
           "description": "The admin email of who last updated settings."
         }
       },
-      "required": ["waitlistMode", "restockingMode", "ecommerceMode", "updatedAt", "updatedBy"]
+      "required": ["waitlistMode", "restockingMode", "ecommerceMode", "issueMode", "updatedAt", "updatedBy"]
     },
     "product": {
       "title": "Product",

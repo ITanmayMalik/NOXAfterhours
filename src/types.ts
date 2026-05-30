@@ -2,6 +2,7 @@ export interface SiteSettings {
   waitlistMode: boolean;
   restockingMode: boolean;
   ecommerceMode: boolean;
+  issueMode: boolean;
   updatedAt: any; // Firestore Timestamp
   updatedBy: string;
 }

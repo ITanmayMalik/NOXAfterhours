@@ -9,6 +9,7 @@ import { CurrencyProvider } from './lib/currency';
 const Waitlist = lazy(() => import('./components/Waitlist'));
 const Restocking = lazy(() => import('./components/Restocking'));
 const Storefront = lazy(() => import('./components/Storefront'));
+const IssueMode = lazy(() => import('./components/IssueMode'));
 const ModePolicyPage = lazy(() => import('./components/ModePolicyPage'));
 const AdminLogin = lazy(() => import('./components/AdminLogin'));
 const AdminPanel = lazy(() => import('./components/AdminPanel'));
@@ -17,6 +18,7 @@ const defaultSiteSettings: SiteSettings = {
   waitlistMode: false,
   restockingMode: false,
   ecommerceMode: true,
+  issueMode: false,
   updatedAt: null,
   updatedBy: ''
 };
@@ -70,6 +72,7 @@ export default function App() {
               waitlistMode: true,
               restockingMode: false,
               ecommerceMode: false,
+              issueMode: false,
               updatedAt: serverTimestamp(),
               updatedBy: 'System Bootstrap'
             };
@@ -205,6 +208,7 @@ export default function App() {
       pathname === '/llms.txt' ||
       pathname === '/llm-full.txt' ||
       pathname === '/markdown.md' ||
+      pathname === '/issue' ||
       legalPaths.includes(pathname) ||
       waitlistLegalPaths.includes(pathname) ||
       restockLegalPaths.includes(pathname) ||
@@ -214,24 +218,31 @@ export default function App() {
 
     if (isExcluded) return;
 
-    // 1. Waitlist Mode Active
-    if (siteSettings?.waitlistMode) {
+    // 1. Issue Mode Active
+    if (siteSettings?.issueMode) {
+      if (pathname !== '/issue') {
+        console.log('[Routing] Issue mode is active. Redirecting to /issue...');
+        window.location.href = '/issue';
+      }
+    }
+    // 2. Waitlist Mode Active
+    else if (siteSettings?.waitlistMode) {
       if (pathname !== '/waitlist') {
         console.log('[Routing] Waitlist mode is active. Redirecting to /waitlist...');
         window.location.href = '/waitlist';
       }
     } 
-    // 2. Restocking Mode Active
+    // 3. Restocking Mode Active
     else if (siteSettings?.restockingMode) {
       if (pathname !== '/restock') {
         console.log('[Routing] Restocking mode is active. Redirecting to /restock...');
         window.location.href = '/restock';
       }
     } 
-    // 3. Ecommerce Mode Active
+    // 4. Ecommerce Mode Active
     else if (siteSettings?.ecommerceMode) {
-      if (pathname === '/waitlist' || pathname === '/restock') {
-        console.log('[Routing] Ecommerce mode is active. Redirecting legacy /waitlist or /restock to home...');
+      if (pathname === '/waitlist' || pathname === '/restock' || pathname === '/issue') {
+        console.log('[Routing] Ecommerce mode is active. Redirecting legacy mode page to home...');
         window.location.href = '/';
       }
     }
@@ -274,7 +285,10 @@ export default function App() {
   const waitlistPolicy = currentPathname.match(/^\/waitlist\/(privacy-policy|terms-of-service|shipping-policy|cookie-notice)$/);
   const restockPolicy = currentPathname.match(/^\/restock\/(privacy-policy|terms-of-service|shipping-policy|cookie-notice)$/);
 
-  if (waitlistPolicy) {
+  if (currentPathname === '/issue') {
+    activeLayoutComponent = <IssueMode />;
+    navigationKey = 'issue-page';
+  } else if (waitlistPolicy) {
     activeLayoutComponent = <ModePolicyPage mode="waitlist" policy={waitlistPolicy[1] as PolicyKey} />;
     navigationKey = `waitlist-policy-${waitlistPolicy[1]}`;
   } else if (restockPolicy) {
@@ -295,6 +309,9 @@ export default function App() {
   } else if (currentPathname === '/restock') {
     activeLayoutComponent = <Restocking />;
     navigationKey = 'restock-page';
+  } else if (siteSettings?.issueMode) {
+    activeLayoutComponent = <IssueMode />;
+    navigationKey = 'issue';
   } else if (siteSettings?.restockingMode) {
     activeLayoutComponent = <Restocking />;
     navigationKey = 'restock';
