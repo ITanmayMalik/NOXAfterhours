@@ -29,12 +29,6 @@ export default function IssueMode() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
         />
-        <a
-          href="https://admin.noxafterhours.com"
-          className="absolute right-4 top-4 rounded border border-white/10 bg-black/40 px-3 py-2 font-mono text-[9px] uppercase tracking-[0.18em] text-white/35 backdrop-blur transition hover:border-white/30 hover:text-white sm:right-8 sm:top-8"
-        >
-          Admin
-        </a>
       </nav>
 
       <section className="relative flex min-h-[100svh] w-full items-center justify-center overflow-hidden px-5 py-28">
