@@ -208,7 +208,8 @@ export default function App() {
       pathname === '/llms.txt' ||
       pathname === '/llm-full.txt' ||
       pathname === '/markdown.md' ||
-      pathname === '/issue' ||
+      pathname === '/admin' ||
+      pathname.startsWith('/admin/') ||
       legalPaths.includes(pathname) ||
       waitlistLegalPaths.includes(pathname) ||
       restockLegalPaths.includes(pathname) ||
@@ -285,7 +286,7 @@ export default function App() {
   const waitlistPolicy = currentPathname.match(/^\/waitlist\/(privacy-policy|terms-of-service|shipping-policy|cookie-notice)$/);
   const restockPolicy = currentPathname.match(/^\/restock\/(privacy-policy|terms-of-service|shipping-policy|cookie-notice)$/);
 
-  if (currentPathname === '/issue') {
+  if (currentPathname === '/issue' && siteSettings?.issueMode) {
     activeLayoutComponent = <IssueMode />;
     navigationKey = 'issue-page';
   } else if (waitlistPolicy) {
