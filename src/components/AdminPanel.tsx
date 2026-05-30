@@ -470,18 +470,9 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
         setSiteSettings(dSnap.data() as SiteSettings);
       } else {
         // Initial setup default
-        try {
-          setDoc(doc(db, 'siteSettings', 'main'), {
-            waitlistMode: true,
-            restockingMode: false,
-            ecommerceMode: false,
-            issueMode: false,
-            updatedAt: serverTimestamp(),
-            updatedBy: adminEmail
-          });
-        } catch (e) {
+        postAdminJson('/admin/site-mode', { mode: 'waitlist' }).catch((e) => {
           console.error("Auto initialized site settings writing fail:", e);
-        }
+        });
       }
     }, (err) => handleFirestoreError(err, OperationType.GET, settingsPath));
 
@@ -676,7 +667,8 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
     const path = 'siteSettings/main';
     try {
-      await setDoc(doc(db, 'siteSettings', 'main'), nextSettings);
+      await postAdminJson('/admin/site-mode', { mode });
+      setSiteSettings(nextSettings);
       triggerToast(`Exclusive site mode changed layout to: ${mode.toUpperCase()} MODE`);
     } catch (e) {
       handleFirestoreError(e, OperationType.UPDATE, path);

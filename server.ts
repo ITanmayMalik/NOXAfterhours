@@ -765,6 +765,27 @@ app.get('/api/admin/session', requireAdminUser, async (req, res) => {
   });
 });
 
+app.post('/api/admin/site-mode', requireAdminUser, async (req, res) => {
+  const session = (req as any).adminSession;
+  const mode = String(req.body?.mode || '').trim();
+  const allowedModes = new Set(['waitlist', 'restocking', 'ecommerce', 'issue']);
+
+  if (!allowedModes.has(mode)) {
+    return res.status(400).json({ error: 'Choose Waitlist, Restocking, Ecommerce, or Issue mode.' });
+  }
+
+  await db.collection('siteSettings').doc('main').set({
+    waitlistMode: mode === 'waitlist',
+    restockingMode: mode === 'restocking',
+    ecommerceMode: mode === 'ecommerce',
+    issueMode: mode === 'issue',
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedBy: session.email
+  });
+
+  return res.json({ success: true, mode });
+});
+
 app.post('/api/admin/users/:uid/revoke', requireAdminUser, async (req, res) => {
   const session = (req as any).adminSession;
   if (session.role !== 'root') {
