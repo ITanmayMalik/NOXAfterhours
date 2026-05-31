@@ -576,7 +576,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-6 sm:px-12 py-10 min-h-[80vh] text-white">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-8 lg:py-10 min-h-[80vh] text-white">
       {/* Return tag */}
       <button
         onClick={onBack}
@@ -587,10 +587,10 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
       </button>
 
       {/* Main Container */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 font-mono">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 2xl:gap-12 font-mono">
         
         {/* Left Form blocks - 7 Cols */}
-        <div className="lg:col-span-7 space-y-8 text-left">
+        <div className="xl:col-span-7 space-y-6 2xl:space-y-8 text-left">
           
           <div className="border-b border-white/5 pb-4">
             <h2 className="font-display font-light text-xl tracking-wide uppercase text-white/95">SHIPPING DETAILS</h2>
@@ -949,7 +949,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
         </div>
 
         {/* Right Cart Summary & Coupon - 5 Cols */}
-        <div className="lg:col-span-5 space-y-6 text-left bg-zinc-950/20 p-6 rounded border border-white/5 h-fit">
+        <div className="xl:col-span-5 space-y-6 text-left bg-zinc-950/20 p-4 sm:p-5 2xl:p-6 rounded border border-white/5 h-fit">
           
           <div className="border-b border-white/5 pb-3">
             <h3 className="text-[11px] font-semibold tracking-[0.2em] text-white/80">ORDER SUMMARY</h3>

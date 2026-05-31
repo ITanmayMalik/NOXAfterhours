@@ -1337,12 +1337,12 @@ export default function CustomerAccount() {
 
   // --- LOGGED IN ACCOUNT DASHBOARD ---
   return (
-    <div className="max-w-[1500px] mx-auto px-6 sm:px-12 py-16 text-white font-mono text-left">
+    <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-10 lg:py-12 2xl:py-16 text-white font-mono text-left">
       {/* Header Profile Dashboard */}
       <div className="border-b border-white/5 pb-6 mb-10 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
           <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Your NOX. Afterhours profile</span>
-          <h1 className="font-display font-light text-4xl uppercase tracking-widest text-white mt-1">
+          <h1 className="font-display font-light text-3xl sm:text-4xl uppercase tracking-widest text-white mt-1">
             ACCOUNT HUB
           </h1>
           <p className="text-xs text-[#d6cbbc] uppercase tracking-wider mt-2 flex items-center gap-1.5">
@@ -1374,10 +1374,10 @@ export default function CustomerAccount() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-8 2xl:gap-10">
         
         {/* Left Side: Order history list - 8 Cols */}
-        <div className="lg:col-span-8 space-y-7">
+        <div className="xl:col-span-8 space-y-7">
           <div className="border-b border-white/5 pb-2">
             <h3 className="text-[12px] font-bold uppercase tracking-widest text-white">ORDER HISTORY</h3>
           </div>
@@ -1814,7 +1814,7 @@ export default function CustomerAccount() {
         </AnimatePresence>
 
         {/* Right Side: Account settings - 4 Cols */}
-        <div className="lg:col-span-4 space-y-6">
+        <div className="xl:col-span-4 space-y-6">
           <div className="border border-white/10 bg-[#090909]/70 rounded p-5 flex items-center justify-between gap-4">
             <div>
               <span className="text-[10px] uppercase tracking-[0.28em] text-[#d6cbbc] font-bold">Profile Settings</span>

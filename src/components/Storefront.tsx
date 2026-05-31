@@ -1401,7 +1401,7 @@ export default function Storefront() {
         })()}
 
         {breadcrumbItems.length > 0 && (
-          <nav className="max-w-[1700px] mx-auto px-6 sm:px-14 pt-5 text-left font-sans" aria-label="Breadcrumb">
+          <nav className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-14 pt-5 text-left font-sans" aria-label="Breadcrumb">
             <ol className="flex min-w-0 flex-wrap items-center gap-1.5 text-[9.5px] font-bold uppercase tracking-[0.22em] text-white/35">
               <li>
                 <a
@@ -1489,10 +1489,10 @@ export default function Storefront() {
           </Suspense>
         ) : currentView === 'home' ? (
           /* HOMEPAGE VIEW DESIGN */
-          <div className="space-y-24">
+          <div className="space-y-16 lg:space-y-20 2xl:space-y-24">
             
             {/* HERO HERO CONTAINER */}
-            <section className="relative h-[90vh] md:h-[95vh] w-full flex items-center justify-center overflow-hidden px-6 text-center border-b border-white/5">
+            <section className="relative min-h-[680px] h-[86vh] 2xl:h-[95vh] w-full flex items-center justify-center overflow-hidden px-4 sm:px-6 text-center border-b border-white/5">
               <div className="absolute inset-0 z-0 w-full h-full pointer-events-none select-none bg-black">
                 <picture className="block h-full w-full">
                   <source media="(min-width: 768px)" srcSet="/backgrounddesktop-optimized.jpg" />
@@ -1562,7 +1562,7 @@ export default function Storefront() {
             </section>
 
             {/* FEATURED PRODUCTS RAIL */}
-            <section className="max-w-[1500px] mx-auto px-6 sm:px-12 space-y-12">
+            <section className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 space-y-8 lg:space-y-10 2xl:space-y-12">
               <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between border-b border-white/5 pb-4 text-left">
                 <div>
                   <span className="font-sans text-[9.5px] tracking-[0.25em] text-white/30 uppercase block font-semibold">Featured Edit</span>
@@ -1595,7 +1595,7 @@ export default function Storefront() {
                     {products
                       .filter(p => p.status === 'active' && p.isFeatured)
                       .map(product => (
-                        <div key={product.id} className="w-[calc((100%_-_1rem)/2)] shrink-0 snap-start sm:w-[38vw] lg:w-[calc((100%_-_6rem)/5)] lg:max-w-none">
+                        <div key={product.id} className="w-[calc((100%_-_1rem)/2)] shrink-0 snap-start sm:w-[38vw] lg:w-[calc((100%_-_4.5rem)/4)] xl:w-[calc((100%_-_6rem)/5)] lg:max-w-none">
                           <ProductCard
                             product={product}
                             onClick={() => {
@@ -1624,7 +1624,7 @@ export default function Storefront() {
             </section>
 
             {/* NEW RELEASES PRODUCTS RAIL */}
-            <section className="max-w-[1500px] mx-auto px-6 sm:px-12 space-y-12">
+            <section className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 space-y-8 lg:space-y-10 2xl:space-y-12">
               <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between border-b border-white/5 pb-4 text-left">
                 <div>
                   <span className="font-sans text-[9.5px] tracking-[0.25em] text-white/30 uppercase block font-semibold">Latest Arrivals</span>
@@ -1657,7 +1657,7 @@ export default function Storefront() {
                     {products
                       .filter(p => p.status === 'active' && p.isNewArrival)
                       .map(product => (
-                        <div key={product.id} className="w-[calc((100%_-_1rem)/2)] shrink-0 snap-start sm:w-[38vw] lg:w-[calc((100%_-_6rem)/5)] lg:max-w-none">
+                        <div key={product.id} className="w-[calc((100%_-_1rem)/2)] shrink-0 snap-start sm:w-[38vw] lg:w-[calc((100%_-_4.5rem)/4)] xl:w-[calc((100%_-_6rem)/5)] lg:max-w-none">
                           <ProductCard
                             product={product}
                             onClick={() => {
@@ -1686,18 +1686,18 @@ export default function Storefront() {
             </section>
 
             {/* EXPLORE CATEGORIES SECTIONS */}
-            <section className="max-w-[1500px] mx-auto px-6 sm:px-12 space-y-12">
+            <section className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 space-y-8 lg:space-y-10 2xl:space-y-12">
               <div className="border-b border-white/5 pb-4 text-left">
                 <span className="font-sans text-[10px] tracking-[0.25em] text-white/30 uppercase block">Shop By Category</span>
                 <h2 className="font-display font-light text-2xl uppercase tracking-wider text-white/95 mt-1">Categories</h2>
               </div>
 
-              <div id="home-categories-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-left">
+              <div id="home-categories-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 lg:gap-5 2xl:gap-6 text-left">
                 {categories.map((cat, idx) => (
                   <div
                     key={cat.id || idx}
                     onClick={() => setView(`category-${cat.slug}`)}
-                    className="group relative h-[320px] rounded overflow-hidden cursor-pointer border border-white/5"
+                    className="group relative h-[260px] xl:h-[300px] 2xl:h-[320px] rounded overflow-hidden cursor-pointer border border-white/5"
                   >
                     {loadHomeCategoryImages ? (
                       <img
@@ -1724,9 +1724,9 @@ export default function Storefront() {
             </section>
 
             {/* BRAND STORY SEC STATEMENT */}
-            <section className="max-w-5xl mx-auto px-6 text-center py-12 space-y-6">
+            <section className="max-w-5xl mx-auto px-4 sm:px-6 text-center py-8 lg:py-10 2xl:py-12 space-y-5 lg:space-y-6">
               <span className="font-sans text-[10px] tracking-[0.3em] text-white/30 uppercase block">OUR STORY</span>
-              <p className="font-sans font-extralight text-xl sm:text-2xl lg:text-3xl uppercase tracking-wider leading-relaxed text-[#eae5db]/90">
+              <p className="font-sans font-extralight text-lg sm:text-2xl 2xl:text-3xl uppercase tracking-wider leading-relaxed text-[#eae5db]/90">
                 "Rooted in Alberta, NOX Afterhours crafts timeless, heavier-weight wardrobe essentials for the late-night rhythm, clean silhouettes, purpose-built materials, and small-batch drops made with care."
               </p>
               <div className="h-px w-20 bg-white/20 mx-auto" />
@@ -1735,7 +1735,7 @@ export default function Storefront() {
 
             {/* LIVE CUSTOMER REVIEWS */}
             <section className="w-full overflow-hidden border-y border-white/5 bg-[#080808] py-12 sm:py-14">
-              <div className="max-w-[1500px] mx-auto px-6 sm:px-12 text-center space-y-4">
+              <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 text-center space-y-4">
                 <span className="font-sans text-[10px] tracking-[0.3em] text-white/30 uppercase block">Customer Reviews</span>
                 <div className="flex flex-col items-center gap-2">
                   {renderDisplayStars(Number(overallHomeRating))}
@@ -1796,7 +1796,7 @@ export default function Storefront() {
 
 
             {/* WAITLIST / NEWSLETTER NEWS SUBSCRIPTION */}
-            <section id="waitlist-join-home" className="max-w-4xl mx-auto px-6 py-16">
+            <section id="waitlist-join-home" className="max-w-4xl mx-auto px-4 sm:px-6 py-10 lg:py-12 2xl:py-16">
               <div className="bg-[#090909] border border-white/5 p-8 sm:p-12 rounded relative overflow-hidden backdrop-blur-md text-center space-y-6">
                 <div className="absolute -top-12 -right-12 w-32 h-32 bg-zinc-900/40 rounded-full blur-3xl pointer-events-none" />
                 
@@ -1834,7 +1834,7 @@ export default function Storefront() {
           </div>
         ) : currentView === 'product-detail' ? (
           /* DEDICATED PRODUCT ACCORD SCREEN */
-          <div className="max-w-[1650px] mx-auto px-6 sm:px-14 pt-6 pb-20 text-left font-sans">
+          <div className="max-w-[1650px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-14 pt-6 pb-16 2xl:pb-20 text-left font-sans">
             {(() => {
               // Extract slug from URL path, standard: /product/:slug
               const pathParts = currentPath.split('/').filter(Boolean);
@@ -1896,12 +1896,12 @@ export default function Storefront() {
 
               return (
                 <>
-                  <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,0.9fr)_minmax(420px,0.85fr)] gap-12 sm:gap-16 pt-2">
+                  <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,0.95fr)_minmax(360px,0.75fr)] 2xl:grid-cols-[minmax(0,0.9fr)_minmax(420px,0.85fr)] gap-8 xl:gap-10 2xl:gap-16 pt-2">
                   
                   {/* Images and back path links */}
                   <div className="space-y-4">
                     <div
-                      className="aspect-[4/5] w-full max-w-[620px] mx-auto rounded-lg overflow-hidden border border-white/5 bg-transparent relative group touch-pan-y"
+                      className="aspect-[4/5] w-full max-w-[520px] 2xl:max-w-[620px] mx-auto rounded-lg overflow-hidden border border-white/5 bg-transparent relative group touch-pan-y"
                       onTouchStart={productImages.length > 1 ? handleGalleryTouchStart : undefined}
                       onTouchEnd={productImages.length > 1 ? (event) => handleGalleryTouchEnd(event, () => nextImage(-1), () => nextImage(1)) : undefined}
                     >
@@ -1966,10 +1966,10 @@ export default function Storefront() {
                   </div>
 
                   {/* Specific details panel */}
-                  <div className="flex flex-col justify-start space-y-6 text-left">
-                    <div className="border-b border-white/5 pb-5 space-y-2">
+                    <div className="flex flex-col justify-start space-y-5 2xl:space-y-6 text-left">
+                    <div className="border-b border-white/5 pb-4 2xl:pb-5 space-y-2">
                       <span className="text-[10px] font-sans tracking-[0.25em] text-[#d6cbbc] uppercase">{productToRender.categoryName || 'GENERAL APPAREL'}</span>
-                      <h1 className="font-display font-light text-4xl sm:text-5xl tracking-normal uppercase text-white leading-tight font-sans">{productToRender.name}</h1>
+                      <h1 className="font-display font-light text-3xl sm:text-4xl 2xl:text-5xl tracking-normal uppercase text-white leading-tight font-sans">{productToRender.name}</h1>
                     </div>
 
                     {productToRender.shortDescription && (
@@ -2118,7 +2118,7 @@ export default function Storefront() {
                         Notify me when this size/color restocks
                       </button>
                     )}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3 gap-3">
                       <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-4 shadow-[0_0_24px_rgba(214,203,188,0.05)]">
                         <ShieldCheck className="h-4 w-4 text-[#d6cbbc] mb-2" />
                         <span className="block text-[10px] uppercase tracking-widest text-white font-bold">Secure Stripe Payment</span>
@@ -2153,7 +2153,7 @@ export default function Storefront() {
                       <span className="text-[9.5px] uppercase tracking-[0.25em] text-white/30 font-semibold">Recommended Products</span>
                       <h2 className="font-display font-light text-xl uppercase tracking-wider text-white/95 mt-1">Complete The Fit</h2>
                     </div>
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">
+                    <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">
                       {completeTheFitProducts.map(product => (
                         <ProductCard
                           key={product.id}
@@ -2215,7 +2215,7 @@ export default function Storefront() {
             })()}
           </div>
         ) : currentView === 'wishlist' ? (
-          <div className="max-w-[1500px] mx-auto px-6 sm:px-12 py-14 text-left font-sans">
+          <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-10 lg:py-12 2xl:py-14 text-left font-sans">
             <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between">
               <div>
                 <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Pieces you're thinking about</span>
@@ -2236,7 +2236,7 @@ export default function Storefront() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-8 gap-y-10 sm:gap-y-12">
+              <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-x-4 sm:gap-x-6 2xl:gap-x-8 gap-y-10 sm:gap-y-12">
                 {wishlistProducts.map(product => (
                   <ProductCard
                     key={product.id}
@@ -2257,7 +2257,7 @@ export default function Storefront() {
           </div>
         ) : currentView === 'cart' ? (
           /* DEDICATED FULL SCREEN CART PAGE */
-          <div className="max-w-5xl mx-auto px-6 sm:px-10 py-12 text-left font-sans">
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10 py-10 2xl:py-12 text-left font-sans">
             <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between font-sans">
               <div>
                 <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Review before checkout</span>
@@ -2278,8 +2278,8 @@ export default function Storefront() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-                <div className="lg:col-span-2 space-y-6">
+              <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 2xl:gap-12">
+                <div className="xl:col-span-2 space-y-6">
                   {cart.map((item, idx) => {
                     const isPreorder = isPreorderProduct(item.product);
                     const maxQuantity = Math.min(isPreorder ? 10 : item.product.inventory ?? 99, 10);
@@ -2416,7 +2416,7 @@ export default function Storefront() {
                 </div>
 
                 {wishlistProducts.length > 0 && (
-                  <div className="lg:col-span-3 border-t border-white/5 pt-8 space-y-4">
+                  <div className="xl:col-span-3 border-t border-white/5 pt-8 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
                       <div>
                         <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Wishlist</span>
@@ -2539,7 +2539,7 @@ export default function Storefront() {
           </div>
         ) : ['shipping-policy', 'refund-policy', 'privacy-policy', 'terms-of-service', 'cookie-notice', 'faq'].includes(currentView) ? (
           /* DEDICATED INFO/POLICY INLINE ROUTE PAGES */
-          <div className="max-w-7xl mx-auto px-6 py-8 text-left font-sans animate-fade-in">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-8 text-left font-sans animate-fade-in">
             {/* Header section with brand watermark */}
             <div className="border-b border-white/5 pb-6 mb-10">
               <span className="text-[10px] tracking-[0.25em] text-[#d6cbbc]/60 uppercase block font-mono font-semibold">NOX AFTERHOURS CUSTOMER CARE</span>
@@ -2560,9 +2560,9 @@ export default function Storefront() {
             </div>
 
             {/* Grid layout */}
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
+            <div className="grid grid-cols-1 xl:grid-cols-4 gap-6 2xl:gap-8 items-start">
               {/* Left Column: Siderail Navigation Checklist */}
-              <div className="lg:col-span-1 space-y-2 lg:sticky lg:top-28">
+              <div className="xl:col-span-1 space-y-2 xl:sticky xl:top-28">
                 <p className="text-white/20 font-mono text-[9.5px] uppercase tracking-widest pl-3 mb-3">Helpful Pages</p>
                 <div className="flex flex-col gap-1">
                   {[
@@ -2596,7 +2596,7 @@ export default function Storefront() {
               </div>
 
               {/* Right Column: Complete policy content page */}
-              <div className="lg:col-span-3 bg-[#0a0a0a] border border-white/5 p-8 lg:p-10 rounded shadow-2xl text-white">
+              <div className="xl:col-span-3 bg-[#0a0a0a] border border-white/5 p-5 sm:p-6 lg:p-8 2xl:p-10 rounded shadow-2xl text-white">
                 {currentView === 'shipping-policy' && (
                   <div className="space-y-6 text-[12px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
                     <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
@@ -2976,20 +2976,20 @@ export default function Storefront() {
           </div>
         ) : currentView === 'collections' ? (
           /* ALL COLLECTIONS OVERVIEW PAGE */
-          <div className="max-w-7xl mx-auto px-6 sm:px-12 py-8 space-y-10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 py-8 space-y-8 2xl:space-y-10">
             <div className="border-b border-white/5 pb-4 text-left">
               <span className="font-sans text-[10px] tracking-[0.25em] text-white/30 uppercase block font-semibold">Our Collections</span>
               <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">Collections</h2>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-left">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6 2xl:gap-8 text-left">
               {collections.map((drop) => {
                 const dropProds = products.filter(p => p.status === 'active' && (p.dropId === drop.id || p.dropSlug === drop.slug));
                 return (
                   <div
                     key={drop.id}
                     onClick={() => setView(`drop-${drop.slug}`)}
-                    className="group relative min-h-[360px] overflow-hidden rounded border border-white/5 cursor-pointer bg-[#080808]"
+                    className="group relative min-h-[300px] xl:min-h-[330px] 2xl:min-h-[360px] overflow-hidden rounded border border-white/5 cursor-pointer bg-[#080808]"
                   >
                     {drop.image ? (
                       <img
@@ -3080,7 +3080,7 @@ export default function Storefront() {
           </section>
         ) : currentView === 'contact' ? (
           /* CONTACT PAGE */
-          <div className="max-w-2xl mx-auto px-6 py-10 space-y-8 text-left font-sans">
+          <div className="max-w-2xl mx-auto px-4 sm:px-6 py-10 space-y-8 text-left font-sans">
             <div className="border-b border-white/5 pb-4">
               <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Need help?</span>
               <h2 className="font-display font-light text-2xl uppercase tracking-widest text-white/95 mt-1">CONTACT SUPPORT</h2>
@@ -3172,7 +3172,7 @@ export default function Storefront() {
           </div>
         ) : (
           /* GENERAL SHOP VIEW FOR APPAREL CATALOGS */
-          <div className="max-w-[1700px] mx-auto px-6 sm:px-14 py-10 font-sans">
+          <div className="max-w-[1700px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-14 py-8 lg:py-10 font-sans">
             
             {/* Sector Title header */}
             <div className="flex flex-col gap-1 text-left mb-6 pb-4 border-b border-white/5">
@@ -3198,7 +3198,7 @@ export default function Storefront() {
                 <ChevronRight className={`h-3.5 w-3.5 transition-transform ${mobileFiltersOpen ? 'rotate-90' : ''}`} />
               </button>
 
-              <div className={`${mobileFiltersOpen ? 'grid' : 'hidden'} grid-cols-1 md:grid-cols-4 gap-4 md:gap-6`}>
+              <div className={`${mobileFiltersOpen ? 'grid' : 'hidden'} grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 md:gap-5 2xl:gap-6`}>
 
               {/* Category selector */}
               <div className="space-y-2">
@@ -3315,7 +3315,7 @@ export default function Storefront() {
             ) : (
               /* PRODUCTS MAIN GRID */
               <>
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-8 xl:gap-x-10 gap-y-10 sm:gap-y-16">
+              <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-x-4 sm:gap-x-6 xl:gap-x-8 2xl:gap-x-10 gap-y-10 sm:gap-y-12 2xl:gap-y-16">
                 {finalDisplayCatalog.map(product => (
                   <ProductCard
                     key={product.id}
@@ -3340,7 +3340,7 @@ export default function Storefront() {
                       <h2 className="font-display font-light text-xl uppercase tracking-wider text-white/95 mt-1">Complete The Fit</h2>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">
+                  <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">
                     {activeProducts
                       .filter(product => product.categoryId !== filterCategory)
                       .slice(0, 4)

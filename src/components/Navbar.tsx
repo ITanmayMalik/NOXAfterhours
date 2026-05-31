@@ -118,7 +118,7 @@ export default function Navbar({
   };
 
   return (
-    <header ref={headerRef} className="sticky top-0 bg-brand-black border-b border-white/5 z-40 px-6 sm:px-12 py-4 sm:py-5 lg:py-5 transition-all duration-300 relative">
+    <header ref={headerRef} className="sticky top-0 bg-brand-black border-b border-white/5 z-40 px-4 sm:px-6 lg:px-8 2xl:px-12 py-3.5 sm:py-4 lg:py-5 transition-all duration-300 relative">
       <div className="relative z-20 max-w-[1500px] mx-auto flex items-center justify-between">
         
         {/* Brand Logo */}
@@ -126,11 +126,11 @@ export default function Navbar({
           onClick={() => handleLinkClick('home')} 
           className="flex items-center gap-1 cursor-pointer bg-transparent border-0 animate-fade-in"
         >
-          <img src="/nox-logo-small.png" alt="NOX AFTERHOURS." className="h-12 lg:h-14 w-auto nox-logo-on-dark" width="420" height="175" fetchPriority="high" decoding="async" />
+          <img src="/nox-logo-small.png" alt="NOX AFTERHOURS." className="h-10 sm:h-11 2xl:h-14 w-auto nox-logo-on-dark" width="420" height="175" fetchPriority="high" decoding="async" />
         </button>
 
         {/* Desktop Nav Items */}
-        <nav className="hidden xl:flex items-center gap-5 relative translate-x-16">
+        <nav className="hidden xl:flex items-center gap-3 2xl:gap-5 relative">
           {navLinks.map((link) => {
             const isActive = currentView === link.view;
             const tightenAfterDrops = ['gift-cards', 'shop-sale', 'contact'].includes(link.view);
@@ -150,7 +150,7 @@ export default function Navbar({
                     type="button"
                     onClick={() => handleLinkClick(link.view)}
                     aria-expanded={isMenuOpen}
-                    className={`font-mono text-sm uppercase tracking-[0.18em] flex items-center gap-1.5 cursor-pointer bg-transparent border-0 ${
+                    className={`font-mono text-xs 2xl:text-sm uppercase tracking-[0.14em] 2xl:tracking-[0.18em] flex items-center gap-1.5 cursor-pointer bg-transparent border-0 ${
                       isShopDropdownActive || isDropsDropdownActive ? 'text-white font-medium' : 'text-white/40 group-hover:text-white/80'
                     }`}
                   >
@@ -224,7 +224,7 @@ export default function Navbar({
               <button
                 key={link.label}
                 onClick={() => handleLinkClick(link.view)}
-              className={`font-mono text-sm uppercase tracking-[0.18em] transition-colors relative cursor-pointer pt-1 pb-1 bg-transparent border-0 ${tightenAfterDrops ? '-ml-2 xl:-ml-3' : ''} ${
+              className={`font-mono text-xs 2xl:text-sm uppercase tracking-[0.14em] 2xl:tracking-[0.18em] transition-colors relative cursor-pointer pt-1 pb-1 bg-transparent border-0 ${
                   isActive 
                     ? 'text-white border-b-2 border-white font-semibold' 
                     : link.isSale 
@@ -239,11 +239,11 @@ export default function Navbar({
         </nav>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-3 sm:gap-4">
+        <div className="flex items-center gap-2 sm:gap-3 2xl:gap-4">
           <select
             value={currency}
             onChange={(e) => setCurrency(e.target.value as DisplayCurrency)}
-            className="hidden xl:block h-12 rounded-full bg-black/50 border border-white/10 px-3 text-[11px] font-mono uppercase tracking-[0.16em] text-white/75 cursor-pointer focus:outline-none focus:border-white/30"
+            className="hidden xl:block h-10 2xl:h-12 rounded-full bg-black/50 border border-white/10 px-2.5 2xl:px-3 text-[10px] 2xl:text-[11px] font-mono uppercase tracking-[0.12em] 2xl:tracking-[0.16em] text-white/75 cursor-pointer focus:outline-none focus:border-white/30"
             aria-label="Display currency"
             title={ratesLoading ? 'Loading live currency rates' : 'Display currency'}
           >
@@ -252,7 +252,7 @@ export default function Navbar({
             ))}
           </select>
 
-          <div className={`relative flex items-center transition-all ${searchOpen ? 'w-[150px] sm:w-[240px]' : 'w-10 sm:w-12 xl:w-auto'}`}>
+          <div className={`relative flex items-center transition-all ${searchOpen ? 'w-[150px] sm:w-[220px] 2xl:w-[240px]' : 'w-10 sm:w-12 xl:w-auto'}`}>
             {searchOpen ? (
               <div className="relative w-full">
                 <span className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-white/45">
@@ -264,7 +264,7 @@ export default function Navbar({
                   onChange={(e) => handleSearchChange(e.target.value)}
                   autoFocus
                   placeholder="Search"
-                  className="w-full h-10 sm:h-12 rounded-full bg-black/70 border border-white/15 pl-9 pr-9 text-xs uppercase tracking-wider text-white placeholder-white/35 focus:outline-none focus:border-white/35"
+                  className="w-full h-10 2xl:h-12 rounded-full bg-black/70 border border-white/15 pl-9 pr-9 text-xs uppercase tracking-wider text-white placeholder-white/35 focus:outline-none focus:border-white/35"
                 />
                 <button
                   type="button"
@@ -282,7 +282,7 @@ export default function Navbar({
               <button
                 type="button"
                 onClick={() => setSearchOpen(true)}
-                className="h-10 w-10 sm:h-12 sm:w-12 border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full flex items-center justify-center cursor-pointer bg-transparent text-white/75 hover:text-white transition"
+                className="h-10 w-10 2xl:h-12 2xl:w-12 border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full flex items-center justify-center cursor-pointer bg-transparent text-white/75 hover:text-white transition"
                 aria-label="Open product search"
                 title="Search"
               >
@@ -294,7 +294,7 @@ export default function Navbar({
           {/* Wishlist button */}
           <button
             onClick={() => handleLinkClick('wishlist')}
-            className={`h-12 w-12 items-center justify-center border rounded-full transition cursor-pointer bg-transparent hidden xl:flex ${
+            className={`h-10 w-10 2xl:h-12 2xl:w-12 items-center justify-center border rounded-full transition cursor-pointer bg-transparent hidden xl:flex ${
               currentView === 'wishlist'
                 ? 'border-white bg-white/15 text-white'
                 : 'border-white/10 hover:border-white/30 hover:bg-white/5 text-white/45 hover:text-white'
@@ -308,7 +308,7 @@ export default function Navbar({
           {/* Account button */}
           <button
             onClick={() => handleLinkClick('account')}
-            className={`h-12 w-12 items-center justify-center border rounded-full transition cursor-pointer bg-transparent hidden xl:flex ${
+            className={`h-10 w-10 2xl:h-12 2xl:w-12 items-center justify-center border rounded-full transition cursor-pointer bg-transparent hidden xl:flex ${
               currentView === 'account'
                 ? 'border-white bg-white/15 text-white'
                 : 'border-white/10 hover:border-white/30 hover:bg-white/5 text-white/45 hover:text-white'
@@ -322,7 +322,7 @@ export default function Navbar({
           {/* Cart button */}
           <button
             onClick={() => handleLinkClick('cart')}
-            className="group relative h-10 w-10 sm:h-12 sm:w-12 flex items-center justify-center border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full transition cursor-pointer bg-transparent text-white"
+            className="group relative h-10 w-10 2xl:h-12 2xl:w-12 flex items-center justify-center border border-white/10 hover:border-white/30 hover:bg-white/5 rounded-full transition cursor-pointer bg-transparent text-white"
             aria-label={`Cart with ${cartCount} item${cartCount === 1 ? '' : 's'}`}
             title="Cart"
           >
@@ -337,7 +337,7 @@ export default function Navbar({
           {/* Mobile Hamburguer Toggle */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="xl:hidden h-14 w-14 border border-white/20 rounded-full flex items-center justify-center cursor-pointer hover:bg-white/10 text-white"
+            className="xl:hidden h-11 w-11 sm:h-12 sm:w-12 border border-white/20 rounded-full flex items-center justify-center cursor-pointer hover:bg-white/10 text-white"
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
