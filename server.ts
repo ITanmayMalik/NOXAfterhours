@@ -1280,7 +1280,7 @@ app.post('/api/checkout/validate-discount', requireAppCheck, rateLimit('checkout
       promoDiscount = Number(promoResult.discount || 0);
     }
 
-    const shippingTotal = calculateShippingTotal(validation.items);
+    const shippingTotal = calculateShippingTotal(validation.items, String(customerInfo?.country || ''));
     const taxInfo = getCanadianClothingTaxRateAndLabel(
       String(customerInfo?.state || ''),
       String(customerInfo?.country || '')
@@ -1551,7 +1551,7 @@ app.post('/api/checkout/create-payment-intent', requireAppCheck, rateLimit('chec
     let giftCardDiscount = 0;
     let discountCodeType = '';
 
-    const shippingTotal = calculateShippingTotal(validation.items);
+    const shippingTotal = calculateShippingTotal(validation.items, String(customerInfo?.country || ''));
     if (activePromoCode) {
       const discountVal = await validateDiscountCode(activePromoCode, validation.subtotal);
       if (!discountVal.valid) {
@@ -1721,7 +1721,7 @@ app.post('/api/checkout/redeem-gift-card', requireAppCheck, rateLimit('checkout-
       promoDiscount = discountVal.discount || 0;
     }
 
-    const shippingTotal = calculateShippingTotal(validation.items);
+    const shippingTotal = calculateShippingTotal(validation.items, String(info?.country || ''));
     const taxInfo = getCanadianClothingTaxRateAndLabel(info?.state, info?.country);
     const taxableBase = Math.max(0, validation.subtotal - promoDiscount + shippingTotal);
     const taxTotal = Math.round(taxableBase * taxInfo.rate * 100) / 100;
@@ -2775,8 +2775,20 @@ interface CartValidation {
 
 const CHECKOUT_PENDING_MAX_AGE_MS = 30 * 60 * 1000;
 
-function calculateShippingTotal(items: any[]) {
+function isCanadaOrUsShippingCountry(country?: string) {
+  const normalized = String(country || '').trim().toLowerCase();
+  return !normalized || ['canada', 'ca', 'united states', 'united states of america', 'usa', 'us', 'u.s.', 'u.s.a.'].includes(normalized);
+}
+
+function getShippingRateForCountry(country?: string) {
+  return isCanadaOrUsShippingCountry(country)
+    ? { firstProduct: 15, duplicateItem: 5 }
+    : { firstProduct: 20, duplicateItem: 7.5 };
+}
+
+function calculateShippingTotal(items: any[], country?: string) {
   const byProduct = new Map<string, number>();
+  const rate = getShippingRateForCountry(country);
   for (const item of items || []) {
     const productId = String(item.productId || item.product?.id || '').trim();
     const quantity = Math.max(0, Number(item.quantity || 0));
@@ -2786,8 +2798,8 @@ function calculateShippingTotal(items: any[]) {
 
   let total = 0;
   byProduct.forEach((quantity) => {
-    total += 15;
-    total += Math.max(0, quantity - 1) * 5;
+    total += rate.firstProduct;
+    total += Math.max(0, quantity - 1) * rate.duplicateItem;
   });
   return total;
 }
@@ -4064,7 +4076,7 @@ async function finalizePaidPaymentIntent(paymentIntent: Stripe.PaymentIntent) {
 
     const currentSubtotal = await validateCheckoutItemsForFulfillment(tx, items);
     assertMoneyClose(currentSubtotal, Number(pending.subtotal || 0), 'Cart subtotal');
-    assertMoneyClose(calculateShippingTotal(items), Number(pending.shippingTotal || 0), 'Shipping total');
+    assertMoneyClose(calculateShippingTotal(items, pending.shippingAddress?.country), Number(pending.shippingTotal || 0), 'Shipping total');
     const giftRedemption = pending.discountCode && pending.discountCodeType === 'gift_credit'
       ? await getGiftCardRedemptionInTransaction(tx, pending.giftCardCode || pending.discountCode, Number(pending.giftCardDiscount || 0))
       : null;
@@ -4262,7 +4274,7 @@ async function bootstrapDatabase() {
       {
         id: 'faq-shipping-cost',
         question: 'How much is shipping?',
-        answer: 'NOX. Afterhours shipping is $15.00 CAD for each new product, plus $5.00 CAD for each duplicate item of that product.',
+        answer: 'Canada and US orders ship at $15.00 CAD for each new product, plus $5.00 CAD for each duplicate item of that product. Orders outside Canada and the US ship at $20.00 CAD for each new product, plus $7.50 CAD for each duplicate item.',
         sortOrder: 2
       },
       {

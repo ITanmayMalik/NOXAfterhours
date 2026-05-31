@@ -3129,7 +3129,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       <input value={draftOrderForm.shippingCountry} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingCountry: e.target.value }))} placeholder="Shipping country" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <div className="space-y-1">
                         <input value={draftOrderForm.shippingTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingTotal: e.target.value }))} placeholder="Shipping" className="w-full bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                        <p className="font-mono text-[9px] uppercase tracking-wider text-white/30">Use $15 per new product, plus $5 per duplicate item.</p>
+                        <p className="font-mono text-[9px] uppercase tracking-wider text-white/30">Canada/US: $15 + $5 duplicates. Other countries: $20 + $7.50 duplicates.</p>
                       </div>
                       <input value={draftOrderForm.discountTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, discountTotal: e.target.value }))} placeholder="Discount" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <div className="p-3 rounded border border-white/10 bg-white/5 text-white text-xs">

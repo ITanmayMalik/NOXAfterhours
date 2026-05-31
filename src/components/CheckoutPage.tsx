@@ -11,7 +11,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { navigateTo } from '../lib/navigation';
 import { useCurrency } from '../lib/currency';
 import { isPreorderProduct } from '../lib/productVariants';
-import { getShippingTotal, SHIPPING_RATE_LABEL } from '../lib/shipping';
+import { getShippingTotalForCountry, SHIPPING_RATE_LABEL } from '../lib/shipping';
 
 interface CheckoutPageProps {
   cart: CartItem[];
@@ -318,9 +318,16 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
     setPromoError(null);
   };
 
+  const hasCompleteShippingAddress = !!street1.trim() && !!city.trim() && !!state.trim() && !!postal.trim() && !!country.trim();
+
   const handleApplyGiftCard = async () => {
     setGiftCardStatus(null);
     setCheckoutError(null);
+
+    if (!hasCompleteShippingAddress) {
+      setGiftCardStatus({ type: 'error', message: 'Enter your full shipping address before applying a gift card so shipping and tax can be calculated.' });
+      return;
+    }
 
     const trimmedNumber = String(giftCardNumber || '').trim();
     const validCardPattern = /^\d{16}$|^\d{4}([ -]\d{4}){3}$/;
@@ -418,9 +425,8 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
   // Calculations
   const discountAmount = appliedPromo?.discount || 0;
   const giftCardDiscount = appliedGiftCard?.discount || 0;
-  const shippingTotal = getShippingTotal(cart);
-  const hasTaxAddress = !!state.trim() && !!country.trim();
-  const taxInfo = hasTaxAddress ? getCanadianClothingTaxRateAndLabel(state, country) : null;
+  const shippingTotal = hasCompleteShippingAddress ? getShippingTotalForCountry(cart, country) : 0;
+  const taxInfo = hasCompleteShippingAddress ? getCanadianClothingTaxRateAndLabel(state, country) : null;
   const taxableBase = Math.max(0, subtotal - discountAmount + shippingTotal);
   const taxTotal = taxInfo ? Math.round(taxableBase * taxInfo.rate * 100) / 100 : 0;
   const finalTotal = Math.round((taxableBase + taxTotal) * 100) / 100;
@@ -777,7 +783,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                 </div>
                 <div className="rounded border border-[#d6cbbc]/25 bg-[#d6cbbc]/10 p-4 text-left shadow-[0_0_24px_rgba(214,203,188,0.06)]">
                   <Truck className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                  <span className="block text-[10px] uppercase tracking-widest text-white font-bold">Shipping {formatCurrency(shippingTotal, { showCadNote: true })}</span>
+                  <span className="block text-[10px] uppercase tracking-widest text-white font-bold">Shipping: Initial Product Fee + Duplicates</span>
                   <span className="block text-[9px] uppercase tracking-wider text-white/45 mt-1">{SHIPPING_RATE_LABEL}</span>
                 </div>
                 <div className="rounded border border-[#d6cbbc]/25 bg-[#d6cbbc]/10 p-4 text-left shadow-[0_0_24px_rgba(214,203,188,0.06)]">
@@ -1053,10 +1059,12 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
 
             <div className="flex flex-wrap justify-between gap-2">
               <span>SHIPPING</span>
-              <span className="text-white/95">{formatCurrency(shippingTotal, { showCadNote: true })}</span>
+              <span className={hasCompleteShippingAddress ? 'text-white/95' : 'text-white/35'}>
+                {hasCompleteShippingAddress ? formatCurrency(shippingTotal, { showCadNote: true }) : 'CALCULATING'}
+              </span>
             </div>
             <p className="text-[9px] leading-relaxed text-white/25">
-              Shipping is $15 CAD per product, plus $5 CAD for each duplicate item.
+              Shipping uses an initial product fee plus a duplicate item fee. Final rates calculate from your shipping address.
             </p>
 
             {taxInfo ? (
@@ -1067,7 +1075,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
             ) : (
               <div className="flex flex-wrap justify-between gap-2 text-white/25">
                 <span>TAX</span>
-                <span>ENTER ADDRESS</span>
+                <span>CALCULATING</span>
               </div>
             )}
 
@@ -1080,8 +1088,8 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
 
             <div className="flex flex-wrap justify-between gap-2 text-xs text-white border-t border-white/5 pt-3 font-semibold tracking-widest">
               <span>{giftCardDiscount > 0 ? 'TOTAL DUE' : 'TOTAL'}</span>
-              <span className="font-display font-bold text-sm text-white">
-                {formatCurrency(giftTotalDue, { showCadNote: true })}
+              <span className={`font-display font-bold text-sm ${hasCompleteShippingAddress ? 'text-white' : 'text-white/35'}`}>
+                {hasCompleteShippingAddress ? formatCurrency(giftTotalDue, { showCadNote: true }) : 'CALCULATING'}
               </span>
             </div>
             {giftCardDiscount > 0 && giftTotalDue <= 0 && (

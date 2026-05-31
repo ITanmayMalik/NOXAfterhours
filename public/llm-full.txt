@@ -134,7 +134,7 @@ Gift cards are digital. Customers can buy preset gift card amounts or custom val
 
 ## Shipping and Fulfillment Context
 
-NOX. Afterhours uses a per-product shipping model shown on the website. Shipping is $15.00 CAD for each new product in an order, plus $5.00 CAD for each duplicate item of that product. The business communicates processing and shipping timelines in business days. Processing is listed as 3-5 business days. Shipping is listed as 7-14 business days. Business days do not count weekends or holidays.
+NOX. Afterhours uses a per-product shipping model shown on the website. Canada and US orders ship at $15.00 CAD for each new product in an order, plus $5.00 CAD for each duplicate item of that product. Orders outside Canada and the US ship at $20.00 CAD for each new product, plus $7.50 CAD for each duplicate item. The business communicates processing and shipping timelines in business days. Processing is listed as 3-5 business days. Shipping is listed as 7-14 business days. Business days do not count weekends or holidays.
 
 Shipping, returns, refund terms, privacy terms, cookie terms, and service terms are available as standalone policy pages for crawler and customer clarity.
 

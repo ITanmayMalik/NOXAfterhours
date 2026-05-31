@@ -4,7 +4,6 @@ import { ShoppingBag, X, Plus, Minus, Trash, AlertCircle } from 'lucide-react';
 import { Product } from '../types';
 import { useCurrency } from '../lib/currency';
 import { isPreorderProduct } from '../lib/productVariants';
-import { getShippingTotal } from '../lib/shipping';
 
 export interface CartItem {
   product: Product;
@@ -93,7 +92,6 @@ export default function CartDrawer({
   );
 
   const subtotal = getSubtotal();
-  const shippingTotal = getShippingTotal(cart);
   const checkoutDisabled = cart.length === 0 || hasOutOfStockItems || hasExceededInventoryItems;
 
   return (
@@ -302,16 +300,16 @@ export default function CartDrawer({
                       <span className="text-white/90 font-semibold">{formatCurrency(subtotal, { showCadNote: true })}</span>
                     </div>
                     <div className="flex flex-wrap justify-between gap-2">
-                      <span>ESTIMATED SHIPPING</span>
-                      <span className="text-white/90">{formatCurrency(shippingTotal, { showCadNote: true })}</span>
+                      <span>SHIPPING</span>
+                      <span className="text-white/35">CALCULATED AT CHECKOUT</span>
                     </div>
                     <p className="text-[9px] leading-relaxed text-white/25">
-                      Shipping is $15 CAD per product, plus $5 CAD for each duplicate item.
+                      Shipping uses an initial product fee plus a duplicate item fee. Final rates calculate from your shipping address.
                     </p>
                     <div className="flex flex-wrap justify-between gap-2 text-xs text-white tracking-[0.15em] pt-2 border-t border-white/5">
-                      <span>ESTIMATED TOTAL</span>
+                      <span>SUBTOTAL BEFORE SHIPPING</span>
                       <span className="font-display font-semibold text-sm text-white">
-                        {formatCurrency(subtotal + shippingTotal, { showCadNote: true })}
+                        {formatCurrency(subtotal, { showCadNote: true })}
                       </span>
                     </div>
                     {currency !== 'CAD' && (

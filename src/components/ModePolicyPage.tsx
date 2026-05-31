@@ -115,7 +115,7 @@ export default function ModePolicyPage({ mode, policy }: ModePolicyPageProps) {
                 The {modeCopy.label.toLowerCase()} page does not process clothing orders. Shipping, taxes, returns, and payment terms apply only when ecommerce checkout is active and a customer completes a purchase.
               </PolicyBlock>
               <PolicyBlock title="Shipping Rate">
-                When ecommerce checkout is active, NOX. Afterhours shipping is $15.00 CAD for each new product, plus $5.00 CAD for each duplicate item of that product.
+                When ecommerce checkout is active, NOX. Afterhours shipping is $15.00 CAD for each new product plus $5.00 CAD for each duplicate item for Canada and US orders. Orders outside Canada and the US are $20.00 CAD for each new product plus $7.50 CAD for each duplicate item.
               </PolicyBlock>
               <PolicyBlock title="Processing and Delivery">
                 Clothing orders are generally processed within 3 to 5 business days after payment. Estimated delivery is generally 7 to 14 business days for common delivery areas, with remote, customs, carrier, or high-volume delays possible.
