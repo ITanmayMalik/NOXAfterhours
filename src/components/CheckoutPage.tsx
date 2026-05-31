@@ -742,8 +742,14 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                   checked={acceptedLegalTerms}
                   onChange={(e) => setAcceptedLegalTerms(e.target.checked)}
                   required
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-white"
+                  className="peer sr-only"
                 />
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border border-white/25 bg-black/50 text-[11px] font-bold leading-none text-transparent transition peer-checked:border-white peer-checked:bg-white peer-checked:text-black"
+                >
+                  ✓
+                </span>
                 <span>
                   I agree to the{' '}
                   <button
@@ -769,8 +775,14 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                   type="checkbox"
                   checked={emailConsent}
                   onChange={(e) => setEmailConsent(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-white"
+                  className="peer sr-only"
                 />
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded border border-white/25 bg-black/50 text-[11px] font-bold leading-none text-transparent transition peer-checked:border-white peer-checked:bg-white peer-checked:text-black"
+                >
+                  ✓
+                </span>
                 <span>
                   Send me NOX. Afterhours drop notes, early access links, restock alerts, and post-purchase updates. I can unsubscribe anytime.
                 </span>
