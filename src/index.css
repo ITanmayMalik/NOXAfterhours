@@ -61,8 +61,9 @@
   #admin-dashboard-layout :where(p, li, td, th, label, input, select, textarea, button, a, span),
   #admin-login-screen :where(p, li, td, th, label, input, select, textarea, button, a, span) {
     line-height: 1.55;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
     word-break: normal;
+    hyphens: none;
   }
 
   #nox-ecom-platform :where(input, select, textarea),
@@ -76,8 +77,16 @@
   #admin-dashboard-layout :where(button, a),
   #admin-login-screen :where(button, a) {
     white-space: normal;
-    overflow-wrap: anywhere;
+    overflow-wrap: normal;
     text-align: inherit;
+  }
+
+  #nox-ecom-platform :where(.break-words, .break-all),
+  #admin-dashboard-layout :where(.break-words, .break-all),
+  #admin-login-screen :where(.break-words, .break-all) {
+    overflow-wrap: normal !important;
+    word-break: normal !important;
+    hyphens: none !important;
   }
 
   #nox-ecom-platform :where(button),

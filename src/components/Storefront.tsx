@@ -1595,7 +1595,7 @@ export default function Storefront() {
                     {products
                       .filter(p => p.status === 'active' && p.isFeatured)
                       .map(product => (
-                        <div key={product.id} className="w-[calc((100%_-_1rem)/2)] shrink-0 snap-start sm:w-[38vw] lg:w-[calc((100%_-_4.5rem)/4)] xl:w-[calc((100%_-_6rem)/5)] lg:max-w-none">
+                        <div key={product.id} className="w-[calc((100%_-_1rem)/2)] shrink-0 snap-start sm:w-[38vw] md:w-[calc((100%_-_4.5rem)/4)] md:max-w-none">
                           <ProductCard
                             product={product}
                             onClick={() => {
@@ -1657,7 +1657,7 @@ export default function Storefront() {
                     {products
                       .filter(p => p.status === 'active' && p.isNewArrival)
                       .map(product => (
-                        <div key={product.id} className="w-[calc((100%_-_1rem)/2)] shrink-0 snap-start sm:w-[38vw] lg:w-[calc((100%_-_4.5rem)/4)] xl:w-[calc((100%_-_6rem)/5)] lg:max-w-none">
+                        <div key={product.id} className="w-[calc((100%_-_1rem)/2)] shrink-0 snap-start sm:w-[38vw] md:w-[calc((100%_-_4.5rem)/4)] md:max-w-none">
                           <ProductCard
                             product={product}
                             onClick={() => {
@@ -2153,7 +2153,7 @@ export default function Storefront() {
                       <span className="text-[9.5px] uppercase tracking-[0.25em] text-white/30 font-semibold">Recommended Products</span>
                       <h2 className="font-display font-light text-xl uppercase tracking-wider text-white/95 mt-1">Complete The Fit</h2>
                     </div>
-                    <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">
                       {completeTheFitProducts.map(product => (
                         <ProductCard
                           key={product.id}
@@ -2236,7 +2236,7 @@ export default function Storefront() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-x-4 sm:gap-x-6 2xl:gap-x-8 gap-y-10 sm:gap-y-12">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 sm:gap-x-6 2xl:gap-x-8 gap-y-10 sm:gap-y-12">
                 {wishlistProducts.map(product => (
                   <ProductCard
                     key={product.id}
@@ -2430,7 +2430,7 @@ export default function Storefront() {
                       </button>
                     </div>
 
-                    <div className="grid grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                       {wishlistProducts.slice(0, 4).map((product) => (
                         <div key={product.id} className="border border-white/5 bg-[#080808]/60 rounded p-3 flex gap-3 items-center">
                           <div className="h-[72px] w-14 rounded bg-transparent border border-white/5 overflow-hidden shrink-0">
@@ -3315,7 +3315,7 @@ export default function Storefront() {
             ) : (
               /* PRODUCTS MAIN GRID */
               <>
-              <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-x-4 sm:gap-x-6 xl:gap-x-8 2xl:gap-x-10 gap-y-10 sm:gap-y-12 2xl:gap-y-16">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 sm:gap-x-6 xl:gap-x-8 2xl:gap-x-10 gap-y-10 sm:gap-y-12 2xl:gap-y-16">
                 {finalDisplayCatalog.map(product => (
                   <ProductCard
                     key={product.id}
@@ -3340,7 +3340,7 @@ export default function Storefront() {
                       <h2 className="font-display font-light text-xl uppercase tracking-wider text-white/95 mt-1">Complete The Fit</h2>
                     </div>
                   </div>
-                  <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">
                     {activeProducts
                       .filter(product => product.categoryId !== filterCategory)
                       .slice(0, 4)
