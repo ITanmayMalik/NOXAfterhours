@@ -128,7 +128,7 @@ const DEFAULT_FAQS = [
   { id: 'faq-shipping-cost', question: 'How much is shipping?', answer: 'Canada and US orders ship at $15.00 CAD for each new product, plus $5.00 CAD for each duplicate item of that product. Orders outside Canada and the US ship at $20.00 CAD for each new product, plus $7.50 CAD for each duplicate item.' },
   { id: 'faq-account-checkout', question: 'Do I need an account to checkout?', answer: 'Yes. Customers must create or sign in to an account before checkout so order history, saved address details, and checkout updates can be connected to the right customer profile.' },
   { id: 'faq-size-color', question: 'Do I need to choose a size and color before adding to cart?', answer: 'Yes. If a product has size or color options, you must select the available size and color before adding it to your cart. If an option is unavailable, it may be sold out or not offered for that item.' },
-  { id: 'faq-returns', question: 'Can I return or exchange an item?', answer: 'Return requests must be made within 14 days of delivery and are reviewed for defective items, wrong items, or the wrong size sent by NOX. Afterhours. Items must be unworn, unwashed, unaltered, and approved before being sent back.' },
+  { id: 'faq-returns', question: 'Can I return or exchange an item?', answer: 'Return requests must be made within 14 days of delivery and are reviewed for confirmed defects, wrong items, or the wrong size sent by NOX. Afterhours. Customer-choice returns are not standard eligible returns. Discretionary exceptions may be issued as store credit or a store gift card.' },
   { id: 'faq-restocks', question: 'Will sold-out products restock?', answer: 'Many NOX. Afterhours pieces are limited drops and may not restock after they sell out. If a restock alert or waitlist is available, use it to register interest.' },
   { id: 'faq-taxes', question: 'How are taxes and duties calculated?', answer: 'Canadian sales tax is calculated from the shipping address when it is provided. International orders may be zero-rated for Canadian sales tax, but customs duties, import fees, or local taxes may be charged by the destination country.' },
   { id: 'faq-address', question: 'Can I change my shipping address after ordering?', answer: 'Contact info@noxafterhours.com as soon as possible. Address changes are not guaranteed once an order has entered processing or has been handed to the carrier.' },
@@ -1118,7 +1118,81 @@ export default function Storefront() {
     : [];
   const pageUrl = (path: string) => `${siteBaseUrl}${path}`;
   const clampDescription = (value: string) => value.replace(/\s+/g, ' ').trim().slice(0, 158);
-  const seoEntityKeywords = 'NOX Afterhours, NOX. Afterhours, The NOX Projects, NOX Studio, NOX. Studio, Canadian clothing brand, Alberta clothing brand, Edmonton clothing brand, Calgary clothing brand, local clothing brand, streetwear Canada';
+  const noxBrandSeoTerms = [
+    'NOX Afterhours',
+    'NOX. Afterhours',
+    'NOX AFTERHOURS',
+    'noxafterhours',
+    'nox afterhours',
+    'NOX After Hours',
+    'NOX Clothing',
+    'NOX Apparel',
+    'NOX Streetwear',
+    'NOX Activewear',
+    'NOX Accessories',
+    'NOX Hoodies',
+    'NOX T-Shirts',
+    'NOX Pants',
+    'NOX Drops',
+    'NOX Collections',
+    'NOX Gift Cards',
+    'NOX Store',
+    'NOX Shop',
+    'NOX Canada',
+    'NOX Calgary',
+    'NOX Edmonton',
+    'NOX Alberta',
+    'The NOX Projects',
+    'NOX Projects',
+    'The NOX Project',
+    'NOX Studio',
+    'NOX. Studio',
+    'NOX Design',
+    'NOX Creative Studio',
+    'NOX Graphic Design',
+    'NOX Clothing Canada',
+    'NOX Apparel Canada',
+    'NOX Streetwear Canada',
+    'NOX Activewear Canada',
+    'NOX Projects Clothing',
+    'The NOX Projects clothing',
+    'The NOX Projects apparel',
+    'NOX Studio clothing connection',
+    'NOX Studio design branch',
+    'NOX. Studio creative branch'
+  ];
+  const genericSeoTerms = [
+    'Canadian clothing brand',
+    'Alberta clothing brand',
+    'Edmonton clothing brand',
+    'Calgary clothing brand',
+    'local clothing brand',
+    'Canadian streetwear brand',
+    'Alberta streetwear brand',
+    'Calgary streetwear brand',
+    'Edmonton streetwear brand',
+    'Canadian activewear brand',
+    'Alberta activewear',
+    'Calgary activewear',
+    'Edmonton activewear',
+    'local Alberta fashion',
+    'Calgary fashion brand',
+    'Edmonton fashion brand',
+    'Alberta fashion brand',
+    'Canadian ecommerce clothing',
+    'online clothing store Canada',
+    'streetwear Canada',
+    'activewear Canada',
+    'hoodies Canada',
+    't-shirts Canada',
+    'pants Canada',
+    'clothing drops Canada',
+    'limited clothing drops',
+    'small-run clothing brand',
+    'independent Canadian clothing brand',
+    'Canadian gift card clothing store'
+  ];
+  const seoEntityKeywords = [...noxBrandSeoTerms, ...genericSeoTerms].join(', ');
   const seoEntityDescription = 'NOX. Afterhours is the clothing and streetwear branch of The NOX Projects, an Alberta-based creative business connected to NOX. Studio.';
   const withSeoEntities = (keywords = '') => [keywords, seoEntityKeywords].filter(Boolean).join(', ');
   const withSeoDescription = (description: string) => clampDescription(`${description} ${seoEntityDescription}`);
@@ -1154,7 +1228,7 @@ export default function Storefront() {
     '@context': 'https://schema.org',
     '@type': 'ClothingStore',
     name: 'NOX AFTERHOURS',
-    alternateName: ['NOX. Afterhours', 'NOX Afterhours', 'The NOX Projects', 'NOX Studio', 'NOX. Studio', 'NOX Projects Clothing'],
+    alternateName: noxBrandSeoTerms,
     url: pageUrl('/'),
     logo: pageUrl('/favicon-192.png'),
     image: pageUrl('/og-image.jpg'),
@@ -1183,7 +1257,7 @@ export default function Storefront() {
     '@context': 'https://schema.org',
     '@type': 'Organization',
     name: 'The NOX Projects',
-    alternateName: ['NOX. Afterhours', 'NOX Afterhours', 'NOX. Studio', 'NOX Studio'],
+    alternateName: noxBrandSeoTerms,
     url: pageUrl('/'),
     logo: pageUrl('/favicon-192.png'),
     email: 'info@noxafterhours.com',
@@ -1351,7 +1425,7 @@ export default function Storefront() {
           const shopItemUrls = activeProducts.map(p => pageUrl(`/product/${p.slug || p.id}`));
           const policyDescriptions: Record<string, { title: string; description: string; path: string }> = {
             'shipping-policy': { title: 'Shipping Policy | NOX AFTERHOURS', description: withSeoDescription('NOX AFTERHOURS shipping policy with per-product CAD shipping, fulfillment details, delivery expectations, and clothing order support.'), path: '/shipping-policy' },
-            'refund-policy': { title: 'Refund Policy | NOX AFTERHOURS', description: withSeoDescription('NOX AFTERHOURS refund policy covering payment credits, refund eligibility, and post-purchase support.'), path: '/refund-policy' },
+            'refund-policy': { title: 'Refund Policy | NOX AFTERHOURS', description: withSeoDescription('NOX AFTERHOURS refund policy covering standard refund eligibility, discretionary store-credit exceptions, return shipping, and post-purchase support.'), path: '/refund-policy' },
             'privacy-policy': { title: 'Privacy Policy | NOX AFTERHOURS', description: withSeoDescription('Read how NOX AFTERHOURS handles customer account, order, checkout, and contact information.'), path: '/privacy-policy' },
             'terms-of-service': { title: 'Terms of Service | NOX AFTERHOURS', description: withSeoDescription('NOX AFTERHOURS terms of service for shopping, product availability, limited drops, accounts, and site use.'), path: '/terms-of-service' },
             'cookie-notice': { title: 'Cookie Notice | NOX AFTERHOURS', description: withSeoDescription('NOX AFTERHOURS cookie notice covering functional checkout cookies, analytics, and advertising pixels.'), path: '/cookie-notice' }
@@ -2551,7 +2625,7 @@ export default function Storefront() {
               </h1>
               <p className="text-[11px] uppercase tracking-wider text-white/40 block mt-2 font-mono">
                 {currentView === 'shipping-policy' ? 'Clear expectations for shipping, delivery timing, and clothing order support.' :
-                 currentView === 'refund-policy' ? 'How eligible refunds are reviewed, approved, and sent back to your payment method.' :
+                 currentView === 'refund-policy' ? 'How eligible refunds, store-credit exceptions, return shipping, and post-purchase review work.' :
                  currentView === 'privacy-policy' ? 'How we collect, use, and protect the information needed to run your order and account.' :
                  currentView === 'terms-of-service' ? 'The terms that keep purchases, accounts, and site use clear for everyone.' :
                  currentView === 'cookie-notice' ? 'How cookies help checkout, analytics, and NOX. Afterhours ads work properly.' : 'Real answers about shipping, accounts, taxes, drops, sizing, and support.'}
@@ -2598,7 +2672,7 @@ export default function Storefront() {
               <div className="xl:col-span-3 bg-[#0a0a0a] border border-white/5 p-5 sm:p-6 lg:p-8 2xl:p-10 rounded shadow-2xl text-white">
                 {currentView === 'shipping-policy' && (
                   <div className="space-y-6 text-[12px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
-                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: JUNE 2026</p>
                     
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">1. Order Processing</p>
@@ -2659,14 +2733,17 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">9. Returns for Clothing Orders</p>
                       <p className="mt-2 text-neutral-300">
-                        Return requests must be submitted within <strong>14 days of delivery</strong>. Clothing must be unworn, unwashed, unaltered, free from stains, scents, cosmetics, pet hair, or customer-caused damage, and returned in original packaging where possible. Returns are accepted only for defective items, incorrect items, or an incorrect size sent by NOX. Afterhours. Change of mind, buyer's remorse, customer-selected wrong size or colour, sale items, promotional purchases, and final-sale items are not eligible unless required by law.
+                        Return requests must be submitted within <strong>14 days of delivery</strong>. Clothing must be unworn, unwashed, unaltered, free from stains, scents, cosmetics, pet hair, or customer-caused damage, and returned in original packaging where possible. Standard returns are accepted only for confirmed defective items, incorrect items, or an incorrect size sent by NOX. Afterhours. Change of mind, buyer's remorse, customer-selected wrong size or colour, sale items, promotional purchases, and final-sale items are not eligible for standard refunds unless required by law.
+                      </p>
+                      <p className="mt-2 text-neutral-300">
+                        Exceptions may be made at the discretion of NOX. Afterhours. Any discretionary exception outside the standard eligibility rules will be issued as a NOX. Afterhours store gift card or store credit, not as a refund to the original payment method, unless applicable law requires otherwise.
                       </p>
                     </div>
 
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">10. Return Processing and Consumer Disclosures</p>
                       <p className="mt-2 text-neutral-300">
-                        Approved returns are reviewed after the item is received and inspected. If approved, eligible refunds are issued to the original payment method within <strong>5 to 10 business days</strong>, subject to bank or payment processor timing. All prices are shown in Canadian Dollars before checkout, shipping is disclosed before purchase with Canada/US rates at <strong>$15.00 CAD per product plus $5.00 CAD per duplicate item</strong> and other countries at <strong>$20.00 CAD per product plus $7.50 CAD per duplicate item</strong>, and estimated processing and delivery windows are shown before purchase. Nothing in this policy limits non-waivable rights customers may have under applicable Canadian provincial consumer protection laws.
+                        Approved returns are reviewed after the item is received and inspected. If approved under the standard eligibility rules, eligible refunds are issued to the original payment method within <strong>5 to 10 business days</strong>, subject to bank or payment processor timing. Discretionary exception credits are issued as store gift cards or store credit. All prices are shown in Canadian Dollars before checkout, shipping is disclosed before purchase with Canada/US rates at <strong>$15.00 CAD per product plus $5.00 CAD per duplicate item</strong> and other countries at <strong>$20.00 CAD per product plus $7.50 CAD per duplicate item</strong>, and estimated processing and delivery windows are shown before purchase. Nothing in this policy limits non-waivable rights customers may have under applicable Canadian provincial consumer protection laws.
                       </p>
                     </div>
 
@@ -2679,7 +2756,7 @@ export default function Storefront() {
 
                 {currentView === 'refund-policy' && (
                   <div className="space-y-6 text-[12px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
-                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: JUNE 2026</p>
 
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">1. Refund Window</p>
@@ -2691,11 +2768,11 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">2. Refund Eligibility</p>
                       <p className="mt-2 text-neutral-300">
-                        Refunds are only available if:
+                        Standard refunds are only available after review if:
                       </p>
                       <ul className="list-disc pl-5 mt-2 space-y-1.5 text-neutral-300">
-                        <li>The item is defective on arrival.</li>
-                        <li>The wrong item was packaged and sent.</li>
+                        <li>The item is confirmed defective on arrival.</li>
+                        <li>The wrong item was packaged and sent by NOX. Afterhours.</li>
                         <li>The wrong size was sent by NOX. Afterhours.</li>
                       </ul>
                       <p className="text-red-400 font-bold font-mono text-[10.5px] uppercase tracking-wider mt-5">Refunds are not provided for:</p>
@@ -2712,35 +2789,38 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">3. Return Shipping Cost</p>
                       <p className="mt-2 text-neutral-300">
-                        Customers are responsible for the cost of shipping approved return items back to NOX. Afterhours. Return shipping costs are non-refundable. We recommend using a tracked shipping service, as NOX. Afterhours is not responsible for return packages that are lost or damaged in transit.
+                        Customers are responsible for return shipping costs for discretionary returns, exception returns, size preference issues, customer-selected wrong items, change of mind, or any return not caused by a confirmed NOX. Afterhours error. If an item is confirmed to be defective on arrival, damaged before delivery, incorrect, or the wrong size due to our error, NOX. Afterhours may provide a prepaid return label or reimburse reasonable standard tracked return shipping after review. Return shipping costs are not refundable unless approved by NOX. Afterhours or required by law. We recommend using a tracked shipping service because NOX. Afterhours is not responsible for return packages lost or damaged in transit.
                       </p>
                     </div>
 
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">4. Refund Process</p>
                       <p className="mt-2 text-neutral-300">
-                        Once your returned item is received at our center and inspected, we will notify you whether your refund has been approved or rejected. If approved, your refund will be issued to your original payment method. Please allow **5 to 10 business days** for the refund to appear, depending on your bank or payment provider.
+                        Once your returned item is received and inspected, we will notify you whether your request has been approved or rejected. If approved under the standard refund eligibility rules, your refund will be issued to your original payment method. Please allow <strong>5 to 10 business days</strong> for the refund to appear, depending on your bank or payment provider.
+                      </p>
+                      <p className="mt-2 text-neutral-300">
+                        Exceptions may be made at the discretion of NOX. Afterhours. Any discretionary exception outside the standard eligibility rules will be credited as a NOX. Afterhours store gift card or store credit, not returned to the original payment method, unless otherwise required by law.
                       </p>
                     </div>
 
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">5. Original Shipping Fees</p>
                       <p className="mt-2 text-neutral-300">
-                        Original shipping fees are non-refundable. If your refund is approved, the refund will apply only to the eligible item cost, unless otherwise required by law.
+                        Original shipping fees are non-refundable unless the refund is required by law or the shipping issue was caused by a confirmed NOX. Afterhours error. If your refund is approved, the refund usually applies only to the eligible item cost.
                       </p>
                     </div>
 
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">6. Partial Refunds</p>
                       <p className="mt-2 text-neutral-300">
-                        Partial refunds may be granted at our discretion in limited situations. This may include items returned with missing packaging, signs of handling, or other issues that affect the condition of the item.
+                        Partial refunds or partial credits may be granted at our discretion in limited situations. This may include items returned with missing packaging, signs of handling, or other issues that affect the condition of the item. If a partial refund is approved as a discretionary exception outside the standard eligibility rules, it will be credited as a NOX. Afterhours store gift card or store credit unless otherwise required by law.
                       </p>
                     </div>
 
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">7. Exchanges</p>
                       <p className="mt-2 text-neutral-300">
-                        Exchanges may be offered only if the item received was defective, incorrect, or the wrong size was sent by us. Exchanges are subject to product availability. If the original item is no longer available, we may issue a full refund or offer store credit at our discretion.
+                        Exchanges may be offered only if the item received was confirmed defective, incorrect, or the wrong size was sent by us. Exchanges are subject to product availability. If the original item is no longer available, we may issue a standard eligible refund to the original payment method, or provide store credit where the approval is a discretionary exception.
                       </p>
                     </div>
 
@@ -2753,7 +2833,7 @@ export default function Storefront() {
 
                 {currentView === 'privacy-policy' && (
                   <div className="space-y-6 text-[12px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
-                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: JUNE 2026</p>
 
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">1. Information We Collect</p>
@@ -2839,7 +2919,7 @@ export default function Storefront() {
 
                 {currentView === 'terms-of-service' && (
                   <div className="space-y-6 text-[12px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
-                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: JUNE 2026</p>
 
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">1. General Overview</p>
@@ -2915,7 +2995,7 @@ export default function Storefront() {
 
                 {currentView === 'cookie-notice' && (
                   <div className="space-y-6 text-[12px] tracking-wider text-white/65 leading-relaxed font-sans normal-case">
-                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: JUNE 2026</p>
 
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">1. Functional Cookies</p>
@@ -2942,7 +3022,7 @@ export default function Storefront() {
 
                 {currentView === 'faq' && (
                   <div className="space-y-6 text-[12px] tracking-wider text-white/50 leading-relaxed font-sans normal-case">
-                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: MAY 2026</p>
+                    <p className="text-[11px] text-white/40 font-mono tracking-widest uppercase mb-4 border-b border-white/5 pb-2">LAST UPDATED: JUNE 2026</p>
                     {faqs.length > 0 ? (
                       faqs.map((faq) => (
                         <div key={faq.id} className="space-y-2 text-left">

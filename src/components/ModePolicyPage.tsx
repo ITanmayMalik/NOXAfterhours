@@ -121,7 +121,7 @@ export default function ModePolicyPage({ mode, policy }: ModePolicyPageProps) {
                 Clothing orders are generally processed within 3 to 5 business days after payment. Estimated delivery is generally 7 to 14 business days for common delivery areas, with remote, customs, carrier, or high-volume delays possible.
               </PolicyBlock>
               <PolicyBlock title="Returns">
-                Return requests for clothing must be submitted within 14 days of delivery. Items must be unworn, unwashed, unaltered, and returned in acceptable condition. Returns are limited to defective items, incorrect items, or an incorrect size sent by NOX. Afterhours unless applicable law requires otherwise.
+                Return requests for clothing must be submitted within 14 days of delivery. Standard refunds are limited to confirmed defective items, incorrect items, or an incorrect size sent by NOX. Afterhours unless applicable law requires otherwise. Customers are responsible for return shipping for discretionary or customer-choice returns. If an item is confirmed defective, damaged before delivery, or incorrect due to our error, NOX. Afterhours may provide a prepaid return label or reimburse reasonable standard tracked return shipping after review. Exceptions may be made at our discretion, but discretionary exception refunds are credited as NOX. Afterhours store gift cards or store credit.
               </PolicyBlock>
             </>
           )}
