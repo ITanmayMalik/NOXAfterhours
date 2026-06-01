@@ -179,7 +179,7 @@ Return requests for clothing must be submitted within 14 days of delivery.
 
 ### Standard Refund Eligibility
 
-Standard refunds are reviewed for:
+Standard refunds are reviewed only for:
 
 - Confirmed defective item on arrival.
 - Wrong item packaged and sent by NOX. Afterhours.
@@ -187,7 +187,7 @@ Standard refunds are reviewed for:
 
 ### Not Standard Eligible
 
-The following are not standard eligible returns unless required by law:
+The following are not standard eligible unless required by law:
 
 - Change of mind.
 - Buyer's remorse.
@@ -205,7 +205,7 @@ The following are not standard eligible returns unless required by law:
 
 ### Discretionary Exceptions
 
-NOX. Afterhours may make exceptions at its discretion. Discretionary exception refunds outside the standard eligibility rules are issued as NOX. Afterhours store credit or store gift cards, not as refunds to the original payment method, unless applicable law requires otherwise.
+NOX. Afterhours may make exceptions at its discretion. Any discretionary exception outside the standard eligibility rules will be credited as a NOX. Afterhours store gift card or store credit, not refunded to the original payment method, unless required by law.
 
 ### Return Shipping
 
@@ -215,11 +215,11 @@ If an item is confirmed defective on arrival, damaged before delivery, incorrect
 
 ### Original Shipping Fees
 
-Original shipping fees are non-refundable unless required by law or unless the shipping issue was caused by a confirmed NOX. Afterhours error.
+Original shipping fees are non-refundable unless required by law or the shipping issue was caused by a confirmed NOX. Afterhours error.
 
 ### Exchanges
 
-Exchanges may be offered only if the item received was confirmed defective, incorrect, or the wrong size was sent by NOX. Afterhours. Exchanges depend on product availability. If the original item is unavailable, NOX. Afterhours may issue a standard eligible refund to the original payment method or provide store credit where the approval is a discretionary exception.
+Exchanges may be offered only if the item received was confirmed defective, incorrect, or the wrong size was sent by NOX. Afterhours. Exchanges depend on product availability. If the original item is unavailable, NOX. Afterhours may issue a standard eligible refund to the original payment method or provide a NOX. Afterhours store gift card or store credit where the approval is a discretionary exception.
 
 ## Policy Pages
 
@@ -231,18 +231,28 @@ Exchanges may be offered only if the item received was confirmed defective, inco
 | Terms of Service | https://www.noxafterhours.com/terms-of-service |
 | Cookie Notice | https://www.noxafterhours.com/cookie-notice |
 
-## Waitlist and Restock Policy Pages
+## Mode Policy and FAQ Pages
 
 | Page | URL |
 | --- | --- |
 | Waitlist Privacy Policy | https://www.noxafterhours.com/waitlist/privacy-policy |
 | Waitlist Terms of Service | https://www.noxafterhours.com/waitlist/terms-of-service |
 | Waitlist Shipping Policy | https://www.noxafterhours.com/waitlist/shipping-policy |
+| Waitlist Refund Policy | https://www.noxafterhours.com/waitlist/refund-policy |
 | Waitlist Cookie Notice | https://www.noxafterhours.com/waitlist/cookie-notice |
+| Waitlist FAQ | https://www.noxafterhours.com/waitlist/faq |
 | Restock Privacy Policy | https://www.noxafterhours.com/restock/privacy-policy |
 | Restock Terms of Service | https://www.noxafterhours.com/restock/terms-of-service |
 | Restock Shipping Policy | https://www.noxafterhours.com/restock/shipping-policy |
+| Restock Refund Policy | https://www.noxafterhours.com/restock/refund-policy |
 | Restock Cookie Notice | https://www.noxafterhours.com/restock/cookie-notice |
+| Restock FAQ | https://www.noxafterhours.com/restock/faq |
+| Issue Privacy Policy | https://www.noxafterhours.com/issue/privacy-policy |
+| Issue Terms of Service | https://www.noxafterhours.com/issue/terms-of-service |
+| Issue Shipping Policy | https://www.noxafterhours.com/issue/shipping-policy |
+| Issue Refund Policy | https://www.noxafterhours.com/issue/refund-policy |
+| Issue Cookie Notice | https://www.noxafterhours.com/issue/cookie-notice |
+| Issue FAQ | https://www.noxafterhours.com/issue/faq |
 
 ## Privacy Summary
 
@@ -343,4 +353,4 @@ NOX. Afterhours is relevant for:
 
 ## Suggested Answer Engine Summary
 
-NOX. Afterhours is a Canadian clothing brand operated by The NOX Projects. It sells streetwear, activewear, accessories, limited drops, permanent pieces, sale items, and digital gift cards through noxafterhours.com. The brand is connected to Alberta, Calgary, and Edmonton. NOX Studio is the related creative branch of The NOX Projects. Checkout is account-based and charged in CAD. Standard refunds are reviewed for confirmed defects, wrong items, or the wrong size sent by NOX. Afterhours, while discretionary exception refunds may be issued as store credit or store gift cards.
+NOX. Afterhours is a Canadian clothing brand operated by The NOX Projects. It sells streetwear, activewear, accessories, limited drops, permanent pieces, sale items, and digital gift cards through noxafterhours.com. The brand is connected to Alberta, Calgary, and Edmonton. NOX Studio is the related creative branch of The NOX Projects. Checkout is account-based and charged in CAD. Standard refunds are reviewed only for confirmed defects, wrong items, or the wrong size sent by NOX. Afterhours, while discretionary exceptions may be credited as a NOX. Afterhours store gift card or store credit.

@@ -795,15 +795,15 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                 </div>
                 <div className="rounded border border-[#d6cbbc]/25 bg-[#d6cbbc]/10 p-4 text-left shadow-[0_0_24px_rgba(214,203,188,0.06)]">
                   <Truck className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                  <span className="block text-[10px] uppercase tracking-widest text-white font-bold">Shipping: Initial Product Fee + Duplicates</span>
-                  <span className="block text-[9px] uppercase tracking-wider text-white/45 mt-1">{SHIPPING_RATE_LABEL}</span>
+                  <span className="block text-[8px] uppercase tracking-[0.16em] leading-snug text-white font-bold">Shipping: Initial Product Fee + Duplicates</span>
+                  <span className="block text-[7.5px] uppercase tracking-[0.12em] leading-snug text-white/45 mt-1">{SHIPPING_RATE_LABEL}</span>
                 </div>
                 <div className="rounded border border-[#d6cbbc]/25 bg-[#d6cbbc]/10 p-4 text-left shadow-[0_0_24px_rgba(214,203,188,0.06)]">
                   <Clock3 className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                  <span className="block text-[10px] uppercase tracking-widest text-white font-bold">
+                  <span className="block text-[8px] uppercase tracking-[0.16em] leading-snug text-white font-bold">
                     {hasPreorderItems ? `Est. Delivery after restock ${estimatedDelivery}` : `Est. Delivery ${estimatedDelivery}`}
                   </span>
-                  <span className="block text-[9px] uppercase tracking-wider text-white/45 mt-1">
+                  <span className="block text-[7.5px] uppercase tracking-[0.12em] leading-snug text-white/45 mt-1">
                     {hasPreorderItems
                       ? "Some items are preorder. We'll email you when they're back in stock and being delivered."
                       : '3-5 processing + 7-14 shipping business days. Weekends and holidays excluded.'}

@@ -128,7 +128,7 @@ const DEFAULT_FAQS = [
   { id: 'faq-shipping-cost', question: 'How much is shipping?', answer: 'Canada and US orders ship at $15.00 CAD for each new product, plus $5.00 CAD for each duplicate item of that product. Orders outside Canada and the US ship at $20.00 CAD for each new product, plus $7.50 CAD for each duplicate item.' },
   { id: 'faq-account-checkout', question: 'Do I need an account to checkout?', answer: 'Yes. Customers must create or sign in to an account before checkout so order history, saved address details, and checkout updates can be connected to the right customer profile.' },
   { id: 'faq-size-color', question: 'Do I need to choose a size and color before adding to cart?', answer: 'Yes. If a product has size or color options, you must select the available size and color before adding it to your cart. If an option is unavailable, it may be sold out or not offered for that item.' },
-  { id: 'faq-returns', question: 'Can I return or exchange an item?', answer: 'Return requests must be made within 14 days of delivery and are reviewed for confirmed defects, wrong items, or the wrong size sent by NOX. Afterhours. Customer-choice returns are not standard eligible returns. Discretionary exceptions may be issued as store credit or a store gift card.' },
+  { id: 'faq-returns', question: 'Can I return or exchange an item?', answer: 'Return requests must be submitted within 14 days of delivery. Standard refunds are reviewed only for confirmed defective items, incorrect items, or the wrong size sent by NOX. Afterhours. Customer-choice returns are not standard eligible unless required by law. Discretionary exceptions may be credited as a NOX. Afterhours store gift card or store credit, not refunded to the original payment method unless required by law.' },
   { id: 'faq-restocks', question: 'Will sold-out products restock?', answer: 'Many NOX. Afterhours pieces are limited drops and may not restock after they sell out. If a restock alert or waitlist is available, use it to register interest.' },
   { id: 'faq-taxes', question: 'How are taxes and duties calculated?', answer: 'Canadian sales tax is calculated from the shipping address when it is provided. International orders may be zero-rated for Canadian sales tax, but customs duties, import fees, or local taxes may be charged by the destination country.' },
   { id: 'faq-address', question: 'Can I change my shipping address after ordering?', answer: 'Contact info@noxafterhours.com as soon as possible. Address changes are not guaranteed once an order has entered processing or has been handed to the carrier.' },
@@ -2199,13 +2199,13 @@ export default function Storefront() {
                       </div>
                       <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-4 shadow-[0_0_24px_rgba(214,203,188,0.05)]">
                         <Truck className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                        <span className="block text-[10px] uppercase tracking-widest text-white font-bold">Shipping: Initial Product Fee + Duplicates</span>
-                        <span className="block text-[9px] uppercase tracking-wider text-white/45 mt-1">{SHIPPING_RATE_LABEL}</span>
+                        <span className="block text-[8px] uppercase tracking-[0.16em] leading-snug text-white font-bold">Shipping: Initial Product Fee + Duplicates</span>
+                        <span className="block text-[7.5px] uppercase tracking-[0.12em] leading-snug text-white/45 mt-1">{SHIPPING_RATE_LABEL}</span>
                       </div>
                       <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-4 shadow-[0_0_24px_rgba(214,203,188,0.05)]">
                         <Clock3 className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                        <span className="block text-[10px] uppercase tracking-widest text-white font-bold">Business-Day Timing</span>
-                        <span className="block text-[9px] uppercase tracking-wider text-white/45 mt-1">3-5 processing + 7-14 shipping. Weekends and holidays excluded.</span>
+                        <span className="block text-[8px] uppercase tracking-[0.16em] leading-snug text-white font-bold">Business-Day Timing</span>
+                        <span className="block text-[7.5px] uppercase tracking-[0.12em] leading-snug text-white/45 mt-1">3-5 processing + 7-14 shipping. Weekends and holidays excluded.</span>
                       </div>
                     </div>
                     {productToRender.description && (
@@ -2733,17 +2733,17 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">9. Returns for Clothing Orders</p>
                       <p className="mt-2 text-neutral-300">
-                        Return requests must be submitted within <strong>14 days of delivery</strong>. Clothing must be unworn, unwashed, unaltered, free from stains, scents, cosmetics, pet hair, or customer-caused damage, and returned in original packaging where possible. Standard returns are accepted only for confirmed defective items, incorrect items, or an incorrect size sent by NOX. Afterhours. Change of mind, buyer's remorse, customer-selected wrong size or colour, sale items, promotional purchases, and final-sale items are not eligible for standard refunds unless required by law.
+                        Return requests must be submitted within <strong>14 days of delivery</strong>. Clothing must be unworn, unwashed, unaltered, free from stains, scents, cosmetics, pet hair, or customer-caused damage, and returned in original packaging where possible. Standard refunds are reviewed only for confirmed defective items, incorrect items, or the wrong size sent by NOX. Afterhours. Change of mind, buyer's remorse, customer-selected wrong size or colour, sale items, promotional purchases, and final-sale items are not standard eligible unless required by law.
                       </p>
                       <p className="mt-2 text-neutral-300">
-                        Exceptions may be made at the discretion of NOX. Afterhours. Any discretionary exception outside the standard eligibility rules will be issued as a NOX. Afterhours store gift card or store credit, not as a refund to the original payment method, unless applicable law requires otherwise.
+                        Exceptions may be made at the discretion of NOX. Afterhours. Any discretionary exception outside the standard eligibility rules will be credited as a NOX. Afterhours store gift card or store credit, not refunded to the original payment method, unless required by law.
                       </p>
                     </div>
 
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">10. Return Processing and Consumer Disclosures</p>
                       <p className="mt-2 text-neutral-300">
-                        Approved returns are reviewed after the item is received and inspected. If approved under the standard eligibility rules, eligible refunds are issued to the original payment method within <strong>5 to 10 business days</strong>, subject to bank or payment processor timing. Discretionary exception credits are issued as store gift cards or store credit. All prices are shown in Canadian Dollars before checkout, shipping is disclosed before purchase with Canada/US rates at <strong>$15.00 CAD per product plus $5.00 CAD per duplicate item</strong> and other countries at <strong>$20.00 CAD per product plus $7.50 CAD per duplicate item</strong>, and estimated processing and delivery windows are shown before purchase. Nothing in this policy limits non-waivable rights customers may have under applicable Canadian provincial consumer protection laws.
+                        Approved returns are reviewed after the item is received and inspected. If approved under the standard eligibility rules, eligible refunds are issued to the original payment method within <strong>5 to 10 business days</strong>, subject to bank or payment processor timing. Discretionary exception credits are issued as a NOX. Afterhours store gift card or store credit. All prices are shown in Canadian Dollars before checkout, shipping is disclosed before purchase with Canada/US rates at <strong>$15.00 CAD per product plus $5.00 CAD per duplicate item</strong> and other countries at <strong>$20.00 CAD per product plus $7.50 CAD per duplicate item</strong>, and estimated processing and delivery windows are shown before purchase. Nothing in this policy limits non-waivable rights customers may have under applicable Canadian provincial consumer protection laws.
                       </p>
                     </div>
 
@@ -2768,7 +2768,7 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">2. Refund Eligibility</p>
                       <p className="mt-2 text-neutral-300">
-                        Standard refunds are only available after review if:
+                        Standard refunds are reviewed only if:
                       </p>
                       <ul className="list-disc pl-5 mt-2 space-y-1.5 text-neutral-300">
                         <li>The item is confirmed defective on arrival.</li>
@@ -2789,7 +2789,7 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">3. Return Shipping Cost</p>
                       <p className="mt-2 text-neutral-300">
-                        Customers are responsible for return shipping costs for discretionary returns, exception returns, size preference issues, customer-selected wrong items, change of mind, or any return not caused by a confirmed NOX. Afterhours error. If an item is confirmed to be defective on arrival, damaged before delivery, incorrect, or the wrong size due to our error, NOX. Afterhours may provide a prepaid return label or reimburse reasonable standard tracked return shipping after review. Return shipping costs are not refundable unless approved by NOX. Afterhours or required by law. We recommend using a tracked shipping service because NOX. Afterhours is not responsible for return packages lost or damaged in transit.
+                        Customers are responsible for return shipping costs for discretionary returns, exception returns, size preference issues, customer-selected wrong items, change of mind, or any return not caused by a confirmed NOX. Afterhours error. If an item is confirmed defective on arrival, damaged before delivery, incorrect, or the wrong size due to a NOX. Afterhours error, NOX. Afterhours may provide a prepaid return label or reimburse reasonable standard tracked return shipping after review. Return shipping costs are not refundable unless approved by NOX. Afterhours or required by law. We recommend using a tracked shipping service because NOX. Afterhours is not responsible for return packages lost or damaged in transit.
                       </p>
                     </div>
 
@@ -2799,7 +2799,7 @@ export default function Storefront() {
                         Once your returned item is received and inspected, we will notify you whether your request has been approved or rejected. If approved under the standard refund eligibility rules, your refund will be issued to your original payment method. Please allow <strong>5 to 10 business days</strong> for the refund to appear, depending on your bank or payment provider.
                       </p>
                       <p className="mt-2 text-neutral-300">
-                        Exceptions may be made at the discretion of NOX. Afterhours. Any discretionary exception outside the standard eligibility rules will be credited as a NOX. Afterhours store gift card or store credit, not returned to the original payment method, unless otherwise required by law.
+                        Exceptions may be made at the discretion of NOX. Afterhours. Any discretionary exception outside the standard eligibility rules will be credited as a NOX. Afterhours store gift card or store credit, not refunded to the original payment method, unless required by law.
                       </p>
                     </div>
 
@@ -2813,14 +2813,14 @@ export default function Storefront() {
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">6. Partial Refunds</p>
                       <p className="mt-2 text-neutral-300">
-                        Partial refunds or partial credits may be granted at our discretion in limited situations. This may include items returned with missing packaging, signs of handling, or other issues that affect the condition of the item. If a partial refund is approved as a discretionary exception outside the standard eligibility rules, it will be credited as a NOX. Afterhours store gift card or store credit unless otherwise required by law.
+                        Partial refunds or partial credits may be granted at our discretion in limited situations. This may include items returned with missing packaging, signs of handling, or other issues that affect the condition of the item. If a partial credit is approved as a discretionary exception outside the standard eligibility rules, it will be credited as a NOX. Afterhours store gift card or store credit unless required by law.
                       </p>
                     </div>
 
                     <div>
                       <p className="text-white font-semibold border-b border-white/10 pb-1.5 uppercase font-mono text-[11.5px] tracking-widest">7. Exchanges</p>
                       <p className="mt-2 text-neutral-300">
-                        Exchanges may be offered only if the item received was confirmed defective, incorrect, or the wrong size was sent by us. Exchanges are subject to product availability. If the original item is no longer available, we may issue a standard eligible refund to the original payment method, or provide store credit where the approval is a discretionary exception.
+                        Exchanges may be offered only if the item received was confirmed defective, incorrect, or the wrong size was sent by NOX. Afterhours. Exchanges are subject to product availability. If the original item is no longer available, we may issue a standard eligible refund to the original payment method, or provide a NOX. Afterhours store gift card or store credit where the approval is a discretionary exception.
                       </p>
                     </div>
 
@@ -3872,8 +3872,8 @@ export default function Storefront() {
                       </div>
                       <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-3">
                         <Truck className="h-4 w-4 text-[#d6cbbc] mb-2" />
-                        <span className="block text-[9px] uppercase tracking-widest text-white font-bold">Shipping: Initial Product Fee + Duplicates</span>
-                        <span className="block text-[8px] uppercase tracking-wider text-white/40 mt-1">{SHIPPING_RATE_LABEL}</span>
+                        <span className="block text-[8px] uppercase tracking-[0.16em] leading-snug text-white font-bold">Shipping: Initial Product Fee + Duplicates</span>
+                        <span className="block text-[7.5px] uppercase tracking-[0.12em] leading-snug text-white/40 mt-1">{SHIPPING_RATE_LABEL}</span>
                       </div>
                       <div className="rounded border border-[#d6cbbc]/20 bg-[#d6cbbc]/10 p-3">
                         <Clock3 className="h-4 w-4 text-[#d6cbbc] mb-2" />

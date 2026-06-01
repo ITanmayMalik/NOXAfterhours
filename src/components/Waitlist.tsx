@@ -271,7 +271,9 @@ export default function Waitlist() {
           <a href="/waitlist/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</a>
           <a href="/waitlist/terms-of-service" className="hover:text-white transition-colors">Terms of Service</a>
           <a href="/waitlist/shipping-policy" className="hover:text-white transition-colors">Shipping Policy</a>
+          <a href="/waitlist/refund-policy" className="hover:text-white transition-colors">Refund Policy</a>
           <a href="/waitlist/cookie-notice" className="hover:text-white transition-colors">Cookie Notice</a>
+          <a href="/waitlist/faq" className="hover:text-white transition-colors">FAQ</a>
         </nav>
 
         <div className="text-center space-y-4 max-w-3xl">

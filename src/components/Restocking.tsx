@@ -192,7 +192,9 @@ export default function Restocking() {
           <a href="/restock/privacy-policy" className="hover:text-white transition-colors">Privacy Policy</a>
           <a href="/restock/terms-of-service" className="hover:text-white transition-colors">Terms of Service</a>
           <a href="/restock/shipping-policy" className="hover:text-white transition-colors">Shipping Policy</a>
+          <a href="/restock/refund-policy" className="hover:text-white transition-colors">Refund Policy</a>
           <a href="/restock/cookie-notice" className="hover:text-white transition-colors">Cookie Notice</a>
+          <a href="/restock/faq" className="hover:text-white transition-colors">FAQ</a>
         </nav>
 
         <div className="text-center space-y-4 max-w-3xl">

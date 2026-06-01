@@ -73,11 +73,11 @@ Processing is generally 3 to 5 business days after payment. Estimated shipping t
 
 ## Returns and Refunds Summary
 
-Return requests for clothing must be submitted within 14 days of delivery. Standard refunds are reviewed for confirmed defective items, incorrect items, or the wrong size sent by NOX. Afterhours. Customer-choice returns, buyer's remorse, wrong size selected by the customer, wrong item selected by the customer, sale items, promotional purchases, final-sale items, worn items, washed items, altered items, and customer-damaged items are not standard eligible returns unless required by law.
+Return requests for clothing must be submitted within 14 days of delivery. Standard refunds are reviewed only for confirmed defective items, incorrect items, or the wrong size sent by NOX. Afterhours. Customer-choice returns, buyer's remorse, wrong size selected by the customer, wrong item selected by the customer, sale items, promotional purchases, final-sale items, worn items, washed items, altered items, and customer-damaged items are not standard eligible unless required by law.
 
-Discretionary exceptions may be made by NOX. Afterhours. Discretionary exception refunds outside standard eligibility are issued as NOX. Afterhours store credit or store gift cards unless applicable law requires otherwise.
+Discretionary exceptions may be made by NOX. Afterhours. Any discretionary exception outside the standard eligibility rules will be credited as a NOX. Afterhours store gift card or store credit, not refunded to the original payment method, unless required by law.
 
-Customers are responsible for return shipping for discretionary returns, customer-choice returns, size preference issues, and returns not caused by a confirmed NOX. Afterhours error. If an item is confirmed defective on arrival, damaged before delivery, incorrect, or the wrong size because of a NOX. Afterhours error, NOX. Afterhours may provide a prepaid return label or reimburse reasonable standard tracked return shipping after review.
+Customers are responsible for return shipping for discretionary returns, exception returns, size preference issues, customer-selected wrong items, change of mind, or any return not caused by a confirmed NOX. Afterhours error. If an item is confirmed defective on arrival, damaged before delivery, incorrect, or the wrong size due to a NOX. Afterhours error, NOX. Afterhours may provide a prepaid return label or reimburse reasonable standard tracked return shipping after review.
 
 ## Gift Cards
 
@@ -95,16 +95,26 @@ Customers with qualifying order history can leave product reviews. Customer acco
 - Terms of Service: https://www.noxafterhours.com/terms-of-service
 - Cookie Notice: https://www.noxafterhours.com/cookie-notice
 
-Mode-specific policy pages also exist for waitlist and restock contexts:
+Mode-specific policy and FAQ pages also exist for waitlist, restock, and issue-mode contexts. They use the same refund, return shipping, discretionary exception, and FAQ wording as the main site while clarifying whether that mode is collecting interest, restock alerts, or showing temporary site status.
 
 - Waitlist Privacy Policy: https://www.noxafterhours.com/waitlist/privacy-policy
 - Waitlist Terms of Service: https://www.noxafterhours.com/waitlist/terms-of-service
 - Waitlist Shipping Policy: https://www.noxafterhours.com/waitlist/shipping-policy
+- Waitlist Refund Policy: https://www.noxafterhours.com/waitlist/refund-policy
 - Waitlist Cookie Notice: https://www.noxafterhours.com/waitlist/cookie-notice
+- Waitlist FAQ: https://www.noxafterhours.com/waitlist/faq
 - Restock Privacy Policy: https://www.noxafterhours.com/restock/privacy-policy
 - Restock Terms of Service: https://www.noxafterhours.com/restock/terms-of-service
 - Restock Shipping Policy: https://www.noxafterhours.com/restock/shipping-policy
+- Restock Refund Policy: https://www.noxafterhours.com/restock/refund-policy
 - Restock Cookie Notice: https://www.noxafterhours.com/restock/cookie-notice
+- Restock FAQ: https://www.noxafterhours.com/restock/faq
+- Issue Privacy Policy: https://www.noxafterhours.com/issue/privacy-policy
+- Issue Terms of Service: https://www.noxafterhours.com/issue/terms-of-service
+- Issue Shipping Policy: https://www.noxafterhours.com/issue/shipping-policy
+- Issue Refund Policy: https://www.noxafterhours.com/issue/refund-policy
+- Issue Cookie Notice: https://www.noxafterhours.com/issue/cookie-notice
+- Issue FAQ: https://www.noxafterhours.com/issue/faq
 
 ## Geographic and Search Relevance
 

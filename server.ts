@@ -1183,11 +1183,21 @@ const baseSitemapUrls = [
   sitemapUrl('https://www.noxafterhours.com/waitlist/privacy-policy', 'monthly', '0.3'),
   sitemapUrl('https://www.noxafterhours.com/waitlist/terms-of-service', 'monthly', '0.3'),
   sitemapUrl('https://www.noxafterhours.com/waitlist/shipping-policy', 'monthly', '0.3'),
+  sitemapUrl('https://www.noxafterhours.com/waitlist/refund-policy', 'monthly', '0.3'),
   sitemapUrl('https://www.noxafterhours.com/waitlist/cookie-notice', 'monthly', '0.3'),
+  sitemapUrl('https://www.noxafterhours.com/waitlist/faq', 'monthly', '0.3'),
   sitemapUrl('https://www.noxafterhours.com/restock/privacy-policy', 'monthly', '0.3'),
   sitemapUrl('https://www.noxafterhours.com/restock/terms-of-service', 'monthly', '0.3'),
   sitemapUrl('https://www.noxafterhours.com/restock/shipping-policy', 'monthly', '0.3'),
+  sitemapUrl('https://www.noxafterhours.com/restock/refund-policy', 'monthly', '0.3'),
   sitemapUrl('https://www.noxafterhours.com/restock/cookie-notice', 'monthly', '0.3'),
+  sitemapUrl('https://www.noxafterhours.com/restock/faq', 'monthly', '0.3'),
+  sitemapUrl('https://www.noxafterhours.com/issue/privacy-policy', 'monthly', '0.2'),
+  sitemapUrl('https://www.noxafterhours.com/issue/terms-of-service', 'monthly', '0.2'),
+  sitemapUrl('https://www.noxafterhours.com/issue/shipping-policy', 'monthly', '0.2'),
+  sitemapUrl('https://www.noxafterhours.com/issue/refund-policy', 'monthly', '0.2'),
+  sitemapUrl('https://www.noxafterhours.com/issue/cookie-notice', 'monthly', '0.2'),
+  sitemapUrl('https://www.noxafterhours.com/issue/faq', 'monthly', '0.2'),
   sitemapUrl('https://www.noxafterhours.com/llms.txt', 'monthly', '0.3'),
   sitemapUrl('https://www.noxafterhours.com/llm-full.txt', 'monthly', '0.3'),
   sitemapUrl('https://www.noxafterhours.com/markdown.md', 'monthly', '0.3')
@@ -4353,7 +4363,7 @@ async function bootstrapDatabase() {
       {
         id: 'faq-returns',
         question: 'Can I return or exchange an item?',
-        answer: 'Return requests must be made within 14 days of delivery and are reviewed for defective items, wrong items, or the wrong size sent by NOX. Afterhours. Items must be unworn, unwashed, unaltered, and approved before being sent back.',
+        answer: 'Return requests must be submitted within 14 days of delivery. Standard refunds are reviewed only for confirmed defective items, incorrect items, or the wrong size sent by NOX. Afterhours. Customer-choice returns are not standard eligible unless required by law. Discretionary exceptions may be credited as a NOX. Afterhours store gift card or store credit, not refunded to the original payment method unless required by law.',
         sortOrder: 5
       },
       {

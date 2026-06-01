@@ -95,6 +95,15 @@ export default function IssueMode() {
           </a>
         </div>
 
+        <nav className="flex flex-wrap justify-center gap-x-6 gap-y-3 font-mono text-[10px] uppercase tracking-[0.22em] text-white/35">
+          <a href="/issue/privacy-policy" className="transition hover:text-white">Privacy Policy</a>
+          <a href="/issue/terms-of-service" className="transition hover:text-white">Terms of Service</a>
+          <a href="/issue/shipping-policy" className="transition hover:text-white">Shipping Policy</a>
+          <a href="/issue/refund-policy" className="transition hover:text-white">Refund Policy</a>
+          <a href="/issue/cookie-notice" className="transition hover:text-white">Cookie Notice</a>
+          <a href="/issue/faq" className="transition hover:text-white">FAQ</a>
+        </nav>
+
         <p className="text-center font-mono text-[10px] uppercase tracking-[0.24em] text-white/25">
           NOX. Afterhours by The NOX Projects
         </p>

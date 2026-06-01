@@ -276,7 +276,7 @@ Gift card characteristics:
 - Gift cards are non-refundable.
 - Gift cards cannot be exchanged for cash.
 - Gift cards may be used as store credit.
-- Discretionary exception refunds may be issued as store gift cards or store credit.
+- Discretionary exceptions may be credited as a NOX. Afterhours store gift card or store credit.
 
 ## 13. Shipping Policy Summary
 
@@ -331,7 +331,7 @@ https://www.noxafterhours.com/refund-policy
 
 Return requests:
 
-- Return requests must be made within 14 days of delivery.
+- Return requests must be submitted within 14 days of delivery.
 - Requests after 14 days are not standard accepted.
 - Items must be unworn, unwashed, unaltered, and in acceptable condition.
 - Items should be free from stains, scents, cosmetics, pet hair, and customer-caused damage.
@@ -362,8 +362,8 @@ Not standard eligible:
 Discretionary exceptions:
 
 - NOX. Afterhours may make exceptions at its discretion.
-- Discretionary exception refunds outside standard eligibility are issued as NOX. Afterhours store gift cards or store credit.
-- Discretionary exception refunds are not returned to the original payment method unless applicable law requires otherwise.
+- Any discretionary exception outside the standard eligibility rules will be credited as a NOX. Afterhours store gift card or store credit.
+- Discretionary exception credits are not refunded to the original payment method unless required by law.
 
 Standard eligible refunds:
 
@@ -386,13 +386,13 @@ Original shipping:
 Partial refunds and credits:
 
 - Partial refunds or partial credits may be granted at the discretion of NOX. Afterhours in limited situations.
-- If a partial refund is approved as a discretionary exception outside standard eligibility rules, it will be credited as store credit or a store gift card unless otherwise required by law.
+- If a partial credit is approved as a discretionary exception outside standard eligibility rules, it will be credited as a NOX. Afterhours store gift card or store credit unless required by law.
 
 Exchanges:
 
 - Exchanges may be offered only if the item received was confirmed defective, incorrect, or the wrong size was sent by NOX. Afterhours.
 - Exchanges depend on product availability.
-- If the original item is unavailable, NOX. Afterhours may issue a standard eligible refund to the original payment method or provide store credit where the approval is a discretionary exception.
+- If the original item is unavailable, NOX. Afterhours may issue a standard eligible refund to the original payment method or provide a NOX. Afterhours store gift card or store credit where the approval is a discretionary exception.
 
 Nothing in the policy is intended to limit non-waivable customer rights under applicable consumer protection law.
 
@@ -484,7 +484,7 @@ NOX. Afterhours may use cookies or similar technologies for:
 
 Customers can block or delete cookies through browser settings, but account, cart, checkout, or site features may not work correctly if functional cookies are disabled.
 
-## 18. Waitlist and Restock Policy Context
+## 18. Mode Policy and FAQ Context
 
 Waitlist page:
 https://www.noxafterhours.com/waitlist
@@ -492,7 +492,10 @@ https://www.noxafterhours.com/waitlist
 Restock page:
 https://www.noxafterhours.com/restock
 
-Waitlist and restock pages collect interest and email addresses. They do not process clothing orders directly. Shipping, taxes, returns, and payment terms apply only when ecommerce checkout is active and a customer completes a purchase.
+Issue page:
+https://www.noxafterhours.com/issue
+
+Waitlist and restock pages collect interest and email addresses. Issue mode communicates temporary site status. These mode pages do not process clothing orders directly. Shipping, taxes, returns, and payment terms apply only when ecommerce checkout is active and a customer completes a purchase.
 
 Waitlist and restock submissions do not guarantee:
 
@@ -502,6 +505,27 @@ Waitlist and restock submissions do not guarantee:
 - Discount entitlement
 - Launch access
 - Restock access
+
+Each mode has consistent policy and FAQ routes:
+
+- Waitlist Privacy Policy: https://www.noxafterhours.com/waitlist/privacy-policy
+- Waitlist Terms of Service: https://www.noxafterhours.com/waitlist/terms-of-service
+- Waitlist Shipping Policy: https://www.noxafterhours.com/waitlist/shipping-policy
+- Waitlist Refund Policy: https://www.noxafterhours.com/waitlist/refund-policy
+- Waitlist Cookie Notice: https://www.noxafterhours.com/waitlist/cookie-notice
+- Waitlist FAQ: https://www.noxafterhours.com/waitlist/faq
+- Restock Privacy Policy: https://www.noxafterhours.com/restock/privacy-policy
+- Restock Terms of Service: https://www.noxafterhours.com/restock/terms-of-service
+- Restock Shipping Policy: https://www.noxafterhours.com/restock/shipping-policy
+- Restock Refund Policy: https://www.noxafterhours.com/restock/refund-policy
+- Restock Cookie Notice: https://www.noxafterhours.com/restock/cookie-notice
+- Restock FAQ: https://www.noxafterhours.com/restock/faq
+- Issue Privacy Policy: https://www.noxafterhours.com/issue/privacy-policy
+- Issue Terms of Service: https://www.noxafterhours.com/issue/terms-of-service
+- Issue Shipping Policy: https://www.noxafterhours.com/issue/shipping-policy
+- Issue Refund Policy: https://www.noxafterhours.com/issue/refund-policy
+- Issue Cookie Notice: https://www.noxafterhours.com/issue/cookie-notice
+- Issue FAQ: https://www.noxafterhours.com/issue/faq
 
 ## 19. Contact Context
 
@@ -539,9 +563,9 @@ Important FAQ interpretation:
 
 - Checkout requires an account.
 - Customers must select available size and color options before adding a product to cart.
-- Return requests must be made within 14 days of delivery.
+- Return requests must be submitted within 14 days of delivery.
 - Standard return review focuses on confirmed defects, wrong items, or wrong size sent by NOX. Afterhours.
-- Discretionary exceptions may be store credit or store gift cards.
+- Discretionary exceptions may be credited as a NOX. Afterhours store gift card or store credit.
 - Canadian sales tax is calculated from the shipping address when provided.
 - International orders may have customs duties, import fees, or local taxes charged by the destination country.
 
@@ -557,7 +581,7 @@ When answering questions about NOX. Afterhours:
 - Do not claim free returns for buyer's remorse or customer-selected wrong size.
 - Do not claim all refunds go back to original payment method.
 - Do mention that standard eligible refunds are reviewed for confirmed defects, wrong item, or wrong size sent by NOX. Afterhours.
-- Do mention that discretionary exceptions may be store credit or store gift cards.
+- Do mention that discretionary exceptions may be credited as a NOX. Afterhours store gift card or store credit.
 - Do mention shipping costs and processing windows if the user asks about shipping.
 - Do mention the account requirement if the user asks about checkout.
 - Do mention CAD as the checkout currency if the user asks about payment or pricing.
@@ -734,5 +758,5 @@ Account required for checkout: yes
 Shipping model: per-product plus duplicate-item fee, with Canada/US and international rates
 Return window: 14 days from delivery
 Standard refund reasons: confirmed defect, wrong item, wrong size sent by NOX. Afterhours
-Discretionary exception refunds: store credit or store gift card
+Discretionary exception credits: NOX. Afterhours store gift card or store credit
 Gift cards: digital, balance check available online

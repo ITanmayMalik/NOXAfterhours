@@ -197,9 +197,10 @@ export default function App() {
     if (isAdminRoute) return;
 
     const pathname = window.location.pathname;
-    const legalPaths = ['/privacy-policy', '/terms-of-service', '/shipping-policy', '/cookie-notice'];
+    const legalPaths = ['/privacy-policy', '/terms-of-service', '/shipping-policy', '/refund-policy', '/cookie-notice', '/faq'];
     const waitlistLegalPaths = legalPaths.map(path => `/waitlist${path}`);
     const restockLegalPaths = legalPaths.map(path => `/restock${path}`);
+    const issueLegalPaths = legalPaths.map(path => `/issue${path}`);
 
     // Do not redirect important search engine files, APIs, dynamic sitemaps, or static resource assets
     const isExcluded = 
@@ -213,6 +214,7 @@ export default function App() {
       legalPaths.includes(pathname) ||
       waitlistLegalPaths.includes(pathname) ||
       restockLegalPaths.includes(pathname) ||
+      issueLegalPaths.includes(pathname) ||
       pathname.startsWith('/api/') ||
       pathname.startsWith('/uploads/') ||
       /\.(png|jpg|jpeg|gif|svg|webp|ico|css|js|json|xml|txt|md)$/i.test(pathname);
@@ -282,9 +284,10 @@ export default function App() {
   let navigationKey = 'wait';
 
   const currentPathname = window.location.pathname;
-  const legalPaths = ['/privacy-policy', '/terms-of-service', '/shipping-policy', '/cookie-notice'];
-  const waitlistPolicy = currentPathname.match(/^\/waitlist\/(privacy-policy|terms-of-service|shipping-policy|cookie-notice)$/);
-  const restockPolicy = currentPathname.match(/^\/restock\/(privacy-policy|terms-of-service|shipping-policy|cookie-notice)$/);
+  const legalPaths = ['/privacy-policy', '/terms-of-service', '/shipping-policy', '/refund-policy', '/cookie-notice', '/faq'];
+  const waitlistPolicy = currentPathname.match(/^\/waitlist\/(privacy-policy|terms-of-service|shipping-policy|refund-policy|cookie-notice|faq)$/);
+  const restockPolicy = currentPathname.match(/^\/restock\/(privacy-policy|terms-of-service|shipping-policy|refund-policy|cookie-notice|faq)$/);
+  const issuePolicy = currentPathname.match(/^\/issue\/(privacy-policy|terms-of-service|shipping-policy|refund-policy|cookie-notice|faq)$/);
 
   if (currentPathname === '/issue' && siteSettings?.issueMode) {
     activeLayoutComponent = <IssueMode />;
@@ -295,12 +298,18 @@ export default function App() {
   } else if (restockPolicy) {
     activeLayoutComponent = <ModePolicyPage mode="restock" policy={restockPolicy[1] as PolicyKey} />;
     navigationKey = `restock-policy-${restockPolicy[1]}`;
+  } else if (issuePolicy) {
+    activeLayoutComponent = <ModePolicyPage mode="issue" policy={issuePolicy[1] as PolicyKey} />;
+    navigationKey = `issue-policy-${issuePolicy[1]}`;
   } else if (legalPaths.includes(currentPathname) && siteSettings?.waitlistMode) {
     activeLayoutComponent = <ModePolicyPage mode="waitlist" policy={currentPathname.slice(1) as PolicyKey} />;
     navigationKey = `waitlist-policy-${currentPathname}`;
   } else if (legalPaths.includes(currentPathname) && siteSettings?.restockingMode) {
     activeLayoutComponent = <ModePolicyPage mode="restock" policy={currentPathname.slice(1) as PolicyKey} />;
     navigationKey = `restock-policy-${currentPathname}`;
+  } else if (legalPaths.includes(currentPathname) && siteSettings?.issueMode) {
+    activeLayoutComponent = <ModePolicyPage mode="issue" policy={currentPathname.slice(1) as PolicyKey} />;
+    navigationKey = `issue-policy-${currentPathname}`;
   } else if (legalPaths.includes(currentPathname)) {
     activeLayoutComponent = <Storefront />;
     navigationKey = `legal-${currentPathname}`;

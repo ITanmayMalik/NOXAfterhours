@@ -1,8 +1,8 @@
 import React from 'react';
 import SEO from './SEO';
 
-type ModeName = 'waitlist' | 'restock';
-export type PolicyKey = 'privacy-policy' | 'terms-of-service' | 'shipping-policy' | 'cookie-notice';
+type ModeName = 'waitlist' | 'restock' | 'issue';
+export type PolicyKey = 'privacy-policy' | 'terms-of-service' | 'shipping-policy' | 'refund-policy' | 'cookie-notice' | 'faq';
 
 interface ModePolicyPageProps {
   mode: ModeName;
@@ -22,9 +22,17 @@ const POLICY_META: Record<PolicyKey, { title: string; subtitle: string }> = {
     title: 'Shipping Policy',
     subtitle: 'What to expect once clothing is available to order, ship, return, or exchange.'
   },
+  'refund-policy': {
+    title: 'Refund Policy',
+    subtitle: 'How standard refund eligibility, discretionary store-credit exceptions, return shipping, and exchanges work.'
+  },
   'cookie-notice': {
     title: 'Cookie Notice',
     subtitle: 'How cookies help our forms, checkout, analytics, and launch ads work properly.'
+  },
+  faq: {
+    title: 'FAQ',
+    subtitle: 'Common answers about accounts, shipping, taxes, returns, restocks, and customer support.'
   }
 };
 
@@ -40,6 +48,12 @@ const MODE_COPY: Record<ModeName, { label: string; basePath: string; backHref: s
     basePath: '/restock',
     backHref: '/restock',
     backLabel: 'Back to Restock Alerts'
+  },
+  issue: {
+    label: 'Issue',
+    basePath: '/issue',
+    backHref: '/issue',
+    backLabel: 'Back to Site Status'
   }
 };
 
@@ -73,7 +87,7 @@ export default function ModePolicyPage({ mode, policy }: ModePolicyPageProps) {
         </header>
 
         <section className="rounded border border-white/10 bg-white/[0.025] p-6 sm:p-8 text-sm leading-7 text-white/65 space-y-7">
-          <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-white/35">Last updated: May 2026</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-white/35">Last updated: June 2026</p>
 
           {policy === 'privacy-policy' && (
             <>
@@ -121,7 +135,27 @@ export default function ModePolicyPage({ mode, policy }: ModePolicyPageProps) {
                 Clothing orders are generally processed within 3 to 5 business days after payment. Estimated delivery is generally 7 to 14 business days for common delivery areas, with remote, customs, carrier, or high-volume delays possible.
               </PolicyBlock>
               <PolicyBlock title="Returns">
-                Return requests for clothing must be submitted within 14 days of delivery. Standard refunds are limited to confirmed defective items, incorrect items, or an incorrect size sent by NOX. Afterhours unless applicable law requires otherwise. Customers are responsible for return shipping for discretionary or customer-choice returns. If an item is confirmed defective, damaged before delivery, or incorrect due to our error, NOX. Afterhours may provide a prepaid return label or reimburse reasonable standard tracked return shipping after review. Exceptions may be made at our discretion, but discretionary exception refunds are credited as NOX. Afterhours store gift cards or store credit.
+                Return requests for clothing must be submitted within 14 days of delivery. Standard refunds are reviewed only for confirmed defective items, incorrect items, or the wrong size sent by NOX. Afterhours. Customer-choice returns are not standard eligible unless required by law. Customers are responsible for return shipping for discretionary returns, exception returns, size preference issues, customer-selected wrong items, change of mind, or any return not caused by a confirmed NOX. Afterhours error. If an item is confirmed defective on arrival, damaged before delivery, incorrect, or the wrong size due to a NOX. Afterhours error, NOX. Afterhours may provide a prepaid return label or reimburse reasonable standard tracked return shipping after review. Exceptions may be made at our discretion. Any discretionary exception outside the standard eligibility rules will be credited as a NOX. Afterhours store gift card or store credit, not refunded to the original payment method, unless required by law.
+              </PolicyBlock>
+            </>
+          )}
+
+          {policy === 'refund-policy' && (
+            <>
+              <PolicyBlock title="Refund Window">
+                Return or refund requests for clothing must be submitted within 14 days of delivery. Requests submitted after 14 days are not accepted unless required by law.
+              </PolicyBlock>
+              <PolicyBlock title="Standard Refund Eligibility">
+                Standard refunds are reviewed only for confirmed defective items, incorrect items, or the wrong size sent by NOX. Afterhours. Customer-choice returns, buyer's remorse, wrong size selected by the customer, wrong item selected by the customer, sale items, promotional purchases, final-sale items, worn items, washed items, altered items, and customer-damaged items are not standard eligible unless required by law.
+              </PolicyBlock>
+              <PolicyBlock title="Discretionary Exceptions">
+                Exceptions may be made at the discretion of NOX. Afterhours. Any discretionary exception outside the standard eligibility rules will be credited as a NOX. Afterhours store gift card or store credit, not refunded to the original payment method, unless required by law.
+              </PolicyBlock>
+              <PolicyBlock title="Return Shipping">
+                Customers are responsible for return shipping for discretionary returns, exception returns, size preference issues, customer-selected wrong items, change of mind, or any return not caused by a confirmed NOX. Afterhours error. If an item is confirmed defective on arrival, damaged before delivery, incorrect, or the wrong size due to a NOX. Afterhours error, NOX. Afterhours may provide a prepaid return label or reimburse reasonable standard tracked return shipping after review.
+              </PolicyBlock>
+              <PolicyBlock title="Original Shipping and Exchanges">
+                Original shipping fees are non-refundable unless required by law or the shipping issue was caused by a confirmed NOX. Afterhours error. Exchanges may be offered only if the item received was confirmed defective, incorrect, or the wrong size was sent by NOX. Afterhours, and exchanges depend on product availability.
               </PolicyBlock>
             </>
           )}
@@ -139,6 +173,26 @@ export default function ModePolicyPage({ mode, policy }: ModePolicyPageProps) {
               </PolicyBlock>
             </>
           )}
+
+          {policy === 'faq' && (
+            <>
+              <PolicyBlock title="When will my order ship?">
+                Orders usually process within 3 to 5 business days after payment is received. Delivery timing depends on the carrier, destination, customs, weather, and high-volume periods. Tracking is emailed when it is available.
+              </PolicyBlock>
+              <PolicyBlock title="How much is shipping?">
+                Canada and US orders ship at $15.00 CAD for each new product, plus $5.00 CAD for each duplicate item of that product. Orders outside Canada and the US ship at $20.00 CAD for each new product, plus $7.50 CAD for each duplicate item.
+              </PolicyBlock>
+              <PolicyBlock title="Can I return or exchange an item?">
+                Return requests must be submitted within 14 days of delivery. Standard refunds are reviewed only for confirmed defective items, incorrect items, or the wrong size sent by NOX. Afterhours. Customer-choice returns are not standard eligible unless required by law. Discretionary exceptions may be credited as a NOX. Afterhours store gift card or store credit, not refunded to the original payment method unless required by law.
+              </PolicyBlock>
+              <PolicyBlock title="How are taxes and duties calculated?">
+                Canadian sales tax is calculated from the shipping address when it is provided. International orders may be zero-rated for Canadian sales tax, but customs duties, import fees, or local taxes may be charged by the destination country.
+              </PolicyBlock>
+              <PolicyBlock title="Who do I contact for order help?">
+                Email info@noxafterhours.com with your order number, account email, and a short description of the issue so support can review it faster.
+              </PolicyBlock>
+            </>
+          )}
         </section>
 
         <footer className="border-t border-white/10 pt-8 space-y-5">
@@ -146,7 +200,9 @@ export default function ModePolicyPage({ mode, policy }: ModePolicyPageProps) {
             <a href={`${modeCopy.basePath}/privacy-policy`} className="hover:text-white">Privacy Policy</a>
             <a href={`${modeCopy.basePath}/terms-of-service`} className="hover:text-white">Terms of Service</a>
             <a href={`${modeCopy.basePath}/shipping-policy`} className="hover:text-white">Shipping Policy</a>
+            <a href={`${modeCopy.basePath}/refund-policy`} className="hover:text-white">Refund Policy</a>
             <a href={`${modeCopy.basePath}/cookie-notice`} className="hover:text-white">Cookie Notice</a>
+            <a href={`${modeCopy.basePath}/faq`} className="hover:text-white">FAQ</a>
           </nav>
           <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-white/25">
             NOX. Afterhours by THE NOX PROJECTS © 2026
