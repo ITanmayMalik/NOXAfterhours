@@ -179,10 +179,26 @@ export default function CustomerAccount() {
 
   useEffect(() => {
     if (!returnRequestOrder) return;
-    const previousOverflow = document.body.style.overflow;
+    const scrollY = window.scrollY;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousBodyPosition = document.body.style.position;
+    const previousBodyTop = document.body.style.top;
+    const previousBodyWidth = document.body.style.width;
+    const previousHtmlOverflow = document.documentElement.style.overflow;
+
+    document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
+    document.body.style.position = 'fixed';
+    document.body.style.top = `-${scrollY}px`;
+    document.body.style.width = '100%';
+
     return () => {
-      document.body.style.overflow = previousOverflow;
+      document.documentElement.style.overflow = previousHtmlOverflow;
+      document.body.style.overflow = previousBodyOverflow;
+      document.body.style.position = previousBodyPosition;
+      document.body.style.top = previousBodyTop;
+      document.body.style.width = previousBodyWidth;
+      window.scrollTo(0, scrollY);
     };
   }, [returnRequestOrder]);
 
@@ -1719,6 +1735,8 @@ export default function CustomerAccount() {
               onMouseDown={(event) => {
                 if (event.target === event.currentTarget) closeReturnRequestModal();
               }}
+              onWheel={(event) => event.preventDefault()}
+              onTouchMove={(event) => event.preventDefault()}
             >
               <motion.div
                 role="dialog"
@@ -1730,6 +1748,8 @@ export default function CustomerAccount() {
                 exit={{ y: 18, opacity: 0 }}
                 transition={{ duration: 0.18 }}
                 onMouseDown={(event) => event.stopPropagation()}
+                onWheel={(event) => event.stopPropagation()}
+                onTouchMove={(event) => event.stopPropagation()}
               >
                 <div className="shrink-0 flex items-start justify-between gap-4 border-b border-white/5 p-4 sm:p-5">
                   <div>
@@ -1781,7 +1801,11 @@ export default function CustomerAccount() {
 
                   <div className="flex min-h-0 flex-1 flex-col gap-2">
                     <span className="block text-[9px] uppercase tracking-widest text-white/35">Select Item</span>
-                    <div className="min-h-0 flex-1 overflow-y-auto pr-1 space-y-2 overscroll-contain">
+                    <div
+                      className="min-h-0 flex-1 overflow-y-auto pr-1 space-y-2 overscroll-contain"
+                      onWheel={(event) => event.stopPropagation()}
+                      onTouchMove={(event) => event.stopPropagation()}
+                    >
                       {(returnRequestOrder.items || []).map((item: any, itemIdx: number) => {
                         const itemImage = getOrderItemImage(item);
                         const selected = returnSelectedItemIndex === String(itemIdx);
