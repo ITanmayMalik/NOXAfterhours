@@ -21,7 +21,6 @@ import {
   getDocs,
   doc,
   getDoc,
-  addDoc,
   setDoc,
   updateDoc,
   serverTimestamp
@@ -177,6 +176,15 @@ export default function CustomerAccount() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  useEffect(() => {
+    if (!returnRequestOrder) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [returnRequestOrder]);
 
   const fetchOrders = async (uid: string) => {
     if (!uid) return;
@@ -676,6 +684,8 @@ export default function CustomerAccount() {
 
   const openReturnRequestModal = (order: any) => {
     const orderId = order?.id || order?.orderNumber;
+    setAuthError(null);
+    setAuthSuccess(null);
     setReturnRequestOrder(order);
     setReturnSelectedItemIndex((order?.items || []).length === 1 ? '0' : '');
     if (orderId && !returnTypeByOrder[orderId]) {
@@ -735,6 +745,7 @@ export default function CustomerAccount() {
     if (returnSubmittingOrder) return;
     setReturnRequestOrder(null);
     setReturnSelectedItemIndex('');
+    setAuthError(null);
   };
 
   const handleReturnRequest = async (order: any) => {
@@ -755,31 +766,32 @@ export default function CustomerAccount() {
     setAuthError(null);
     setAuthSuccess(null);
     try {
-      await addDoc(collection(db, 'returnRequests'), {
-        orderId: order.id,
-        orderNumber: order.orderNumber,
-        customerId: user.uid,
-        customerEmail: (user.email || '').toLowerCase().trim(),
-        requestType: returnTypeByOrder[order.id] || 'return',
-        reason,
-        itemIndex,
-        productId: selectedItem.productId || '',
-        productName: selectedItem.name || 'NOX. Afterhours Piece',
-        size: selectedItem.size || 'OS',
-        color: selectedItem.color || 'Default',
-        quantity: Number(selectedItem.quantity || 1),
-        image: getOrderItemImage(selectedItem),
-        status: 'requested',
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp()
+      const idToken = await user.getIdToken();
+      const response = await fetch(getApiUrl('/api/account/return-request'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+          ...(await getAppCheckHeaders())
+        },
+        body: JSON.stringify({
+          orderId: order.id,
+          requestType: returnTypeByOrder[order.id] || 'return',
+          reason,
+          itemIndex
+        })
       });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || 'Could not submit the request. Please try again.');
+      }
       setReturnReasonByOrder((current) => ({ ...current, [order.id]: '' }));
       setReturnRequestOrder(null);
       setReturnSelectedItemIndex('');
       setAuthSuccess('Request sent. NOX. Afterhours will review it and follow up by email.');
-    } catch (err) {
+    } catch (err: any) {
       console.error('Return request failed:', err);
-      setAuthError('Could not submit the request. Please try again.');
+      setAuthError(err.message || 'Could not submit the request. Please try again.');
     } finally {
       setReturnSubmittingOrder(null);
     }
@@ -1700,22 +1712,26 @@ export default function CustomerAccount() {
         <AnimatePresence>
           {returnRequestOrder && (
             <motion.div
-              className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 px-3 py-4 sm:p-6"
+              className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/75 px-3 py-3 sm:p-6"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) closeReturnRequestModal();
+              }}
             >
               <motion.div
                 role="dialog"
                 aria-modal="true"
                 aria-label="Return or exchange request"
-                className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded border border-white/10 bg-[#090909] p-4 sm:p-5 shadow-2xl"
+                className="flex h-[min(92svh,720px)] w-full max-w-2xl flex-col overflow-hidden rounded border border-white/10 bg-[#090909] shadow-2xl"
                 initial={{ y: 18, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ y: 18, opacity: 0 }}
                 transition={{ duration: 0.18 }}
+                onMouseDown={(event) => event.stopPropagation()}
               >
-                <div className="flex items-start justify-between gap-4 border-b border-white/5 pb-4">
+                <div className="shrink-0 flex items-start justify-between gap-4 border-b border-white/5 p-4 sm:p-5">
                   <div>
                     <span className="block text-[11px] uppercase tracking-widest text-white font-bold">Return / Exchange Request</span>
                     <span className="mt-1 block text-[10px] uppercase tracking-wider text-white/35">
@@ -1732,7 +1748,7 @@ export default function CustomerAccount() {
                   </button>
                 </div>
 
-                <div className="space-y-4 pt-4">
+                <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:p-5">
                   <div className="grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-3">
                     <label className="space-y-1">
                       <span className="block text-[9px] uppercase tracking-widest text-white/35">Request Type</span>
@@ -1752,45 +1768,53 @@ export default function CustomerAccount() {
                         onChange={(e) => setReturnReasonByOrder((current) => ({ ...current, [returnRequestOrder.id]: e.target.value }))}
                         rows={3}
                         placeholder="Tell us what happened"
-                        className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white resize-y"
+                        className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white resize-none"
                       />
                     </label>
                   </div>
 
-                  <div className="space-y-2">
+                  {authError && (
+                    <div className="rounded border border-red-500/20 bg-red-950/20 px-3 py-2 text-[10px] uppercase tracking-wider text-red-300">
+                      {authError}
+                    </div>
+                  )}
+
+                  <div className="flex min-h-0 flex-1 flex-col gap-2">
                     <span className="block text-[9px] uppercase tracking-widest text-white/35">Select Item</span>
-                    {(returnRequestOrder.items || []).map((item: any, itemIdx: number) => {
-                      const itemImage = getOrderItemImage(item);
-                      const selected = returnSelectedItemIndex === String(itemIdx);
-                      return (
-                        <button
-                          key={`${item.productId || item.name || 'item'}-${itemIdx}`}
-                          type="button"
-                          onClick={() => setReturnSelectedItemIndex(String(itemIdx))}
-                          className={`w-full rounded border p-3 text-left transition cursor-pointer ${selected ? 'border-[#d6cbbc]/50 bg-[#d6cbbc]/10' : 'border-white/10 bg-black/35 hover:border-white/25'}`}
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className="h-16 w-14 shrink-0 overflow-hidden rounded border border-white/10 bg-black/50 flex items-center justify-center">
-                              {itemImage ? (
-                                <img src={itemImage} alt={item.name || 'Ordered product'} className="h-full w-full object-contain p-1.5" loading="lazy" referrerPolicy="no-referrer" />
-                              ) : (
-                                <ShoppingBag className="h-5 w-5 text-white/20" />
-                              )}
+                    <div className="min-h-0 flex-1 overflow-y-auto pr-1 space-y-2 overscroll-contain">
+                      {(returnRequestOrder.items || []).map((item: any, itemIdx: number) => {
+                        const itemImage = getOrderItemImage(item);
+                        const selected = returnSelectedItemIndex === String(itemIdx);
+                        return (
+                          <button
+                            key={`${item.productId || item.name || 'item'}-${itemIdx}`}
+                            type="button"
+                            onClick={() => setReturnSelectedItemIndex(String(itemIdx))}
+                            className={`w-full rounded border p-3 text-left transition cursor-pointer ${selected ? 'border-[#d6cbbc]/50 bg-[#d6cbbc]/10' : 'border-white/10 bg-black/35 hover:border-white/25'}`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="h-16 w-14 shrink-0 overflow-hidden rounded border border-white/10 bg-black/50 flex items-center justify-center">
+                                {itemImage ? (
+                                  <img src={itemImage} alt={item.name || 'Ordered product'} className="h-full w-full object-contain p-1.5" loading="lazy" referrerPolicy="no-referrer" />
+                                ) : (
+                                  <ShoppingBag className="h-5 w-5 text-white/20" />
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <span className="block text-[12px] uppercase tracking-wider text-white font-bold break-words">{item.name || 'NOX. Afterhours Piece'}</span>
+                                <span className="mt-1 block text-[10px] uppercase tracking-widest text-white/40 break-words">
+                                  Size: {item.size || 'OS'} | Color: {item.color || 'Default'} | Qty: {item.quantity || 1}
+                                </span>
+                              </div>
+                              <span className={`h-4 w-4 rounded-full border ${selected ? 'border-[#d6cbbc] bg-[#d6cbbc]' : 'border-white/20'}`} />
                             </div>
-                            <div className="min-w-0 flex-1">
-                              <span className="block text-[12px] uppercase tracking-wider text-white font-bold break-words">{item.name || 'NOX. Afterhours Piece'}</span>
-                              <span className="mt-1 block text-[10px] uppercase tracking-widest text-white/40 break-words">
-                                Size: {item.size || 'OS'} | Color: {item.color || 'Default'} | Qty: {item.quantity || 1}
-                              </span>
-                            </div>
-                            <span className={`h-4 w-4 rounded-full border ${selected ? 'border-[#d6cbbc] bg-[#d6cbbc]' : 'border-white/20'}`} />
-                          </div>
-                        </button>
-                      );
-                    })}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-white/5 pt-4">
+                  <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-white/5 pt-4">
                     <p className="text-[10px] uppercase tracking-wider text-white/35 leading-relaxed">
                       Final sale items may be denied after review.
                     </p>
@@ -1798,7 +1822,7 @@ export default function CustomerAccount() {
                       type="button"
                       disabled={
                         returnSubmittingOrder === returnRequestOrder.id ||
-                        !returnSelectedItemIndex ||
+                        returnSelectedItemIndex === '' ||
                         !(returnReasonByOrder[returnRequestOrder.id] || '').trim()
                       }
                       onClick={() => handleReturnRequest(returnRequestOrder)}

@@ -1307,6 +1307,67 @@ app.post('/api/checkout/validate-discount', requireAppCheck, rateLimit('checkout
   }
 });
 
+app.post('/api/account/return-request', requireAppCheck, rateLimit('account-return-request', 10, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
+  try {
+    const decoded = (req as any).firebaseUser;
+    const uid = String(decoded.uid || '');
+    const email = String(decoded.email || '').toLowerCase().trim();
+    const orderId = String(req.body?.orderId || '').trim();
+    const itemIndex = Number(req.body?.itemIndex);
+    const requestType = String(req.body?.requestType || 'return').trim();
+    const reason = String(req.body?.reason || '').trim();
+
+    if (!uid || !email) {
+      return res.status(401).json({ error: 'A signed-in customer account is required.' });
+    }
+    if (!orderId || !Number.isInteger(itemIndex) || itemIndex < 0) {
+      return res.status(400).json({ error: 'Select the item you want help with.' });
+    }
+    if (!['return', 'exchange'].includes(requestType)) {
+      return res.status(400).json({ error: 'Choose return or exchange.' });
+    }
+    if (!reason || reason.length > 2000) {
+      return res.status(400).json({ error: 'Add a reason under 2000 characters.' });
+    }
+
+    const orderSnap = await db.collection('orders').doc(orderId).get();
+    const order = orderSnap.data() || {};
+    if (!orderSnap.exists || order.customerId !== uid) {
+      return res.status(404).json({ error: 'Order was not found for this account.' });
+    }
+
+    const orderItems = Array.isArray(order.items) ? order.items : [];
+    const selectedItem = orderItems[itemIndex];
+    if (!selectedItem) {
+      return res.status(400).json({ error: 'Selected item is no longer available on this order.' });
+    }
+
+    const requestRef = await db.collection('returnRequests').add({
+      orderId,
+      orderNumber: String(order.orderNumber || ''),
+      customerId: uid,
+      customerEmail: email,
+      requestType,
+      reason,
+      itemIndex,
+      productId: String(selectedItem.productId || selectedItem.id || selectedItem.product?.id || ''),
+      productName: String(selectedItem.name || 'NOX. Afterhours Piece').slice(0, 200),
+      size: String(selectedItem.size || 'OS').slice(0, 64),
+      color: String(selectedItem.color || 'Default').slice(0, 64),
+      quantity: Math.max(1, Number(selectedItem.quantity || 1)),
+      image: String(selectedItem.image || selectedItem.imageUrl || selectedItem.images?.[0] || '').slice(0, 2000),
+      status: 'requested',
+      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    res.json({ success: true, requestId: requestRef.id });
+  } catch (err: any) {
+    console.error('Return request error:', err);
+    res.status(500).json({ error: err.message || 'Could not submit the request. Please try again.' });
+  }
+});
+
 app.post('/api/account/send-delete-code', requireAppCheck, rateLimit('account-delete-code', 3, 15 * 60 * 1000), requireFirebaseUser, async (req, res) => {
   try {
     const decoded = (req as any).firebaseUser;
