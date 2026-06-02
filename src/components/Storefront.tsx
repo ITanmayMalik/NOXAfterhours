@@ -3540,10 +3540,10 @@ export default function Storefront() {
 
       {/* FOOTER COVENANT */}
       <footer id="brand-core-footer" className="border-t border-white/10 bg-black relative z-20 text-left font-sans">
-        <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] border-b border-white/10">
-          <div className="min-h-[260px] px-6 sm:px-10 lg:px-14 py-10 sm:py-12 flex flex-col justify-between gap-9">
-            <div className="space-y-5">
-              <h2 className="font-display text-3xl sm:text-4xl lg:text-5xl leading-[0.98] font-semibold tracking-normal text-white max-w-xl">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] border-b border-white/10">
+          <div className="min-h-[170px] px-6 sm:px-10 lg:px-14 py-6 sm:py-8 flex flex-col justify-between gap-5">
+            <div className="space-y-3">
+              <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl leading-[0.98] font-semibold tracking-normal text-white max-w-xl">
                 Build your afterhours uniform.
               </h2>
               <button
@@ -3556,14 +3556,14 @@ export default function Storefront() {
               </button>
             </div>
             <div>
-              <img src="/nox-logo-small.png" alt="NOX" className="h-8 w-auto nox-logo-on-dark" width="420" height="175" loading="lazy" decoding="async" />
+              <img src="/nox-logo-small.png" alt="NOX" className="h-7 w-auto nox-logo-on-dark" width="420" height="175" loading="lazy" decoding="async" />
             </div>
           </div>
 
-          <div className="border-t lg:border-t-0 lg:border-l border-white/10 px-6 sm:px-10 py-10 sm:py-12 flex flex-col justify-between gap-12">
-            <div className="space-y-5">
+          <div className="border-t lg:border-t-0 lg:border-l border-white/10 px-6 sm:px-10 py-6 sm:py-8 flex flex-col justify-between gap-6">
+            <div className="space-y-3">
               <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Contact Info</h3>
-              <div className="space-y-4 text-xs text-white/80">
+              <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3 text-xs text-white/80">
                 <div className="flex items-center gap-3.5">
                   <MapPin className="h-3.5 w-3.5 text-white/60" />
                   <span>Calgary & Edmonton, Alberta, CA</span>
@@ -3588,9 +3588,9 @@ export default function Storefront() {
               </div>
             </div>
 
-            <div className="space-y-4">
+            <div className="space-y-3">
               <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Connect</h3>
-              <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-5 text-white/70">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 text-white/70">
                 <a href="mailto:info@noxafterhours.com" className="inline-flex items-center gap-2 hover:text-white transition" aria-label="Email NOX Afterhours">
                   <Mail className="h-4.5 w-4.5" />
                   <span className="text-xs">info@noxafterhours.com</span>
@@ -3610,10 +3610,10 @@ export default function Storefront() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1.85fr] border-b border-white/10">
-          <div className="px-6 sm:px-10 lg:px-14 py-8 border-b md:border-r xl:border-b-0 border-white/10 space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.25fr_1.45fr] border-b border-white/10">
+          <div className="px-6 sm:px-10 lg:px-14 py-5 sm:py-6 border-b md:border-r xl:border-b-0 border-white/10 space-y-3">
             <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Sitemap</h3>
-            <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white font-bold">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs uppercase tracking-wider text-white font-bold">
               <a href="/" onClick={(e) => { e.preventDefault(); setView('home'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Home</a>
               <a href="/shop" onClick={(e) => { e.preventDefault(); setView('shop'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Shop</a>
               <a href="/collections" onClick={(e) => { e.preventDefault(); setView('collections'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Collections</a>
@@ -3624,9 +3624,9 @@ export default function Storefront() {
             </div>
           </div>
 
-          <div className="px-6 sm:px-10 py-8 border-b xl:border-b-0 xl:border-r border-white/10 space-y-4">
+          <div className="px-6 sm:px-10 py-5 sm:py-6 border-b xl:border-b-0 xl:border-r border-white/10 space-y-3">
             <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Shop By Category</h3>
-            <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white/65 font-bold">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs uppercase tracking-wider text-white/65 font-bold">
               <a href="/sale" onClick={(e) => { e.preventDefault(); setView('shop-sale'); }} className="hover:text-white cursor-pointer text-left pl-0">Sale</a>
               {activeCategories.length === 0 ? (
                 <a href="/shop" onClick={(e) => { e.preventDefault(); setView('shop'); }} className="hover:text-white cursor-pointer text-left pl-0">All Categories</a>
@@ -3640,9 +3640,9 @@ export default function Storefront() {
             </div>
           </div>
 
-          <div className="px-6 sm:px-10 py-8 border-b md:border-r xl:border-b-0 border-white/10 space-y-4">
+          <div className="px-6 sm:px-10 py-5 sm:py-6 border-b md:border-r xl:border-b-0 border-white/10 space-y-3">
             <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Customer Care</h3>
-            <div className="flex flex-col gap-2.5 text-xs uppercase tracking-wider text-white/65 font-bold">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs uppercase tracking-wider text-white/65 font-bold">
               <a href="/account" onClick={(e) => { e.preventDefault(); setView('account'); }} className="hover:text-white cursor-pointer text-left pl-0">Account</a>
               <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); setView('privacy-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Privacy Policy</a>
               <a href="/terms-of-service" onClick={(e) => { e.preventDefault(); setView('terms-of-service'); }} className="hover:text-white cursor-pointer text-left pl-0">Terms of Service</a>
@@ -3655,14 +3655,14 @@ export default function Storefront() {
             </div>
           </div>
 
-          <div className="px-6 sm:px-10 py-8 space-y-8 flex flex-col justify-between">
-            <div className="space-y-4">
+          <div className="px-6 sm:px-10 py-5 sm:py-6 space-y-5 flex flex-col justify-between">
+            <div className="space-y-3">
               <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Brand Statement</h3>
-              <p className="text-sm sm:text-base leading-relaxed text-white font-semibold max-w-xl">
+              <p className="text-xs sm:text-sm leading-relaxed text-white font-semibold max-w-xl">
                 Limited-run streetwear built for late nights, heavy rotation, and clean everyday silhouettes. Designed in Alberta for the ones who move after hours.
               </p>
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <p className="text-[10px] uppercase tracking-[0.28em] text-white/35">NOX. Afterhours by THE NOX PROJECTS &copy; 2026</p>
               <a
                 href="/terms-of-service"
