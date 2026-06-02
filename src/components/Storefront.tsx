@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useScroll, useTransform } from 'motion/react';
 import { ShoppingBag, ChevronRight, ChevronDown, X, Plus, Minus, Check, ArrowRight, Mail, ShieldCheck, MapPin, AlertCircle, Heart, ChevronLeft, User as UserIcon, Truck, Clock3, Instagram, Star } from 'lucide-react';
 import { db } from '../lib/firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
@@ -136,10 +136,45 @@ const DEFAULT_FAQS = [
   { id: 'faq-contact', question: 'Who do I contact for order help?', answer: 'Email info@noxafterhours.com with your order number, account email, and a short description of the issue so support can review it faster.' }
 ];
 
+const homeReveal = {
+  hidden: { opacity: 0, y: 42, filter: 'blur(10px)' },
+  visible: {
+    opacity: 1,
+    y: 0,
+    filter: 'blur(0px)',
+    transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] }
+  }
+};
+
+const homeStagger = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.08,
+      delayChildren: 0.08
+    }
+  }
+};
+
+const homeCardReveal = {
+  hidden: { opacity: 0, y: 34, scale: 0.96 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    scale: 1,
+    transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] }
+  }
+};
+
 
 
 export default function Storefront() {
   const { currency, formatCurrency } = useCurrency();
+  const { scrollYProgress } = useScroll();
+  const heroBackdropY = useTransform(scrollYProgress, [0, 0.28], [0, 110]);
+  const heroBackdropScale = useTransform(scrollYProgress, [0, 0.28], [1.04, 1.14]);
+  const heroContentY = useTransform(scrollYProgress, [0, 0.22], [0, -42]);
+  const heroContentOpacity = useTransform(scrollYProgress, [0, 0.18], [1, 0.2]);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [collections, setCollections] = useState<Collection[]>([]);
@@ -1566,7 +1601,10 @@ export default function Storefront() {
             
             {/* HERO HERO CONTAINER */}
             <section className="relative min-h-[680px] h-[86vh] 2xl:h-[95vh] w-full flex items-center justify-center overflow-hidden px-4 sm:px-6 text-center border-b border-white/5">
-              <div className="absolute inset-0 z-0 w-full h-full pointer-events-none select-none bg-black">
+              <motion.div
+                style={{ y: heroBackdropY, scale: heroBackdropScale }}
+                className="absolute inset-0 z-0 w-full h-full pointer-events-none select-none bg-black will-change-transform"
+              >
                 <picture className="block h-full w-full">
                   <source media="(min-width: 768px)" srcSet="/backgrounddesktop-optimized.jpg" />
                   <img
@@ -1579,9 +1617,13 @@ export default function Storefront() {
                 </picture>
                 <div className="absolute inset-0 bg-black/40 mix-blend-multiply" />
                 <div className="absolute inset-0 bg-gradient-to-t from-brand-black via-brand-black/40 to-transparent" />
-              </div>
+              </motion.div>
 
-              <div id="home-hero-content" className="relative max-w-3xl space-y-6">
+              <motion.div
+                id="home-hero-content"
+                style={{ y: heroContentY, opacity: heroContentOpacity }}
+                className="relative max-w-3xl space-y-6 will-change-transform"
+              >
                 <motion.h1
                   initial={{ opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -1621,7 +1663,7 @@ export default function Storefront() {
                     Collections
                   </button>
                 </motion.div>
-              </div>
+              </motion.div>
 
               <motion.div
                 initial={{ opacity: 0 }}
@@ -1635,8 +1677,14 @@ export default function Storefront() {
             </section>
 
             {/* FEATURED PRODUCTS RAIL */}
-            <section className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 space-y-8 lg:space-y-10 2xl:space-y-12">
-              <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between border-b border-white/5 pb-4 text-left">
+            <motion.section
+              variants={homeReveal}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.22 }}
+              className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 space-y-8 lg:space-y-10 2xl:space-y-12"
+            >
+              <motion.div variants={homeCardReveal} className="flex flex-col sm:flex-row items-start sm:items-end justify-between border-b border-white/5 pb-4 text-left">
                 <div>
                   <span className="font-sans text-[9.5px] tracking-[0.25em] text-white/30 uppercase block font-semibold">Featured Edit</span>
                   <h2 className="font-display font-light text-2xl uppercase tracking-wider text-white/95 mt-1">Featured Items</h2>
@@ -1648,7 +1696,7 @@ export default function Storefront() {
                   Shop Featured
                   <ChevronRight className="h-4 w-4" />
                 </button>
-              </div>
+              </motion.div>
 
               {products.filter(p => p.status === 'active' && p.isFeatured).length === 0 ? (
                 <div className="min-h-[180px] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-2">
@@ -1694,11 +1742,17 @@ export default function Storefront() {
                   </button>
                 </div>
               )}
-            </section>
+            </motion.section>
 
             {/* NEW RELEASES PRODUCTS RAIL */}
-            <section className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 space-y-8 lg:space-y-10 2xl:space-y-12">
-              <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between border-b border-white/5 pb-4 text-left">
+            <motion.section
+              variants={homeReveal}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.22 }}
+              className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 space-y-8 lg:space-y-10 2xl:space-y-12"
+            >
+              <motion.div variants={homeCardReveal} className="flex flex-col sm:flex-row items-start sm:items-end justify-between border-b border-white/5 pb-4 text-left">
                 <div>
                   <span className="font-sans text-[9.5px] tracking-[0.25em] text-white/30 uppercase block font-semibold">Latest Arrivals</span>
                   <h2 className="font-display font-light text-2xl uppercase tracking-wider text-white/95 mt-1">New Releases</h2>
@@ -1710,7 +1764,7 @@ export default function Storefront() {
                   Shop New Releases
                   <ChevronRight className="h-4 w-4" />
                 </button>
-              </div>
+              </motion.div>
 
               {products.filter(p => p.status === 'active' && p.isNewArrival).length === 0 ? (
                 <div className="min-h-[180px] border border-dashed border-white/10 rounded-lg flex flex-col items-center justify-center text-center gap-2">
@@ -1756,21 +1810,34 @@ export default function Storefront() {
                   </button>
                 </div>
               )}
-            </section>
+            </motion.section>
 
             {/* EXPLORE CATEGORIES SECTIONS */}
-            <section className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 space-y-8 lg:space-y-10 2xl:space-y-12">
-              <div className="border-b border-white/5 pb-4 text-left">
+            <motion.section
+              variants={homeReveal}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.18 }}
+              className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 space-y-8 lg:space-y-10 2xl:space-y-12"
+            >
+              <motion.div variants={homeCardReveal} className="border-b border-white/5 pb-4 text-left">
                 <span className="font-sans text-[10px] tracking-[0.25em] text-white/30 uppercase block">Shop By Category</span>
                 <h2 className="font-display font-light text-2xl uppercase tracking-wider text-white/95 mt-1">Categories</h2>
-              </div>
+              </motion.div>
 
-              <div id="home-categories-grid" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 lg:gap-5 2xl:gap-6 text-left">
+              <motion.div
+                id="home-categories-grid"
+                variants={homeStagger}
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4 lg:gap-5 2xl:gap-6 text-left"
+              >
                 {categories.map((cat, idx) => (
-                  <div
+                  <motion.div
                     key={cat.id || idx}
+                    variants={homeCardReveal}
+                    whileHover={{ y: -6, scale: 1.015 }}
+                    transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                     onClick={() => setView(`category-${cat.slug}`)}
-                    className="group relative h-[260px] xl:h-[300px] 2xl:h-[320px] rounded overflow-hidden cursor-pointer border border-white/5"
+                    className="group relative h-[260px] xl:h-[300px] 2xl:h-[320px] rounded overflow-hidden cursor-pointer border border-white/5 will-change-transform"
                   >
                     {loadHomeCategoryImages ? (
                       <img
@@ -1791,24 +1858,36 @@ export default function Storefront() {
                       <h3 className="font-display text-base font-light tracking-wide uppercase text-white/95 group-hover:underline">{cat.name}</h3>
                       <p className="font-sans text-[10px] text-white/30 mt-1 uppercase tracking-wider group-hover:text-white/60 transition duration-150 line-clamp-1">{cat.description}</p>
                     </div>
-                  </div>
+                  </motion.div>
                 ))}
-              </div>
-            </section>
+              </motion.div>
+            </motion.section>
 
             {/* BRAND STORY SEC STATEMENT */}
-            <section className="max-w-5xl mx-auto px-4 sm:px-6 text-center py-8 lg:py-10 2xl:py-12 space-y-5 lg:space-y-6">
+            <motion.section
+              variants={homeReveal}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.35 }}
+              className="max-w-5xl mx-auto px-4 sm:px-6 text-center py-8 lg:py-10 2xl:py-12 space-y-5 lg:space-y-6"
+            >
               <span className="font-sans text-[10px] tracking-[0.3em] text-white/30 uppercase block">OUR STORY</span>
               <p className="font-sans font-extralight text-lg sm:text-2xl 2xl:text-3xl uppercase tracking-wider leading-relaxed text-[#eae5db]/90">
                 "Rooted in Alberta, NOX Afterhours crafts timeless, heavier-weight wardrobe essentials for the late-night rhythm, clean silhouettes, purpose-built materials, and small-batch drops made with care."
               </p>
               <div className="h-px w-20 bg-white/20 mx-auto" />
               <span className="font-sans text-[9.5px] tracking-widest text-white/20 uppercase block">Designed in Alberta. Released in small runs.</span>
-            </section>
+            </motion.section>
 
             {/* LIVE CUSTOMER REVIEWS */}
-            <section className="w-full overflow-hidden border-y border-white/5 bg-[#080808] py-12 sm:py-14">
-              <div className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 text-center space-y-4">
+            <motion.section
+              variants={homeReveal}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.2 }}
+              className="w-full overflow-hidden border-y border-white/5 bg-[#080808] py-12 sm:py-14"
+            >
+              <motion.div variants={homeCardReveal} className="max-w-[1500px] mx-auto px-4 sm:px-6 lg:px-8 2xl:px-12 text-center space-y-4">
                 <span className="font-sans text-[10px] tracking-[0.3em] text-white/30 uppercase block">Customer Reviews</span>
                 <div className="flex flex-col items-center gap-2">
                   {renderDisplayStars(Number(overallHomeRating))}
@@ -1819,7 +1898,7 @@ export default function Storefront() {
                     {homeReviews.length > 0 ? `Overall rating from ${homeReviews.length} verified product ${homeReviews.length === 1 ? 'review' : 'reviews'}` : 'Verified reviews will appear here after customers post them.'}
                   </p>
                 </div>
-              </div>
+              </motion.div>
 
               {homeReviewMarqueeItems.length > 0 ? (
                 <div className="relative mt-10 overflow-hidden">
@@ -1864,13 +1943,24 @@ export default function Storefront() {
                   </div>
                 </div>
               )}
-            </section>
+            </motion.section>
 
 
 
             {/* WAITLIST / NEWSLETTER NEWS SUBSCRIPTION */}
-            <section id="waitlist-join-home" className="max-w-4xl mx-auto px-4 sm:px-6 py-10 lg:py-12 2xl:py-16">
-              <div className="bg-[#090909] border border-white/5 p-8 sm:p-12 rounded relative overflow-hidden backdrop-blur-md text-center space-y-6">
+            <motion.section
+              id="waitlist-join-home"
+              variants={homeReveal}
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.28 }}
+              className="max-w-4xl mx-auto px-4 sm:px-6 py-10 lg:py-12 2xl:py-16"
+            >
+              <motion.div
+                variants={homeCardReveal}
+                whileHover={{ y: -4, borderColor: 'rgba(255,255,255,0.16)' }}
+                className="bg-[#090909] border border-white/5 p-8 sm:p-12 rounded relative overflow-hidden backdrop-blur-md text-center space-y-6"
+              >
                 <div className="absolute -top-12 -right-12 w-32 h-32 bg-zinc-900/40 rounded-full blur-3xl pointer-events-none" />
                 
                 <span className="font-sans text-[10px] tracking-[0.3em] text-[#d6cbbc] uppercase">JOIN OUR NEWSLETTER</span>
@@ -1901,8 +1991,8 @@ export default function Storefront() {
                   </div>
                 )}
                 <span className="block text-[9px] text-white/20 uppercase tracking-widest leading-none mt-2">Low-volume updates only. No spam.</span>
-              </div>
-            </section>
+              </motion.div>
+            </motion.section>
 
           </div>
         ) : currentView === 'product-detail' ? (
