@@ -3636,14 +3636,12 @@ export default function Storefront() {
               </p>
             </div>
             <div className="space-y-1.5">
-              <p className="text-[10px] uppercase tracking-[0.28em] text-white/35">NOX. Afterhours by THE NOX PROJECTS &copy; 2026</p>
               <a
                 href="/terms-of-service"
                 onClick={(e) => { e.preventDefault(); setView('terms-of-service'); }}
-                title="NOX. Afterhours is operated by The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects."
-                className="block text-[9px] leading-relaxed uppercase tracking-[0.2em] text-white/25 hover:text-white/50"
+                className="block text-[10px] uppercase tracking-[0.28em] text-white/35 hover:text-white/55"
               >
-                NOX. Afterhours is operated by The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects.
+                NOX. Afterhours by THE NOX PROJECTS &copy; 2026
               </a>
               <a
                 href="https://www.noxstdio.com/"
