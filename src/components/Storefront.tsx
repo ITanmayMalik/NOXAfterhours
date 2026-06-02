@@ -3540,7 +3540,7 @@ export default function Storefront() {
 
       {/* FOOTER COVENANT */}
       <footer id="brand-core-footer" className="border-t border-white/10 bg-black relative z-20 text-left font-sans">
-        <div className="border-b border-white/10">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] border-b border-white/10">
           <div className="min-h-[150px] px-6 sm:px-10 lg:px-14 py-6 sm:py-8 flex flex-col justify-between gap-5">
             <div className="space-y-3">
               <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl leading-[0.98] font-semibold tracking-normal text-white max-w-xl">
@@ -3557,6 +3557,28 @@ export default function Storefront() {
             </div>
             <div>
               <img src="/nox-logo-small.png" alt="NOX" className="h-7 w-auto nox-logo-on-dark" width="420" height="175" loading="lazy" decoding="async" />
+            </div>
+          </div>
+
+          <div className="border-t lg:border-t-0 lg:border-l border-white/10 px-6 sm:px-10 py-6 sm:py-8 flex items-center">
+            <div className="space-y-3">
+              <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Connect</h3>
+              <div className="flex flex-col sm:flex-row lg:flex-col 2xl:flex-row sm:items-center lg:items-start 2xl:items-center gap-3 sm:gap-5 lg:gap-3 2xl:gap-5 text-white/70">
+                <a href="mailto:info@noxafterhours.com" className="inline-flex items-center gap-2 hover:text-white transition" aria-label="Email NOX Afterhours">
+                  <Mail className="h-4.5 w-4.5" />
+                  <span className="text-xs">info@noxafterhours.com</span>
+                </a>
+                <a
+                  href="https://www.instagram.com/noxafterhour/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-2 hover:text-white transition"
+                  aria-label="Instagram @noxafterhour"
+                >
+                  <Instagram className="h-4.5 w-4.5" />
+                  <span className="text-xs">@noxafterhour</span>
+                </a>
+              </div>
             </div>
           </div>
         </div>
