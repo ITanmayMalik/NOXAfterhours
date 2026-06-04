@@ -574,10 +574,23 @@ export default function Storefront() {
   const [quickViewColor, setQuickViewColor] = useState('');
   const [quickViewImageIndex, setQuickViewImageIndex] = useState(0);
   const [zoomImage, setZoomImage] = useState<{ src: string; alt: string } | null>(null);
+  const [zoomScale, setZoomScale] = useState(1);
+  const [zoomOffset, setZoomOffset] = useState({ x: 0, y: 0 });
   const [cookieConsent, setCookieConsent] = useState(() => localStorage.getItem('nox_cookie_consent') === 'accepted');
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const galleryTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const gallerySwipePreventClickRef = useRef(false);
+  const zoomTouchRef = useRef<{
+    mode: 'pinch' | 'pan';
+    distance?: number;
+    scale: number;
+    x: number;
+    y: number;
+    offsetX: number;
+    offsetY: number;
+  } | null>(null);
+
+  const clampZoomScale = (scale: number) => Math.min(4, Math.max(1, scale));
 
   const handleGalleryTouchStart = (event: React.TouchEvent) => {
     const touch = event.touches[0];
@@ -611,7 +624,96 @@ export default function Storefront() {
 
   const openZoomImage = (src: string, alt: string) => {
     if (gallerySwipePreventClickRef.current) return;
+    setZoomScale(1);
+    setZoomOffset({ x: 0, y: 0 });
     setZoomImage({ src, alt });
+  };
+
+  const closeZoomImage = () => {
+    setZoomImage(null);
+    setZoomScale(1);
+    setZoomOffset({ x: 0, y: 0 });
+    zoomTouchRef.current = null;
+  };
+
+  const getTouchMidpoint = (firstTouch: React.Touch, secondTouch: React.Touch) => ({
+    x: (firstTouch.clientX + secondTouch.clientX) / 2,
+    y: (firstTouch.clientY + secondTouch.clientY) / 2
+  });
+
+  const getTouchDistance = (firstTouch: React.Touch, secondTouch: React.Touch) => (
+    Math.hypot(
+      secondTouch.clientX - firstTouch.clientX,
+      secondTouch.clientY - firstTouch.clientY
+    )
+  );
+
+  const handleZoomTouchStart = (event: React.TouchEvent) => {
+    if (event.touches.length === 2) {
+      const firstTouch = event.touches[0];
+      const secondTouch = event.touches[1];
+      const midpoint = getTouchMidpoint(firstTouch, secondTouch);
+      zoomTouchRef.current = {
+        mode: 'pinch',
+        distance: getTouchDistance(firstTouch, secondTouch),
+        scale: zoomScale,
+        x: midpoint.x,
+        y: midpoint.y,
+        offsetX: zoomOffset.x,
+        offsetY: zoomOffset.y
+      };
+      return;
+    }
+
+    const touch = event.touches[0];
+    if (touch && zoomScale > 1) {
+      zoomTouchRef.current = {
+        mode: 'pan',
+        scale: zoomScale,
+        x: touch.clientX,
+        y: touch.clientY,
+        offsetX: zoomOffset.x,
+        offsetY: zoomOffset.y
+      };
+    }
+  };
+
+  const handleZoomTouchMove = (event: React.TouchEvent) => {
+    const zoomTouch = zoomTouchRef.current;
+    if (!zoomTouch) return;
+    event.preventDefault();
+
+    if (zoomTouch.mode === 'pinch' && event.touches.length === 2 && zoomTouch.distance) {
+      const firstTouch = event.touches[0];
+      const secondTouch = event.touches[1];
+      const midpoint = getTouchMidpoint(firstTouch, secondTouch);
+      const nextScale = clampZoomScale(zoomTouch.scale * (getTouchDistance(firstTouch, secondTouch) / zoomTouch.distance));
+      setZoomScale(nextScale);
+      setZoomOffset({
+        x: zoomTouch.offsetX + (midpoint.x - zoomTouch.x),
+        y: zoomTouch.offsetY + (midpoint.y - zoomTouch.y)
+      });
+      return;
+    }
+
+    if (zoomTouch.mode === 'pan' && event.touches.length === 1 && zoomScale > 1) {
+      const touch = event.touches[0];
+      setZoomOffset({
+        x: zoomTouch.offsetX + (touch.clientX - zoomTouch.x),
+        y: zoomTouch.offsetY + (touch.clientY - zoomTouch.y)
+      });
+    }
+  };
+
+  const handleZoomTouchEnd = () => {
+    zoomTouchRef.current = null;
+    setZoomScale((current) => {
+      if (current <= 1.02) {
+        setZoomOffset({ x: 0, y: 0 });
+        return 1;
+      }
+      return current;
+    });
   };
 
   const scrollProductRail = (railId: string, direction: -1 | 1) => {
@@ -3684,7 +3786,7 @@ export default function Storefront() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setZoomImage(null)}
+              onClick={closeZoomImage}
               className="absolute inset-0 cursor-zoom-out"
               aria-label="Close image zoom"
             />
@@ -3693,16 +3795,26 @@ export default function Storefront() {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.18 }}
-              className="relative z-10 h-full w-full max-w-6xl"
+              className="relative z-10 h-full w-full max-w-6xl overflow-hidden"
+              onTouchStart={handleZoomTouchStart}
+              onTouchMove={handleZoomTouchMove}
+              onTouchEnd={handleZoomTouchEnd}
+              onTouchCancel={handleZoomTouchEnd}
             >
               <img
                 src={zoomImage.src}
                 alt={zoomImage.alt}
-                className="h-full w-full object-contain"
+                className={`h-full w-full object-contain select-none [touch-action:none] ${zoomScale > 1 ? 'cursor-grab' : 'cursor-zoom-in'}`}
+                style={{
+                  transform: `translate3d(${zoomOffset.x}px, ${zoomOffset.y}px, 0) scale(${zoomScale})`,
+                  transformOrigin: 'center',
+                  transition: zoomTouchRef.current ? 'none' : 'transform 140ms ease-out'
+                }}
+                draggable={false}
               />
               <button
                 type="button"
-                onClick={() => setZoomImage(null)}
+                onClick={closeZoomImage}
                 className="absolute right-0 top-0 h-10 w-10 rounded-full border border-white/10 bg-black/70 text-white/70 hover:text-white hover:border-white/30 flex items-center justify-center"
                 aria-label="Close image zoom"
               >
