@@ -113,7 +113,7 @@ export default function CartDrawer({
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ type: 'spring', damping: 26, stiffness: 220 }}
-              className="w-[100dvw] max-w-md bg-brand-gray border-l border-white/10 backdrop-blur-xl flex flex-col justify-between h-full shadow-2xl relative text-white"
+              className="w-[100dvw] sm:w-[30rem] lg:w-[34rem] xl:w-[38rem] max-w-[100dvw] bg-brand-gray border-l border-white/10 backdrop-blur-xl flex flex-col justify-between h-full shadow-2xl relative text-white"
             >
               {/* Header */}
               <div className="px-6 py-5 border-b border-white/5 flex items-center justify-between">

@@ -2614,7 +2614,7 @@ export default function Storefront() {
           </div>
         ) : currentView === 'cart' ? (
           /* DEDICATED FULL SCREEN CART PAGE */
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10 py-10 2xl:py-12 text-left font-sans">
+          <div className="max-w-6xl xl:max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 2xl:px-10 py-10 2xl:py-12 text-left font-sans">
             <div className="border-b border-white/5 pb-4 mb-10 flex items-end justify-between font-sans">
               <div>
                 <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Review before checkout</span>
@@ -2635,8 +2635,8 @@ export default function Storefront() {
                 </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 2xl:gap-12">
-                <div className="xl:col-span-2 space-y-6">
+              <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_380px] 2xl:grid-cols-[minmax(0,1fr)_420px] gap-8 2xl:gap-12">
+                <div className="space-y-4 sm:space-y-6">
                   {cart.map((item, idx) => {
                     const isPreorder = isPreorderProduct(item.product);
                     const maxQuantity = Math.min(isPreorder ? 10 : item.product.inventory ?? 99, 10);
@@ -2646,14 +2646,14 @@ export default function Storefront() {
                     const canIncreaseQuantity = item.quantity < maxQuantity && productQtyWithoutLine + item.quantity < 10;
 
                     return (
-                    <div 
-                      key={`${item.product.id}-${item.size}-${item.color}-${idx}`} 
-                      className="flex flex-col sm:flex-row gap-4 p-4 border border-white/5 bg-[#080808]/60 rounded-md relative text-left"
+                    <div
+                      key={`${item.product.id}-${item.size}-${item.color}-${idx}`}
+                      className="grid grid-cols-[5.75rem_minmax(0,1fr)] sm:grid-cols-[6.5rem_minmax(0,1fr)_auto] lg:grid-cols-[7.5rem_minmax(0,1fr)_auto] gap-3 sm:gap-4 lg:gap-5 p-3.5 sm:p-4 lg:p-5 border border-white/5 bg-[#080808]/60 rounded-md relative text-left"
                     >
                       <button
                         type="button"
                         onClick={() => openProductForSelection(item.product)}
-                        className="h-24 w-24 rounded bg-transparent border border-white/5 overflow-hidden flex-shrink-0 cursor-pointer hover:border-white/25 transition"
+                        className="h-28 w-full sm:h-28 lg:h-32 rounded bg-transparent border border-white/5 overflow-hidden cursor-pointer hover:border-white/25 transition"
                         aria-label={`Open ${item.product.name}`}
                       >
                         <img 
@@ -2662,15 +2662,15 @@ export default function Storefront() {
                           className="h-full w-full object-contain p-1" 
                         />
                       </button>
-                      <div className="flex-grow space-y-1 min-w-0">
+                      <div className="space-y-1.5 sm:space-y-2 min-w-0">
                         <button
                           type="button"
                           onClick={() => openProductForSelection(item.product)}
-                          className="block max-w-full text-left text-[11px] font-bold text-white uppercase break-words hover:text-[#d6cbbc] transition cursor-pointer"
+                          className="block max-w-full text-left text-[11px] sm:text-[12px] lg:text-[13px] font-bold text-white uppercase break-words hover:text-[#d6cbbc] transition cursor-pointer"
                         >
                           {item.product.name}
                         </button>
-                        <div className="flex flex-wrap items-center gap-2.5 text-[9.5px] text-white/40 uppercase font-medium">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5 text-[9px] sm:text-[9.5px] text-white/40 uppercase font-medium">
                           <span>Size: <span className="text-white">{item.size}</span></span>
                           <span>•</span>
                           <span>Color: <span className="text-white">{item.color}</span></span>
@@ -2680,12 +2680,12 @@ export default function Storefront() {
                             Preorder
                           </span>
                         )}
-                        <div className="text-[10px] font-semibold text-white/85 pt-1">
+                        <div className="text-[10.5px] sm:text-[11px] font-semibold text-white/85 pt-1">
                           {formatCurrency(((item.product.salePrice > 0 && item.product.salePrice < item.product.price) ? item.product.salePrice : item.product.price), { showCadNote: true })}
                         </div>
                       </div>
 
-                      <div className="flex flex-row sm:flex-col items-center sm:items-end justify-between gap-3 min-h-0 sm:min-h-[80px]">
+                      <div className="col-start-2 sm:col-start-auto flex flex-row sm:flex-col items-center sm:items-end justify-between gap-3 min-h-0 sm:min-h-[88px]">
                         <button 
                           onClick={() => {
                             const nextCart = cart.filter((_, i) => i !== idx);
@@ -2696,7 +2696,7 @@ export default function Storefront() {
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
-                        <div className="flex items-center gap-1.5 border border-white/10 rounded bg-black px-1.5 py-1">
+                        <div className="flex items-center gap-1.5 border border-white/10 rounded bg-black px-1.5 py-1 sm:px-2">
                           <button 
                             onClick={() => {
                               const nextCart = [...cart];
@@ -2708,7 +2708,7 @@ export default function Storefront() {
                               setCart(nextCart);
                               localStorage.setItem('nox_cart_list', JSON.stringify(nextCart));
                             }}
-                            className="p-0.5 text-white/40 hover:text-white transition cursor-pointer"
+                            className="p-1 sm:p-0.5 text-white/40 hover:text-white transition cursor-pointer"
                           >
                             <Minus className="h-2.5 w-2.5" />
                           </button>
@@ -2722,7 +2722,7 @@ export default function Storefront() {
                               localStorage.setItem('nox_cart_list', JSON.stringify(nextCart));
                             }}
                             disabled={!canIncreaseQuantity}
-                            className="p-0.5 text-white/40 hover:not-disabled:text-white disabled:opacity-25 transition cursor-pointer"
+                            className="p-1 sm:p-0.5 text-white/40 hover:not-disabled:text-white disabled:opacity-25 transition cursor-pointer"
                           >
                             <Plus className="h-2.5 w-2.5" />
                           </button>
@@ -2773,7 +2773,7 @@ export default function Storefront() {
                 </div>
 
                 {wishlistProducts.length > 0 && (
-                  <div className="xl:col-span-3 border-t border-white/5 pt-8 space-y-4">
+                  <div className="xl:col-span-2 border-t border-white/5 pt-8 space-y-4">
                     <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
                       <div>
                         <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Wishlist</span>
