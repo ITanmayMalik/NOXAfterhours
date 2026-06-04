@@ -716,6 +716,26 @@ export default function Storefront() {
     });
   };
 
+  const handleZoomWheel = (event: React.WheelEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+    const pointX = event.clientX - rect.left - rect.width / 2;
+    const pointY = event.clientY - rect.top - rect.height / 2;
+    const nextScale = clampZoomScale(zoomScale + (event.deltaY < 0 ? 0.22 : -0.22));
+
+    if (nextScale <= 1.02) {
+      setZoomScale(1);
+      setZoomOffset({ x: 0, y: 0 });
+      return;
+    }
+
+    setZoomOffset({
+      x: zoomOffset.x + pointX * (zoomScale - nextScale),
+      y: zoomOffset.y + pointY * (zoomScale - nextScale)
+    });
+    setZoomScale(nextScale);
+  };
+
   const scrollProductRail = (railId: string, direction: -1 | 1) => {
     const rail = document.getElementById(railId);
     if (!rail) return;
@@ -3800,6 +3820,7 @@ export default function Storefront() {
               onTouchMove={handleZoomTouchMove}
               onTouchEnd={handleZoomTouchEnd}
               onTouchCancel={handleZoomTouchEnd}
+              onWheel={handleZoomWheel}
             >
               <img
                 src={zoomImage.src}

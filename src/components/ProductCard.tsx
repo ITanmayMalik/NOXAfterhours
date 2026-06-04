@@ -88,7 +88,7 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
         {/* Float tags */}
         <div className="absolute top-1.5 sm:top-3 left-1.5 sm:left-3 right-9 sm:right-14 flex flex-col gap-1 sm:gap-1.5 items-start">
           {isRecentlyViewed && (
-            <span className="max-w-full bg-white text-black font-sans text-[6.5px] sm:text-[9px] uppercase tracking-[0.08em] sm:tracking-wider py-0.5 px-1.5 sm:py-1 sm:px-2 rounded font-bold">
+            <span className="max-w-full truncate whitespace-nowrap bg-white text-black font-sans text-[5.5px] sm:text-[8px] md:text-[9px] uppercase tracking-[0.06em] sm:tracking-wider py-0.5 px-1 sm:py-1 sm:px-2 rounded font-bold">
               Recently viewed
             </span>
           )}
@@ -153,7 +153,7 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
           {badges.map((badge, idx) => (
             <span
               key={idx}
-              className={`max-w-[58%] sm:max-w-[62%] text-right font-sans text-[6.5px] sm:text-[10px] font-semibold uppercase tracking-[0.08em] sm:tracking-[0.15em] py-0.5 px-1 sm:py-1.5 sm:px-2.5 rounded [overflow-wrap:anywhere] ${badge.bg} ${badge.textCol}`}
+              className={`max-w-[64%] sm:max-w-[62%] truncate whitespace-nowrap text-right font-sans text-[5.5px] sm:text-[8.5px] md:text-[10px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.12em] md:tracking-[0.15em] py-0.5 px-1 sm:py-1 sm:px-2 md:py-1.5 md:px-2.5 rounded ${badge.bg} ${badge.textCol}`}
             >
               {badge.text}
             </span>
@@ -165,23 +165,23 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
       {/* Narrative block */}
       <div className="flex flex-col gap-1.5 sm:gap-2 px-0 sm:px-1 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <span className="min-w-0 max-w-full text-[10px] sm:text-[12px] font-sans tracking-widest text-white/35 uppercase [overflow-wrap:anywhere]">
+          <span className="min-w-0 max-w-full truncate whitespace-nowrap text-[8px] sm:text-[10px] md:text-[12px] font-sans tracking-[0.12em] sm:tracking-widest text-white/35 uppercase">
             {product.categoryName}
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-1.5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-4 mt-0.5">
-          <span className="min-w-0 max-w-full font-display font-medium text-sm sm:text-base md:text-lg uppercase tracking-wider group-hover:underline text-white/90 leading-tight [overflow-wrap:anywhere]">
+        <div className="grid grid-cols-1 gap-1 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-4 mt-0.5">
+          <span className="min-w-0 max-w-full font-display font-medium text-sm sm:text-base md:text-lg uppercase tracking-wider group-hover:underline text-white/90 leading-tight [overflow-wrap:normal] [word-break:normal]">
             {product.name}
           </span>
-          <div className="flex min-w-0 max-w-full flex-wrap items-baseline gap-x-2 gap-y-0.5 font-sans text-[13px] sm:text-sm md:flex-col md:items-end md:gap-0 md:text-lg text-white">
+          <div className="flex min-w-0 max-w-full flex-wrap items-baseline gap-x-2 gap-y-0.5 font-sans text-[12px] sm:text-[13px] md:flex-col md:items-end md:gap-0 md:text-lg text-white">
             {hasSalePrice ? (
               <>
-                <span className="text-red-400 font-semibold [overflow-wrap:anywhere]">{formatCurrency(product.salePrice, { showCadNote: true })}</span>
-                <span className="text-[11px] sm:text-[12px] text-white/35 line-through [overflow-wrap:anywhere]">{formatCurrency(product.price)}</span>
+                <span className="whitespace-nowrap text-red-400 font-semibold">{formatCurrency(product.salePrice, { showCadNote: true })}</span>
+                <span className="whitespace-nowrap text-[10px] sm:text-[11px] md:text-[12px] text-white/35 line-through">{formatCurrency(product.price)}</span>
               </>
             ) : (
-              <span className="[overflow-wrap:anywhere]">{formatCurrency(product.price, { showCadNote: true })}</span>
+              <span className="whitespace-nowrap">{formatCurrency(product.price, { showCadNote: true })}</span>
             )}
           </div>
         </div>
