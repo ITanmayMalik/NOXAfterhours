@@ -88,7 +88,7 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
         {/* Float tags */}
         <div className="absolute top-1.5 sm:top-3 left-1.5 sm:left-3 right-9 sm:right-14 flex flex-col gap-1 sm:gap-1.5 items-start">
           {isRecentlyViewed && (
-            <span className="max-w-full truncate whitespace-nowrap bg-white text-black font-sans text-[5.5px] sm:text-[8px] md:text-[9px] uppercase tracking-[0.06em] sm:tracking-wider py-0.5 px-1 sm:py-1 sm:px-2 rounded font-bold">
+            <span className="max-w-full truncate whitespace-nowrap bg-white text-black font-sans text-[6.5px] sm:text-[7.5px] lg:text-[9px] uppercase tracking-[0.06em] sm:tracking-wider py-0.5 px-1 sm:py-1 sm:px-2 rounded font-bold">
               Recently viewed
             </span>
           )}
@@ -153,7 +153,7 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
           {badges.map((badge, idx) => (
             <span
               key={idx}
-              className={`max-w-[64%] sm:max-w-[62%] truncate whitespace-nowrap text-right font-sans text-[5.5px] sm:text-[8.5px] md:text-[10px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.12em] md:tracking-[0.15em] py-0.5 px-1 sm:py-1 sm:px-2 md:py-1.5 md:px-2.5 rounded ${badge.bg} ${badge.textCol}`}
+              className={`max-w-[64%] sm:max-w-[62%] truncate whitespace-nowrap text-right font-sans text-[6.5px] sm:text-[7.5px] lg:text-[10px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.1em] lg:tracking-[0.15em] py-0.5 px-1 sm:py-1 sm:px-2 lg:py-1.5 lg:px-2.5 rounded ${badge.bg} ${badge.textCol}`}
             >
               {badge.text}
             </span>

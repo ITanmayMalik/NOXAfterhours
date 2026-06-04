@@ -576,10 +576,12 @@ export default function Storefront() {
   const [zoomImage, setZoomImage] = useState<{ src: string; alt: string } | null>(null);
   const [zoomScale, setZoomScale] = useState(1);
   const [zoomOffset, setZoomOffset] = useState({ x: 0, y: 0 });
+  const [zoomMouseDragging, setZoomMouseDragging] = useState(false);
   const [cookieConsent, setCookieConsent] = useState(() => localStorage.getItem('nox_cookie_consent') === 'accepted');
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const galleryTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const gallerySwipePreventClickRef = useRef(false);
+  const zoomMouseRef = useRef<{ x: number; y: number; offsetX: number; offsetY: number } | null>(null);
   const zoomTouchRef = useRef<{
     mode: 'pinch' | 'pan';
     distance?: number;
@@ -591,6 +593,19 @@ export default function Storefront() {
   } | null>(null);
 
   const clampZoomScale = (scale: number) => Math.min(4, Math.max(1, scale));
+
+  useEffect(() => {
+    if (!zoomImage) return;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousRootOverscroll = document.documentElement.style.overscrollBehavior;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overscrollBehavior = 'none';
+
+    return () => {
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overscrollBehavior = previousRootOverscroll;
+    };
+  }, [zoomImage]);
 
   const handleGalleryTouchStart = (event: React.TouchEvent) => {
     const touch = event.touches[0];
@@ -633,6 +648,8 @@ export default function Storefront() {
     setZoomImage(null);
     setZoomScale(1);
     setZoomOffset({ x: 0, y: 0 });
+    setZoomMouseDragging(false);
+    zoomMouseRef.current = null;
     zoomTouchRef.current = null;
   };
 
@@ -734,6 +751,33 @@ export default function Storefront() {
       y: zoomOffset.y + pointY * (zoomScale - nextScale)
     });
     setZoomScale(nextScale);
+  };
+
+  const handleZoomMouseDown = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || zoomScale <= 1) return;
+    event.preventDefault();
+    zoomMouseRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      offsetX: zoomOffset.x,
+      offsetY: zoomOffset.y
+    };
+    setZoomMouseDragging(true);
+  };
+
+  const handleZoomMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
+    const start = zoomMouseRef.current;
+    if (!start) return;
+    event.preventDefault();
+    setZoomOffset({
+      x: start.offsetX + (event.clientX - start.x),
+      y: start.offsetY + (event.clientY - start.y)
+    });
+  };
+
+  const handleZoomMouseEnd = () => {
+    zoomMouseRef.current = null;
+    setZoomMouseDragging(false);
   };
 
   const scrollProductRail = (railId: string, direction: -1 | 1) => {
@@ -3800,7 +3844,10 @@ export default function Storefront() {
 
       <AnimatePresence>
         {zoomImage && (
-          <div className="fixed inset-0 z-[96] flex items-center justify-center bg-black/95 p-4 sm:p-8">
+          <div
+            className="fixed inset-0 z-[96] flex items-center justify-center bg-black/95 p-4 sm:p-8"
+            onWheel={(event) => event.preventDefault()}
+          >
             <motion.button
               type="button"
               initial={{ opacity: 0 }}
@@ -3821,15 +3868,19 @@ export default function Storefront() {
               onTouchEnd={handleZoomTouchEnd}
               onTouchCancel={handleZoomTouchEnd}
               onWheel={handleZoomWheel}
+              onMouseDown={handleZoomMouseDown}
+              onMouseMove={handleZoomMouseMove}
+              onMouseUp={handleZoomMouseEnd}
+              onMouseLeave={handleZoomMouseEnd}
             >
               <img
                 src={zoomImage.src}
                 alt={zoomImage.alt}
-                className={`h-full w-full object-contain select-none [touch-action:none] ${zoomScale > 1 ? 'cursor-grab' : 'cursor-zoom-in'}`}
+                className={`h-full w-full object-contain select-none [touch-action:none] ${zoomMouseDragging ? 'cursor-grabbing' : zoomScale > 1 ? 'cursor-grab' : 'cursor-zoom-in'}`}
                 style={{
                   transform: `translate3d(${zoomOffset.x}px, ${zoomOffset.y}px, 0) scale(${zoomScale})`,
                   transformOrigin: 'center',
-                  transition: zoomTouchRef.current ? 'none' : 'transform 140ms ease-out'
+                  transition: zoomTouchRef.current || zoomMouseDragging ? 'none' : 'transform 140ms ease-out'
                 }}
                 draggable={false}
               />
