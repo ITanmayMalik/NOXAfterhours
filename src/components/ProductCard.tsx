@@ -170,11 +170,11 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-1 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-4 mt-0.5">
-          <span className="min-w-0 max-w-full font-display font-medium text-sm sm:text-base md:text-lg uppercase tracking-wider group-hover:underline text-white/90 leading-tight [overflow-wrap:normal] [word-break:normal]">
+        <div className="grid grid-cols-1 gap-1 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-4 mt-0.5">
+          <span className="min-w-0 max-w-full font-display font-medium text-base sm:text-lg uppercase tracking-wider group-hover:underline text-white/90 leading-tight [overflow-wrap:normal] [word-break:normal]">
             {product.name}
           </span>
-          <div className="flex min-w-0 max-w-full flex-wrap items-baseline gap-x-2 gap-y-0.5 font-sans text-[12px] sm:text-[13px] md:flex-col md:items-end md:gap-0 md:text-lg text-white">
+          <div className="flex min-w-0 max-w-full flex-wrap items-baseline gap-x-2 gap-y-0.5 font-sans text-[14px] sm:text-[15px] lg:flex-col lg:items-end lg:gap-0 lg:text-lg text-white">
             {hasSalePrice ? (
               <>
                 <span className="whitespace-nowrap text-red-400 font-semibold">{formatCurrency(product.salePrice, { showCadNote: true })}</span>
