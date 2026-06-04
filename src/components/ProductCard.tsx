@@ -153,7 +153,7 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
           {badges.map((badge, idx) => (
             <span
               key={idx}
-            className={`max-w-[58%] sm:max-w-[62%] text-right font-sans text-[6.5px] sm:text-[10px] font-semibold uppercase tracking-[0.08em] sm:tracking-[0.15em] py-0.5 px-1 sm:py-1.5 sm:px-2.5 rounded break-words ${badge.bg} ${badge.textCol}`}
+              className={`max-w-[58%] sm:max-w-[62%] text-right font-sans text-[6.5px] sm:text-[10px] font-semibold uppercase tracking-[0.08em] sm:tracking-[0.15em] py-0.5 px-1 sm:py-1.5 sm:px-2.5 rounded [overflow-wrap:anywhere] ${badge.bg} ${badge.textCol}`}
             >
               {badge.text}
             </span>
@@ -165,23 +165,23 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
       {/* Narrative block */}
       <div className="flex flex-col gap-1.5 sm:gap-2 px-0 sm:px-1 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <span className="min-w-0 text-[10px] sm:text-[12px] font-sans tracking-widest text-white/35 uppercase break-words">
+          <span className="min-w-0 max-w-full text-[10px] sm:text-[12px] font-sans tracking-widest text-white/35 uppercase [overflow-wrap:anywhere]">
             {product.categoryName}
           </span>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2 sm:gap-4 mt-0.5">
-          <span className="min-w-0 font-display font-medium text-sm sm:text-lg uppercase tracking-wider group-hover:underline text-white/90 leading-tight break-words">
+        <div className="grid grid-cols-1 gap-1.5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start md:gap-4 mt-0.5">
+          <span className="min-w-0 max-w-full font-display font-medium text-sm sm:text-base md:text-lg uppercase tracking-wider group-hover:underline text-white/90 leading-tight [overflow-wrap:anywhere]">
             {product.name}
           </span>
-          <div className="flex flex-row sm:flex-col items-baseline sm:items-end gap-2 sm:gap-0 shrink-0 font-sans text-sm sm:text-lg text-white">
+          <div className="flex min-w-0 max-w-full flex-wrap items-baseline gap-x-2 gap-y-0.5 font-sans text-[13px] sm:text-sm md:flex-col md:items-end md:gap-0 md:text-lg text-white">
             {hasSalePrice ? (
               <>
-                <span className="text-red-400 font-semibold">{formatCurrency(product.salePrice, { showCadNote: true })}</span>
-                <span className="text-[12px] text-white/35 line-through">{formatCurrency(product.price)}</span>
+                <span className="text-red-400 font-semibold [overflow-wrap:anywhere]">{formatCurrency(product.salePrice, { showCadNote: true })}</span>
+                <span className="text-[11px] sm:text-[12px] text-white/35 line-through [overflow-wrap:anywhere]">{formatCurrency(product.price)}</span>
               </>
             ) : (
-              <span>{formatCurrency(product.price, { showCadNote: true })}</span>
+              <span className="[overflow-wrap:anywhere]">{formatCurrency(product.price, { showCadNote: true })}</span>
             )}
           </div>
         </div>

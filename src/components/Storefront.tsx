@@ -574,10 +574,18 @@ export default function Storefront() {
   const [quickViewColor, setQuickViewColor] = useState('');
   const [quickViewImageIndex, setQuickViewImageIndex] = useState(0);
   const [zoomImage, setZoomImage] = useState<{ src: string; alt: string } | null>(null);
+  const [zoomScale, setZoomScale] = useState(1);
   const [cookieConsent, setCookieConsent] = useState(() => localStorage.getItem('nox_cookie_consent') === 'accepted');
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const galleryTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const gallerySwipePreventClickRef = useRef(false);
+  const zoomPinchStartRef = useRef<{ distance: number; scale: number } | null>(null);
+
+  const clampZoomScale = (scale: number) => Math.min(4, Math.max(1, scale));
+
+  const updateZoomScale = (nextScale: number | ((current: number) => number)) => {
+    setZoomScale((current) => clampZoomScale(typeof nextScale === 'function' ? nextScale(current) : nextScale));
+  };
 
   const handleGalleryTouchStart = (event: React.TouchEvent) => {
     const touch = event.touches[0];
@@ -611,7 +619,43 @@ export default function Storefront() {
 
   const openZoomImage = (src: string, alt: string) => {
     if (gallerySwipePreventClickRef.current) return;
+    setZoomScale(1);
     setZoomImage({ src, alt });
+  };
+
+  const closeZoomImage = () => {
+    setZoomImage(null);
+    setZoomScale(1);
+    zoomPinchStartRef.current = null;
+  };
+
+  const handleZoomTouchStart = (event: React.TouchEvent) => {
+    if (event.touches.length !== 2) return;
+    const firstTouch = event.touches[0];
+    const secondTouch = event.touches[1];
+    const distance = Math.hypot(
+      secondTouch.clientX - firstTouch.clientX,
+      secondTouch.clientY - firstTouch.clientY
+    );
+    zoomPinchStartRef.current = { distance, scale: zoomScale };
+  };
+
+  const handleZoomTouchMove = (event: React.TouchEvent) => {
+    const pinchStart = zoomPinchStartRef.current;
+    if (!pinchStart || event.touches.length !== 2) return;
+    event.preventDefault();
+    const firstTouch = event.touches[0];
+    const secondTouch = event.touches[1];
+    const distance = Math.hypot(
+      secondTouch.clientX - firstTouch.clientX,
+      secondTouch.clientY - firstTouch.clientY
+    );
+    updateZoomScale(pinchStart.scale * (distance / pinchStart.distance));
+  };
+
+  const handleZoomWheel = (event: React.WheelEvent) => {
+    event.preventDefault();
+    updateZoomScale((current) => current + (event.deltaY < 0 ? 0.18 : -0.18));
   };
 
   const scrollProductRail = (railId: string, direction: -1 | 1) => {
@@ -3684,7 +3728,7 @@ export default function Storefront() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              onClick={() => setZoomImage(null)}
+              onClick={closeZoomImage}
               className="absolute inset-0 cursor-zoom-out"
               aria-label="Close image zoom"
             />
@@ -3693,16 +3737,64 @@ export default function Storefront() {
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ duration: 0.18 }}
-              className="relative z-10 h-full w-full max-w-6xl"
+              className="relative z-10 flex h-full w-full max-w-6xl flex-col gap-3"
             >
-              <img
-                src={zoomImage.src}
-                alt={zoomImage.alt}
-                className="h-full w-full object-contain"
-              />
+              <div
+                className={`min-h-0 flex-1 overflow-auto rounded border border-white/5 bg-black/30 overscroll-contain [touch-action:none] ${zoomScale > 1 ? 'cursor-grab' : 'cursor-zoom-in'}`}
+                onWheel={handleZoomWheel}
+                onTouchStart={handleZoomTouchStart}
+                onTouchMove={handleZoomTouchMove}
+                onTouchEnd={() => { zoomPinchStartRef.current = null; }}
+              >
+                <button
+                  type="button"
+                  onClick={() => updateZoomScale((current) => current >= 3.6 ? 1 : current + 0.65)}
+                  className="flex h-full w-full min-h-[62dvh] items-center justify-center"
+                  aria-label={zoomScale > 1 ? `Zoom ${zoomImage.alt} image more` : `Zoom ${zoomImage.alt} image in`}
+                >
+                  <img
+                    src={zoomImage.src}
+                    alt={zoomImage.alt}
+                    className="block h-auto max-h-none max-w-none object-contain transition-[width] duration-150"
+                    style={{
+                      width: `${zoomScale * 100}%`,
+                      minWidth: '100%'
+                    }}
+                    draggable={false}
+                  />
+                </button>
+              </div>
+              <div className="flex items-center justify-center gap-2 text-white">
+                <button
+                  type="button"
+                  onClick={() => updateZoomScale((current) => current - 0.35)}
+                  className="h-10 w-10 rounded-full border border-white/10 bg-black/70 text-white/70 hover:text-white hover:border-white/30 flex items-center justify-center disabled:opacity-35"
+                  aria-label="Zoom out"
+                  disabled={zoomScale <= 1}
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateZoomScale(1)}
+                  className="min-h-10 rounded-full border border-white/10 bg-black/70 px-4 text-[10px] font-bold uppercase tracking-widest text-white/70 hover:text-white hover:border-white/30"
+                  aria-label="Reset image zoom"
+                >
+                  {Math.round(zoomScale * 100)}%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => updateZoomScale((current) => current + 0.35)}
+                  className="h-10 w-10 rounded-full border border-white/10 bg-black/70 text-white/70 hover:text-white hover:border-white/30 flex items-center justify-center disabled:opacity-35"
+                  aria-label="Zoom in"
+                  disabled={zoomScale >= 4}
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
               <button
                 type="button"
-                onClick={() => setZoomImage(null)}
+                onClick={closeZoomImage}
                 className="absolute right-0 top-0 h-10 w-10 rounded-full border border-white/10 bg-black/70 text-white/70 hover:text-white hover:border-white/30 flex items-center justify-center"
                 aria-label="Close image zoom"
               >
