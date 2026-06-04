@@ -162,7 +162,7 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
       {/* Narrative block */}
       <div className="flex flex-col gap-1.5 sm:gap-2 px-0 sm:px-1 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <span className="min-w-0 max-w-full truncate whitespace-nowrap text-[8px] font-sans tracking-[0.12em] text-white/35 uppercase">
+          <span className="min-w-0 max-w-full truncate whitespace-nowrap text-[8px] lg:text-[10px] font-sans tracking-[0.12em] text-white/35 uppercase">
             {product.categoryName}
           </span>
         </div>
