@@ -3796,10 +3796,10 @@ export default function Storefront() {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.25fr_1.45fr] border-b border-white/10">
-          <div className="px-6 sm:px-10 lg:px-14 py-5 sm:py-6 border-b md:border-r xl:border-b-0 border-white/10 space-y-3">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[0.92fr_0.92fr_1.08fr_1.28fr] 2xl:grid-cols-[1fr_1fr_1.25fr_1.45fr] border-b border-white/10">
+          <div className="px-6 sm:px-10 lg:px-7 xl:px-9 2xl:px-14 py-5 sm:py-6 lg:py-7 border-b md:border-r lg:border-b-0 border-white/10 space-y-3">
             <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Sitemap</h3>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs uppercase tracking-wider text-white font-bold">
+            <div className="grid grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-x-6 gap-y-2.5 text-xs uppercase tracking-wider text-white font-bold">
               <a href="/" onClick={(e) => { e.preventDefault(); setView('home'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Home</a>
               <a href="/shop" onClick={(e) => { e.preventDefault(); setView('shop'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Shop</a>
               <a href="/collections" onClick={(e) => { e.preventDefault(); setView('collections'); }} className="hover:text-[#d6cbbc] cursor-pointer text-left pl-0">Collections</a>
@@ -3810,9 +3810,9 @@ export default function Storefront() {
             </div>
           </div>
 
-          <div className="px-6 sm:px-10 py-5 sm:py-6 border-b xl:border-b-0 xl:border-r border-white/10 space-y-3">
+          <div className="px-6 sm:px-10 lg:px-7 xl:px-9 2xl:px-10 py-5 sm:py-6 lg:py-7 border-b lg:border-b-0 lg:border-r border-white/10 space-y-3">
             <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Shop By Category</h3>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs uppercase tracking-wider text-white/65 font-bold">
+            <div className="grid grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-x-6 gap-y-2.5 text-xs uppercase tracking-wider text-white/65 font-bold">
               <a href="/sale" onClick={(e) => { e.preventDefault(); setView('shop-sale'); }} className="hover:text-white cursor-pointer text-left pl-0">Sale</a>
               {activeCategories.length === 0 ? (
                 <a href="/shop" onClick={(e) => { e.preventDefault(); setView('shop'); }} className="hover:text-white cursor-pointer text-left pl-0">All Categories</a>
@@ -3826,9 +3826,9 @@ export default function Storefront() {
             </div>
           </div>
 
-          <div className="px-6 sm:px-10 py-5 sm:py-6 border-b md:border-r xl:border-b-0 border-white/10 space-y-3">
+          <div className="px-6 sm:px-10 lg:px-7 xl:px-9 2xl:px-10 py-5 sm:py-6 lg:py-7 border-b md:border-r lg:border-b-0 border-white/10 space-y-3">
             <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Customer Care</h3>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-xs uppercase tracking-wider text-white/65 font-bold">
+            <div className="grid grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2 gap-x-6 gap-y-2.5 text-xs uppercase tracking-wider text-white/65 font-bold">
               <a href="/account" onClick={(e) => { e.preventDefault(); setView('account'); }} className="hover:text-white cursor-pointer text-left pl-0">Account</a>
               <a href="/privacy-policy" onClick={(e) => { e.preventDefault(); setView('privacy-policy'); }} className="hover:text-white cursor-pointer text-left pl-0">Privacy Policy</a>
               <a href="/terms-of-service" onClick={(e) => { e.preventDefault(); setView('terms-of-service'); }} className="hover:text-white cursor-pointer text-left pl-0">Terms of Service</a>
@@ -3841,7 +3841,7 @@ export default function Storefront() {
             </div>
           </div>
 
-          <div className="px-6 sm:px-10 py-5 sm:py-6 space-y-5 flex flex-col justify-between">
+          <div className="px-6 sm:px-10 lg:px-7 xl:px-9 2xl:px-10 py-5 sm:py-6 lg:py-7 space-y-5 flex flex-col justify-between">
             <div className="space-y-3">
               <h3 className="text-[10px] uppercase tracking-[0.35em] text-white/45 font-bold">Brand Statement</h3>
               <p className="text-xs sm:text-sm leading-relaxed text-white font-semibold max-w-xl">
