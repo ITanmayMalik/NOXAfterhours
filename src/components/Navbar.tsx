@@ -151,7 +151,7 @@ export default function Navbar({
                     onClick={() => handleLinkClick(link.view)}
                     aria-expanded={isMenuOpen}
                     className={`font-mono text-xs 2xl:text-sm uppercase tracking-[0.14em] 2xl:tracking-[0.18em] flex items-center gap-1.5 cursor-pointer bg-transparent border-0 ${
-                      isShopDropdownActive || isDropsDropdownActive ? 'text-white font-medium' : 'text-white/40 group-hover:text-white/80'
+                      isShopDropdownActive || isDropsDropdownActive ? 'text-white font-medium' : 'text-white/65 group-hover:text-white/80'
                     }`}
                   >
                     {link.label}
@@ -171,7 +171,7 @@ export default function Navbar({
                         <div className="bg-[#0b0b0b] border border-white/10 p-4 rounded shadow-2xl font-mono text-left flex flex-col gap-3">
                           {link.dropdownType === 'shop' ? (
                             <>
-                              <span className="text-xs text-white/30 uppercase tracking-[0.18em] font-bold border-b border-white/5 pb-2 block">Categories</span>
+                              <span className="text-xs text-white/55 uppercase tracking-[0.18em] font-bold border-b border-white/5 pb-2 block">Categories</span>
                               {activeCategories.map((cat) => (
                                 <button
                                   key={cat.id}
@@ -192,7 +192,7 @@ export default function Navbar({
                             </>
                           ) : (
                             <>
-                              <span className="text-xs text-white/30 uppercase tracking-[0.18em] font-bold border-b border-white/5 pb-2 block">Active Drops</span>
+                              <span className="text-xs text-white/55 uppercase tracking-[0.18em] font-bold border-b border-white/5 pb-2 block">Active Drops</span>
                               {activeDrops.map((drop) => (
                                 <button
                                   key={drop.id}
@@ -229,7 +229,7 @@ export default function Navbar({
                     ? 'text-white border-b-2 border-white font-semibold' 
                     : link.isSale 
                     ? 'text-red-500 hover:text-red-400 font-semibold animate-pulse' 
-                    : 'text-white/40 hover:text-white'
+                    : 'text-white/65 hover:text-white'
                 }`}
               >
                 {link.label}

@@ -873,7 +873,7 @@ export default function CustomerAccount() {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-white font-mono">
         <Loader2 className="h-6 w-6 animate-spin text-white/50" />
-        <span className="text-[11px] tracking-widest uppercase text-white/30">Loading your account...</span>
+        <span className="text-[11px] tracking-widest uppercase text-white/55">Loading your account...</span>
       </div>
     );
   }
@@ -887,11 +887,11 @@ export default function CustomerAccount() {
         <div className="border border-white/10 bg-brand-black/60 rounded p-8 text-left space-y-6 shadow-2xl">
           
           <div className="border-b border-white/5 pb-4 text-center">
-            <span className="text-[10px] tracking-[0.25em] text-white/30 uppercase block">NOX Customer Access</span>
+            <span className="text-[10px] tracking-[0.25em] text-white/55 uppercase block">NOX Customer Access</span>
             <h2 className="font-display font-light text-xl tracking-wide uppercase text-white mt-1">
               {mode === 'login' ? 'CUSTOMER LOG IN' : (registrationStep === 'verify' ? 'EMAIL VERIFICATION' : 'CREATE CUSTOMER ACCOUNT')}
             </h2>
-            <p className="text-[9px] text-white/40 uppercase tracking-widest mt-1 text-center">
+            <p className="text-[9px] text-white/65 uppercase tracking-widest mt-1 text-center">
               {mode === 'login' 
                 ? 'Access your orders, saved address, and reviews' 
                 : (registrationStep === 'verify' 
@@ -917,7 +917,7 @@ export default function CustomerAccount() {
           {mode === 'register' && registrationStep === 'verify' ? (
             <form onSubmit={handleVerifyAndRegister} className="space-y-4">
               <div>
-                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5 flex justify-between">
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5 flex justify-between">
                   <span>6-digit verification code</span>
                   <span className="text-[#d6cbbc] lowercase">sent to {email}</span>
                 </label>
@@ -962,7 +962,7 @@ export default function CustomerAccount() {
                     setRegistrationStep('form');
                     setAuthError(null);
                   }}
-                  className="text-[9.5px] uppercase tracking-widest text-white/40 hover:text-white cursor-pointer bg-transparent border-0"
+                  className="text-[9.5px] uppercase tracking-widest text-white/65 hover:text-white cursor-pointer bg-transparent border-0"
                 >
                   ← Back
                 </button>
@@ -981,7 +981,7 @@ export default function CustomerAccount() {
             <form onSubmit={handleAuth} className="space-y-4">
               {mode === 'register' && (
                 <div>
-                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Full Name</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Full Name</label>
                   <input
                     type="text"
                     required
@@ -994,7 +994,7 @@ export default function CustomerAccount() {
               )}
 
               <div>
-                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Email Address</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Email Address</label>
                 <input
                   type="email"
                   required
@@ -1006,7 +1006,7 @@ export default function CustomerAccount() {
               </div>
 
               <div>
-                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Password</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Password</label>
                 <input
                   type="password"
                   required
@@ -1019,7 +1019,7 @@ export default function CustomerAccount() {
 
               {mode === 'register' && (
                 <div>
-                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Confirm Password</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Confirm Password</label>
                   <input
                     type="password"
                     required
@@ -1064,7 +1064,7 @@ export default function CustomerAccount() {
                         exit={{ opacity: 0, y: -4 }}
                         className="border border-white/10 bg-black/30 rounded p-4 space-y-3 text-left"
                       >
-                        <p className="text-[10px] uppercase tracking-wider text-white/40 leading-relaxed">
+                        <p className="text-[10px] uppercase tracking-wider text-white/65 leading-relaxed">
                           Enter your account email above and we will send a temporary password reset link.
                         </p>
                         <button
@@ -1143,12 +1143,12 @@ export default function CustomerAccount() {
           <div className="border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4">
             <div>
               <h3 className="text-[12px] font-bold uppercase tracking-widest text-white">Email Preferences</h3>
-              <p className="text-[11px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
+              <p className="text-[11px] text-white/65 uppercase tracking-wider mt-2 leading-relaxed">
                 Choose which NOX. Afterhours updates arrive in your inbox.
               </p>
             </div>
             {emailPreferencesLoading ? (
-              <div className="py-4 flex items-center gap-2 text-white/35 text-[11px] uppercase tracking-widest">
+              <div className="py-4 flex items-center gap-2 text-white/60 text-[11px] uppercase tracking-widest">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 Loading preferences...
               </div>
@@ -1162,7 +1162,7 @@ export default function CustomerAccount() {
                   <div key={key} className="flex items-center justify-between gap-4 border border-white/5 rounded p-3 bg-black/30">
                     <div>
                       <p className="text-[11px] uppercase tracking-widest text-white font-bold">{label}</p>
-                      <p className="text-[10px] uppercase tracking-wider text-white/35 mt-1 leading-relaxed">{description}</p>
+                      <p className="text-[10px] uppercase tracking-wider text-white/60 mt-1 leading-relaxed">{description}</p>
                     </div>
                     <button
                       type="button"
@@ -1185,7 +1185,7 @@ export default function CustomerAccount() {
           <form onSubmit={handleChangePassword} className="border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4">
             <div>
               <h3 className="text-[12px] font-bold uppercase tracking-widest text-white">Password & Security</h3>
-              <p className="text-[11px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
+              <p className="text-[11px] text-white/65 uppercase tracking-wider mt-2 leading-relaxed">
                 Change your password with your current password. We will email you when the change is complete.
               </p>
             </div>
@@ -1229,14 +1229,14 @@ export default function CustomerAccount() {
           <form onSubmit={handleSaveAddress} className="lg:col-span-2 border border-white/10 bg-[#090909]/60 rounded p-6 space-y-4">
             <div>
               <h3 className="text-[12px] font-bold uppercase tracking-widest text-white">Default Shipping Address</h3>
-              <p className="text-[11px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
+              <p className="text-[11px] text-white/65 uppercase tracking-wider mt-2 leading-relaxed">
                 Save the delivery details checkout can fill in for future orders.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Recipient Full Name *</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Recipient Full Name *</label>
                 <input
                   type="text"
                   required
@@ -1248,7 +1248,7 @@ export default function CustomerAccount() {
               </div>
 
               <div>
-                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Phone Number</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Phone Number</label>
                 <input
                   type="tel"
                   value={addrPhone}
@@ -1260,7 +1260,7 @@ export default function CustomerAccount() {
             </div>
 
             <div>
-              <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Street Address *</label>
+              <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Street Address *</label>
               <input
                 ref={accountStreetInputRef}
                 type="text"
@@ -1271,7 +1271,7 @@ export default function CustomerAccount() {
                 className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
               />
               {addressAutocompleteStatus && (
-                <span className="block mt-1 text-[9px] uppercase tracking-wider text-white/30">
+                <span className="block mt-1 text-[9px] uppercase tracking-wider text-white/55">
                   {addressAutocompleteStatus}
                 </span>
               )}
@@ -1279,7 +1279,7 @@ export default function CustomerAccount() {
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">City *</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">City *</label>
                 <input
                   type="text"
                   required
@@ -1290,7 +1290,7 @@ export default function CustomerAccount() {
                 />
               </div>
               <div>
-                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Province / State *</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Province / State *</label>
                 <input
                   type="text"
                   required
@@ -1301,7 +1301,7 @@ export default function CustomerAccount() {
                 />
               </div>
               <div>
-                <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Postal / ZIP Code *</label>
+                <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Postal / ZIP Code *</label>
                 <input
                   type="text"
                   required
@@ -1314,7 +1314,7 @@ export default function CustomerAccount() {
             </div>
 
             <div>
-              <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Country *</label>
+              <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Country *</label>
               <input
                 type="text"
                 required
@@ -1337,7 +1337,7 @@ export default function CustomerAccount() {
           <div className="lg:col-span-2 border border-red-500/20 bg-red-950/10 rounded p-6 space-y-4">
             <div>
               <h3 className="text-[12px] font-bold uppercase tracking-widest text-red-300">Delete Account</h3>
-              <p className="text-[11px] text-white/40 uppercase tracking-wider mt-2 leading-relaxed">
+              <p className="text-[11px] text-white/65 uppercase tracking-wider mt-2 leading-relaxed">
                 This deletes your customer login and saved profile. We may keep order records where required for tax, chargeback, or legal reasons.
               </p>
             </div>
@@ -1369,7 +1369,7 @@ export default function CustomerAccount() {
       {/* Header Profile Dashboard */}
       <div className="border-b border-white/5 pb-6 mb-10 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
-          <span className="text-[10px] tracking-[0.3em] text-white/30 uppercase block">Your NOX. Afterhours profile</span>
+          <span className="text-[10px] tracking-[0.3em] text-white/55 uppercase block">Your NOX. Afterhours profile</span>
           <h1 className="font-display font-light text-3xl sm:text-4xl uppercase tracking-widest text-white mt-1">
             ACCOUNT HUB
           </h1>
@@ -1411,14 +1411,14 @@ export default function CustomerAccount() {
           </div>
 
           {ordersLoading ? (
-            <div className="py-12 flex items-center justify-center gap-2 text-white/30 text-[11px] uppercase">
+            <div className="py-12 flex items-center justify-center gap-2 text-white/55 text-[11px] uppercase">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               Loading your order history...
             </div>
           ) : orders.length === 0 ? (
             <div className="border border-dashed border-white/10 rounded p-8 text-center space-y-3">
-              <Package className="h-6 w-6 text-white/20 mx-auto" />
-              <p className="text-[11px] uppercase text-white/40 tracking-wider">No orders are linked to this account yet.</p>
+              <Package className="h-6 w-6 text-white/45 mx-auto" />
+              <p className="text-[11px] uppercase text-white/65 tracking-wider">No orders are linked to this account yet.</p>
               <button
                 onClick={() => navigateTo('/shop')}
                 className="px-5 py-2 bg-white text-black text-[10px] font-bold uppercase tracking-widest rounded hover:bg-neutral-200 cursor-pointer border-0"
@@ -1520,7 +1520,7 @@ export default function CustomerAccount() {
                                         loading="lazy"
                                       />
                                     ) : (
-                                      <ShoppingBag className="h-5 w-5 text-white/20" />
+                                      <ShoppingBag className="h-5 w-5 text-white/45" />
                                     )}
                                   </div>
                                   <div className="space-y-0.5 min-w-0">
@@ -1549,7 +1549,7 @@ export default function CustomerAccount() {
                           </div>
 
                           {/* Order statuses */}
-                          <div className="flex flex-col sm:flex-row sm:justify-between gap-2 pt-4 border-t border-white/5 text-xs uppercase tracking-widest text-white/35">
+                          <div className="flex flex-col sm:flex-row sm:justify-between gap-2 pt-4 border-t border-white/5 text-xs uppercase tracking-widest text-white/60">
                             <div>
                               PAYMENT: <span className="text-green-400 font-bold">{formatOrderStatusLabel(order.paymentStatus)}</span>
                             </div>
@@ -1564,7 +1564,7 @@ export default function CustomerAccount() {
                               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 {trackingDetails.map((tracking: any) => (
                                   <div key={tracking.key} className="rounded border border-green-300/15 bg-green-950/10 px-3 py-2.5">
-                                    <span className="block text-[9px] uppercase tracking-widest text-white/35 truncate">{tracking.label}</span>
+                                    <span className="block text-[9px] uppercase tracking-widest text-white/60 truncate">{tracking.label}</span>
                                     <span className="mt-1 block text-[11px] uppercase tracking-widest text-green-200 break-words">
                                       {tracking.carrier}: {tracking.trackingNumber}
                                     </span>
@@ -1587,7 +1587,7 @@ export default function CustomerAccount() {
                                   (status === 'shipped' && ['shipped', 'delivered'].includes(order.fulfillmentStatus)) ||
                                   (status === 'delivered' && order.fulfillmentStatus === 'delivered');
                                 return (
-                                  <div key={status} className={`rounded border px-3 py-2 text-[9px] uppercase tracking-widest ${active ? 'border-[#d6cbbc]/35 bg-[#d6cbbc]/10 text-[#d6cbbc]' : 'border-white/10 bg-black/30 text-white/25'}`}>
+                                  <div key={status} className={`rounded border px-3 py-2 text-[9px] uppercase tracking-widest ${active ? 'border-[#d6cbbc]/35 bg-[#d6cbbc]/10 text-[#d6cbbc]' : 'border-white/10 bg-black/30 text-white/50'}`}>
                                     {status}
                                   </div>
                                 );
@@ -1604,7 +1604,7 @@ export default function CustomerAccount() {
                             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                               <div>
                                 <span className="block text-[11px] uppercase tracking-widest text-white font-bold">Return / Exchange Request</span>
-                                <span className="block text-[10px] uppercase tracking-wider text-white/35 mt-1">Send a request for this order. Final sale items may be denied after review.</span>
+                                <span className="block text-[10px] uppercase tracking-wider text-white/60 mt-1">Send a request for this order. Final sale items may be denied after review.</span>
                               </div>
                               <button
                                 type="button"
@@ -1631,7 +1631,7 @@ export default function CustomerAccount() {
               <h3 className="text-[12px] font-bold uppercase tracking-widest text-white">YOUR REVIEWS</h3>
             </div>
             {reviews.length === 0 ? (
-              <div className="border border-dashed border-white/10 rounded p-6 text-center text-[11px] uppercase text-white/35 tracking-wider">
+              <div className="border border-dashed border-white/10 rounded p-6 text-center text-[11px] uppercase text-white/60 tracking-wider">
                 You have not reviewed any pieces yet.
               </div>
             ) : (
@@ -1683,7 +1683,7 @@ export default function CustomerAccount() {
                                   referrerPolicy="no-referrer"
                                 />
                               ) : (
-                                <div className="flex h-full w-full items-center justify-center text-[9px] uppercase tracking-widest text-white/30">
+                                <div className="flex h-full w-full items-center justify-center text-[9px] uppercase tracking-widest text-white/55">
                                   NOX
                                 </div>
                               )}
@@ -1696,7 +1696,7 @@ export default function CustomerAccount() {
                               >
                                 {review.productName || 'NOX. Afterhours Piece'}
                               </button>
-                              <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-widest text-white/40">
+                              <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-widest text-white/65">
                                 <span>{Number(review.rating || 0)} / 5 stars</span>
                                 {review.verifiedBuyer && <span className="rounded border border-green-300/20 bg-green-950/20 px-2 py-0.5 text-[8.5px] text-green-200">Verified buyer</span>}
                                 {review.edited && <span>/ Edited</span>}
@@ -1754,7 +1754,7 @@ export default function CustomerAccount() {
                 <div className="shrink-0 flex items-start justify-between gap-4 border-b border-white/5 p-4 sm:p-5">
                   <div>
                     <span className="block text-[11px] uppercase tracking-widest text-white font-bold">Return / Exchange Request</span>
-                    <span className="mt-1 block text-[10px] uppercase tracking-wider text-white/35">
+                    <span className="mt-1 block text-[10px] uppercase tracking-wider text-white/60">
                       Select the item from {returnRequestOrder.orderNumber} that you would like reviewed.
                     </span>
                   </div>
@@ -1771,7 +1771,7 @@ export default function CustomerAccount() {
                 <div className="flex min-h-0 flex-1 flex-col gap-4 p-4 sm:p-5">
                   <div className="grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-3">
                     <label className="space-y-1">
-                      <span className="block text-[9px] uppercase tracking-widest text-white/35">Request Type</span>
+                      <span className="block text-[9px] uppercase tracking-widest text-white/60">Request Type</span>
                       <select
                         value={returnTypeByOrder[returnRequestOrder.id] || 'return'}
                         onChange={(e) => setReturnTypeByOrder((current) => ({ ...current, [returnRequestOrder.id]: e.target.value as 'return' | 'exchange' }))}
@@ -1782,7 +1782,7 @@ export default function CustomerAccount() {
                       </select>
                     </label>
                     <label className="space-y-1">
-                      <span className="block text-[9px] uppercase tracking-widest text-white/35">Reason</span>
+                      <span className="block text-[9px] uppercase tracking-widest text-white/60">Reason</span>
                       <textarea
                         value={returnReasonByOrder[returnRequestOrder.id] || ''}
                         onChange={(e) => setReturnReasonByOrder((current) => ({ ...current, [returnRequestOrder.id]: e.target.value }))}
@@ -1800,7 +1800,7 @@ export default function CustomerAccount() {
                   )}
 
                   <div className="flex min-h-0 flex-1 flex-col gap-2">
-                    <span className="block text-[9px] uppercase tracking-widest text-white/35">Select Item</span>
+                    <span className="block text-[9px] uppercase tracking-widest text-white/60">Select Item</span>
                     <div
                       className="min-h-0 flex-1 overflow-y-auto pr-1 space-y-2 overscroll-contain"
                       onWheel={(event) => event.stopPropagation()}
@@ -1821,12 +1821,12 @@ export default function CustomerAccount() {
                                 {itemImage ? (
                                   <img src={itemImage} alt={item.name || 'Ordered product'} className="h-full w-full object-contain p-1.5" loading="lazy" referrerPolicy="no-referrer" />
                                 ) : (
-                                  <ShoppingBag className="h-5 w-5 text-white/20" />
+                                  <ShoppingBag className="h-5 w-5 text-white/45" />
                                 )}
                               </div>
                               <div className="min-w-0 flex-1">
                                 <span className="block text-[12px] uppercase tracking-wider text-white font-bold break-words">{item.name || 'NOX. Afterhours Piece'}</span>
-                                <span className="mt-1 block text-[10px] uppercase tracking-widest text-white/40 break-words">
+                                <span className="mt-1 block text-[10px] uppercase tracking-widest text-white/65 break-words">
                                   Size: {item.size || 'OS'} | Color: {item.color || 'Default'} | Qty: {item.quantity || 1}
                                 </span>
                               </div>
@@ -1839,7 +1839,7 @@ export default function CustomerAccount() {
                   </div>
 
                   <div className="shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-white/5 pt-4">
-                    <p className="text-[10px] uppercase tracking-wider text-white/35 leading-relaxed">
+                    <p className="text-[10px] uppercase tracking-wider text-white/60 leading-relaxed">
                       Final sale items may be denied after review.
                     </p>
                     <button
@@ -1866,7 +1866,7 @@ export default function CustomerAccount() {
           <div className="border border-white/10 bg-[#090909]/70 rounded p-5 flex items-center justify-between gap-4">
             <div>
               <span className="text-[10px] uppercase tracking-[0.28em] text-[#d6cbbc] font-bold">Profile Settings</span>
-              <p className="text-[11px] uppercase tracking-wider text-white/40 mt-1">Manage your address, email preferences, password, and account controls.</p>
+              <p className="text-[11px] uppercase tracking-wider text-white/65 mt-1">Manage your address, email preferences, password, and account controls.</p>
             </div>
             <button
               type="button"

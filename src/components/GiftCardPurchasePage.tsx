@@ -279,7 +279,7 @@ export default function GiftCardPurchasePage() {
             <>
               <div className="flex items-center justify-between gap-4 border-b border-white/5 pb-4">
                 <div>
-                  <span className="block text-[10px] uppercase tracking-[0.25em] text-white/35">Gift card amount</span>
+                  <span className="block text-[10px] uppercase tracking-[0.25em] text-white/60">Gift card amount</span>
                   <span className="block text-2xl font-bold text-white mt-1">{formatCurrency(amount || 0, { showCadNote: true })}</span>
                 </div>
                 <Gift className="h-8 w-8 text-[#d6cbbc]" />
@@ -307,13 +307,13 @@ export default function GiftCardPurchasePage() {
 
               {amountMode === 'custom' && (
                 <label className="block space-y-1">
-                  <span className="text-[9.5px] uppercase tracking-wider text-white/40">Custom amount in CAD</span>
+                  <span className="text-[9.5px] uppercase tracking-wider text-white/65">Custom amount in CAD</span>
                   <input
                     value={customAmount}
                     onChange={(e) => { setCustomAmount(e.target.value); resetPayment(); }}
                     inputMode="decimal"
                     placeholder="Enter amount"
-                    className="w-full rounded border border-white/10 bg-black/60 px-3 py-3 text-sm text-white placeholder:text-white/25 focus:border-white/30 focus:outline-none"
+                    className="w-full rounded border border-white/10 bg-black/60 px-3 py-3 text-sm text-white placeholder:text-white/50 focus:border-white/30 focus:outline-none"
                   />
                 </label>
               )}
@@ -331,11 +331,11 @@ export default function GiftCardPurchasePage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <label className="space-y-1">
-                  <span className="text-[9.5px] uppercase tracking-wider text-white/40">Your name</span>
+                  <span className="text-[9.5px] uppercase tracking-wider text-white/65">Your name</span>
                   <input value={buyerName} onChange={(e) => { setBuyerName(e.target.value); resetPayment(); }} className="w-full rounded border border-white/10 bg-black/60 px-3 py-3 text-sm text-white focus:border-white/30 focus:outline-none" />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-[9.5px] uppercase tracking-wider text-white/40">Your email</span>
+                  <span className="text-[9.5px] uppercase tracking-wider text-white/65">Your email</span>
                   <input value={buyerEmail} readOnly type="email" className="w-full rounded border border-white/10 bg-black/40 px-3 py-3 text-sm text-white/70 focus:border-white/30 focus:outline-none" />
                 </label>
               </div>
@@ -343,17 +343,17 @@ export default function GiftCardPurchasePage() {
               {deliveryMode === 'gift' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded border border-white/10 bg-white/[0.03] p-4">
                   <label className="space-y-1">
-                    <span className="text-[9.5px] uppercase tracking-wider text-white/40">Recipient name</span>
+                    <span className="text-[9.5px] uppercase tracking-wider text-white/65">Recipient name</span>
                     <input value={recipientName} onChange={(e) => { setRecipientName(e.target.value); resetPayment(); }} className="w-full rounded border border-white/10 bg-black/60 px-3 py-3 text-sm text-white focus:border-white/30 focus:outline-none" />
                   </label>
                   <label className="space-y-1">
-                    <span className="text-[9.5px] uppercase tracking-wider text-white/40">Recipient email</span>
+                    <span className="text-[9.5px] uppercase tracking-wider text-white/65">Recipient email</span>
                     <input value={recipientEmail} onChange={(e) => { setRecipientEmail(e.target.value); resetPayment(); }} type="email" className="w-full rounded border border-white/10 bg-black/60 px-3 py-3 text-sm text-white focus:border-white/30 focus:outline-none" />
                   </label>
                 </div>
               )}
 
-              <div className="rounded border border-white/10 bg-black/30 p-4 text-[10px] uppercase tracking-wider leading-relaxed text-white/40">
+              <div className="rounded border border-white/10 bg-black/30 p-4 text-[10px] uppercase tracking-wider leading-relaxed text-white/65">
                 Gift cards are digital. A customer account is required. Shipping, discount codes, and gift-card payments do not apply when buying gift cards.
               </div>
 

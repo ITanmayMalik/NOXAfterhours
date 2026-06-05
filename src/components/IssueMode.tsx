@@ -69,7 +69,7 @@ export default function IssueMode() {
             We found an issue with our site and are working on fixing it right now. We paused the store temporarily so visitors do not get a bad experience.
           </p>
 
-          <div className="mt-10 border-y border-white/10 px-6 py-4 font-mono text-[10px] uppercase tracking-[0.24em] text-white/35">
+          <div className="mt-10 border-y border-white/10 px-6 py-4 font-mono text-[10px] uppercase tracking-[0.24em] text-white/60">
             Please check back soon
           </div>
         </motion.div>
@@ -95,7 +95,7 @@ export default function IssueMode() {
           </a>
         </div>
 
-        <nav className="flex flex-wrap justify-center gap-x-6 gap-y-3 font-mono text-[10px] uppercase tracking-[0.22em] text-white/35">
+        <nav className="flex flex-wrap justify-center gap-x-6 gap-y-3 font-mono text-[10px] uppercase tracking-[0.22em] text-white/60">
           <a href="/issue/privacy-policy" className="transition hover:text-white">Privacy Policy</a>
           <a href="/issue/terms-of-service" className="transition hover:text-white">Terms of Service</a>
           <a href="/issue/shipping-policy" className="transition hover:text-white">Shipping Policy</a>
@@ -104,7 +104,7 @@ export default function IssueMode() {
           <a href="/issue/faq" className="transition hover:text-white">FAQ</a>
         </nav>
 
-        <p className="text-center font-mono text-[10px] uppercase tracking-[0.24em] text-white/25">
+        <p className="text-center font-mono text-[10px] uppercase tracking-[0.24em] text-white/50">
           NOX. Afterhours by The NOX Projects
         </p>
       </footer>

@@ -72,10 +72,10 @@ export default function ModePolicyPage({ mode, policy }: ModePolicyPageProps) {
       />
       <div className="mx-auto max-w-5xl space-y-10">
         <header className="border-b border-white/10 pb-8">
-          <a href={modeCopy.backHref} className="font-mono text-[10px] uppercase tracking-[0.24em] text-white/40 hover:text-white">
+          <a href={modeCopy.backHref} className="font-mono text-[10px] uppercase tracking-[0.24em] text-white/65 hover:text-white">
             {modeCopy.backLabel}
           </a>
-          <p className="mt-8 font-mono text-[10px] uppercase tracking-[0.32em] text-white/35">
+          <p className="mt-8 font-mono text-[10px] uppercase tracking-[0.32em] text-white/60">
             NOX. Afterhours / {modeCopy.label}
           </p>
           <h1 className="mt-3 font-display text-3xl sm:text-5xl uppercase tracking-wider text-white">
@@ -87,7 +87,7 @@ export default function ModePolicyPage({ mode, policy }: ModePolicyPageProps) {
         </header>
 
         <section className="rounded border border-white/10 bg-white/[0.025] p-6 sm:p-8 text-sm leading-7 text-white/65 space-y-7">
-          <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-white/35">Last updated: June 2026</p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.24em] text-white/60">Last updated: June 2026</p>
 
           {policy === 'privacy-policy' && (
             <>
@@ -196,7 +196,7 @@ export default function ModePolicyPage({ mode, policy }: ModePolicyPageProps) {
         </section>
 
         <footer className="border-t border-white/10 pt-8 space-y-5">
-          <nav className="flex flex-wrap gap-x-6 gap-y-3 font-mono text-[10px] uppercase tracking-[0.22em] text-white/40">
+          <nav className="flex flex-wrap gap-x-6 gap-y-3 font-mono text-[10px] uppercase tracking-[0.22em] text-white/65">
             <a href={`${modeCopy.basePath}/privacy-policy`} className="hover:text-white">Privacy Policy</a>
             <a href={`${modeCopy.basePath}/terms-of-service`} className="hover:text-white">Terms of Service</a>
             <a href={`${modeCopy.basePath}/shipping-policy`} className="hover:text-white">Shipping Policy</a>
@@ -204,17 +204,17 @@ export default function ModePolicyPage({ mode, policy }: ModePolicyPageProps) {
             <a href={`${modeCopy.basePath}/cookie-notice`} className="hover:text-white">Cookie Notice</a>
             <a href={`${modeCopy.basePath}/faq`} className="hover:text-white">FAQ</a>
           </nav>
-          <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-white/25">
+          <p className="font-mono text-[10px] uppercase tracking-[0.26em] text-white/50">
             NOX. Afterhours by THE NOX PROJECTS © 2026
           </p>
-          <p className="max-w-3xl font-mono text-[9px] uppercase tracking-[0.18em] leading-relaxed text-white/20">
+          <p className="max-w-3xl font-mono text-[9px] uppercase tracking-[0.18em] leading-relaxed text-white/45">
             NOX. Afterhours is operated by The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects.
           </p>
           <a
             href="https://www.noxstdio.com/"
             target="_blank"
             rel="noreferrer"
-            className="inline-block font-mono text-[9px] uppercase tracking-[0.18em] text-white/20 hover:text-white/45"
+            className="inline-block font-mono text-[9px] uppercase tracking-[0.18em] text-white/45 hover:text-white/45"
           >
             Check out NOX. Studio
           </a>

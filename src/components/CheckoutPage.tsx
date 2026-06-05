@@ -600,7 +600,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
           
           <div className="border-b border-white/5 pb-4">
             <h2 className="font-display font-light text-xl tracking-wide uppercase text-white/95">SHIPPING DETAILS</h2>
-            <p className="text-[10px] text-white/30 tracking-widest uppercase mt-0.5">Calculating...</p>
+            <p className="text-[10px] text-white/55 tracking-widest uppercase mt-0.5">Calculating...</p>
           </div>
 
           {checkoutError && (
@@ -613,10 +613,10 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
           <form onSubmit={handleStripeCheckout} className="space-y-6">
             {/* Contact Group */}
             <div className="space-y-4">
-              <h4 className="text-[11px] text-white/40 uppercase tracking-[0.25em] font-semibold border-b border-white/5 pb-1.5">1. CONTACT INFO</h4>
+              <h4 className="text-[11px] text-white/65 uppercase tracking-[0.25em] font-semibold border-b border-white/5 pb-1.5">1. CONTACT INFO</h4>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div> 
-                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Contact Email *</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Contact Email *</label>
                   <input
                     type="email"
                     required
@@ -627,7 +627,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                   />
                 </div>
                 <div>
-                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Phone (Optional)</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Phone (Optional)</label>
                   <input
                     type="tel"
                     value={phone}
@@ -642,7 +642,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
             {/* Address Group */}
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-white/5 pb-1.5">
-                <h4 className="text-[11px] text-white/40 uppercase tracking-[0.25em] font-semibold break-words">2. SHIPPING ADDRESS</h4>
+                <h4 className="text-[11px] text-white/65 uppercase tracking-[0.25em] font-semibold break-words">2. SHIPPING ADDRESS</h4>
                 <button
                   type="button"
                   onClick={() => savedAddress && applyAddress(savedAddress)}
@@ -655,7 +655,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
               
               <div className="space-y-4">
                 <div>
-                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Recipient Full Name *</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Recipient Full Name *</label>
                   <input
                     type="text"
                     required
@@ -667,7 +667,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                 </div>
 
                 <div className="relative">
-                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Street Address *</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Street Address *</label>
                   <input
                     ref={streetInputRef}
                     type="text"
@@ -678,7 +678,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
                   />
                   {addressAutocompleteStatus && (
-                    <span className="block mt-1 text-[9px] uppercase tracking-wider text-white/20">
+                    <span className="block mt-1 text-[9px] uppercase tracking-wider text-white/45">
                       {addressAutocompleteStatus}
                     </span>
                   )}
@@ -686,7 +686,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">City *</label>
+                    <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">City *</label>
                     <input
                       type="text"
                       required
@@ -697,7 +697,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                     />
                   </div>
                   <div>
-                    <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Province / State *</label>
+                    <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Province / State *</label>
                     <input
                       type="text"
                       required
@@ -708,7 +708,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                     />
                   </div>
                   <div>
-                    <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Postal / ZIP Code *</label>
+                    <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Postal / ZIP Code *</label>
                     <input
                       type="text"
                       required
@@ -721,7 +721,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                 </div>
 
                 <div>
-                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40 mb-1.5">Country *</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Country *</label>
                   <input
                     type="text"
                     required
@@ -811,7 +811,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                 </div>
               </div>
               <div className="space-y-3">
-                <h4 className="text-[11px] text-white/40 uppercase tracking-[0.25em] font-semibold">3. PAYMENT METHOD</h4>
+                <h4 className="text-[11px] text-white/65 uppercase tracking-[0.25em] font-semibold">3. PAYMENT METHOD</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <button
                     type="button"
@@ -820,7 +820,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                   >
                     <CreditCard className="h-4 w-4 mb-3" />
                     <span className="block text-[11px] uppercase tracking-widest font-bold">Pay with Stripe</span>
-                    <span className={`block text-[9px] uppercase tracking-wider mt-1 ${paymentMethod === 'stripe' ? 'text-black/60' : 'text-white/40'}`}>
+                    <span className={`block text-[9px] uppercase tracking-wider mt-1 ${paymentMethod === 'stripe' ? 'text-black/60' : 'text-white/65'}`}>
                       {appliedGiftCard && giftTotalDue > 0 ? `Remaining due: ${formatCurrency(giftTotalDue, { showCadNote: true })}` : 'Secure card payment'}
                     </span>
                   </button>
@@ -831,7 +831,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                   >
                     <Ticket className="h-4 w-4 mb-3" />
                     <span className="block text-[11px] uppercase tracking-widest font-bold">Pay with Gift Card</span>
-                    <span className={`block text-[9px] uppercase tracking-wider mt-1 ${paymentMethod === 'giftcard' ? 'text-black/60' : 'text-white/40'}`}>
+                    <span className={`block text-[9px] uppercase tracking-wider mt-1 ${paymentMethod === 'giftcard' ? 'text-black/60' : 'text-white/65'}`}>
                       Applies after tax and shipping
                     </span>
                   </button>
@@ -850,7 +850,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                           <div>Applied: {formatCurrency(appliedGiftCard.discount, { showCadNote: true })}</div>
                           <div>Card left: {formatCurrency(Math.max(0, appliedGiftCard.balance - appliedGiftCard.discount), { showCadNote: true })}</div>
                         </div>
-                        <button type="button" onClick={handleRemoveGiftCard} className="text-[9.5px] uppercase text-white/40 hover:text-white underline cursor-pointer">
+                        <button type="button" onClick={handleRemoveGiftCard} className="text-[9.5px] uppercase text-white/65 hover:text-white underline cursor-pointer">
                           Remove gift card
                         </button>
                       </div>
@@ -922,7 +922,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                     PAY WITH GIFT CARD
                   </button>
                 )}
-                <span className="block text-[9px] text-white/20 uppercase tracking-widest text-center mt-3">
+                <span className="block text-[9px] text-white/45 uppercase tracking-widest text-center mt-3">
                   Stripe card details are processed by Stripe. Gift cards apply to the final total after tax and shipping.
                 </span>
               </div>
@@ -934,7 +934,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
             <div className="border border-white/10 bg-[#090909] rounded p-5 sm:p-6 space-y-4">
               <div>
                 <h4 className="font-display font-light text-lg tracking-wide uppercase text-white/95">PAYMENT DETAILS</h4>
-                <p className="text-[10px] text-white/35 tracking-widest uppercase mt-1">
+                <p className="text-[10px] text-white/60 tracking-widest uppercase mt-1">
                   Enter payment details here. Card information is sent directly to Stripe, not stored by NOX.
                 </p>
               </div>
@@ -988,7 +988,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                   <div className="flex-1 min-w-0 flex flex-col justify-between gap-2 py-0.5 text-xs">
                     <div>
                       <h4 className="font-medium uppercase text-white/90 break-words">{item.product.name}</h4>
-                      <p className="text-[10px] text-white/40 tracking-wider uppercase mt-0.5 break-words">SIZE: {item.size} | COLOR: {item.color}</p>
+                      <p className="text-[10px] text-white/65 tracking-wider uppercase mt-0.5 break-words">SIZE: {item.size} | COLOR: {item.color}</p>
                       {isPreorder && (
                         <span className="mt-1 inline-flex rounded border border-[#d6cbbc]/30 bg-[#d6cbbc]/10 px-2 py-1 text-[8.5px] font-bold uppercase tracking-widest text-[#d6cbbc]">
                           Preorder
@@ -996,7 +996,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                       )}
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-                      <span className="text-white/40">QTY: {item.quantity}</span>
+                      <span className="text-white/65">QTY: {item.quantity}</span>
                       <span className="text-white font-medium">{formatCurrency(price * item.quantity, { showCadNote: true })}</span>
                     </div>
                   </div>
@@ -1007,7 +1007,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
 
           {/* Coupon Code Input */}
           <div className="pt-4 border-t border-white/5 space-y-3">
-            <span className="block text-[9.5px] uppercase tracking-wider text-white/40 font-semibold">APPLY PROMO</span>
+            <span className="block text-[9.5px] uppercase tracking-wider text-white/65 font-semibold">APPLY PROMO</span>
             {appliedPromo ? (
               <div className="bg-green-950/20 border border-green-500/20 p-3 rounded flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-2 text-[11px] text-green-400 font-bold uppercase tracking-wider min-w-0">
@@ -1017,7 +1017,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                 <button
                   type="button"
                   onClick={handleRemovePromo}
-                  className="text-[9.5px] uppercase text-white/40 hover:text-white underline cursor-pointer"
+                  className="text-[9.5px] uppercase text-white/65 hover:text-white underline cursor-pointer"
                 >
                   REMOVE
                 </button>
@@ -1050,13 +1050,13 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
               </p>
             )}
 
-            <p className="text-[9px] text-white/30 leading-relaxed">
+            <p className="text-[9px] text-white/55 leading-relaxed">
               Promo codes apply to the subtotal before shipping and tax. Gift cards are entered in payment and apply to the final total.
             </p>
           </div>
 
           {/* Totals Summary */}
-          <div className="pt-4 border-t border-white/5 space-y-2.5 font-mono text-[10.5px] uppercase tracking-widest text-white/40">
+          <div className="pt-4 border-t border-white/5 space-y-2.5 font-mono text-[10.5px] uppercase tracking-widest text-white/65">
             <div className="flex flex-wrap justify-between gap-2">
               <span>SUBTOTAL</span>
               <span className="text-white/95">{formatCurrency(subtotal, { showCadNote: true })}</span>
@@ -1071,11 +1071,11 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
 
             <div className="flex flex-wrap justify-between gap-2">
               <span>SHIPPING</span>
-              <span className={hasCompleteShippingAddress ? 'text-white/95' : 'text-white/35'}>
+              <span className={hasCompleteShippingAddress ? 'text-white/95' : 'text-white/60'}>
                 {hasCompleteShippingAddress ? formatCurrency(shippingTotal, { showCadNote: true }) : 'CALCULATING'}
               </span>
             </div>
-            <p className="text-[9px] leading-relaxed text-white/25">
+            <p className="text-[9px] leading-relaxed text-white/50">
               Shipping uses an initial product fee plus a duplicate item fee. Final rates calculate from your shipping address.
             </p>
 
@@ -1085,7 +1085,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                 <span className="text-white/95">{formatCurrency(taxTotal, { showCadNote: true })}</span>
               </div>
             ) : (
-              <div className="flex flex-wrap justify-between gap-2 text-white/25">
+              <div className="flex flex-wrap justify-between gap-2 text-white/50">
                 <span>TAX</span>
                 <span>CALCULATING</span>
               </div>
@@ -1100,7 +1100,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
 
             <div className="flex flex-wrap justify-between gap-2 text-xs text-white border-t border-white/5 pt-3 font-semibold tracking-widest">
               <span>{giftCardDiscount > 0 ? 'TOTAL DUE' : 'TOTAL'}</span>
-              <span className={`font-display font-bold text-sm ${hasCompleteShippingAddress ? 'text-white' : 'text-white/35'}`}>
+              <span className={`font-display font-bold text-sm ${hasCompleteShippingAddress ? 'text-white' : 'text-white/60'}`}>
                 {hasCompleteShippingAddress ? formatCurrency(giftTotalDue, { showCadNote: true }) : 'CALCULATING'}
               </span>
             </div>
@@ -1108,7 +1108,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
               <p className="text-[10px] text-green-400 uppercase tracking-wider">Gift card covers the full order total.</p>
             )}
             {currency !== 'CAD' && (
-              <p className="text-[9px] leading-relaxed text-white/25">
+              <p className="text-[9px] leading-relaxed text-white/50">
                 Display currency is estimated. Your card is charged in CAD by Stripe.
               </p>
             )}

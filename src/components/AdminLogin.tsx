@@ -139,7 +139,7 @@ export default function AdminLogin({ onSuccess }: AdminLoginProps) {
 
           <form onSubmit={handleEmailAuth} className="space-y-4">
             <div>
-              <label className="block text-[11px] uppercase tracking-widest text-white/40 mb-1.5 font-mono">
+              <label className="block text-[11px] uppercase tracking-widest text-white/65 mb-1.5 font-mono">
                 Administrator Email
               </label>
               <input
@@ -154,7 +154,7 @@ export default function AdminLogin({ onSuccess }: AdminLoginProps) {
             </div>
 
             <div>
-              <label className="block text-[11px] uppercase tracking-widest text-white/40 mb-1.5 font-mono">
+              <label className="block text-[11px] uppercase tracking-widest text-white/65 mb-1.5 font-mono">
                 Security Passcode
               </label>
               <input
@@ -192,7 +192,7 @@ export default function AdminLogin({ onSuccess }: AdminLoginProps) {
                 setIsSignUp(!isSignUp);
                 setError(null);
               }}
-              className="text-white/40 hover:text-white uppercase transition"
+              className="text-white/65 hover:text-white uppercase transition"
             >
               {isSignUp ? 'Already registered? Sign In' : 'Need root signup page? Sign Up'}
             </button>
@@ -201,7 +201,7 @@ export default function AdminLogin({ onSuccess }: AdminLoginProps) {
           {/* Social division line */}
           <div className="relative my-7 flex items-center justify-center">
             <div className="absolute inset-x-0 h-px bg-white/5" />
-            <span className="relative bg-brand-black inline-block px-3 text-[10px] font-mono tracking-widest uppercase text-white/30">
+            <span className="relative bg-brand-black inline-block px-3 text-[10px] font-mono tracking-widest uppercase text-white/55">
               OR PREFER GOOGLE CORE
             </span>
           </div>
@@ -235,7 +235,7 @@ export default function AdminLogin({ onSuccess }: AdminLoginProps) {
           </button>
         </div>
 
-        <div className="text-center mt-6 text-[11px] tracking-widest font-mono text-white/20 select-none">
+        <div className="text-center mt-6 text-[11px] tracking-widest font-mono text-white/45 select-none">
           Admin access is restricted to approved NOX. Afterhours accounts
         </div>
       </motion.div>

@@ -4278,7 +4278,7 @@ async function bootstrapDatabase() {
         name: 'Hoodies',
         slug: 'hoodies',
         description: 'Premium NOX Afterhours hoodies and heavyweight layers.',
-        image: 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80',
+        image: '',
         sortOrder: 1
       },
       {
@@ -4286,7 +4286,7 @@ async function bootstrapDatabase() {
         name: 'T-Shirts',
         slug: 't-shirts',
         description: 'Everyday NOX Afterhours graphic and essential tees.',
-        image: 'https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=600&auto=format&fit=crop&q=80',
+        image: '',
         sortOrder: 2
       },
       {
@@ -4294,7 +4294,7 @@ async function bootstrapDatabase() {
         name: 'Pants',
         slug: 'pants',
         description: 'Streetwear pants, sweats, and bottoms.',
-        image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=600&auto=format&fit=crop&q=80',
+        image: '',
         sortOrder: 3
       },
       {
@@ -4302,7 +4302,7 @@ async function bootstrapDatabase() {
         name: 'Activewear',
         slug: 'activewear',
         description: 'Performance-inspired activewear and training pieces.',
-        image: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=600&auto=format&fit=crop&q=80',
+        image: '',
         sortOrder: 4
       },
       {
@@ -4310,7 +4310,7 @@ async function bootstrapDatabase() {
         name: 'Accessories',
         slug: 'accessories',
         description: 'Finishing pieces, hats, bags, and NOX Afterhours essentials.',
-        image: 'https://images.unsplash.com/photo-1523779105320-d1cd346ff52b?w=600&auto=format&fit=crop&q=80',
+        image: '',
         sortOrder: 5
       }
     ];

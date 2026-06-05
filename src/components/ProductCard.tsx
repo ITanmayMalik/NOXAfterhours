@@ -18,7 +18,7 @@ interface ProductCardProps {
 }
 
 export default function ProductCard({ product, onClick, isWishlisted = false, isRecentlyViewed = false, onToggleWishlist, onQuickAdd, onQuickView }: ProductCardProps) {
-  const mainImage = product.images?.[0] || 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600&auto=format&fit=crop&q=80';
+  const mainImage = product.images?.[0] || '';
   const hasSalePrice = product.salePrice > 0 && product.salePrice < product.price;
   const { formatCurrency } = useCurrency();
   const totalStock = getTotalStock(product);
@@ -73,14 +73,16 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
     >
       {/* Visual Canvas Wrapper */}
       <div className="relative aspect-[4/5] w-full bg-transparent overflow-hidden border border-white/5 rounded">
-        <img
-          src={mainImage}
-          alt={product.name}
-          className="h-full w-full object-contain p-1.5 sm:p-4 transition-opacity duration-300"
-          referrerPolicy="no-referrer"
-          loading="lazy"
-          decoding="async"
-        />
+        {mainImage && (
+          <img
+            src={mainImage}
+            alt={product.name}
+            className="h-full w-full object-contain p-1.5 sm:p-4 transition-opacity duration-300"
+            referrerPolicy="no-referrer"
+            loading="lazy"
+            decoding="async"
+          />
+        )}
 
         {/* Float tags */}
         <div className="absolute top-1.5 sm:top-3 left-1.5 sm:left-3 right-9 sm:right-14 flex flex-col gap-1 sm:gap-1.5 items-start">
@@ -162,7 +164,7 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
       {/* Narrative block */}
       <div className="flex flex-col gap-1.5 sm:gap-2 px-0 sm:px-1 min-w-0">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <span className="min-w-0 max-w-full truncate whitespace-nowrap text-[8px] lg:text-[10px] font-sans tracking-[0.12em] text-white/35 uppercase">
+          <span className="min-w-0 max-w-full truncate whitespace-nowrap text-[8px] lg:text-[10px] font-sans tracking-[0.12em] text-white/60 uppercase">
             {product.categoryName}
           </span>
         </div>
@@ -175,7 +177,7 @@ export default function ProductCard({ product, onClick, isWishlisted = false, is
             {hasSalePrice ? (
               <>
                 <span className="whitespace-nowrap text-red-400 font-semibold">{formatCurrency(product.salePrice, { showCadNote: true })}</span>
-                <span className="whitespace-nowrap text-[10px] sm:text-[11px] md:text-[12px] text-white/35 line-through">{formatCurrency(product.price)}</span>
+                <span className="whitespace-nowrap text-[10px] sm:text-[11px] md:text-[12px] text-white/60 line-through">{formatCurrency(product.price)}</span>
               </>
             ) : (
               <span className="whitespace-nowrap">{formatCurrency(product.price, { showCadNote: true })}</span>

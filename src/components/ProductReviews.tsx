@@ -257,7 +257,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
           className={`relative h-4 w-4 p-0 bg-transparent border-0 cursor-default ${interactive ? 'cursor-pointer' : ''}`}
           aria-label={`${i} star${i === 1 ? '' : 's'}`}
         >
-          <Star className="absolute inset-0 h-4 w-4 text-white/20" />
+          <Star className="absolute inset-0 h-4 w-4 text-white/45" />
           <span className="absolute inset-0 overflow-hidden text-[#d6cbbc]" style={{ width: `${fillPercent}%` }} aria-hidden="true">
             <Star className="h-4 w-4 min-w-4 fill-[#d6cbbc]" />
           </span>
@@ -272,7 +272,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
       
       {/* Header section */}
       <div className="border-b border-white/5 pb-4">
-        <span className="text-[10px] tracking-[0.25em] text-white/30 uppercase block">What customers are saying</span>
+        <span className="text-[10px] tracking-[0.25em] text-white/55 uppercase block">What customers are saying</span>
         <h2 className="font-display font-light text-xl uppercase tracking-widest text-white mt-1">PRODUCT REVIEWS</h2>
       </div>
 
@@ -285,7 +285,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
           <div className="bg-[#090909]/60 border border-white/10 rounded p-6 space-y-4">
             <div className="flex items-baseline gap-3">
               <span className="text-3xl font-display font-bold text-white">{averageRating}</span>
-              <span className="text-white/40 text-[10.5px] uppercase tracking-wider">OUT OF 5 STARS</span>
+              <span className="text-white/65 text-[10.5px] uppercase tracking-wider">OUT OF 5 STARS</span>
             </div>
             
             <div className="flex items-center gap-3">
@@ -320,12 +320,12 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
                 )}
 
                 <div className="space-y-2">
-                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40">Select Rating</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/65">Select Rating</label>
                   {renderStars(rating, true, (n) => setRating(n))}
                 </div>
 
                 <div className="space-y-2">
-                  <label className="block text-[9.5px] uppercase tracking-wider text-white/40">Your Comments</label>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/65">Your Comments</label>
                   <textarea
                     required
                     rows={4}
@@ -360,14 +360,14 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
             ) : (
               <div className="border border-white/5 bg-[#090909]/40 rounded p-6 text-center space-y-4">
                 <span className="block text-[10.5px] uppercase tracking-widest text-[#d6cbbc] font-bold">Verified buyers only</span>
-                <p className="text-[11px] text-white/40 uppercase leading-relaxed max-w-xs mx-auto">
+                <p className="text-[11px] text-white/65 uppercase leading-relaxed max-w-xs mx-auto">
                   Reviews are open only to customers who ordered this exact piece.
                 </p>
               </div>
             ) : (
               <div className="border border-white/5 bg-[#090909]/40 rounded p-6 text-center space-y-4">
                 <span className="block text-[10.5px] uppercase tracking-widest text-[#d6cbbc] font-bold">WANT TO LEAVE FEEDBACK?</span>
-                <p className="text-[11px] text-white/40 uppercase leading-relaxed max-w-xs mx-auto">
+                <p className="text-[11px] text-white/65 uppercase leading-relaxed max-w-xs mx-auto">
                   Sign in to leave a verified review for this piece.
                 </p>
                 <button
@@ -387,7 +387,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <span className="block text-[10.5px] uppercase tracking-widest text-[#d6cbbc] font-bold">Verified Reviews</span>
             {reviews.length > 1 && (
-              <label className="flex items-center gap-2 text-[9px] uppercase tracking-widest text-white/35">
+              <label className="flex items-center gap-2 text-[9px] uppercase tracking-widest text-white/60">
                 Sort
                 <select
                   value={reviewSort}
@@ -404,12 +404,12 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
           </div>
 
           {loading ? (
-            <div className="py-12 flex items-center justify-center gap-2 text-white/30 text-[10.5px] uppercase">
+            <div className="py-12 flex items-center justify-center gap-2 text-white/55 text-[10.5px] uppercase">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               Loading customer reviews...
             </div>
           ) : reviews.length === 0 ? (
-            <div className="border border-white/5 rounded-lg bg-[#090909]/40 p-8 text-center text-white/30 text-[11px] uppercase tracking-wider">
+            <div className="border border-white/5 rounded-lg bg-[#090909]/40 p-8 text-center text-white/55 text-[11px] uppercase tracking-wider">
               No reviews yet for this piece.
             </div>
           ) : (
@@ -430,7 +430,7 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
                         <span className="text-white font-bold text-xs uppercase">{rev.userName}</span>
                         <div className="flex items-center gap-2">
                           {renderStars(rev.rating)}
-                          <span className="text-[9px] text-white/30 uppercase tracking-widest">{dateStr}{rev.edited ? ' / Edited' : ''}</span>
+                          <span className="text-[9px] text-white/55 uppercase tracking-widest">{dateStr}{rev.edited ? ' / Edited' : ''}</span>
                           {rev.verifiedBuyer && (
                             <span className="rounded border border-green-300/25 bg-green-950/20 px-2 py-0.5 text-[8.5px] text-green-200 uppercase tracking-widest font-bold">
                               Verified buyer
