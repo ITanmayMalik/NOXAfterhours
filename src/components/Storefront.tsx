@@ -578,6 +578,7 @@ export default function Storefront() {
   const [zoomOffset, setZoomOffset] = useState({ x: 0, y: 0 });
   const [zoomMouseDragging, setZoomMouseDragging] = useState(false);
   const [cookieConsent, setCookieConsent] = useState(() => localStorage.getItem('nox_cookie_consent') === 'accepted');
+  const [helpfulPagesOpen, setHelpfulPagesOpen] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const galleryTouchStartRef = useRef<{ x: number; y: number } | null>(null);
   const gallerySwipePreventClickRef = useRef(false);
@@ -2925,8 +2926,18 @@ export default function Storefront() {
             <div className="grid grid-cols-1 xl:grid-cols-4 gap-6 2xl:gap-8 items-start">
               {/* Left Column: Siderail Navigation Checklist */}
               <div className="xl:col-span-1 space-y-2 xl:sticky xl:top-28">
-                <p className="text-white/45 font-mono text-[9.5px] uppercase tracking-widest pl-3 mb-3">Helpful Pages</p>
-                <div className="flex flex-col gap-1">
+                <p className="hidden xl:block text-white/45 font-mono text-[9.5px] uppercase tracking-widest pl-3 mb-3">Helpful Pages</p>
+                <button
+                  type="button"
+                  onClick={() => setHelpfulPagesOpen((open) => !open)}
+                  className="xl:hidden w-full rounded border border-white/10 bg-white/[0.04] px-4 py-3 text-left text-white flex items-center justify-between gap-3"
+                  aria-expanded={helpfulPagesOpen}
+                  aria-controls="helpful-pages-list"
+                >
+                  <span className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-white/80">Helpful Pages</span>
+                  <ChevronDown className={`h-4 w-4 text-white/70 transition-transform ${helpfulPagesOpen ? 'rotate-180' : ''}`} />
+                </button>
+                <div id="helpful-pages-list" className={`${helpfulPagesOpen ? 'flex' : 'hidden'} xl:flex flex-col gap-1`}>
                   {[
                     { label: 'PRIVACY POLICY', view: 'privacy-policy', desc: 'How customer data is handled' },
                     { label: 'TERMS OF SERVICE', view: 'terms-of-service', desc: 'The rules for shopping with us' },
@@ -2939,7 +2950,10 @@ export default function Storefront() {
                     return (
                       <button
                         key={item.view}
-                        onClick={() => setView(item.view)}
+                        onClick={() => {
+                          setView(item.view);
+                          setHelpfulPagesOpen(false);
+                        }}
                         className={`w-full text-left p-3.5 rounded transition duration-200 border cursor-pointer flex flex-col gap-1 relative ${
                           isActive
                             ? 'bg-white/10 border-white/20 text-white shadow-md'
