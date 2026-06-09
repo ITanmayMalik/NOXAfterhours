@@ -9,10 +9,14 @@ const posthogOptions = {
   api_host: env.VITE_POSTHOG_HOST || 'https://us.i.posthog.com',
   defaults: '2026-01-30',
   capture_pageview: true,
+  capture_pageleave: false,
   autocapture: false,
+  capture_exceptions: false,
+  capture_heatmaps: false,
+  person_profiles: 'identified_only',
   disable_session_recording: true,
   disable_surveys: true,
-  advanced_disable_decide: true
+  advanced_disable_flags: true
 } as const;
 
 const checkIsAdminPath = () => {
