@@ -1636,7 +1636,6 @@ export default function Storefront() {
 
   return (
     <div id="nox-ecom-platform" className="min-h-screen bg-brand-black text-white font-sans selection:bg-white selection:text-black relative">
-      <div className="grain pointer-events-none" />
 
       {/* Atmospheric deep glow meshes */}
       <div className="absolute top-10 right-1/4 w-[500px] h-[500px] bg-zinc-900/40 rounded-full blur-[160px] pointer-events-none" />

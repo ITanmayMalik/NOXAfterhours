@@ -118,7 +118,6 @@ export default function Waitlist() {
         image="https://www.noxafterhours.com/og-image.jpg"
         keywords="NOX Afterhours waitlist, NOX. Afterhours, The NOX Projects, NOX Studio, clothing drop waitlist, Calgary streetwear, Edmonton clothing brand, Alberta clothing brand, limited streetwear Canada"
       />
-      <div className="grain" />
       
       <div className="fixed inset-0 pointer-events-none">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-900/10 blur-[120px]" />

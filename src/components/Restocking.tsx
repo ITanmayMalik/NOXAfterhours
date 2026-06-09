@@ -48,7 +48,6 @@ export default function Restocking() {
         image="https://www.noxafterhours.com/og-image.jpg"
         keywords="NOX Afterhours restock, NOX. Afterhours, The NOX Projects, NOX Studio, streetwear restock alerts, Calgary clothing restock, Edmonton clothing brand, Alberta clothing brand, limited clothing Canada"
       />
-      <div className="grain" />
       
       <div className="fixed inset-0 pointer-events-none">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-blue-900/10 blur-[120px]" />

@@ -1909,7 +1909,6 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
   return (
     <div id="admin-dashboard-layout" className="min-h-screen md:h-screen bg-brand-black text-white flex relative font-sans overflow-x-hidden md:overflow-hidden">
-      <div className="grain pointer-events-none" />
 
       {/* TOAST NOTIFIER */}
       <AnimatePresence>

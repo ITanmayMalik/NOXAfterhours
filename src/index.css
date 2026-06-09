@@ -212,32 +212,6 @@
   }
 }
 
-.grain {
-  position: fixed;
-  inset: 0;
-  width: 100vw;
-  height: 100dvh;
-  background: url('/noise.svg');
-  opacity: 0.15;
-  pointer-events: none;
-  z-index: 50;
-  animation: noise 4s steps(10) infinite;
-}
-
-@keyframes noise {
-  0% { background-position: 0 0 }
-  10% { background-position: 4px 8px }
-  20% { background-position: 9px 2px }
-  30% { background-position: 3px 11px }
-  40% { background-position: 12px 7px }
-  50% { background-position: 5px 5px }
-  60% { background-position: 14px 1px }
-  70% { background-position: 8px 13px }
-  80% { background-position: 2px 9px }
-  90% { background-position: 10px 4px }
-  100% { background-position: 0 0 }
-}
-
 @keyframes nox-skeleton-shimmer {
   100% {
     transform: translateX(100%);

@@ -14,7 +14,6 @@ export default function IssueMode() {
         robots="noindex, nofollow"
         keywords="NOX Afterhours temporarily unavailable, NOX. Afterhours site maintenance"
       />
-      <div className="grain pointer-events-none" />
 
       <nav className="absolute left-0 top-0 z-20 flex w-full items-center justify-center px-4 py-10 sm:py-12">
         <motion.img

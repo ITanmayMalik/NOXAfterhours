@@ -260,7 +260,6 @@ export default function App() {
   if (loading || (isAdminRoute && isAuthChecking)) {
     return (
       <div id="loading" className="min-h-screen bg-[#050505] text-white flex flex-col items-center justify-center font-mono text-xs gap-5 px-6">
-        <div className="grain pointer-events-none" />
         <img src="/nox-logo-small.png" alt="NOX." className="h-10 w-auto nox-logo-on-dark animate-pulse object-contain" width="420" height="175" decoding="async" />
         <div className="w-full max-w-sm space-y-3">
           <SkeletonBlock className="mx-auto h-3 w-48" />
