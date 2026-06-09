@@ -5,7 +5,12 @@ import type { PolicyKey } from './components/ModePolicyPage';
 
 // Custom core layouts
 import { CurrencyProvider } from './lib/currency';
-import { CatalogPageSkeleton, SkeletonBlock } from './components/SkeletonLoaders';
+import {
+  AdminDashboardSkeleton,
+  ModeLandingSkeleton,
+  StorefrontRouteSkeleton,
+  SkeletonBlock
+} from './components/SkeletonLoaders';
 
 const Waitlist = lazy(() => import('./components/Waitlist'));
 const Restocking = lazy(() => import('./components/Restocking'));
@@ -271,7 +276,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-brand-black text-white selection:bg-white selection:text-black relative">
         {adminUser ? (
-          <Suspense fallback={<CatalogPageSkeleton />}>
+          <Suspense fallback={<AdminDashboardSkeleton />}>
             <AdminPanel adminEmail={adminUser.email} adminRole={adminUser.role} />
           </Suspense>
         ) : (
@@ -351,7 +356,11 @@ export default function App() {
   return (
     <div className="min-h-screen bg-brand-black relative overflow-x-clip max-w-full">
       <div key={navigationKey}>
-        <Suspense fallback={<CatalogPageSkeleton />}>
+        <Suspense fallback={
+          siteSettings?.ecommerceMode || legalPaths.includes(currentPathname)
+            ? <StorefrontRouteSkeleton pathname={currentPathname} />
+            : <ModeLandingSkeleton />
+        }>
           <CurrencyProvider>
             {activeLayoutComponent}
           </CurrencyProvider>

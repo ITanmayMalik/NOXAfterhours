@@ -16,7 +16,11 @@ import Navbar from './Navbar';
 import ProductCard from './ProductCard';
 import CartDrawer, { CartItem } from './CartDrawer';
 import SEO from './SEO';
-import { CatalogPageSkeleton, SkeletonBlock } from './SkeletonLoaders';
+import {
+  CheckoutPageSkeleton,
+  StorefrontPageSkeleton,
+  SkeletonBlock
+} from './SkeletonLoaders';
 
 const CheckoutPage = lazy(() => import('./CheckoutPage'));
 const CustomerAccount = lazy(() => import('./CustomerAccount'));
@@ -1740,7 +1744,7 @@ export default function Storefront() {
         )}
         
         {loading ? (
-          <CatalogPageSkeleton />
+          <StorefrontPageSkeleton view={currentView} />
         ) : currentView === 'checkout' ? (
           !checkoutAuthReady ? (
             <div className="max-w-3xl mx-auto px-6 py-14 min-h-[60vh]">
@@ -1752,7 +1756,7 @@ export default function Storefront() {
               </div>
             </div>
           ) : checkoutCustomer ? (
-            <Suspense fallback={<CatalogPageSkeleton />}>
+            <Suspense fallback={<CheckoutPageSkeleton />}>
               <CheckoutPage
                 cart={cart}
                 onBack={() => setView('shop')}
@@ -1790,7 +1794,7 @@ export default function Storefront() {
             </div>
           )
         ) : currentView === 'account' ? (
-          <Suspense fallback={<CatalogPageSkeleton />}>
+          <Suspense fallback={<StorefrontPageSkeleton view="account" />}>
             <CustomerAccount />
           </Suspense>
         ) : currentView === 'home' ? (
@@ -3424,7 +3428,7 @@ export default function Storefront() {
             </div>
           </div>
         ) : currentView === 'gift-cards' ? (
-          <Suspense fallback={<CatalogPageSkeleton />}>
+          <Suspense fallback={<StorefrontPageSkeleton view="gift-cards" />}>
             <GiftCardPurchasePage />
           </Suspense>
         ) : currentView === 'gift-card-balance' ? (
