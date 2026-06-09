@@ -14,6 +14,7 @@ import {
 import { Star, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { navigateTo } from '../lib/navigation';
 import { getApiUrl, getAppCheckHeaders } from '../lib/api';
+import { SkeletonBlock } from './SkeletonLoaders';
 const auth = getFirebaseAuth();
 
 interface ProductReviewsProps {
@@ -404,9 +405,21 @@ export default function ProductReviews({ productId, productToRender }: ProductRe
           </div>
 
           {loading ? (
-            <div className="py-12 flex items-center justify-center gap-2 text-white/55 text-[10.5px] uppercase">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Loading customer reviews...
+            <div className="space-y-4">
+              {[0, 1, 2].map((item) => (
+                <div key={item} className="border border-white/5 bg-[#090909]/40 rounded p-5 space-y-3">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="space-y-2">
+                      <SkeletonBlock className="h-4 w-32" />
+                      <SkeletonBlock className="h-3 w-44" />
+                    </div>
+                    <SkeletonBlock className="h-4 w-20" />
+                  </div>
+                  <SkeletonBlock className="h-3 w-full" />
+                  <SkeletonBlock className="h-3 w-5/6" />
+                  <SkeletonBlock className="h-3 w-2/3" />
+                </div>
+              ))}
             </div>
           ) : reviews.length === 0 ? (
             <div className="border border-white/5 rounded-lg bg-[#090909]/40 p-8 text-center text-white/55 text-[11px] uppercase tracking-wider">

@@ -5,6 +5,7 @@ import type { PolicyKey } from './components/ModePolicyPage';
 
 // Custom core layouts
 import { CurrencyProvider } from './lib/currency';
+import { CatalogPageSkeleton, SkeletonBlock } from './components/SkeletonLoaders';
 
 const Waitlist = lazy(() => import('./components/Waitlist'));
 const Restocking = lazy(() => import('./components/Restocking'));
@@ -253,10 +254,14 @@ export default function App() {
 
   if (loading || (isAdminRoute && isAuthChecking)) {
     return (
-      <div id="loading" className="min-h-screen bg-[#050505] text-white flex flex-col items-center justify-center font-mono text-xs gap-3">
+      <div id="loading" className="min-h-screen bg-[#050505] text-white flex flex-col items-center justify-center font-mono text-xs gap-5 px-6">
         <div className="grain pointer-events-none" />
         <img src="/nox-logo-small.png" alt="NOX." className="h-10 w-auto nox-logo-on-dark animate-pulse object-contain" width="420" height="175" decoding="async" />
-        <span className="uppercase tracking-[0.2em] text-white/55 text-[11px]">SYNCHRONIZING SECURE NODE...</span>
+        <div className="w-full max-w-sm space-y-3">
+          <SkeletonBlock className="mx-auto h-3 w-48" />
+          <SkeletonBlock className="h-2 w-full" />
+          <SkeletonBlock className="mx-auto h-2 w-2/3" />
+        </div>
       </div>
     );
   }
@@ -266,11 +271,21 @@ export default function App() {
     return (
       <div className="min-h-screen bg-brand-black text-white selection:bg-white selection:text-black relative">
         {adminUser ? (
-          <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white/65 text-[11px] uppercase tracking-widest">Loading admin panel...</div>}>
+          <Suspense fallback={<CatalogPageSkeleton />}>
             <AdminPanel adminEmail={adminUser.email} adminRole={adminUser.role} />
           </Suspense>
         ) : (
-          <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-white/65 text-[11px] uppercase tracking-widest">Loading secure login...</div>}>
+          <Suspense fallback={
+            <div className="max-w-md mx-auto px-6 py-16">
+              <div className="rounded border border-white/10 bg-brand-black/60 p-8 space-y-6">
+                <SkeletonBlock className="mx-auto h-10 w-20" />
+                <SkeletonBlock className="mx-auto h-4 w-48" />
+                <SkeletonBlock className="h-11 w-full" />
+                <SkeletonBlock className="h-11 w-full" />
+                <SkeletonBlock className="h-12 w-full" />
+              </div>
+            </div>
+          }>
             <AdminLogin onSuccess={(email) => setAdminUser(email)} />
           </Suspense>
         )}
@@ -336,7 +351,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-brand-black relative overflow-x-clip max-w-full">
       <div key={navigationKey}>
-        <Suspense fallback={<div className="min-h-screen bg-brand-black" />}>
+        <Suspense fallback={<CatalogPageSkeleton />}>
           <CurrencyProvider>
             {activeLayoutComponent}
           </CurrencyProvider>

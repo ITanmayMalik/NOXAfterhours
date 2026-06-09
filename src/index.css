@@ -238,6 +238,12 @@
   100% { background-position: 0 0 }
 }
 
+@keyframes nox-skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+
 .nox-review-marquee {
   animation: nox-review-marquee 38s linear infinite;
   will-change: transform;

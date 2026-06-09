@@ -28,6 +28,7 @@ import {
 import { Loader2, ShoppingBag, User as UserIcon, LogOut, Package, AlertCircle, Settings, ChevronDown, X } from 'lucide-react';
 import { navigateTo } from '../lib/navigation';
 import { getApiUrl, getAppCheckHeaders } from '../lib/api';
+import { SkeletonBlock } from './SkeletonLoaders';
 const auth = getFirebaseAuth();
 
 async function readJsonResponse(resp: Response) {
@@ -871,9 +872,19 @@ export default function CustomerAccount() {
 
   if (loading) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-white font-mono">
-        <Loader2 className="h-6 w-6 animate-spin text-white/50" />
-        <span className="text-[11px] tracking-widest uppercase text-white/55">Loading your account...</span>
+      <div className="max-w-5xl mx-auto px-6 py-16 text-white font-mono">
+        <div className="rounded border border-white/10 bg-brand-black/60 p-8 space-y-8">
+          <div className="space-y-3 border-b border-white/5 pb-5">
+            <SkeletonBlock className="mx-auto h-3 w-44" />
+            <SkeletonBlock className="mx-auto h-8 w-64 max-w-full" />
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <SkeletonBlock className="h-24 w-full" />
+            <SkeletonBlock className="h-24 w-full" />
+            <SkeletonBlock className="h-24 w-full" />
+          </div>
+          <SkeletonBlock className="h-44 w-full" />
+        </div>
       </div>
     );
   }
@@ -1411,9 +1422,23 @@ export default function CustomerAccount() {
           </div>
 
           {ordersLoading ? (
-            <div className="py-12 flex items-center justify-center gap-2 text-white/55 text-[11px] uppercase">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              Loading your order history...
+            <div className="space-y-4 py-2">
+              {[0, 1, 2].map((item) => (
+                <div key={item} className="rounded border border-white/5 bg-[#090909]/50 p-5 space-y-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <SkeletonBlock className="h-4 w-36" />
+                    <SkeletonBlock className="h-5 w-20" />
+                  </div>
+                  <div className="grid grid-cols-[4rem_1fr] gap-4">
+                    <SkeletonBlock className="aspect-square w-full" />
+                    <div className="space-y-2">
+                      <SkeletonBlock className="h-4 w-3/4" />
+                      <SkeletonBlock className="h-3 w-1/2" />
+                      <SkeletonBlock className="h-3 w-2/3" />
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
           ) : orders.length === 0 ? (
             <div className="border border-dashed border-white/10 rounded p-8 text-center space-y-3">

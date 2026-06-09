@@ -16,6 +16,7 @@ import Navbar from './Navbar';
 import ProductCard from './ProductCard';
 import CartDrawer, { CartItem } from './CartDrawer';
 import SEO from './SEO';
+import { CatalogPageSkeleton, SkeletonBlock } from './SkeletonLoaders';
 
 const CheckoutPage = lazy(() => import('./CheckoutPage'));
 const CustomerAccount = lazy(() => import('./CustomerAccount'));
@@ -1739,17 +1740,19 @@ export default function Storefront() {
         )}
         
         {loading ? (
-          <div className="h-[75vh] flex flex-col items-center justify-center font-sans text-white/55 text-[11px] uppercase gap-3">
-            <div className="h-6 w-6 border-2 border-white/10 border-t-white rounded-full animate-spin" />
-            <span>Loading shop catalog...</span>
-          </div>
+          <CatalogPageSkeleton />
         ) : currentView === 'checkout' ? (
           !checkoutAuthReady ? (
-            <div className="min-h-[60vh] flex items-center justify-center text-white/65 text-[11px] uppercase tracking-widest">
-              Checking account access...
+            <div className="max-w-3xl mx-auto px-6 py-14 min-h-[60vh]">
+              <div className="rounded border border-white/10 bg-[#080808]/80 p-8 space-y-6">
+                <SkeletonBlock className="mx-auto h-12 w-12 rounded-full" />
+                <SkeletonBlock className="mx-auto h-3 w-40" />
+                <SkeletonBlock className="mx-auto h-8 w-72 max-w-full" />
+                <SkeletonBlock className="mx-auto h-10 w-full max-w-md" />
+              </div>
             </div>
           ) : checkoutCustomer ? (
-            <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-white/65 text-[11px] uppercase tracking-widest">Loading secure checkout...</div>}>
+            <Suspense fallback={<CatalogPageSkeleton />}>
               <CheckoutPage
                 cart={cart}
                 onBack={() => setView('shop')}
@@ -1787,7 +1790,7 @@ export default function Storefront() {
             </div>
           )
         ) : currentView === 'account' ? (
-          <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-white/65 text-[11px] uppercase tracking-widest">Loading account...</div>}>
+          <Suspense fallback={<CatalogPageSkeleton />}>
             <CustomerAccount />
           </Suspense>
         ) : currentView === 'home' ? (
@@ -2505,7 +2508,16 @@ export default function Storefront() {
                     )}
                   </div>
                 </div>
-                <Suspense fallback={<div className="text-[11px] uppercase tracking-widest text-white/55">Loading reviews...</div>}>
+                <Suspense fallback={
+                  <div className="mt-16 max-w-5xl mx-auto space-y-6 border-t border-white/5 pt-12">
+                    <SkeletonBlock className="h-3 w-48" />
+                    <SkeletonBlock className="h-7 w-64" />
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                      <SkeletonBlock className="h-40 w-full" />
+                      <SkeletonBlock className="h-40 w-full" />
+                    </div>
+                  </div>
+                }>
                   <ProductReviews productId={productToRender.id} productToRender={productToRender} />
                 </Suspense>
                 {completeTheFitProducts.length > 0 && (
@@ -3412,7 +3424,7 @@ export default function Storefront() {
             </div>
           </div>
         ) : currentView === 'gift-cards' ? (
-          <Suspense fallback={<div className="min-h-[60vh] flex items-center justify-center text-white/65 text-[11px] uppercase tracking-widest">Loading gift cards...</div>}>
+          <Suspense fallback={<CatalogPageSkeleton />}>
             <GiftCardPurchasePage />
           </Suspense>
         ) : currentView === 'gift-card-balance' ? (

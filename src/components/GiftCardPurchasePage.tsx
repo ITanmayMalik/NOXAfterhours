@@ -7,6 +7,7 @@ import { getApiUrl, getAppCheckHeaders } from '../lib/api';
 import { getFirebaseAuth } from '../lib/firebaseAuth';
 import { navigateTo } from '../lib/navigation';
 import { useCurrency } from '../lib/currency';
+import { SkeletonBlock } from './SkeletonLoaders';
 
 const stripePublishableKey = ((import.meta as any).env || {}).VITE_STRIPE_PUBLISHABLE_KEY || '';
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
@@ -215,9 +216,13 @@ export default function GiftCardPurchasePage() {
   if (authLoading) {
     return (
       <section className="max-w-[1320px] mx-auto px-5 sm:px-10 py-20 sm:py-28 text-white font-sans">
-        <div className="rounded border border-white/10 bg-[#090909] p-8 text-center">
-          <Loader2 className="h-6 w-6 animate-spin mx-auto mb-4 text-white/60" />
-          <p className="text-[11px] uppercase tracking-[0.25em] text-white/45">Checking account session</p>
+        <div className="rounded border border-white/10 bg-[#090909] p-8 space-y-6">
+          <SkeletonBlock className="h-3 w-40" />
+          <SkeletonBlock className="h-10 w-80 max-w-full" />
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <SkeletonBlock className="h-56 w-full" />
+            <SkeletonBlock className="h-56 w-full" />
+          </div>
         </div>
       </section>
     );
