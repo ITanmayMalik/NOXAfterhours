@@ -60,7 +60,7 @@ export default function App() {
   const isAdminRoute = checkIsAdminPath();
 
   useEffect(() => {
-    // Keep the public storefront paint fast, then let Firebase override the default mode.
+    // Start the settings listener immediately so mode-specific skeletons clear quickly.
     let unsubSettings: (() => void) | undefined;
     const startSettingsSubscription = async () => {
       try {
@@ -103,10 +103,9 @@ export default function App() {
       }
     };
 
-    const timer = window.setTimeout(startSettingsSubscription, isAdminRoute ? 0 : 1200);
+    startSettingsSubscription();
 
     return () => {
-      window.clearTimeout(timer);
       unsubSettings?.();
     };
   }, []);

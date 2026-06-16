@@ -1071,7 +1071,6 @@ export default function Storefront() {
     let unsubCollections: (() => void) | undefined;
     let unsubFaqs: (() => void) | undefined;
 
-    const startCatalogSubscriptions = () => {
     unsubProducts = onSnapshot(query(collection(db, 'products'), where('status', '==', 'active')), (snap) => {
       const list: Product[] = [];
       snap.forEach(d => list.push({ id: d.id, ...d.data() } as Product));
@@ -1106,12 +1105,8 @@ export default function Storefront() {
     }, (err) => {
       console.error('FAQs subscription failure:', err);
     });
-    };
-
-    const timer = window.setTimeout(startCatalogSubscriptions, 1200);
 
     return () => {
-      window.clearTimeout(timer);
       unsubProducts?.();
       unsubCategories?.();
       unsubCollections?.();
