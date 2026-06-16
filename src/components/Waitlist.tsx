@@ -22,7 +22,7 @@ const CountdownUnit = ({ value, label }: { value: number; label: string }) => (
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: "-50%", opacity: 0 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-          className="font-display font-medium text-4xl sm:text-7xl md:text-8xl lg:text-9xl tracking-[0.05em] text-white leading-none"
+          className="font-display font-medium text-[clamp(2rem,13vw,4.25rem)] tracking-[0.05em] text-white leading-none sm:text-[clamp(3.5rem,11vw,8rem)] lg:text-[clamp(4.5rem,9vw,8rem)]"
         >
           {value.toString().padStart(2, '0')}
         </motion.span>
@@ -45,7 +45,7 @@ const Section = ({
 }) => (
   <section 
     id={id} 
-    className={`min-h-[100svh] w-full flex flex-col items-center justify-center py-20 px-4 sm:px-6 md:px-8 relative ${className}`}
+    className={`h-[100svh] w-full flex flex-col items-center justify-center overflow-hidden px-4 py-[clamp(4.75rem,13svh,7rem)] sm:px-6 md:px-8 relative ${className}`}
   >
     {children}
   </section>
@@ -125,7 +125,7 @@ export default function Waitlist() {
       </div>
 
       {/* Navigation / Header */}
-      <nav className="absolute top-0 left-0 w-full z-50 px-4 sm:px-8 py-10 sm:py-12 flex justify-center items-center mix-blend-difference">
+      <nav className="absolute top-0 left-0 w-full z-50 px-4 py-[clamp(1.75rem,5svh,3rem)] sm:px-8 flex justify-center items-center mix-blend-difference">
         <motion.div 
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -134,7 +134,7 @@ export default function Waitlist() {
           <img 
             src="/nox-logo-small.png" 
             alt="NOX." 
-            className="h-10 sm:h-12 md:h-14 lg:h-16 w-auto nox-logo-on-dark object-contain animate-pulse" 
+            className="h-[clamp(2rem,7svh,4rem)] w-auto nox-logo-on-dark object-contain animate-pulse" 
             width="420"
             height="175"
             fetchPriority="high"
@@ -165,18 +165,18 @@ export default function Waitlist() {
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-          className="text-center z-10 flex flex-col items-center w-full max-w-5xl px-4 pt-[15vh] pb-10 sm:py-20 min-h-[100svh] justify-start sm:justify-center gap-y-10 sm:gap-y-16"
+          className="text-center z-10 flex h-full max-h-full w-full max-w-5xl flex-col items-center justify-center gap-y-[clamp(1.25rem,5svh,4rem)] px-4"
         >
           <motion.h1 
-            initial={{ letterSpacing: "1.2em", opacity: 0 }}
-            animate={{ letterSpacing: "0.3em", opacity: 1 }}
+            initial={{ letterSpacing: "clamp(0.35em, 7vw, 1.2em)", opacity: 0 }}
+            animate={{ letterSpacing: "clamp(0.12em, 2vw, 0.3em)", opacity: 1 }}
             transition={{ duration: 2, ease: "easeOut" }}
-            className="font-display font-light text-2xl sm:text-4xl md:text-5xl lg:text-7xl uppercase pr-[-0.3em] text-white/90 drop-shadow-2xl"
+            className="font-display font-light text-[clamp(1.45rem,7vw,4.5rem)] uppercase text-white/90 drop-shadow-2xl"
           >
             Coming Soon
           </motion.h1>
 
-          <div className="grid grid-cols-2 sm:flex sm:flex-row gap-x-2 gap-y-6 sm:gap-12 md:gap-20 lg:gap-32 w-full max-w-4xl whitespace-nowrap px-4">
+          <div className="grid grid-cols-2 gap-x-2 gap-y-[clamp(0.75rem,3svh,1.5rem)] sm:flex sm:flex-row sm:gap-[clamp(2rem,6vw,8rem)] w-full max-w-4xl whitespace-nowrap px-4">
             <CountdownUnit value={timeLeft.days} label="Days" />
             <CountdownUnit value={timeLeft.hours} label="Hours" />
             <CountdownUnit value={timeLeft.minutes} label="Mins" />
@@ -198,14 +198,14 @@ export default function Waitlist() {
                   placeholder="Email for first access"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-white/5 backdrop-blur-md border-b border-white/40 py-4 px-4 font-mono text-[10px] sm:text-xs tracking-[0.2em] focus:outline-none focus:border-white transition-colors uppercase placeholder:text-white/65 pr-12 text-white"
+                  className="w-full bg-white/5 backdrop-blur-md border-b border-white/40 py-[clamp(0.75rem,2.4svh,1rem)] px-4 font-mono text-[10px] sm:text-xs tracking-[0.16em] sm:tracking-[0.2em] focus:outline-none focus:border-white transition-colors uppercase placeholder:text-white/65 pr-12 text-white"
                   required
                 />
                 <button 
                   id="waitlist-submit-btn"
                   type="submit"
                   disabled={status.type === 'loading'}
-                  className="absolute right-4 bottom-4 hover:translate-x-1 transition-transform disabled:opacity-50 cursor-pointer"
+                  className="absolute right-4 bottom-[clamp(0.75rem,2.4svh,1rem)] hover:translate-x-1 transition-transform disabled:opacity-50 cursor-pointer"
                 >
                   <ArrowRight className="w-5 h-5 text-white group-focus-within:text-white transition-colors" />
                 </button>
@@ -231,7 +231,7 @@ export default function Waitlist() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 1 }}
-          className="absolute bottom-8 sm:bottom-12 flex flex-col items-center gap-4"
+          className="absolute bottom-[clamp(1rem,4svh,3rem)] flex flex-col items-center gap-2 sm:gap-4"
         >
           <div className="flex flex-col items-center gap-2">
             <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.3em] text-white/55">Scroll</span>

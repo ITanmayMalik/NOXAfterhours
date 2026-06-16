@@ -55,7 +55,7 @@ export default function Restocking() {
       </div>
 
       {/* Header */}
-      <nav className="absolute top-0 left-0 w-full z-50 px-4 sm:px-8 py-10 sm:py-12 flex justify-center items-center mix-blend-difference">
+      <nav className="absolute top-0 left-0 w-full z-50 px-4 py-[clamp(1.75rem,5svh,3rem)] sm:px-8 flex justify-center items-center mix-blend-difference">
         <motion.div 
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -64,7 +64,7 @@ export default function Restocking() {
           <img 
             src="/nox-logo-small.png" 
             alt="NOX." 
-            className="h-10 sm:h-12 md:h-14 lg:h-16 w-auto nox-logo-on-dark object-contain animate-pulse" 
+            className="h-[clamp(2rem,7svh,4rem)] w-auto nox-logo-on-dark object-contain animate-pulse" 
             width="420"
             height="175"
             fetchPriority="high"
@@ -75,7 +75,7 @@ export default function Restocking() {
       </nav>
 
       {/* Hero Section */}
-      <section className="min-h-[100svh] w-full flex flex-col items-center justify-center py-20 px-4 sm:px-6 md:px-8 relative overflow-hidden">
+      <section className="h-[100svh] w-full flex flex-col items-center justify-center overflow-hidden px-4 py-[clamp(4.75rem,13svh,7rem)] sm:px-6 md:px-8 relative">
         <div className="absolute inset-0 z-0 w-full h-full pointer-events-none select-none bg-black">
           <picture className="block h-full w-full">
             <source media="(min-width: 768px)" srcSet="/backgrounddesktop-optimized.jpg" />
@@ -95,15 +95,15 @@ export default function Restocking() {
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}
-          className="text-center z-10 flex flex-col items-center w-full max-w-5xl px-4 pt-[15vh] pb-10 sm:py-20 min-h-[100svh] justify-start sm:justify-center gap-y-10 sm:gap-y-16 animate-fade-in"
+          className="text-center z-10 flex h-full max-h-full w-full max-w-5xl flex-col items-center justify-center gap-y-[clamp(1.5rem,6svh,4rem)] px-4 animate-fade-in"
         >
 
-          <div className="space-y-4">
+          <div className="space-y-[clamp(0.75rem,2.5svh,1rem)]">
             <motion.h1 
-              initial={{ letterSpacing: "1.2em", opacity: 0 }}
-              animate={{ letterSpacing: "0.3em", opacity: 1 }}
+              initial={{ letterSpacing: "clamp(0.28em, 5vw, 1.2em)", opacity: 0 }}
+              animate={{ letterSpacing: "clamp(0.1em, 1.6vw, 0.3em)", opacity: 1 }}
               transition={{ duration: 2, ease: "easeOut" }}
-              className="font-display font-light text-2xl sm:text-4xl md:text-5xl lg:text-7xl uppercase pr-[-0.3em] text-white/90 drop-shadow-2xl"
+              className="font-display font-light text-[clamp(1.55rem,7vw,4.5rem)] uppercase text-white/90 drop-shadow-2xl"
             >
               Restocking List
             </motion.h1>
@@ -111,7 +111,7 @@ export default function Restocking() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
-              className="font-mono text-[11px] sm:text-xs leading-relaxed text-white/65 tracking-[0.15em] max-w-md mx-auto uppercase"
+              className="font-mono text-[clamp(0.62rem,2.5vw,0.75rem)] leading-[1.8] text-white/65 tracking-[0.08em] sm:tracking-[0.15em] max-w-md mx-auto uppercase"
             >
               Some pieces move fast. Leave your email and we'll let you know when restocks, small runs, or returning sizes are ready.
             </motion.p>
@@ -131,14 +131,14 @@ export default function Restocking() {
                   placeholder="Email for restock updates"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-white/5 backdrop-blur-md border-b border-white/40 py-4 px-4 font-mono text-[10px] sm:text-xs tracking-[0.2em] focus:outline-none focus:border-white transition-colors uppercase placeholder:text-white/65 pr-12 text-white"
+                  className="w-full bg-white/5 backdrop-blur-md border-b border-white/40 py-[clamp(0.75rem,2.4svh,1rem)] px-4 font-mono text-[10px] sm:text-xs tracking-[0.16em] sm:tracking-[0.2em] focus:outline-none focus:border-white transition-colors uppercase placeholder:text-white/65 pr-12 text-white"
                   required
                 />
                 <button 
                   id="restock-submit-btn"
                   type="submit"
                   disabled={status.type === 'loading'}
-                  className="absolute right-4 bottom-4 hover:translate-x-1 transition-transform disabled:opacity-50 cursor-pointer text-white"
+                  className="absolute right-4 bottom-[clamp(0.75rem,2.4svh,1rem)] hover:translate-x-1 transition-transform disabled:opacity-50 cursor-pointer text-white"
                 >
                   <ArrowRight className="w-5 h-5" />
                 </button>
