@@ -20,9 +20,9 @@
     "@stripe/react-stripe-js": "^6.4.0",
     "@stripe/stripe-js": "^9.6.0",
     "@tailwindcss/vite": "^4.1.14",
-    "@vitejs/plugin-react": "^6.0.2",
+    "@vitejs/plugin-react": "^5.0.4",
     "dotenv": "^17.2.3",
-    "esbuild": "^0.28.1",
+    "esbuild": "^0.25.0",
     "express": "^4.21.2",
     "firebase": "^12.13.0",
     "firebase-admin": "^13.10.0",
@@ -46,7 +46,7 @@
     "tailwindcss": "^4.1.14",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
-    "vite": "^8.0.16"
+    "vite": "^6.2.3"
   },
   "overrides": {
     "uuid": "^11.1.0"
