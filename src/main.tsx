@@ -59,17 +59,6 @@ if (posthogToken && !isAdminPath) {
   }, 3000);
 }
 
-if (!isAdminPath) {
-  runAfterPageStart(async () => {
-    try {
-      const { startLivePresence } = await import('./lib/livePresence');
-      startLivePresence();
-    } catch (error) {
-      console.warn('Live presence failed to initialize:', error);
-    }
-  }, 12000);
-}
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

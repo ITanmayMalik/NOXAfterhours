@@ -127,6 +127,7 @@ export default function CustomerAccount() {
   // Address Form State
   const [addrName, setAddrName] = useState('');
   const [addrStreet, setAddrStreet] = useState('');
+  const [addrStreet2, setAddrStreet2] = useState('');
   const [addrCity, setAddrCity] = useState('');
   const [addrState, setAddrState] = useState('');
   const [addrPostal, setAddrPostal] = useState('');
@@ -273,7 +274,8 @@ export default function CustomerAccount() {
         const data = docSnap.data();
         if (data.shippingAddress) {
           setAddrName(data.shippingAddress.name || '');
-          setAddrStreet(data.shippingAddress.street || '');
+          setAddrStreet(data.shippingAddress.street || data.shippingAddress.addressLine1 || '');
+          setAddrStreet2(data.shippingAddress.addressLine2 || data.shippingAddress.unit || data.shippingAddress.apartment || data.shippingAddress.room || data.shippingAddress.houseNumber || '');
           setAddrCity(data.shippingAddress.city || '');
           setAddrState(data.shippingAddress.state || '');
           setAddrPostal(data.shippingAddress.postal || '');
@@ -605,6 +607,7 @@ export default function CustomerAccount() {
       name: addrName,
       street: addrStreet,
       addressLine1: addrStreet,
+      addressLine2: addrStreet2,
       city: addrCity,
       state: addrState,
       province: addrState,
@@ -1286,6 +1289,17 @@ export default function CustomerAccount() {
                   {addressAutocompleteStatus}
                 </span>
               )}
+            </div>
+
+            <div>
+              <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Apt / Room / House No. (Optional)</label>
+              <input
+                type="text"
+                value={addrStreet2}
+                onChange={(e) => setAddrStreet2(e.target.value)}
+                placeholder="Apartment, room, suite, or house number"
+                className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+              />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

@@ -1,8 +1,9 @@
 import fs from 'fs';
+import { execSync } from 'child_process';
 
 if (!fs.existsSync('./dist/server.cjs')) {
-  console.error('Missing dist/server.cjs. Run "npm run build" before starting the app.');
-  process.exit(1);
+  console.log('Missing dist/server.cjs. Building before startup...');
+  execSync('npm run build', { stdio: 'inherit' });
 }
 
 await import('./dist/server.cjs');

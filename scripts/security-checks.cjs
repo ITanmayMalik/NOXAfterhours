@@ -55,7 +55,6 @@ assertCheck(
   /connect-src[^"]*https:\/\/noxafterhours\.com[^"]*https:\/\/admin\.noxafterhours\.com/.test(htaccess),
   'Hostinger CSP must include production API/admin origins.'
 );
-
 const failed = checks.filter((check) => !check.passed);
 for (const check of checks) {
   console.log(`${check.passed ? 'PASS' : 'FAIL'} ${check.name}`);

@@ -105,6 +105,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [street1, setStreet1] = useState('');
+  const [street2, setStreet2] = useState('');
   const [city, setCity] = useState('');
   const [state, setState] = useState('');
   const [postal, setPostal] = useState('');
@@ -161,6 +162,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
   const applyAddress = (address: any) => {
     setName(address?.name || name);
     setStreet1(address?.street || address?.addressLine1 || '');
+    setStreet2(address?.addressLine2 || address?.unit || address?.apartment || address?.room || address?.houseNumber || '');
     setCity(address?.city || '');
     setState(address?.state || address?.province || address?.region || '');
     setPostal(address?.postal || address?.postalCode || address?.zip || '');
@@ -461,7 +463,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
       setClientSecret('');
       setPaymentIntentId('');
     }
-  }, [name, email, phone, street1, city, state, postal, country, acceptedLegalTerms, appliedPromo, appliedGiftCard, cart.length]);
+  }, [name, email, phone, street1, street2, city, state, postal, country, acceptedLegalTerms, appliedPromo, appliedGiftCard, cart.length]);
 
   // Submit checkout creates a Stripe PaymentIntent and renders the secure Payment Element on this page.
   const handleStripeCheckout = async (e: React.FormEvent) => {
@@ -499,6 +501,7 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
           email,
           phone,
           addressLine1: street1,
+          addressLine2: street2,
           city,
           state,
           postalCode: postal,
@@ -682,6 +685,17 @@ export default function CheckoutPage({ cart, onBack, onOrderPlaced }: CheckoutPa
                       {addressAutocompleteStatus}
                     </span>
                   )}
+                </div>
+
+                <div>
+                  <label className="block text-[9.5px] uppercase tracking-wider text-white/65 mb-1.5">Apt / Room / House No. (Optional)</label>
+                  <input
+                    type="text"
+                    value={street2}
+                    onChange={(e) => setStreet2(e.target.value)}
+                    placeholder="Apartment, room, suite, or house number"
+                    className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-[11px] tracking-wider focus:outline-none focus:border-white/30 text-white"
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

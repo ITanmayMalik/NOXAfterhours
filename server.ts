@@ -11,6 +11,15 @@ import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
 
 dotenv.config();
 
+const isProduction = process.env.NODE_ENV === 'production';
+
+function publicErrorMessage(error: any, fallback = 'Something went wrong. Please try again.') {
+  if (!isProduction) {
+    return error?.message || String(error || fallback);
+  }
+  return fallback;
+}
+
 // Load firebase workspace config
 const firebaseConfigPath = path.join(process.cwd(), 'firebase-applet-config.json');
 let firebaseConfig: any = {};
@@ -316,7 +325,7 @@ async function handleStripeWebhook(req: express.Request, res: express.Response) 
     res.json({ received: true, verified: true });
   } catch (err: any) {
     console.error('Webhook signature verification failed:', err.message);
-    res.status(400).send(`Webhook Signature Error: ${err.message}`);
+    res.status(400).send('Webhook signature verification failed.');
   }
 }
 
@@ -437,7 +446,16 @@ function normalizeEmailBodyForLightBackground(bodyHtml: string) {
     .replace(/border-top:\s*1px solid rgba\(0,0,0,\.08\)/gi, 'border-top:2px solid #111');
 }
 
-async function sendNoxEmail(to: string, subject: string, text: string, html: string) {
+async function sendNoxEmail(
+  to: string,
+  subject: string,
+  text: string,
+  html: string,
+  options: {
+    headers?: Record<string, string>;
+    messageId?: string;
+  } = {}
+) {
   const smtpUser = process.env.SMTP_USER;
   const transporter = await createMailTransporter();
   await transporter.sendMail({
@@ -445,7 +463,8 @@ async function sendNoxEmail(to: string, subject: string, text: string, html: str
     to,
     subject,
     text,
-    html
+    html,
+    ...options
   });
 }
 
@@ -556,7 +575,6 @@ async function deleteCustomerAccountCompletely(target: { uid?: string; email?: s
 
   if (uid) {
     cleanupTasks.push(db.collection('customers').doc(uid).delete().catch(() => {}));
-    cleanupTasks.push(db.collection('livePresence').doc(uid).delete().catch(() => {}));
     cleanupTasks.push(admin.auth().deleteUser(uid).catch((err) => {
       if (err?.code !== 'auth/user-not-found') throw err;
     }));
@@ -584,15 +602,19 @@ async function sendGiftCardEmail(card: { customerEmail: string; cardNumber: stri
     ? `${escapeHtml(card.purchaserName)} sent you a NOX. Afterhours gift card for redemption at <strong>www.noxafterhours.com</strong>.`
     : 'Your gift card is ready for redemption at <strong>www.noxafterhours.com</strong>.';
   const title = card.gifted ? 'A NOX. Afterhours gift card for you' : 'Your NOX. Afterhours gift card';
+  const displayCardNumber = formatGiftCardNumberForEmail(card.cardNumber);
+  const displayPin = String(card.pin || '').trim();
+  const displayValue = formatGiftCardValueForEmail(card.amount);
+  const displayExpires = formatGiftCardExpiryForEmail(card.expiresAt);
   const html = noxGiftCardEmailShell(title, `
     <p style="font-size:16px;line-height:1.7;margin:0 0 8px;color:#111;"><strong>${greeting}</strong></p>
     <p style="font-size:16px;line-height:1.7;margin:0 0 20px;color:#111;">${intro}</p>
     <div style="background:#d7d7d5;padding:22px;border-radius:18px;border:2px solid #111;margin-bottom:20px;">
       <p style="margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.22em;color:#7e7b77;">Gift card details</p>
-      <p style="margin:0 0 8px;font-size:18px;color:#111;"><strong>Card number:</strong> ${escapeHtml(card.cardNumber)}</p>
-      <p style="margin:0 0 8px;font-size:18px;color:#111;"><strong>PIN:</strong> ${escapeHtml(card.pin)}</p>
-      <p style="margin:0 0 8px;font-size:16px;color:#111;"><strong>Value:</strong> ${escapeHtml(formatMoney(card.amount))}</p>
-      <p style="margin:0;font-size:14px;color:#444;"><strong>Expires:</strong> ${escapeHtml(card.expiresAt)}</p>
+      <p style="margin:0 0 8px;font-size:18px;color:#111;"><strong>Card number:</strong> ${escapeHtml(displayCardNumber)}</p>
+      <p style="margin:0 0 8px;font-size:18px;color:#111;"><strong>PIN:</strong> ${escapeHtml(displayPin)}</p>
+      <p style="margin:0 0 8px;font-size:16px;color:#111;"><strong>Value:</strong> ${escapeHtml(displayValue)}</p>
+      <p style="margin:0;font-size:14px;color:#444;"><strong>Expires:</strong> ${escapeHtml(displayExpires)}</p>
     </div>
     <p style="font-size:14px;line-height:1.7;margin:0 0 14px;color:#111;">This card is redeemable for merchandise at <strong><u>www.noxafterhours.com</u></strong>. It is non-refundable, cannot be exchanged for cash, and will not be replaced if lost or stolen.</p>
     <p style="margin:0;font-size:13px;line-height:1.7;color:#444;">Check your balance at <a href="https://www.noxafterhours.com/gift-card-balance" style="color:#111;text-decoration:underline;">www.noxafterhours.com/gift-card-balance</a>.</p>
@@ -602,10 +624,10 @@ async function sendGiftCardEmail(card: { customerEmail: string; cardNumber: stri
       ? `${card.purchaserName} sent you a NOX. Afterhours gift card.`
       : 'Your NOX. Afterhours gift card is ready.',
     '',
-    `Card number: ${card.cardNumber}`,
-    `PIN: ${card.pin}`,
-    `Expires: ${card.expiresAt}`,
-    `Value: ${formatMoney(card.amount)}`,
+    `Card number: ${displayCardNumber}`,
+    `PIN: ${displayPin}`,
+    `Value: ${displayValue}`,
+    `Expires: ${displayExpires}`,
     '',
     'This card is redeemable for merchandise at www.noxafterhours.com. It is non-refundable, cannot be exchanged for cash, and will not be replaced if lost or stolen. Check your balance at www.noxafterhours.com/gift-card-balance.'
   ].filter(Boolean).join('\n');
@@ -811,9 +833,167 @@ app.post('/api/admin/users/:uid/revoke', requireAdminUser, async (req, res) => {
   return res.json({ success: true });
 });
 
+function getPostHogApiHost() {
+  const configured = String(process.env.POSTHOG_API_HOST || process.env.POSTHOG_HOST || process.env.VITE_POSTHOG_HOST || 'https://us.posthog.com').replace(/\/$/, '');
+  return configured
+    .replace('https://us.i.posthog.com', 'https://us.posthog.com')
+    .replace('https://eu.i.posthog.com', 'https://eu.posthog.com');
+}
+
+function normalizePostHogDate(input: any, fallback: string) {
+  const value = String(input || '').trim();
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : fallback;
+}
+
+function formatSqlDateTime(date: string, endOfDay = false) {
+  return `${date} ${endOfDay ? '23:59:59' : '00:00:00'}`;
+}
+
+async function runPostHogQuery(projectId: string, personalApiKey: string, query: string) {
+  const response = await fetch(`${getPostHogApiHost()}/api/projects/${encodeURIComponent(projectId)}/query/`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${personalApiKey}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      query: {
+        kind: 'HogQLQuery',
+        query
+      }
+    })
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    throw new Error(data?.detail || data?.error || data?.message || 'PostHog query failed.');
+  }
+  return data;
+}
+
+app.get('/api/admin/posthog/stats', requireAdminUser, async (req, res) => {
+  try {
+    const personalApiKey = String(process.env.POSTHOG_PERSONAL_API_KEY || process.env.POSTHOG_API_KEY || '').trim();
+    const projectId = String(process.env.POSTHOG_PROJECT_ID || '').trim();
+    if (!personalApiKey || !projectId) {
+      return res.status(501).json({
+        configured: false,
+        error: 'POSTHOG_PERSONAL_API_KEY and POSTHOG_PROJECT_ID are required on the server.'
+      });
+    }
+
+    const now = new Date();
+    const defaultEnd = now.toISOString().slice(0, 10);
+    const defaultStartDate = new Date(now);
+    defaultStartDate.setDate(now.getDate() - 30);
+    const defaultStart = defaultStartDate.toISOString().slice(0, 10);
+    const startDate = normalizePostHogDate(req.query.startDate, defaultStart);
+    const endDate = normalizePostHogDate(req.query.endDate, defaultEnd);
+    const startSql = formatSqlDateTime(startDate);
+    const endSql = formatSqlDateTime(endDate, true);
+    const whereRange = `timestamp >= toDateTime('${startSql}') AND timestamp <= toDateTime('${endSql}')`;
+
+    const [summary, daily, pages, cities, realtime] = await Promise.all([
+      runPostHogQuery(projectId, personalApiKey, `
+        SELECT
+          countIf(event = '$pageview') AS pageviews,
+          uniqIf(distinct_id, event = '$pageview') AS visitors,
+          count() AS total_events,
+          uniq(distinct_id) AS unique_users
+        FROM events
+        WHERE ${whereRange}
+      `),
+      runPostHogQuery(projectId, personalApiKey, `
+        SELECT
+          formatDateTime(timestamp, '%Y-%m-%d') AS date,
+          countIf(event = '$pageview') AS pageviews,
+          uniqIf(distinct_id, event = '$pageview') AS visitors,
+          count() AS events
+        FROM events
+        WHERE ${whereRange}
+        GROUP BY date
+        ORDER BY date ASC
+      `),
+      runPostHogQuery(projectId, personalApiKey, `
+        SELECT
+          coalesce(nullIf(properties.$pathname, ''), nullIf(properties.$current_url, ''), 'Unknown') AS path,
+          countIf(event = '$pageview') AS pageviews,
+          uniqIf(distinct_id, event = '$pageview') AS visitors
+        FROM events
+        WHERE ${whereRange} AND event = '$pageview'
+        GROUP BY path
+        ORDER BY pageviews DESC
+        LIMIT 10
+      `),
+      runPostHogQuery(projectId, personalApiKey, `
+        SELECT
+          coalesce(nullIf(properties.$geoip_city_name, ''), 'Unknown') AS city,
+          coalesce(nullIf(properties.$geoip_country_name, ''), 'Unknown') AS country,
+          countIf(event = '$pageview') AS pageviews,
+          uniq(distinct_id) AS visitors
+        FROM events
+        WHERE ${whereRange} AND event = '$pageview'
+        GROUP BY city, country
+        ORDER BY visitors DESC, pageviews DESC
+        LIMIT 100
+      `),
+      runPostHogQuery(projectId, personalApiKey, `
+        SELECT
+          uniq(distinct_id) AS active_users,
+          countIf(event = '$pageview') AS pageviews,
+          count() AS events
+        FROM events
+        WHERE timestamp >= now() - INTERVAL 30 MINUTE
+      `)
+    ]);
+
+    const firstRow = (data: any) => data?.results?.[0] || [];
+    const rows = (data: any) => data?.results || [];
+    const summaryRow = firstRow(summary);
+    const realtimeRow = firstRow(realtime);
+
+    res.json({
+      configured: true,
+      startDate,
+      endDate,
+      fetchedAt: new Date().toISOString(),
+      totals: {
+        pageviews: Number(summaryRow[0] || 0),
+        visitors: Number(summaryRow[1] || 0),
+        events: Number(summaryRow[2] || 0),
+        uniqueUsers: Number(summaryRow[3] || 0)
+      },
+      realtime: {
+        activeUsers: Number(realtimeRow[0] || 0),
+        pageviews: Number(realtimeRow[1] || 0),
+        events: Number(realtimeRow[2] || 0)
+      },
+      daily: rows(daily).map((row: any[]) => ({
+        date: String(row[0] || ''),
+        pageviews: Number(row[1] || 0),
+        visitors: Number(row[2] || 0),
+        events: Number(row[3] || 0)
+      })),
+      pages: rows(pages).map((row: any[]) => ({
+        path: String(row[0] || 'Unknown'),
+        pageviews: Number(row[1] || 0),
+        visitors: Number(row[2] || 0)
+      })),
+      cities: rows(cities).map((row: any[]) => ({
+        city: String(row[0] || 'Unknown'),
+        country: String(row[1] || 'Unknown'),
+        pageviews: Number(row[2] || 0),
+        visitors: Number(row[3] || 0)
+      }))
+    });
+  } catch (err: any) {
+    console.error('PostHog stats endpoint failed:', err);
+    res.status(500).json({ configured: false, error: err.message || 'Failed to load PostHog stats.' });
+  }
+});
+
 // API: Health Checker
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'healthy', stripeConfigured: !!process.env.STRIPE_SECRET_KEY });
+  res.json({ status: 'healthy' });
 });
 
 const displayCurrencyCodes = ['USD', 'EUR', 'GBP', 'AUD', 'JPY', 'INR', 'MXN', 'BRL'];
@@ -860,7 +1040,7 @@ app.get('/api/currency/rates', rateLimit('currency-rates', 120, 15 * 60 * 1000),
     res.json(payload);
   } catch (error: any) {
     console.error('Currency rates error:', error);
-    res.status(503).json({ error: error.message || 'Live currency rates are unavailable.' });
+    res.status(503).json({ error: publicErrorMessage(error, 'Live currency rates are unavailable.') });
   }
 });
 
@@ -928,9 +1108,7 @@ app.post('/api/auth/send-code', requireAppCheck, rateLimit('auth-send-code', 5, 
 
     if (!isDev && !emailSent) {
       return res.status(500).json({
-        error: smtpError
-          ? `SMTP failed to send verification email: ${smtpError}`
-          : 'SMTP failed to send verification email.'
+        error: 'SMTP failed to send verification email.'
       });
     }
 
@@ -947,7 +1125,7 @@ app.post('/api/auth/send-code', requireAppCheck, rateLimit('auth-send-code', 5, 
 
   } catch (err: any) {
     console.error('Send code error:', err);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: publicErrorMessage(err) });
   }
 });
 
@@ -994,7 +1172,7 @@ app.post('/api/auth/verify-code', requireAppCheck, rateLimit('auth-verify-code',
 
   } catch (err: any) {
     console.error('Verify code error:', err);
-    res.status(500).json({ error: err.message });
+    res.status(500).json({ error: publicErrorMessage(err) });
   }
 });
 
@@ -1016,6 +1194,7 @@ const baseSitemapUrls = [
   sitemapUrl('https://www.noxafterhours.com/', 'daily', '1.0'),
   sitemapUrl('https://www.noxafterhours.com/waitlist', 'weekly', '0.7'),
   sitemapUrl('https://www.noxafterhours.com/restock', 'weekly', '0.7'),
+  sitemapUrl('https://www.noxafterhours.com/issue', 'weekly', '0.5'),
   sitemapUrl('https://www.noxafterhours.com/shop', 'daily', '0.9'),
   sitemapUrl('https://www.noxafterhours.com/collections', 'weekly', '0.8'),
   sitemapUrl('https://www.noxafterhours.com/sale', 'daily', '0.8'),
@@ -1161,7 +1340,7 @@ app.post('/api/checkout/validate-discount', requireAppCheck, rateLimit('checkout
       codeType: valResult.codeType
     });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: publicErrorMessage(error) });
   }
 });
 
@@ -1222,7 +1401,7 @@ app.post('/api/account/return-request', requireAppCheck, rateLimit('account-retu
     res.json({ success: true, requestId: requestRef.id });
   } catch (err: any) {
     console.error('Return request error:', err);
-    res.status(500).json({ error: err.message || 'Could not submit the request. Please try again.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Could not submit the request. Please try again.') });
   }
 });
 
@@ -1259,7 +1438,7 @@ app.post('/api/account/send-delete-code', requireAppCheck, rateLimit('account-de
     res.json({ success: true });
   } catch (err: any) {
     console.error('Account deletion code error:', err);
-    res.status(500).json({ error: err.message || 'Failed to send account deletion code.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to send account deletion code.') });
   }
 });
 
@@ -1294,7 +1473,7 @@ app.post('/api/account/delete', requireAppCheck, rateLimit('account-delete', 5, 
     res.json({ success: true });
   } catch (err: any) {
     console.error('Account deletion error:', err);
-    res.status(500).json({ error: err.message || 'Failed to delete account.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to delete account.') });
   }
 });
 
@@ -1327,7 +1506,7 @@ app.post('/api/gift-card/balance', requireAppCheck, rateLimit('gift-card-balance
     });
   } catch (err: any) {
     console.error('Gift card balance error:', err);
-    res.status(500).json({ error: err.message || 'Failed to check gift card balance.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to check gift card balance.') });
   }
 });
 
@@ -1394,7 +1573,7 @@ app.post('/api/gift-card/create-payment-intent', requireAppCheck, rateLimit('gif
     });
   } catch (err: any) {
     console.error('Gift card PaymentIntent creation error:', err);
-    res.status(500).json({ error: err.message || 'Failed to start gift card checkout.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to start gift card checkout.') });
   }
 });
 
@@ -1427,7 +1606,7 @@ app.post('/api/gift-card/verify-payment-intent', requireAppCheck, rateLimit('gif
     });
   } catch (err: any) {
     console.error('Gift card PaymentIntent verification error:', err);
-    res.status(500).json({ error: err.message || 'Failed to finalize gift card purchase.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to finalize gift card purchase.') });
   }
 });
 
@@ -1591,7 +1770,7 @@ app.post('/api/checkout/create-payment-intent', requireAppCheck, rateLimit('chec
     });
   } catch (error: any) {
     console.error('PaymentIntent creation error:', error);
-    res.status(500).json({ error: error.message || 'Failed to initialize embedded payment.' });
+    res.status(500).json({ error: publicErrorMessage(error, 'Failed to initialize embedded payment.') });
   }
 });
 
@@ -1756,7 +1935,7 @@ app.post('/api/checkout/redeem-gift-card', requireAppCheck, rateLimit('checkout-
     res.json({ success: true, orderNumber });
   } catch (error: any) {
     console.error('Gift card checkout error:', error);
-    res.status(500).json({ error: error.message || 'Gift card checkout failed.' });
+    res.status(500).json({ error: publicErrorMessage(error, 'Gift card checkout failed.') });
   }
 });
 
@@ -1785,7 +1964,7 @@ app.post('/api/account/password-changed', requireAppCheck, rateLimit('account-pa
     res.json({ success: true });
   } catch (err: any) {
     console.error('Password changed email error:', err);
-    res.status(500).json({ error: err.message || 'Failed to send password change confirmation.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to send password change confirmation.') });
   }
 });
 
@@ -1813,7 +1992,7 @@ app.post('/api/admin/customers/delete', requireAdminUser, async (req, res) => {
     res.json(result);
   } catch (err: any) {
     console.error('Admin customer deletion error:', err);
-    res.status(500).json({ error: err.message || 'Failed to delete customer account.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to delete customer account.') });
   }
 });
 
@@ -1827,7 +2006,7 @@ app.post('/api/admin/reviews/delete', requireAdminUser, async (req, res) => {
     res.json({ success: true });
   } catch (err: any) {
     console.error('Admin review deletion error:', err);
-    res.status(500).json({ error: err.message || 'Failed to delete review.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to delete review.') });
   }
 });
 
@@ -1882,7 +2061,7 @@ app.post('/api/admin/email-lists/send', rateLimit('admin-mass-email', 10, 60 * 6
     res.json({ success: true, sent, failed: failures.length, failures: failures.slice(0, 10) });
   } catch (err: any) {
     console.error('Mass email error:', err);
-    res.status(500).json({ error: err.message || 'Failed to send mass email.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to send mass email.') });
   }
 });
 
@@ -1939,7 +2118,7 @@ app.post('/api/admin/emails/send-manual', rateLimit('admin-manual-email', 30, 60
     res.json({ success: true, sent, failed: failures.length, failures: failures.slice(0, 10) });
   } catch (err: any) {
     console.error('Manual email error:', err);
-    res.status(500).json({ error: err.message || 'Failed to send manual email.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to send manual email.') });
   }
 });
 
@@ -1964,7 +2143,7 @@ app.get('/api/account/email-preferences', requireAppCheck, rateLimit('account-em
     });
   } catch (err: any) {
     console.error('Email preferences get error:', err);
-    res.status(500).json({ error: err.message || 'Failed to load email preferences.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to load email preferences.') });
   }
 });
 
@@ -2002,7 +2181,7 @@ app.post('/api/account/email-preferences', requireAppCheck, rateLimit('account-e
     res.json({ success: true, list, subscribed });
   } catch (err: any) {
     console.error('Email preferences update error:', err);
-    res.status(500).json({ error: err.message || 'Failed to update email preferences.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to update email preferences.') });
   }
 });
 
@@ -2043,7 +2222,7 @@ app.get('/api/reviews/eligibility', requireAppCheck, rateLimit('review-eligibili
     res.json({ eligible });
   } catch (err: any) {
     console.error('Review eligibility error:', err);
-    res.status(500).json({ error: err.message || 'Failed to check review eligibility.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to check review eligibility.') });
   }
 });
 
@@ -2089,7 +2268,7 @@ app.post('/api/reviews', requireAppCheck, rateLimit('review-submit', 20, 15 * 60
     res.json({ success: true, verifiedBuyer: true, reviewId: reviewRef.id });
   } catch (err: any) {
     console.error('Review submit error:', err);
-    res.status(500).json({ error: err.message || 'Failed to submit review.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to submit review.') });
   }
 });
 
@@ -2123,7 +2302,7 @@ app.post('/api/reviews/delete', requireAppCheck, rateLimit('review-delete', 20, 
     res.json({ success: true });
   } catch (err: any) {
     console.error('Customer review deletion error:', err);
-    res.status(500).json({ error: err.message || 'Failed to delete review.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to delete review.') });
   }
 });
 
@@ -2231,7 +2410,7 @@ app.post('/api/admin/orders/:orderId/status', requireAdminUser, async (req, res)
     }
   } catch (err: any) {
     console.error('Order status update error:', err);
-    res.status(500).json({ error: err.message || 'Failed to update order status.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to update order status.') });
   }
 });
 
@@ -2304,7 +2483,7 @@ app.post('/api/admin/orders/:orderId/tracking', requireAdminUser, async (req, re
     }
   } catch (err: any) {
     console.error('Tracking update error:', err);
-    res.status(500).json({ error: err.message || 'Failed to update tracking.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to update tracking.') });
   }
 });
 
@@ -2340,7 +2519,7 @@ app.post('/api/checkout/verify-payment-intent', requireAppCheck, rateLimit('chec
     });
   } catch (error: any) {
     console.error('Verify PaymentIntent error:', error);
-    res.status(500).json({ error: error.message || 'Failed to verify embedded payment.' });
+    res.status(500).json({ error: publicErrorMessage(error, 'Failed to verify embedded payment.') });
   }
 });
 
@@ -2360,7 +2539,7 @@ app.post('/api/admin/orders/:orderId/risk-refresh', requireAdminUser, async (req
     res.json({ success: true, risk });
   } catch (err: any) {
     console.error('Stripe risk refresh error:', err);
-    res.status(500).json({ error: err.message || 'Failed to refresh Stripe risk details.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to refresh Stripe risk details.') });
   }
 });
 
@@ -2440,7 +2619,7 @@ app.post('/api/admin/draft-orders', requireAdminUser, async (req, res) => {
     res.json({ success: true, orderId: orderRef.id, orderNumber });
   } catch (err: any) {
     console.error('Draft order create error:', err);
-    res.status(500).json({ error: err.message || 'Failed to create draft order.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to create draft order.') });
   }
 });
 
@@ -2511,7 +2690,7 @@ app.post('/api/admin/orders/:orderId/send-invoice', requireAdminUser, async (req
     res.json({ success: true, invoiceUrl: session.url });
   } catch (err: any) {
     console.error('Send invoice error:', err);
-    res.status(500).json({ error: err.message || 'Failed to send invoice.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to send invoice.') });
   }
 });
 
@@ -2554,7 +2733,7 @@ app.post('/api/admin/gift-credits', requireAdminUser, async (req, res) => {
     res.json({ success: true, code: cardNumber, cardNumber, pin, expiresAt, emailSent, emailError });
   } catch (err: any) {
     console.error('Gift credit error:', err);
-    res.status(500).json({ error: err.message || 'Failed to create gift card/store credit.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to create gift card/store credit.') });
   }
 });
 
@@ -2583,7 +2762,7 @@ app.get('/api/admin/gift-credits', requireAdminUser, async (_req, res) => {
     res.json({ success: true, cards });
   } catch (err: any) {
     console.error('Admin gift cards list error:', err);
-    res.status(500).json({ error: err.message || 'Failed to load gift cards.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to load gift cards.') });
   }
 });
 
@@ -2652,7 +2831,7 @@ ${note || 'A change was made to your gift card balance. Please contact info@noxa
     res.json({ success: true, cardNumber, balance: newBalance });
   } catch (err: any) {
     console.error('Admin gift card update error:', err);
-    res.status(500).json({ error: err.message || 'Failed to update gift card.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to update gift card.') });
   }
 }
 
@@ -2676,7 +2855,7 @@ async function deleteAdminGiftCredit(req: express.Request, res: express.Response
     res.json({ success: true, cardNumber });
   } catch (err: any) {
     console.error('Admin gift card delete error:', err);
-    res.status(500).json({ error: err.message || 'Failed to delete gift card.' });
+    res.status(500).json({ error: publicErrorMessage(err, 'Failed to delete gift card.') });
   }
 }
 
@@ -3237,6 +3416,34 @@ function formatGiftCardNumberForDisplay(cardNumber: string) {
   return String(cardNumber || '').replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1 ').trim();
 }
 
+function formatGiftCardNumberForEmail(cardNumber: string) {
+  return String(cardNumber || '').replace(/\D/g, '').replace(/(\d{4})(?=\d)/g, '$1-').trim();
+}
+
+function formatGiftCardValueForEmail(value: any) {
+  const amount = Number(value || 0);
+  return `$${amount.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })}`;
+}
+
+function formatGiftCardExpiryForEmail(value: string) {
+  const raw = String(value || '').trim();
+  const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const date = match
+    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+    : new Date(raw);
+
+  if (Number.isNaN(date.getTime())) return raw || 'N/A';
+
+  return date.toLocaleDateString('en-US', {
+    month: 'long',
+    day: '2-digit',
+    year: 'numeric'
+  });
+}
+
 function verifyGiftCardPin(pin: string, pinHash: string) {
   if (!pin || !pinHash) return false;
   const expected = hashGiftCardPin(pin);
@@ -3588,6 +3795,11 @@ async function sendOrderConfirmationEmail(orderData: any, options: { notifyAdmin
   ].join('');
 
   const shippingAddress = formatAddress(orderData.shippingAddress);
+  const customerPhone = String(orderData.customerPhone || orderData.shippingAddress?.phone || '').trim();
+  const customerPhoneLine = customerPhone ? `Phone: ${customerPhone}` : '';
+  const customerPhoneHtml = customerPhone
+    ? `<div style="color:#ddd;line-height:1.6;margin-top:4px;">Phone: ${escapeHtml(customerPhone)}</div>`
+    : '';
   const hasPreorderItems = orderData.hasPreorderItems === true || (orderData.items || []).some((item: any) => item.preorder === true);
   const subject = `Order ${orderData.orderNumber} confirmed - NOX. Afterhours`;
   const text = [
@@ -3596,6 +3808,7 @@ async function sendOrderConfirmationEmail(orderData: any, options: { notifyAdmin
     `Order confirmed: ${orderData.orderNumber}`,
     `Customer: ${orderData.customerName}`,
     `Email: ${orderData.customerEmail}`,
+    customerPhoneLine,
     ``,
     `Items:`,
     ...(orderData.items || []).map((item: any) => `- ${item.name} | Size: ${item.size} | Color: ${item.color} | Qty: ${item.quantity} | ${formatMoney(Number(item.price || 0) * Number(item.quantity || 1))}`),
@@ -3637,6 +3850,7 @@ async function sendOrderConfirmationEmail(orderData: any, options: { notifyAdmin
       <div style="border-top: 1px solid #222; padding-top: 18px; margin-top: 22px;">
         <div style="font-size: 11px; letter-spacing: 0.2em; color: #888; text-transform: uppercase; margin-bottom: 8px;">Shipping Address</div>
         <div style="color: #ddd; line-height: 1.6;">${escapeHtml(orderData.customerName)}<br />${escapeHtml(shippingAddress)}</div>
+        ${customerPhoneHtml}
       </div>
 
       ${hasPreorderItems ? '<p style="color:#8a6b36;background:#f5ead8;border:1px solid #d7c39f;border-radius:10px;padding:12px;font-size:12px;line-height:1.6;margin-top:20px;">Some items in this order are preorder. We will email you when they are back in stock and being delivered.</p>' : ''}
@@ -3648,11 +3862,21 @@ async function sendOrderConfirmationEmail(orderData: any, options: { notifyAdmin
 
   if (options.notifyAdmin !== false) {
     try {
+      const adminOrderSubject = `NOX: NEW ORDER ${orderData.orderNumber}`;
+      const adminMessageId = `<nox-new-order-${String(orderData.orderNumber || '').replace(/[^a-z0-9]/gi, '')}-${Date.now()}@noxafterhours.com>`;
       await sendNoxEmail(
         ORDER_NOTIFICATION_EMAIL,
-        'NOX: NEW ORDER',
+        adminOrderSubject,
         text,
-        noxEmailShell('NOX: NEW ORDER', orderDetailsHtml, 'a new order was placed with NOX. Afterhours')
+        noxEmailShell(adminOrderSubject, orderDetailsHtml, 'a new order was placed with NOX. Afterhours'),
+        {
+          messageId: adminMessageId,
+          headers: {
+            'X-Entity-Ref-ID': adminMessageId,
+            'X-NOX-Order-Number': String(orderData.orderNumber || ''),
+            'X-NOX-Notification-Type': 'new-order'
+          }
+        }
       );
     } catch (err) {
       console.error('Admin new order notification email failed:', err);

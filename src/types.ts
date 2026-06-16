@@ -110,6 +110,7 @@ export interface Order {
   customerId?: string;
   customerName: string;
   customerEmail: string;
+  customerPhone?: string;
   shippingAddress: Address;
   billingAddress?: Address;
   items: OrderItem[];

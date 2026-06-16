@@ -196,66 +196,6 @@ export default function App() {
     };
   }, []);
 
-  // Redirect logic based on active layout modes (Waitlist, Restock, Ecommerce)
-  useEffect(() => {
-    if (!settingsReady) return;
-    if (isAdminRoute) return;
-
-    const pathname = window.location.pathname;
-    const legalPaths = ['/privacy-policy', '/terms-of-service', '/shipping-policy', '/refund-policy', '/cookie-notice', '/faq'];
-    const waitlistLegalPaths = legalPaths.map(path => `/waitlist${path}`);
-    const restockLegalPaths = legalPaths.map(path => `/restock${path}`);
-    const issueLegalPaths = legalPaths.map(path => `/issue${path}`);
-
-    // Do not redirect important search engine files, APIs, dynamic sitemaps, or static resource assets
-    const isExcluded = 
-      pathname === '/sitemap.xml' ||
-      pathname === '/robots.txt' ||
-      pathname === '/llms.txt' ||
-      pathname === '/llm-full.txt' ||
-      pathname === '/markdown.md' ||
-      pathname === '/admin' ||
-      pathname.startsWith('/admin/') ||
-      legalPaths.includes(pathname) ||
-      waitlistLegalPaths.includes(pathname) ||
-      restockLegalPaths.includes(pathname) ||
-      issueLegalPaths.includes(pathname) ||
-      pathname.startsWith('/api/') ||
-      pathname.startsWith('/uploads/') ||
-      /\.(png|jpg|jpeg|gif|svg|webp|ico|css|js|json|xml|txt|md)$/i.test(pathname);
-
-    if (isExcluded) return;
-
-    // 1. Issue Mode Active
-    if (siteSettings?.issueMode) {
-      if (pathname !== '/issue') {
-        console.log('[Routing] Issue mode is active. Redirecting to /issue...');
-        window.location.href = '/issue';
-      }
-    }
-    // 2. Waitlist Mode Active
-    else if (siteSettings?.waitlistMode) {
-      if (pathname !== '/waitlist') {
-        console.log('[Routing] Waitlist mode is active. Redirecting to /waitlist...');
-        window.location.href = '/waitlist';
-      }
-    } 
-    // 3. Restocking Mode Active
-    else if (siteSettings?.restockingMode) {
-      if (pathname !== '/restock') {
-        console.log('[Routing] Restocking mode is active. Redirecting to /restock...');
-        window.location.href = '/restock';
-      }
-    } 
-    // 4. Ecommerce Mode Active
-    else if (siteSettings?.ecommerceMode) {
-      if (pathname === '/waitlist' || pathname === '/restock' || pathname === '/issue') {
-        console.log('[Routing] Ecommerce mode is active. Redirecting legacy mode page to home...');
-        window.location.href = '/';
-      }
-    }
-  }, [siteSettings, settingsReady, isAdminRoute]);
-
   if (loading || (isAdminRoute && isAuthChecking)) {
     return (
       <div id="loading" className="min-h-screen bg-[#050505] text-white flex flex-col items-center justify-center font-mono text-xs gap-5 px-6">
@@ -307,7 +247,7 @@ export default function App() {
   const restockPolicy = currentPathname.match(/^\/restock\/(privacy-policy|terms-of-service|shipping-policy|refund-policy|cookie-notice|faq)$/);
   const issuePolicy = currentPathname.match(/^\/issue\/(privacy-policy|terms-of-service|shipping-policy|refund-policy|cookie-notice|faq)$/);
 
-  if (currentPathname === '/issue' && siteSettings?.issueMode) {
+  if (currentPathname === '/issue') {
     activeLayoutComponent = <IssueMode />;
     navigationKey = 'issue-page';
   } else if (waitlistPolicy) {
@@ -337,25 +277,35 @@ export default function App() {
   } else if (currentPathname === '/restock') {
     activeLayoutComponent = <Restocking />;
     navigationKey = 'restock-page';
-  } else if (siteSettings?.issueMode) {
-    activeLayoutComponent = <IssueMode />;
-    navigationKey = 'issue';
-  } else if (siteSettings?.restockingMode) {
-    activeLayoutComponent = <Restocking />;
-    navigationKey = 'restock';
-  } else if (siteSettings?.ecommerceMode) {
-    activeLayoutComponent = <Storefront />;
-    navigationKey = 'shop';
+  } else if (currentPathname === '/') {
+    if (siteSettings?.issueMode) {
+      activeLayoutComponent = <IssueMode />;
+      navigationKey = 'issue';
+    } else if (siteSettings?.restockingMode) {
+      activeLayoutComponent = <Restocking />;
+      navigationKey = 'restock';
+    } else if (siteSettings?.ecommerceMode) {
+      activeLayoutComponent = <Storefront />;
+      navigationKey = 'shop';
+    } else {
+      activeLayoutComponent = <Waitlist />;
+      navigationKey = 'wait';
+    }
   } else {
-    activeLayoutComponent = <Waitlist />;
-    navigationKey = 'wait';
+    activeLayoutComponent = <Storefront />;
+    navigationKey = `storefront-${currentPathname}`;
   }
+
+  const shouldUseStorefrontSkeleton =
+    navigationKey === 'shop' ||
+    navigationKey.startsWith('storefront-') ||
+    navigationKey.startsWith('legal-');
 
   return (
     <div className="min-h-screen bg-brand-black relative overflow-x-clip max-w-full">
       <div key={navigationKey}>
         <Suspense fallback={
-          siteSettings?.ecommerceMode || legalPaths.includes(currentPathname)
+          shouldUseStorefrontSkeleton
             ? <StorefrontRouteSkeleton pathname={currentPathname} />
             : <ModeLandingSkeleton />
         }>

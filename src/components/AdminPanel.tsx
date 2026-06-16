@@ -32,12 +32,25 @@ interface AdminPanelProps {
   adminRole: 'admin' | 'root';
 }
 
-interface LivePresenceVisitor {
-  id: string;
-  path?: string;
-  title?: string;
-  hostname?: string;
-  lastSeenAt?: any;
+interface PostHogStatsData {
+  configured: boolean;
+  startDate?: string;
+  endDate?: string;
+  fetchedAt?: string;
+  totals?: {
+    pageviews: number;
+    visitors: number;
+    events: number;
+    uniqueUsers: number;
+  };
+  realtime?: {
+    activeUsers: number;
+    pageviews: number;
+    events: number;
+  };
+  daily?: Array<{ date: string; pageviews: number; visitors: number; events: number }>;
+  pages?: Array<{ path: string; pageviews: number; visitors: number }>;
+  cities?: Array<{ city: string; country: string; pageviews: number; visitors: number }>;
 }
 
 const ImageRatioNote = ({ title, body }: { title: string; body: string }) => (
@@ -63,12 +76,6 @@ const getDefaultDateRange = () => {
     endDate: formatDateInputValue(end)
   };
 };
-
-const adminEnv = ((import.meta as any).env || {}) as Record<string, string | undefined>;
-const posthogTrackingEnabled = Boolean(adminEnv.VITE_POSTHOG_TOKEN);
-const posthogDashboardUrl = (adminEnv.VITE_POSTHOG_HOST || 'https://us.i.posthog.com')
-  .replace('://us.i.', '://us.')
-  .replace('://eu.i.', '://eu.');
 
 async function compressImageForUpload(file: File, folder: string) {
   if (!file.type.startsWith('image/') || file.type === 'image/svg+xml' || file.type === 'image/gif') {
@@ -186,7 +193,11 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
   const [manualEmailSending, setManualEmailSending] = useState(false);
   const [revenueStartDate, setRevenueStartDate] = useState(defaultDateRange.startDate);
   const [revenueEndDate, setRevenueEndDate] = useState(defaultDateRange.endDate);
-  const [liveVisitors, setLiveVisitors] = useState<LivePresenceVisitor[]>([]);
+  const [posthogStartDate, setPosthogStartDate] = useState(defaultDateRange.startDate);
+  const [posthogEndDate, setPosthogEndDate] = useState(defaultDateRange.endDate);
+  const [posthogStats, setPosthogStats] = useState<PostHogStatsData | null>(null);
+  const [posthogLoading, setPosthogLoading] = useState(false);
+  const [posthogError, setPosthogError] = useState<string | null>(null);
   const [orderExportStartDate, setOrderExportStartDate] = useState(defaultDateRange.startDate);
   const [orderExportEndDate, setOrderExportEndDate] = useState(defaultDateRange.endDate);
 
@@ -223,6 +234,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
     shippingTotal: '15',
     discountTotal: '0',
     shippingAddressLine1: '',
+    shippingAddressLine2: '',
     shippingCity: '',
     shippingState: '',
     shippingPostal: '',
@@ -293,6 +305,32 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       throw new Error(data.error || 'Admin request failed.');
     }
     return data;
+  };
+
+  const fetchPostHogStats = async (
+    override?: { startDate?: string; endDate?: string },
+    options?: { silent?: boolean }
+  ) => {
+    if (!options?.silent) {
+      setPosthogLoading(true);
+    }
+    setPosthogError(null);
+    try {
+      const params = new URLSearchParams();
+      const startDate = override ? override.startDate : posthogStartDate;
+      const endDate = override ? override.endDate : posthogEndDate;
+      if (startDate) params.set('startDate', startDate);
+      if (endDate) params.set('endDate', endDate);
+      const queryString = params.toString();
+      const data = await fetchAdminJson(`/admin/posthog/stats${queryString ? `?${queryString}` : ''}`);
+      setPosthogStats(data as PostHogStatsData);
+    } catch (err: any) {
+      setPosthogError(err.message || 'PostHog stats could not be loaded.');
+    } finally {
+      if (!options?.silent) {
+        setPosthogLoading(false);
+      }
+    }
   };
 
   const manualEmailTemplates = {
@@ -550,28 +588,6 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       setNewsletterUsers(items);
     }, (err) => console.error("Newsletter error", err));
 
-    const unsubLivePresence = onSnapshot(collection(db, 'livePresence'), (snap) => {
-      const cutoff = Date.now() - 45_000;
-      const items: LivePresenceVisitor[] = [];
-      snap.forEach(d => {
-        const data = d.data();
-        const lastSeenAt = data.lastSeenAt;
-        const millis = typeof lastSeenAt?.toMillis === 'function'
-          ? lastSeenAt.toMillis()
-          : typeof lastSeenAt?.seconds === 'number'
-            ? lastSeenAt.seconds * 1000
-            : 0;
-        if (millis >= cutoff) {
-          items.push({ id: d.id, ...data } as LivePresenceVisitor);
-        }
-      });
-      setLiveVisitors(items.sort((a, b) => {
-        const aMillis = typeof a.lastSeenAt?.toMillis === 'function' ? a.lastSeenAt.toMillis() : 0;
-        const bMillis = typeof b.lastSeenAt?.toMillis === 'function' ? b.lastSeenAt.toMillis() : 0;
-        return bMillis - aMillis;
-      }));
-    }, (err) => console.error("livePresence error", err));
-
     return () => {
       unsubSettings();
       unsubProducts();
@@ -587,9 +603,24 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       unsubWait();
       unsubRestock();
       unsubNews();
-      unsubLivePresence();
     };
   }, [adminEmail]);
+
+  useEffect(() => {
+    if (activeTab === 'traffic' && !posthogStats && !posthogLoading) {
+      fetchPostHogStats();
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (activeTab !== 'traffic') return;
+
+    const intervalId = window.setInterval(() => {
+      fetchPostHogStats(undefined, { silent: true });
+    }, 30_000);
+
+    return () => window.clearInterval(intervalId);
+  }, [activeTab, posthogStartDate, posthogEndDate]);
 
   useEffect(() => {
     if (activeTab === 'discounts') {
@@ -1347,6 +1378,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
         taxTotal: draftTaxTotal,
         shippingAddress: {
           addressLine1: draftOrderForm.shippingAddressLine1,
+          addressLine2: draftOrderForm.shippingAddressLine2,
           city: draftOrderForm.shippingCity,
           state: draftOrderForm.shippingState,
           postalCode: draftOrderForm.shippingPostal,
@@ -1569,6 +1601,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       'Order Date',
       'Customer Name',
       'Customer Email',
+      'Customer Phone',
       'Payment Status',
       'Fulfillment Status',
       'Subtotal CAD',
@@ -1608,6 +1641,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
         orderDate ? orderDate.toISOString() : '',
         order.customerName,
         order.customerEmail,
+        order.customerPhone || '',
         order.paymentStatus,
         order.fulfillmentStatus,
         (order.subtotal || 0).toFixed(2),
@@ -3065,6 +3099,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                           <p className="text-[10px] uppercase tracking-wider text-white/30">{draftAddressAutocompleteStatus}</p>
                         )}
                       </div>
+                      <input value={draftOrderForm.shippingAddressLine2} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingAddressLine2: e.target.value }))} placeholder="Apt / room / house no. (optional)" className="md:col-span-2 bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <input value={draftOrderForm.shippingCity} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingCity: e.target.value }))} placeholder="Shipping city" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <input value={draftOrderForm.shippingState} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingState: e.target.value }))} placeholder="Shipping province / state" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <input value={draftOrderForm.shippingPostal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingPostal: e.target.value }))} placeholder="Shipping postal / ZIP" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
@@ -3407,80 +3442,180 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
             </motion.div>
           )}
 
-          {/* TAB 8: TRAFFIC */}
+          {/* TAB 8: POSTHOG ANALYTICS */}
           {activeTab === 'traffic' && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                  <h2 className="font-display text-2xl tracking-wide">Visitor Tracking</h2>
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-white/35 mt-2">
-                    Lightweight pageview capture with no admin analytics API calls.
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8">
+              <div className="bg-brand-gray border border-white/5 rounded p-4">
+                <div className="flex flex-col xl:flex-row xl:items-end gap-3">
+                  <div className="flex-1">
+                    <p className="font-mono text-xs uppercase tracking-widest text-white/80">PostHog Traffic</p>
+                    <p className="font-mono text-[9px] text-white/35 uppercase tracking-widest mt-2 leading-relaxed max-w-3xl">
+                      Live site analytics from PostHog. Admin routes are excluded from browser capture.
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-[180px_180px_auto_auto] gap-3 w-full xl:w-auto">
+                    <div>
+                      <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">Start Date</label>
+                      <input
+                        type="date"
+                        value={posthogStartDate}
+                        onChange={(e) => setPosthogStartDate(e.target.value)}
+                        className="w-full bg-black/40 border border-white/5 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none focus:border-white/20"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-mono text-[8px] uppercase tracking-widest text-white/30 mb-1.5">End Date</label>
+                      <input
+                        type="date"
+                        value={posthogEndDate}
+                        onChange={(e) => setPosthogEndDate(e.target.value)}
+                        className="w-full bg-black/40 border border-white/5 rounded px-4 py-3 text-xs font-mono tracking-widest text-white focus:outline-none focus:border-white/20"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => fetchPostHogStats()}
+                      disabled={posthogLoading}
+                      className="w-full bg-white text-black hover:bg-white/90 border border-white px-4 py-3 rounded text-xs font-mono uppercase tracking-[0.18em] font-semibold cursor-pointer transition self-end disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {posthogLoading ? 'Loading' : 'Apply'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextRange = getDefaultDateRange();
+                        setPosthogStartDate(nextRange.startDate);
+                        setPosthogEndDate(nextRange.endDate);
+                        setPosthogStats(null);
+                        fetchPostHogStats(nextRange);
+                      }}
+                      className="w-full bg-black/40 hover:bg-white/10 border border-white/5 hover:border-white/20 text-white/60 hover:text-white px-4 py-3 rounded text-xs font-mono uppercase tracking-[0.18em] font-semibold cursor-pointer transition self-end"
+                    >
+                      Reset
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {posthogError && (
+                <div className="bg-red-950/30 border border-red-500/20 rounded p-5 text-red-100">
+                  <p className="font-mono text-xs uppercase tracking-widest font-semibold">PostHog setup needed</p>
+                  <p className="mt-2 text-sm text-red-100/80 leading-relaxed">{posthogError}</p>
+                  <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-red-100/50">
+                    Add POSTHOG_PERSONAL_API_KEY and POSTHOG_PROJECT_ID in Hostinger to read stats into this panel.
                   </p>
                 </div>
-                <a
-                  href={posthogDashboardUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center justify-center gap-2 bg-white text-black hover:bg-white/90 px-4 py-3 rounded text-xs font-mono uppercase tracking-[0.18em] font-semibold transition"
-                >
-                  Open PostHog
-                  <ArrowUpRight className="h-4 w-4" />
-                </a>
-              </div>
+              )}
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                {[
-                  ['Pageview Capture', posthogTrackingEnabled ? 'Enabled' : 'Disabled'],
-                  ['Live Now', liveVisitors.length.toLocaleString()],
-                  ['Admin Traffic', 'Excluded'],
-                  ['Extra Capture', 'Disabled']
-                ].map(([label, value]) => (
-                  <div key={label} className="bg-brand-gray border border-white/5 p-5 rounded">
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/40">{label}</span>
-                    <p className="font-display font-light text-2xl tracking-wide mt-2">{value}</p>
-                  </div>
-                ))}
-              </div>
+              {posthogLoading && !posthogStats && (
+                <div className="bg-brand-gray border border-white/5 rounded p-8 text-center font-mono text-xs uppercase tracking-widest text-white/40">
+                  Loading PostHog stats...
+                </div>
+              )}
 
-              <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_360px] gap-6">
-                <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
-                  <div className="flex items-center justify-between gap-4">
-                    <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Live Viewers</h3>
-                    <span className="font-mono text-[10px] uppercase tracking-widest text-white/30">Firebase presence</span>
+              {posthogStats?.configured ? (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+                    {[
+                      ['Live 30 Min', posthogStats.realtime?.activeUsers || 0],
+                      ['Visitors', posthogStats.totals?.visitors || 0],
+                      ['Page Views', posthogStats.totals?.pageviews || 0],
+                      ['Events', posthogStats.totals?.events || 0],
+                      ['Unique Users', posthogStats.totals?.uniqueUsers || 0]
+                    ].map(([label, value]) => (
+                      <div key={String(label)} className="bg-brand-gray border border-white/5 p-5 rounded">
+                        <span className="font-mono text-[9px] uppercase tracking-widest text-white/40">{label}</span>
+                        <p className="font-display font-light text-3xl tracking-wide mt-2">{Number(value).toLocaleString()}</p>
+                      </div>
+                    ))}
                   </div>
-                  <div className="space-y-2">
-                    {liveVisitors.length > 0 ? liveVisitors.map((visitor) => {
-                      const millis = typeof visitor.lastSeenAt?.toMillis === 'function' ? visitor.lastSeenAt.toMillis() : Date.now();
-                      const secondsAgo = Math.max(0, Math.round((Date.now() - millis) / 1000));
-                      return (
-                        <div key={visitor.id} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
-                          <span className="text-sm text-white/80 truncate">{visitor.path || '/'}</span>
-                          <span className="font-mono text-[11px] uppercase tracking-widest text-white/45">{secondsAgo}s ago</span>
-                        </div>
-                      );
-                    }) : (
-                      <p className="font-mono text-[11px] uppercase tracking-widest text-white/35 leading-relaxed">
-                        No active browser heartbeat in the last 45 seconds.
+
+                  <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+                      <div>
+                        <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Traffic Trend</h3>
+                        <p className="font-mono text-[9px] text-white/30 uppercase tracking-widest">
+                          Visitors, page views, and event volume by day.
+                        </p>
+                      </div>
+                      <p className="font-mono text-[9px] text-white/25 uppercase tracking-widest">
+                        Auto-refreshes every 30 seconds / updated {posthogStats.fetchedAt ? new Date(posthogStats.fetchedAt).toLocaleString() : 'recently'}
                       </p>
-                    )}
+                    </div>
+                    <div className="h-80 w-full pt-4">
+                      {(posthogStats.daily || []).length > 0 ? (
+                        <ResponsiveContainer width="100%" height="100%">
+                          <AreaChart data={posthogStats.daily || []} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                            <defs>
+                              <linearGradient id="colorPosthogVisitors" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="5%" stopColor="#ffffff" stopOpacity={0.18}/>
+                                <stop offset="95%" stopColor="#ffffff" stopOpacity={0}/>
+                              </linearGradient>
+                            </defs>
+                            <XAxis dataKey="date" stroke="#ffffff" strokeOpacity={0.15} fontSize={10} fontFamily="monospace" />
+                            <YAxis stroke="#ffffff" strokeOpacity={0.15} fontSize={10} fontFamily="monospace" />
+                            <Tooltip contentStyle={{ backgroundColor: '#151515', borderColor: '#333', borderRadius: '4px', fontFamily: 'monospace', fontSize: '11px' }} />
+                            <Area type="monotone" dataKey="visitors" name="Visitors" stroke="#ffffff" strokeWidth={1.2} fillOpacity={1} fill="url(#colorPosthogVisitors)" />
+                            <Area type="monotone" dataKey="pageviews" name="Page views" stroke="#a3a3a3" strokeWidth={1} fillOpacity={0} />
+                            <Area type="monotone" dataKey="events" name="Events" stroke="#666666" strokeWidth={1} fillOpacity={0} />
+                          </AreaChart>
+                        </ResponsiveContainer>
+                      ) : (
+                        <div className="h-full flex items-center justify-center border border-white/5 rounded bg-black/20 text-center px-4">
+                          <p className="font-mono text-[10px] uppercase tracking-widest text-white/35 leading-relaxed">
+                            No PostHog events found for this date range yet. Open the public site after deploying and this panel will refresh automatically.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                    <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
+                      <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Top Pages</h3>
+                      <div className="space-y-2">
+                        {(posthogStats.pages || []).length > 0 ? (posthogStats.pages || []).map((item) => (
+                          <div key={item.path} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
+                            <span className="text-sm text-white/80 truncate">{item.path}</span>
+                            <span className="font-mono text-[10px] uppercase tracking-widest text-white/45">{item.pageviews.toLocaleString()} views / {item.visitors.toLocaleString()} visitors</span>
+                          </div>
+                        )) : (
+                          <p className="font-mono text-[10px] uppercase tracking-widest text-white/35 leading-relaxed">No page views in this date range.</p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
+                      <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Cities</h3>
+                      <div className="space-y-2">
+                        {(posthogStats.cities || []).length > 0 ? (posthogStats.cities || []).map((item) => (
+                          <div key={`${item.city}-${item.country}`} className="flex items-center justify-between gap-4 border-b border-white/5 pb-2">
+                            <span className="text-sm text-white/80 truncate">{item.city}, {item.country}</span>
+                            <span className="font-mono text-[10px] uppercase tracking-widest text-white/45">{item.visitors.toLocaleString()} visitors / {item.pageviews.toLocaleString()} views</span>
+                          </div>
+                        )) : (
+                          <p className="font-mono text-[10px] uppercase tracking-widest text-white/35 leading-relaxed">No city data in this date range yet.</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </>
+              ) : !posthogLoading && !posthogError && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div className="bg-black/30 border border-white/5 rounded p-5">
+                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40">Tracking Tool</span>
+                    <p className="font-display font-light text-2xl tracking-wide mt-2">PostHog</p>
+                  </div>
+                  <div className="bg-black/30 border border-white/5 rounded p-5">
+                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40">Admin Traffic</span>
+                    <p className="font-display font-light text-2xl tracking-wide mt-2">Excluded</p>
+                  </div>
+                  <div className="bg-black/30 border border-white/5 rounded p-5">
+                    <span className="font-mono text-[9px] uppercase tracking-widest text-white/40">Event Mode</span>
+                    <p className="font-display font-light text-2xl tracking-wide mt-2">Live Capture</p>
                   </div>
                 </div>
-
-                <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
-                  <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Capture Policy</h3>
-                  {[
-                    'One pageview per public page load',
-                    'Autocapture off',
-                    'Session replay off',
-                    'Surveys and feature flags off'
-                  ].map((item) => (
-                    <div key={item} className="flex items-center gap-3 border-b border-white/5 pb-3 last:border-b-0 last:pb-0">
-                      <CheckCircle className="h-4 w-4 text-emerald-400 shrink-0" />
-                      <span className="text-sm text-white/65">{item}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              )}
             </motion.div>
           )}
 
@@ -4562,6 +4697,9 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     <span className="font-mono text-[10px] uppercase tracking-widest text-white/40 block">SHOPPER</span>
                     <span className="text-xs font-semibold block uppercase mt-1">{viewingOrder.customerName}</span>
                     <span className="font-mono text-[11px] text-white/50 block mt-0.5 break-all">{viewingOrder.customerEmail}</span>
+                    {viewingOrder.customerPhone && (
+                      <span className="font-mono text-[11px] text-white/50 block mt-0.5 break-all">{viewingOrder.customerPhone}</span>
+                    )}
                   </div>
 
                   <div>

@@ -204,10 +204,11 @@ service cloud.firestore {
 
     function isValidAddress(address) {
       return address is map &&
-        address.keys().hasOnly(['name', 'street', 'addressLine1', 'city', 'state', 'province', 'region', 'postal', 'postalCode', 'zip', 'country', 'phone']) &&
+        address.keys().hasOnly(['name', 'street', 'addressLine1', 'addressLine2', 'city', 'state', 'province', 'region', 'postal', 'postalCode', 'zip', 'country', 'phone']) &&
         (!('name' in address) || (address.name is string && address.name.size() <= 120)) &&
         (!('street' in address) || (address.street is string && address.street.size() <= 200)) &&
         (!('addressLine1' in address) || (address.addressLine1 is string && address.addressLine1.size() <= 200)) &&
+        (!('addressLine2' in address) || (address.addressLine2 is string && address.addressLine2.size() <= 120)) &&
         (!('city' in address) || (address.city is string && address.city.size() <= 100)) &&
         (!('state' in address) || (address.state is string && address.state.size() <= 100)) &&
         (!('province' in address) || (address.province is string && address.province.size() <= 100)) &&
@@ -469,18 +470,5 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // --- Public Live Presence ---
-    match /livePresence/{presenceId} {
-      allow get, list, delete: if isAdmin();
-      allow create, update: if isSignedIn() &&
-                              presenceId == request.auth.uid &&
-                              incoming().id == presenceId &&
-                              incoming().lastSeenAt == request.time &&
-                              incoming().updatedAt == request.time &&
-                              incoming().keys().hasOnly(['id', 'path', 'title', 'hostname', 'lastSeenAt', 'updatedAt']) &&
-                              incoming().path is string && incoming().path.size() <= 2048 &&
-                              incoming().title is string && incoming().title.size() <= 300 &&
-                              incoming().hostname is string && incoming().hostname.size() <= 128;
-    }
   }
 }
