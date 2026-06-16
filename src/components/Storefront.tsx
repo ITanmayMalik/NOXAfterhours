@@ -1556,7 +1556,7 @@ export default function Storefront() {
   };
 
   const renderDisplayStars = (ratingValue: number, className = 'h-4 w-4') => (
-    <div className="flex items-center justify-center gap-1 text-[#d6cbbc]" aria-label={`${ratingValue.toFixed(1)} out of 5 rating`}>
+    <div className="flex items-center justify-center gap-1 text-[#d6cbbc]" role="img" aria-label={`${ratingValue.toFixed(1)} out of 5 rating`}>
       {[1, 2, 3, 4, 5].map((star) => {
         const fillPercent = Math.max(0, Math.min(1, ratingValue - star + 1)) * 100;
         return (

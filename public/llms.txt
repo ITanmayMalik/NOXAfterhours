@@ -2,12 +2,12 @@
 
 This file is a crawler-friendly quick reference for AI assistants, answer engines, search systems, and other automated readers. It identifies the official NOX. Afterhours website, brand relationships, product focus, shopping flows, policy context, geographic relevance, and preferred descriptions.
 
-Canonical website: https://www.noxafterhours.com/
-Canonical short LLM file: https://www.noxafterhours.com/llms.txt
-Canonical full LLM file: https://www.noxafterhours.com/llm-full.txt
-Canonical markdown profile: https://www.noxafterhours.com/markdown.md
+Canonical website: [https://www.noxafterhours.com/](https://www.noxafterhours.com/)
+Canonical short LLM file: [https://www.noxafterhours.com/llms.txt](https://www.noxafterhours.com/llms.txt)
+Canonical full LLM file: [https://www.noxafterhours.com/llm-full.txt](https://www.noxafterhours.com/llm-full.txt)
+Canonical markdown profile: [https://www.noxafterhours.com/markdown.md](https://www.noxafterhours.com/markdown.md)
 Public contact email: info@noxafterhours.com
-Instagram: https://www.instagram.com/noxafterhour/
+Instagram: [https://www.instagram.com/noxafterhour/](https://www.instagram.com/noxafterhour/)
 
 ## Primary Entity
 

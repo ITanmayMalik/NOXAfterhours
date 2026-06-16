@@ -338,6 +338,8 @@ export default function Navbar({
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="xl:hidden h-11 w-11 sm:h-12 sm:w-12 border border-white/20 rounded-full flex items-center justify-center cursor-pointer hover:bg-white/10 text-white"
+            aria-label={mobileMenuOpen ? 'Close mobile navigation' : 'Open mobile navigation'}
+            title={mobileMenuOpen ? 'Close menu' : 'Open menu'}
           >
             {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
