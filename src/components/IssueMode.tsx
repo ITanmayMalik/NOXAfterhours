@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Instagram, Mail, Wrench } from 'lucide-react';
+import { Instagram, Mail } from 'lucide-react';
 import SEO from './SEO';
 
 export default function IssueMode() {
@@ -52,10 +52,6 @@ export default function IssueMode() {
           transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
           className="relative z-10 flex w-full max-w-3xl flex-col items-center text-center"
         >
-          <div className="mb-8 flex h-14 w-14 items-center justify-center rounded-full border border-white/15 bg-black/40 text-white shadow-2xl backdrop-blur">
-            <Wrench className="h-5 w-5" />
-          </div>
-
           <p className="mb-5 font-mono text-[10px] uppercase tracking-[0.28em] text-white/45">
             Temporary Site Pause
           </p>
@@ -103,9 +99,22 @@ export default function IssueMode() {
           <a href="/issue/faq" className="transition hover:text-white">FAQ</a>
         </nav>
 
-        <p className="text-center font-mono text-[10px] uppercase tracking-[0.24em] text-white/50">
-          NOX. Afterhours by The NOX Projects
-        </p>
+        <div className="max-w-3xl space-y-4 text-center">
+          <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-white/50">
+            NOX. Afterhours by THE NOX PROJECTS © 2026
+          </p>
+          <p className="font-mono text-[9px] uppercase leading-relaxed tracking-[0.18em] text-white/45">
+            NOX. Afterhours is operated by The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects.
+          </p>
+          <a
+            href="https://www.noxstdio.com/"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-block font-mono text-[9px] uppercase tracking-[0.18em] text-white/45 transition hover:text-white/45"
+          >
+            Check out NOX. Studio
+          </a>
+        </div>
       </footer>
     </main>
   );

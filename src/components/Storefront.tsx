@@ -3864,8 +3864,11 @@ export default function Storefront() {
                 onClick={(e) => { e.preventDefault(); setView('terms-of-service'); }}
                 className="block text-[10px] uppercase tracking-[0.28em] text-white/60 hover:text-white/55"
               >
-                NOX. Afterhours by THE NOX PROJECTS &copy; 2026
+                NOX. Afterhours by THE NOX PROJECTS © 2026
               </a>
+              <p className="max-w-xl text-[9px] uppercase tracking-[0.18em] leading-relaxed text-white/45">
+                NOX. Afterhours is operated by The NOX Projects. All billing, transactions, and corporate liabilities are processed directly under The NOX Projects.
+              </p>
               <a
                 href="https://www.noxstdio.com/"
                 target="_blank"
