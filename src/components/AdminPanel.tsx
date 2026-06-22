@@ -924,48 +924,76 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
     );
   };
 
+  const resetDangerTargets = [
+    {
+      id: 'products',
+      label: 'Products',
+      collectionPath: 'products',
+      count: products.length,
+      description: 'Deletes storefront product documents. Drops and order history are not deleted.'
+    },
+    {
+      id: 'collections',
+      label: 'Collections / Drops',
+      collectionPath: 'collections',
+      count: drops.length,
+      description: 'Deletes collection and limited-drop documents. Products are not deleted.'
+    },
+    {
+      id: 'categories',
+      label: 'Categories',
+      collectionPath: 'categories',
+      count: categories.length,
+      description: 'Deletes category documents used for product browsing.'
+    },
+    {
+      id: 'discounts',
+      label: 'Discount Codes',
+      collectionPath: 'discounts',
+      count: discounts.length,
+      description: 'Deletes promo and discount code documents.'
+    },
+    {
+      id: 'reviews',
+      label: 'Reviews',
+      collectionPath: 'reviews',
+      count: reviews.length,
+      description: 'Deletes customer product review documents.'
+    },
+    {
+      id: 'customers',
+      label: 'Customers',
+      collectionPath: 'customers',
+      count: customers.length,
+      description: 'Deletes Firestore customer profile documents. Firebase Auth users are not deleted here.'
+    },
+    {
+      id: 'orders',
+      label: 'Order History',
+      collectionPath: 'orders',
+      count: orders.length,
+      description: 'Deletes order history documents. Payment records in Stripe are not deleted.'
+    }
+  ] as const;
+
   // DATABASE RESET UTILITY
-  const resetCatalog = async () => {
+  const resetCollection = (target: typeof resetDangerTargets[number]) => {
     showConfirm(
-      'Reset Catalog Database',
-      'WARNING: This will completely delete all products, drops/collections, categories, discount codes, reviews, customers, and order history from the database. This action is permanent and cannot be undone. Are you absolutely sure?',
+      `Reset ${target.label}`,
+      `WARNING: This will permanently delete ${target.count.toLocaleString()} document${target.count === 1 ? '' : 's'} from ${target.label}. ${target.description} This action cannot be undone. Continue?`,
       async () => {
         try {
-          const pSnaps = await getDocs(collection(db, 'products'));
-          for (const d of pSnaps.docs) {
-            await deleteDoc(doc(db, 'products', d.id));
+          const snapshots = await getDocs(collection(db, target.collectionPath));
+          for (const d of snapshots.docs) {
+            await deleteDoc(doc(db, target.collectionPath, d.id));
           }
-          const colSnaps = await getDocs(collection(db, 'collections'));
-          for (const d of colSnaps.docs) {
-            await deleteDoc(doc(db, 'collections', d.id));
-          }
-          const catSnaps = await getDocs(collection(db, 'categories'));
-          for (const d of catSnaps.docs) {
-            await deleteDoc(doc(db, 'categories', d.id));
-          }
-          const discSnaps = await getDocs(collection(db, 'discounts'));
-          for (const d of discSnaps.docs) {
-            await deleteDoc(doc(db, 'discounts', d.id));
-          }
-          const ordSnaps = await getDocs(collection(db, 'orders'));
-          for (const d of ordSnaps.docs) {
-            await deleteDoc(doc(db, 'orders', d.id));
-          }
-          const revSnaps = await getDocs(collection(db, 'reviews'));
-          for (const d of revSnaps.docs) {
-            await deleteDoc(doc(db, 'reviews', d.id));
-          }
-          const custSnaps = await getDocs(collection(db, 'customers'));
-          for (const d of custSnaps.docs) {
-            await deleteDoc(doc(db, 'customers', d.id));
-          }
-          triggerToast('Database reset complete. All storefront collections cleared.', 'success');
+          triggerToast(`${target.label} reset complete. Deleted ${snapshots.size.toLocaleString()} document${snapshots.size === 1 ? '' : 's'}.`, 'success');
         } catch (err) {
-          triggerToast('Reset database operation failed.', 'error');
+          triggerToast(`${target.label} reset failed.`, 'error');
           console.error(err);
         }
       },
-      'RESET ALL DATA'
+      `RESET ${target.label.toUpperCase()}`
     );
   };
 
@@ -4092,18 +4120,47 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
 
                 <div className="space-y-4">
-                  <div className="p-4 bg-red-950/20 border border-red-500/10 rounded space-y-3">
-                    <span className="block font-display text-sm tracking-wider uppercase font-semibold text-red-400">Danger Zone: Reset Store Database</span>
+                  <div className="p-4 bg-red-950/20 border border-red-500/10 rounded space-y-4">
+                    <div className="space-y-2">
+                      <span className="block font-display text-sm tracking-wider uppercase font-semibold text-red-400">Danger Zone: Individual Database Resets</span>
+                      <p className="font-mono text-[11.5px] leading-relaxed text-red-200/50 uppercase">
+                        Choose one Firestore collection to reset at a time. Each action is permanent and cannot be undone.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                      {resetDangerTargets.map((target) => (
+                        <div key={target.id} className="rounded border border-red-500/10 bg-black/30 p-4 space-y-3">
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <span className="block font-display text-xs tracking-wider uppercase font-semibold text-red-200">{target.label}</span>
+                              <span className="mt-1 block font-mono text-[9px] uppercase tracking-widest text-red-200/35">{target.count.toLocaleString()} documents</span>
+                            </div>
+                            <Trash2 className="h-4 w-4 text-red-400/70 shrink-0" />
+                          </div>
+                          <p className="min-h-12 font-mono text-[10px] leading-relaxed uppercase tracking-wider text-white/35">
+                            {target.description}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => resetCollection(target)}
+                            className="w-full px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-mono text-[10px] uppercase tracking-widest rounded transition cursor-pointer font-bold"
+                          >
+                            RESET {target.label}
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="border-t border-red-500/10 pt-3">
+                      <span className="font-mono text-[10px] uppercase tracking-widest text-red-200/45">
+                        Deleted Firestore collections do not delete Firebase Auth users, Stripe payments, or external email/payment records.
+                      </span>
+                    </div>
+                  </div>
+                  <div className="p-4 bg-black/40 border border-white/5 rounded space-y-2">
+                    <span className="block font-display text-sm tracking-wider uppercase font-semibold text-white/70">Live Presence Removed</span>
                     <p className="font-mono text-[11.5px] leading-relaxed text-red-200/50 uppercase">
-                      This will permanently delete all products, collections/drops, categories, discount codes, reviews, customers, and order history from Firestore database.
+                      No app code, server code, or Firestore rule references livePresence anymore. You can delete the livePresence collection directly in Firestore.
                     </p>
-                    <button
-                      id="reset-database-btn"
-                      onClick={resetCatalog}
-                      className="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-mono text-[10px] uppercase tracking-widest rounded transition cursor-pointer font-bold"
-                    >
-                      RESET STORE DATABASE
-                    </button>
                   </div>
                 </div>
 
