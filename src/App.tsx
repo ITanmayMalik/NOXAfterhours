@@ -53,11 +53,24 @@ export default function App() {
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(defaultSiteSettings);
   const [loading, setLoading] = useState(false);
   const [settingsReady, setSettingsReady] = useState(false);
+  const [currentPathname, setCurrentPathname] = useState(() => window.location.pathname);
   
   // Authentication states
   const [adminUser, setAdminUser] = useState<AdminSession | null>(null);
   const [isAuthChecking, setIsAuthChecking] = useState(() => checkIsAdminPath());
   const isAdminRoute = checkIsAdminPath();
+
+  useEffect(() => {
+    const syncPathname = () => setCurrentPathname(window.location.pathname);
+
+    window.addEventListener('popstate', syncPathname);
+    window.addEventListener('hashchange', syncPathname);
+
+    return () => {
+      window.removeEventListener('popstate', syncPathname);
+      window.removeEventListener('hashchange', syncPathname);
+    };
+  }, []);
 
   useEffect(() => {
     // Start the settings listener immediately so mode-specific skeletons clear quickly.
@@ -164,6 +177,35 @@ export default function App() {
   }, [isAdminRoute]);
 
   useEffect(() => {
+    if (isAdminRoute || !settingsReady) return;
+
+    const modePath = siteSettings?.issueMode
+      ? '/issue'
+      : siteSettings?.restockingMode
+        ? '/restock'
+        : siteSettings?.waitlistMode
+          ? '/waitlist'
+          : '';
+
+    const modePaths = ['/waitlist', '/restock', '/issue'];
+    const modePolicyPattern = /^\/(waitlist|restock|issue)\/(privacy-policy|terms-of-service|shipping-policy|refund-policy|cookie-notice|faq)$/;
+    const isModeRoute = modePaths.includes(currentPathname) || modePolicyPattern.test(currentPathname);
+
+    let nextPath = '';
+    if (modePath && currentPathname !== modePath) {
+      nextPath = modePath;
+    } else if (!modePath && isModeRoute) {
+      nextPath = '/';
+    }
+
+    if (!nextPath || nextPath === currentPathname) return;
+
+    window.history.replaceState({}, '', nextPath);
+    setCurrentPathname(nextPath);
+    window.dispatchEvent(new Event('popstate'));
+  }, [currentPathname, isAdminRoute, settingsReady, siteSettings]);
+
+  useEffect(() => {
     const handleRedirect = () => {
       const hostname = window.location.hostname;
       const pathname = window.location.pathname;
@@ -241,7 +283,6 @@ export default function App() {
   let activeLayoutComponent = <Waitlist />;
   let navigationKey = 'wait';
 
-  const currentPathname = window.location.pathname;
   const legalPaths = ['/privacy-policy', '/terms-of-service', '/shipping-policy', '/refund-policy', '/cookie-notice', '/faq'];
   const waitlistPolicy = currentPathname.match(/^\/waitlist\/(privacy-policy|terms-of-service|shipping-policy|refund-policy|cookie-notice|faq)$/);
   const restockPolicy = currentPathname.match(/^\/restock\/(privacy-policy|terms-of-service|shipping-policy|refund-policy|cookie-notice|faq)$/);
