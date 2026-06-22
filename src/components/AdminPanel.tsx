@@ -6,7 +6,7 @@ import {
   Plus, Search, Edit2, Trash2, CheckCircle, AlertCircle, 
   User, Mail, Calendar, ArrowUpRight, DollarSign,
   Star, X, Copy,
-  Layers, HelpCircle, Menu, PanelLeftClose, PanelLeftOpen, Download
+  Layers, HelpCircle, Menu, PanelLeftClose, PanelLeftOpen, Download, ChevronDown
 } from 'lucide-react';
 import { db, handleFirestoreError, OperationType } from '../lib/firebase';
 import { getFirebaseAuth } from '../lib/firebaseAuth';
@@ -143,6 +143,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
   const [activeTab, setActiveTab] = useState<'dashboard' | 'modes' | 'products' | 'categories' | 'drops' | 'discounts' | 'orders' | 'revenue' | 'traffic' | 'customers' | 'reviews' | 'emails' | 'faq' | 'settings'>('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [dangerZoneOpen, setDangerZoneOpen] = useState(false);
   
   // Real time & CRUD states
   const [siteSettings, setSiteSettings] = useState<SiteSettings>({
@@ -4176,41 +4177,66 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
 
                 <div className="space-y-4">
-                  <div className="p-4 bg-red-950/20 border border-red-500/10 rounded space-y-4">
-                    <div className="space-y-2">
-                      <span className="block font-display text-sm tracking-wider uppercase font-semibold text-red-400">Danger Zone: Individual Database Resets</span>
-                      <p className="font-mono text-[11.5px] leading-relaxed text-red-200/50 uppercase">
-                        Choose one Firestore collection to reset at a time. Each action is permanent and cannot be undone.
-                      </p>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-                      {resetDangerTargets.map((target) => (
-                        <div key={target.id} className="rounded border border-red-500/10 bg-black/30 p-4 space-y-3">
-                          <div className="flex items-start justify-between gap-3">
-                            <div>
-                              <span className="block font-display text-xs tracking-wider uppercase font-semibold text-red-200">{target.label}</span>
-                              <span className="mt-1 block font-mono text-[9px] uppercase tracking-widest text-red-200/35">{target.count.toLocaleString()} documents</span>
+                  <div className="bg-red-950/20 border border-red-500/10 rounded overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setDangerZoneOpen(prev => !prev)}
+                      aria-expanded={dangerZoneOpen}
+                      className="flex w-full items-center justify-between gap-4 p-4 text-left transition hover:bg-red-500/5 cursor-pointer"
+                    >
+                      <div className="space-y-2">
+                        <span className="block font-display text-sm tracking-wider uppercase font-semibold text-red-400">Danger Zone: Individual Database Resets</span>
+                        <p className="font-mono text-[11.5px] leading-relaxed text-red-200/50 uppercase">
+                          Collapsed by default. Open only when you need to permanently reset a Firestore collection.
+                        </p>
+                      </div>
+                      <ChevronDown className={`h-5 w-5 shrink-0 text-red-300/70 transition-transform ${dangerZoneOpen ? 'rotate-180' : ''}`} />
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {dangerZoneOpen && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.18 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="space-y-4 border-t border-red-500/10 p-4">
+                            <p className="font-mono text-[11.5px] leading-relaxed text-red-200/50 uppercase">
+                              Choose one Firestore collection to reset at a time. Each action is permanent and cannot be undone.
+                            </p>
+                            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                              {resetDangerTargets.map((target) => (
+                                <div key={target.id} className="rounded border border-red-500/10 bg-black/30 p-4 space-y-3">
+                                  <div className="flex items-start justify-between gap-3">
+                                    <div>
+                                      <span className="block font-display text-xs tracking-wider uppercase font-semibold text-red-200">{target.label}</span>
+                                      <span className="mt-1 block font-mono text-[9px] uppercase tracking-widest text-red-200/35">{target.count.toLocaleString()} documents</span>
+                                    </div>
+                                    <Trash2 className="h-4 w-4 text-red-400/70 shrink-0" />
+                                  </div>
+                                  <p className="min-h-12 font-mono text-[10px] leading-relaxed uppercase tracking-wider text-white/35">
+                                    {target.description}
+                                  </p>
+                                  <button
+                                    type="button"
+                                    onClick={() => resetCollection(target)}
+                                    className="w-full px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-mono text-[10px] uppercase tracking-widest rounded transition cursor-pointer font-bold"
+                                  >
+                                    RESET {target.label}
+                                  </button>
+                                </div>
+                              ))}
                             </div>
-                            <Trash2 className="h-4 w-4 text-red-400/70 shrink-0" />
+                            <div className="border-t border-red-500/10 pt-3">
+                              <span className="font-mono text-[10px] uppercase tracking-widest text-red-200/45">
+                                Deleted Firestore collections do not delete Firebase Auth users, Stripe payments, or external email/payment records.
+                              </span>
+                            </div>
                           </div>
-                          <p className="min-h-12 font-mono text-[10px] leading-relaxed uppercase tracking-wider text-white/35">
-                            {target.description}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => resetCollection(target)}
-                            className="w-full px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-mono text-[10px] uppercase tracking-widest rounded transition cursor-pointer font-bold"
-                          >
-                            RESET {target.label}
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                    <div className="border-t border-red-500/10 pt-3">
-                      <span className="font-mono text-[10px] uppercase tracking-widest text-red-200/45">
-                        Deleted Firestore collections do not delete Firebase Auth users, Stripe payments, or external email/payment records.
-                      </span>
-                    </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
                   <div className="p-4 bg-black/40 border border-white/5 rounded space-y-2">
                     <span className="block font-display text-sm tracking-wider uppercase font-semibold text-white/70">Live Presence Removed</span>
