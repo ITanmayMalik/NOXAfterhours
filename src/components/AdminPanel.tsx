@@ -1001,7 +1001,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
   const resetCollection = (target: typeof resetDangerTargets[number]) => {
     showConfirm(
       `Reset ${target.label}`,
-      `WARNING: This will permanently delete ${target.count.toLocaleString()} document${target.count === 1 ? '' : 's'} from ${target.label}. ${target.description} This action cannot be undone. Continue?`,
+      `Delete ${target.count.toLocaleString()} ${target.label} document${target.count === 1 ? '' : 's'}?`,
       async () => {
         try {
           const snapshots = await getDocs(collection(db, target.collectionPath));
@@ -2271,17 +2271,15 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-8 w-full max-w-none">
               <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-6">
                 <div>
-                  <h2 className="font-mono text-xs uppercase tracking-widest text-white/60 mb-2">Configure Target Main Domain View</h2>
-                  <p className="font-mono text-[11.5px] leading-relaxed text-white/30 tracking-wider">
-                    Choose what visitors see on www.noxafterhours.com. Changes save to Firebase and update the live experience.
-                  </p>
+                  <h2 className="font-mono text-xs uppercase tracking-widest text-white/60 mb-2">Site View</h2>
+                  <p className="font-mono text-[11.5px] leading-relaxed text-white/30 tracking-wider">Main site page.</p>
                 </div>
 
                 <div className="space-y-4 pt-4 border-t border-white/5">
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-brand-black border border-white/10 rounded">
                     <div className="min-w-0">
                       <span className="block font-display text-sm tracking-wider uppercase font-semibold">1. WAITLIST COMING SOON</span>
-                      <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">Displays original count timer to September 30, 2026.</span>
+                      <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">Waitlist page.</span>
                     </div>
                     <button
                       id="mode-set-waitlist-btn"
@@ -2295,7 +2293,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-brand-black border border-white/10 rounded">
                     <div className="min-w-0">
                       <span className="block font-display text-sm tracking-wider uppercase font-semibold">2. ARCHIVE RESTOCKING</span>
-                      <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">Displays locked stockpile message + priority sign-up form.</span>
+                      <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">Restock page.</span>
                     </div>
                     <button
                       id="mode-set-restock-btn"
@@ -2309,7 +2307,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-brand-black border border-white/10 rounded">
                     <div className="min-w-0">
                       <span className="block font-display text-sm tracking-wider uppercase font-semibold">3. CAMPAIGN E-COMMERCE</span>
-                      <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">Activates the full clothing catalog and checkout pipeline.</span>
+                      <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">Shop page.</span>
                     </div>
                     <button
                       id="mode-set-ecommerce-btn"
@@ -2323,7 +2321,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-brand-black border border-white/10 rounded">
                     <div className="min-w-0">
                       <span className="block font-display text-sm tracking-wider uppercase font-semibold">4. ISSUE PAUSE</span>
-                      <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">Temporarily shuts down the site experience with no email collection.</span>
+                      <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">Issue page.</span>
                     </div>
                     <button
                       id="mode-set-issue-btn"
@@ -2345,7 +2343,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     <div className="min-w-0">
                       <span className="block font-display text-sm tracking-wider uppercase font-semibold">$1 Gift Card Testing</span>
                       <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">
-                        Shows a $1 gift card option on the public gift-card page for testing only.
+                        Shows $1 gift card.
                       </span>
                     </div>
                     <button
@@ -2999,9 +2997,9 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
 
                 {giftCreditOpen && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 rounded border border-white/10 bg-black/25 p-4">
-                    <input value={giftCreditForm.amount} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="Amount CAD" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                    <input value={giftCreditForm.customerEmail} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, customerEmail: e.target.value }))} placeholder="Customer email to send card" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                    <input value={giftCreditForm.note} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, note: e.target.value }))} placeholder="Note optional" className="md:col-span-2 bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                    <input value={giftCreditForm.amount} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, amount: e.target.value }))} placeholder="Amount" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                    <input value={giftCreditForm.customerEmail} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, customerEmail: e.target.value }))} placeholder="Email" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                    <input value={giftCreditForm.note} onChange={(e) => setGiftCreditForm(prev => ({ ...prev, note: e.target.value }))} placeholder="Note" className="md:col-span-2 bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                     <button onClick={createGiftCredit} className="md:col-span-2 bg-white text-black rounded px-4 py-2 text-[10px] uppercase tracking-widest font-bold cursor-pointer">Create And Email Gift Card</button>
                     {lastGiftCard && (
                       <div className="md:col-span-2 rounded border border-amber-400/20 bg-amber-950/10 p-4 text-[11px] uppercase tracking-widest text-amber-100/80 space-y-2">
@@ -3081,10 +3079,10 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                       <div className="bg-white/5 rounded px-3 py-2 text-[11px] text-white">Card: {String(editingGiftCard.cardNumber).replace(/(\d{4})(?=\d)/g, '$1 ')}</div>
-                      <input value={editingGiftCard.customerEmail} onChange={(e) => setEditingGiftCard(prev => prev ? { ...prev, customerEmail: e.target.value } : prev)} placeholder="Customer email" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                      <input value={editingGiftCard.balance} onChange={(e) => setEditingGiftCard(prev => prev ? { ...prev, balance: e.target.value } : prev)} placeholder="New balance" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={editingGiftCard.customerEmail} onChange={(e) => setEditingGiftCard(prev => prev ? { ...prev, customerEmail: e.target.value } : prev)} placeholder="Email" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={editingGiftCard.balance} onChange={(e) => setEditingGiftCard(prev => prev ? { ...prev, balance: e.target.value } : prev)} placeholder="Balance" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                     </div>
-                    <textarea value={editingGiftCard.note} onChange={(e) => setEditingGiftCard(prev => prev ? { ...prev, note: e.target.value } : prev)} placeholder="Adjustment note or email message" className="min-h-24 w-full bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                    <textarea value={editingGiftCard.note} onChange={(e) => setEditingGiftCard(prev => prev ? { ...prev, note: e.target.value } : prev)} placeholder="Note" className="min-h-24 w-full bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                     <div className="flex flex-wrap gap-2">
                       <button type="button" onClick={() => updateGiftCard()} className="bg-white text-black rounded px-4 py-2 text-[10px] uppercase tracking-widest font-bold">Save Changes</button>
                       <button type="button" onClick={() => setEditingGiftCard(null)} className="bg-white/5 text-white rounded px-4 py-2 text-[10px] uppercase tracking-widest">Cancel</button>
@@ -3167,7 +3165,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                       <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Draft Orders & Invoices</h3>
-                      <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest mt-1">Create a manual order, then send a secure Stripe invoice link.</p>
+                      <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest mt-1">Manual order.</p>
                     </div>
                     <button onClick={() => setDraftOrderOpen(prev => !prev)} className="px-4 py-2 rounded bg-white text-black text-[10px] uppercase tracking-widest font-bold cursor-pointer">
                       {draftOrderOpen ? 'Close' : 'New Draft'}
@@ -3175,20 +3173,20 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   </div>
                   {draftOrderOpen && (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <input value={draftOrderForm.customerName} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, customerName: e.target.value }))} placeholder="Customer name" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                      <input value={draftOrderForm.customerEmail} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, customerEmail: e.target.value }))} placeholder="Customer email" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={draftOrderForm.customerName} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, customerName: e.target.value }))} placeholder="Name" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={draftOrderForm.customerEmail} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, customerEmail: e.target.value }))} placeholder="Email" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <textarea value={draftOrderForm.itemsText} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, itemsText: e.target.value }))} placeholder="Item | Qty | Price | Size | Color" className="md:col-span-2 min-h-24 bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <div className="md:col-span-2 space-y-1">
-                        <input ref={draftStreetInputRef} value={draftOrderForm.shippingAddressLine1} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingAddressLine1: e.target.value }))} placeholder="Shipping street address" className="w-full bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                        <input ref={draftStreetInputRef} value={draftOrderForm.shippingAddressLine1} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingAddressLine1: e.target.value }))} placeholder="Address" className="w-full bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                         {draftAddressAutocompleteStatus && (
                           <p className="text-[10px] uppercase tracking-wider text-white/30">{draftAddressAutocompleteStatus}</p>
                         )}
                       </div>
-                      <input value={draftOrderForm.shippingAddressLine2} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingAddressLine2: e.target.value }))} placeholder="Apt / room / house no. (optional)" className="md:col-span-2 bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                      <input value={draftOrderForm.shippingCity} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingCity: e.target.value }))} placeholder="Shipping city" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                      <input value={draftOrderForm.shippingState} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingState: e.target.value }))} placeholder="Shipping province / state" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                      <input value={draftOrderForm.shippingPostal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingPostal: e.target.value }))} placeholder="Shipping postal / ZIP" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
-                      <input value={draftOrderForm.shippingCountry} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingCountry: e.target.value }))} placeholder="Shipping country" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={draftOrderForm.shippingAddressLine2} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingAddressLine2: e.target.value }))} placeholder="Apt / room / house no." className="md:col-span-2 bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={draftOrderForm.shippingCity} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingCity: e.target.value }))} placeholder="City" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={draftOrderForm.shippingState} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingState: e.target.value }))} placeholder="Province / state" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={draftOrderForm.shippingPostal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingPostal: e.target.value }))} placeholder="Postal / ZIP" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
+                      <input value={draftOrderForm.shippingCountry} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingCountry: e.target.value }))} placeholder="Country" className="bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                       <div className="space-y-1">
                         <input value={draftOrderForm.shippingTotal} onChange={(e) => setDraftOrderForm(prev => ({ ...prev, shippingTotal: e.target.value }))} placeholder="Shipping" className="w-full bg-black/50 border border-white/10 rounded px-3 py-2 text-xs text-white" />
                         <p className="font-mono text-[9px] uppercase tracking-wider text-white/30">Canada/US: $15 + $5 duplicates. Other countries: $20 + $7.50 duplicates.</p>
@@ -3209,7 +3207,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   <div>
                     <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Refund / Return Dashboard</h3>
                     <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest mt-1">
-                      Customer return and exchange requests from account pages.
+                      Returns.
                     </p>
                   </div>
                   <span className="font-mono text-[10px] uppercase tracking-widest text-white/35">{returnRequests.length} requests</span>
@@ -3380,7 +3378,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   <div className="flex-1">
                     <p className="font-mono text-xs uppercase tracking-widest text-white/80">Revenue Time Frame</p>
                     <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest mt-1">
-                      Filter graph and summary cards by order date. Refunded and failed orders stay in records but are excluded from revenue.
+                      Filter by date.
                     </p>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[180px_180px_auto] gap-3 w-full lg:w-auto">
@@ -3456,7 +3454,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-4">
                 <div>
                   <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">NET REVENUE GRAPH (CAD $)</h3>
-                  <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest">Paid order totals only. Refunded orders are excluded.</p>
+                  <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest">Paid orders.</p>
                 </div>
 
                 <div className="h-80 w-full pt-4">
@@ -3770,7 +3768,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
                 <div>
                   <h3 className="font-mono text-xs uppercase tracking-widest text-white/80">Customer Reviews</h3>
-                  <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest mt-1">Sort by product and remove reviews when needed.</p>
+                  <p className="font-mono text-[10px] text-white/30 uppercase tracking-widest mt-1">Reviews.</p>
                 </div>
                 <select
                   value={reviewProductFilter}
@@ -4173,7 +4171,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
               <div className="bg-brand-gray border border-white/5 p-6 rounded space-y-6">
                 <div>
                   <h3 className="font-mono text-xs uppercase tracking-widest text-white/70">ADMIN TOOLS</h3>
-                  <p className="font-mono text-[11px] text-white/30 tracking-widest uppercase mt-1">Manage catalog cleanup and admin access</p>
+                  <p className="font-mono text-[11px] text-white/30 tracking-widest uppercase mt-1">Settings.</p>
                 </div>
 
                 <div className="space-y-4">
@@ -4185,10 +4183,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       className="flex w-full items-center justify-between gap-4 p-4 text-left transition hover:bg-red-500/5 cursor-pointer"
                     >
                       <div className="space-y-2">
-                        <span className="block font-display text-sm tracking-wider uppercase font-semibold text-red-400">Danger Zone: Individual Database Resets</span>
-                        <p className="font-mono text-[11.5px] leading-relaxed text-red-200/50 uppercase">
-                          Collapsed by default. Open only when you need to permanently reset a Firestore collection.
-                        </p>
+                        <span className="block font-display text-sm tracking-wider uppercase font-semibold text-red-400">Individual Database Resets</span>
                       </div>
                       <ChevronDown className={`h-5 w-5 shrink-0 text-red-300/70 transition-transform ${dangerZoneOpen ? 'rotate-180' : ''}`} />
                     </button>
@@ -4202,9 +4197,6 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                           className="overflow-hidden"
                         >
                           <div className="space-y-4 border-t border-red-500/10 p-4">
-                            <p className="font-mono text-[11.5px] leading-relaxed text-red-200/50 uppercase">
-                              Choose one Firestore collection to reset at a time. Each action is permanent and cannot be undone.
-                            </p>
                             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
                               {resetDangerTargets.map((target) => (
                                 <div key={target.id} className="rounded border border-red-500/10 bg-black/30 p-4 space-y-3">
@@ -4230,19 +4222,13 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                             </div>
                             <div className="border-t border-red-500/10 pt-3">
                               <span className="font-mono text-[10px] uppercase tracking-widest text-red-200/45">
-                                Deleted Firestore collections do not delete Firebase Auth users, Stripe payments, or external email/payment records.
+                                Firestore only.
                               </span>
                             </div>
                           </div>
                         </motion.div>
                       )}
                     </AnimatePresence>
-                  </div>
-                  <div className="p-4 bg-black/40 border border-white/5 rounded space-y-2">
-                    <span className="block font-display text-sm tracking-wider uppercase font-semibold text-white/70">Live Presence Removed</span>
-                    <p className="font-mono text-[11.5px] leading-relaxed text-red-200/50 uppercase">
-                      No app code, server code, or Firestore rule references livePresence anymore. You can delete the livePresence collection directly in Firestore.
-                    </p>
                   </div>
                 </div>
 
@@ -4302,7 +4288,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       required
                       name="name"
                       defaultValue={editingProduct?.name || ''}
-                      placeholder="Product name"
+                      placeholder="Name"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
                   </div>
@@ -4314,7 +4300,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       required
                       name="slug"
                       defaultValue={editingProduct?.slug || ''}
-                      placeholder="product-slug"
+                      placeholder="Slug"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
                   </div>
@@ -4458,7 +4444,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     type="text"
                     name="images"
                     defaultValue={editingProduct?.images?.join(', ') || ''}
-                    placeholder="Image URLs separated by commas"
+                    placeholder="Image URLs"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                   />
                   <div className="mt-2">
@@ -4501,7 +4487,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       type="text"
                       name="shortDescription"
                       defaultValue={editingProduct?.shortDescription || ''}
-                      placeholder="Short product description"
+                      placeholder="Short description"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
                   </div>
@@ -4553,7 +4539,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     name="description"
                     rows={4}
                     defaultValue={editingProduct?.description || ''}
-                    placeholder="Full product description"
+                    placeholder="Description"
                     className="w-full bg-black/60 border border-white/10 rounded p-3 text-white font-mono focus:border-white/30 focus:outline-none resize-none"
                     required
                   />
@@ -4598,7 +4584,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     required
                     name="name"
                     defaultValue={editingCategory?.name || ''}
-                    placeholder="Category name"
+                    placeholder="Name"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none uppercase"
                   />
                 </div>
@@ -4611,7 +4597,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     required
                     name="slug"
                     defaultValue={editingCategory?.slug || ''}
-                    placeholder="category-slug"
+                    placeholder="Slug"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                   />
                 </div>
@@ -4682,7 +4668,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     name="description"
                     rows={3}
                     defaultValue={editingCategory?.description || ''}
-                    placeholder="Category description"
+                    placeholder="Description"
                     className="w-full bg-black/60 border border-white/10 rounded p-3 text-white font-mono focus:border-white/30 focus:outline-none resize-none"
                   />
                 </div>
@@ -4726,7 +4712,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     required
                     name="code"
                     defaultValue={editingDiscount?.code || ''}
-                    placeholder="Discount code"
+                    placeholder="Code"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none uppercase"
                   />
                 </div>
@@ -4752,7 +4738,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                       required
                       name="value"
                       defaultValue={editingDiscount?.value || ''}
-                      placeholder="Discount value"
+                      placeholder="Value"
                       className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                     />
                   </div>
@@ -5058,7 +5044,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     required
                     name="name"
                     defaultValue={editingDrop?.name || ''}
-                    placeholder="Collection name"
+                    placeholder="Name"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none uppercase"
                   />
                 </div>
@@ -5070,7 +5056,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     required
                     name="slug"
                     defaultValue={editingDrop?.slug || ''}
-                    placeholder="collection-slug"
+                    placeholder="Slug"
                     className="w-full bg-black/60 border border-white/10 rounded px-3 py-2.5 text-white font-mono focus:border-white/30 focus:outline-none"
                   />
                 </div>
@@ -5149,7 +5135,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                     name="description"
                     rows={3}
                     defaultValue={editingDrop?.description || ''}
-                    placeholder="Collection description"
+                    placeholder="Description"
                     className="w-full bg-black/60 border border-white/10 rounded p-3 text-white font-mono focus:border-white/30 focus:outline-none resize-none"
                   />
                 </div>

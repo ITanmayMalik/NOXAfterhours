@@ -279,11 +279,11 @@ export default function GiftCardPurchasePage() {
             <button
               type="button"
               onClick={() => navigateTo('/gift-card-balance')}
-              className="rounded border border-white/10 bg-white/5 p-4 text-left hover:border-white/25 hover:bg-white/10 transition cursor-pointer"
+              className="rounded border border-[#d6cbbc]/45 bg-[#d6cbbc] p-4 text-left text-black shadow-[0_0_24px_rgba(214,203,188,0.16)] transition hover:border-white hover:bg-white cursor-pointer"
             >
-              <Ticket className="h-4 w-4 text-white/70 mb-2" />
+              <Ticket className="h-4 w-4 text-black mb-2" />
               <span className="block text-[10px] uppercase tracking-widest font-bold">Check balance</span>
-              <span className="block text-[9px] uppercase tracking-wider text-white/45 mt-1">Open balance checker</span>
+              <span className="block text-[9px] uppercase tracking-wider text-black/65 mt-1">Open balance checker</span>
             </button>
           </div>
         </div>
