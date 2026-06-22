@@ -150,6 +150,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
     restockingMode: false,
     ecommerceMode: false,
     issueMode: false,
+    allowOneDollarGiftCard: false,
     updatedAt: null,
     updatedBy: ''
   });
@@ -635,6 +636,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       restockingMode: mode === 'restocking',
       ecommerceMode: mode === 'ecommerce',
       issueMode: mode === 'issue',
+      allowOneDollarGiftCard: siteSettings.allowOneDollarGiftCard === true,
       updatedAt: serverTimestamp(),
       updatedBy: adminEmail
     };
@@ -644,6 +646,24 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       await postAdminJson('/admin/site-mode', { mode });
       setSiteSettings(nextSettings);
       triggerToast(`Exclusive site mode changed layout to: ${mode.toUpperCase()} MODE`);
+    } catch (e) {
+      handleFirestoreError(e, OperationType.UPDATE, path);
+    }
+  };
+
+  const updateGiftCardTestingMode = async (enabled: boolean) => {
+    const nextSettings = {
+      ...siteSettings,
+      allowOneDollarGiftCard: enabled,
+      updatedAt: serverTimestamp(),
+      updatedBy: adminEmail
+    };
+
+    const path = 'siteSettings/main';
+    try {
+      await postAdminJson('/admin/gift-card-testing', { allowOneDollarGiftCard: enabled });
+      setSiteSettings(nextSettings);
+      triggerToast(enabled ? '$1 gift card testing option enabled.' : '$1 gift card testing option disabled.');
     } catch (e) {
       handleFirestoreError(e, OperationType.UPDATE, path);
     }
@@ -1835,18 +1855,32 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
     const chartToRender = totalOrdersCount > 0 || revenueStartDate || revenueEndDate ? chartData : fallbackChartData;
 
     // Hot Selling products
-    const prodCounts: { [key: string]: { id: string; name: string; image: string; sold: number; revenue: number } } = {};
+    const prodCounts: { [key: string]: { id: string; name: string; image: string; sold: number; revenue: number; status: 'active' | 'inactive' } } = {};
     const categoryCounts: { [name: string]: { name: string; sold: number; revenue: number } } = {};
     const dropCounts: { [name: string]: { name: string; sold: number; revenue: number } } = {};
+
+    products.forEach(product => {
+      if (!product.id) return;
+      prodCounts[product.id] = {
+        id: product.id,
+        name: product.name || 'Untitled Product',
+        image: product.images?.[0] || '',
+        sold: 0,
+        revenue: 0,
+        status: product.status || 'inactive'
+      };
+    });
+
     salesCountOrders.forEach(o => {
       (o.items || []).forEach(it => {
         const productMeta = products.find(product => product.id === it.productId);
         const productKey = String(it.productId || `${it.name}-${it.size || ''}-${it.color || ''}`).trim();
         const productName = productMeta?.name || it.name || 'Unknown Product';
         const productImage = productMeta?.images?.[0] || it.image || '';
+        const productStatus = productMeta?.status || 'inactive';
 
         if (!prodCounts[productKey]) {
-          prodCounts[productKey] = { id: productKey, name: productName, image: productImage, sold: 0, revenue: 0 };
+          prodCounts[productKey] = { id: productKey, name: productName, image: productImage, sold: 0, revenue: 0, status: productStatus };
         }
         prodCounts[productKey].sold += Number(it.quantity || 0);
         prodCounts[productKey].revenue += (Number(it.price || 0) * Number(it.quantity || 0));
@@ -1866,7 +1900,11 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
       });
     });
 
-    const topSelling = Object.values(prodCounts).sort((a, b) => b.sold - a.sold).slice(0, 5);
+    const topSelling = Object.values(prodCounts).sort((a, b) => {
+      if (b.sold !== a.sold) return b.sold - a.sold;
+      if (b.revenue !== a.revenue) return b.revenue - a.revenue;
+      return a.name.localeCompare(b.name);
+    });
     const salesByCategory = Object.values(categoryCounts).sort((a, b) => b.revenue - a.revenue).slice(0, 6);
     const salesByDrop = Object.values(dropCounts).sort((a, b) => b.revenue - a.revenue).slice(0, 6);
 
@@ -2194,8 +2232,8 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 {/* Hot Products log */}
                 <div className="bg-brand-gray border border-white/5 rounded p-6 space-y-4">
                   <h3 className="font-mono text-[12px] uppercase tracking-widest text-white/80 border-b border-white/5 pb-3">TOP SELLING PRODUCTS</h3>
-                  {orders.length === 0 ? (
-                    <p className="font-mono text-[11px] text-white/30 uppercase tracking-widest py-8 text-center">Simulation waiting for Checkout actions.</p>
+                  {products.length === 0 ? (
+                    <p className="font-mono text-[11px] text-white/30 uppercase tracking-widest py-8 text-center">No products in catalog yet.</p>
                   ) : (
                     <div className="max-h-[360px] space-y-3.5 overflow-y-auto pr-1 custom-scrollbar">
                       {analytics.topSelling.map((p, idx) => (
@@ -2210,7 +2248,7 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                             </div>
                             <div className="min-w-0">
                               <span className="block font-display uppercase tracking-wider text-white/80 truncate">{p.name}</span>
-                              <span className="block font-mono text-[9px] uppercase tracking-widest text-white/25 truncate">#{idx + 1}</span>
+                              <span className="block font-mono text-[9px] uppercase tracking-widest text-white/25 truncate">#{idx + 1} / {p.status}</span>
                             </div>
                           </div>
                           <span className="shrink-0 text-right font-mono text-[12px] text-white/40 font-medium">{p.sold} sold<br /><span className="text-white font-semibold">${p.revenue.toFixed(2)}</span></span>
@@ -2299,6 +2337,24 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 <div className="bg-brand-black p-4 rounded text-[10.5px] font-mono tracking-widest text-white/30 border border-white/5 space-y-1 block uppercase">
                   <span>Last updated by: {siteSettings.updatedBy || 'Admin'}</span>
                   <span>Updated at: {siteSettings.updatedAt?.seconds ? new Date(siteSettings.updatedAt.seconds * 1000).toLocaleString() : 'N/A'}</span>
+                </div>
+
+                <div className="mt-6 border-t border-white/5 pt-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-brand-black border border-white/10 rounded">
+                    <div className="min-w-0">
+                      <span className="block font-display text-sm tracking-wider uppercase font-semibold">$1 Gift Card Testing</span>
+                      <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">
+                        Shows a $1 gift card option on the public gift-card page for testing only.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => updateGiftCardTestingMode(!(siteSettings.allowOneDollarGiftCard === true))}
+                      className={`w-full sm:w-auto px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest rounded transition ${siteSettings.allowOneDollarGiftCard ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
+                    >
+                      {siteSettings.allowOneDollarGiftCard ? 'ENABLED' : 'DISABLED'}
+                    </button>
+                  </div>
                 </div>
               </div>
             </motion.div>

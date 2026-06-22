@@ -76,21 +76,23 @@ service cloud.firestore {
     }
 
     function validSiteSettingsCreate() {
-      return incoming().keys().hasOnly(['waitlistMode', 'restockingMode', 'ecommerceMode', 'issueMode', 'updatedAt', 'updatedBy']) &&
+      return incoming().keys().hasOnly(['waitlistMode', 'restockingMode', 'ecommerceMode', 'issueMode', 'allowOneDollarGiftCard', 'updatedAt', 'updatedBy']) &&
         incoming().waitlistMode is bool &&
         incoming().restockingMode is bool &&
         incoming().ecommerceMode is bool &&
         incoming().issueMode is bool &&
+        (!('allowOneDollarGiftCard' in incoming()) || incoming().allowOneDollarGiftCard is bool) &&
         isShortString(incoming().updatedBy, 254) &&
         incoming().updatedAt == request.time;
     }
 
     function validSiteSettingsUpdate() {
-      return incoming().keys().hasOnly(['waitlistMode', 'restockingMode', 'ecommerceMode', 'issueMode', 'updatedAt', 'updatedBy']) &&
+      return incoming().keys().hasOnly(['waitlistMode', 'restockingMode', 'ecommerceMode', 'issueMode', 'allowOneDollarGiftCard', 'updatedAt', 'updatedBy']) &&
         incoming().waitlistMode is bool &&
         incoming().restockingMode is bool &&
         incoming().ecommerceMode is bool &&
         incoming().issueMode is bool &&
+        (!('allowOneDollarGiftCard' in incoming()) || incoming().allowOneDollarGiftCard is bool) &&
         isShortString(incoming().updatedBy, 254) &&
         incoming().updatedAt == request.time;
     }

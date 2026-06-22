@@ -803,9 +803,22 @@ app.post('/api/admin/site-mode', requireAdminUser, async (req, res) => {
     issueMode: mode === 'issue',
     updatedAt: admin.firestore.FieldValue.serverTimestamp(),
     updatedBy: session.email
-  });
+  }, { merge: true });
 
   return res.json({ success: true, mode });
+});
+
+app.post('/api/admin/gift-card-testing', requireAdminUser, async (req, res) => {
+  const session = (req as any).adminSession;
+  const enabled = req.body?.allowOneDollarGiftCard === true;
+
+  await db.collection('siteSettings').doc('main').set({
+    allowOneDollarGiftCard: enabled,
+    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedBy: session.email
+  }, { merge: true });
+
+  return res.json({ success: true, allowOneDollarGiftCard: enabled });
 });
 
 app.post('/api/admin/users/:uid/revoke', requireAdminUser, async (req, res) => {
@@ -1519,9 +1532,12 @@ app.post('/api/gift-card/create-payment-intent', requireAppCheck, rateLimit('gif
     const deliveryMode = String(req.body?.deliveryMode || 'self') === 'gift' ? 'gift' : 'self';
     const recipientName = String(req.body?.recipientName || buyerName).trim();
     const recipientEmail = String(req.body?.recipientEmail || buyerEmail).toLowerCase().trim();
+    const settingsSnap = await db.collection('siteSettings').doc('main').get();
+    const allowOneDollarGiftCard = settingsSnap.data()?.allowOneDollarGiftCard === true;
+    const minimumGiftCardAmount = allowOneDollarGiftCard ? 1 : 25;
 
-    if (!Number.isFinite(amount) || amount < 25 || amount > 1000) {
-      return res.status(400).json({ error: 'Gift card amount must be between $25 and $1,000 CAD.' });
+    if (!Number.isFinite(amount) || amount < minimumGiftCardAmount || amount > 1000) {
+      return res.status(400).json({ error: `Gift card amount must be between $${minimumGiftCardAmount} and $1,000 CAD.` });
     }
     if (!decoded.uid || !isValidEmail(buyerEmail)) {
       return res.status(401).json({ error: 'Please create an account or sign in before buying a gift card.' });

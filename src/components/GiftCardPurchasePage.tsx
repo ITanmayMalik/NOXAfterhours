@@ -3,7 +3,9 @@ import { ArrowRight, CheckCircle2, CreditCard, Gift, Loader2, Mail, ShieldCheck,
 import { loadStripe, type StripePaymentElementOptions } from '@stripe/stripe-js';
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { onAuthStateChanged, type User } from 'firebase/auth';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { getApiUrl, getAppCheckHeaders } from '../lib/api';
+import { db } from '../lib/firebase';
 import { getFirebaseAuth } from '../lib/firebaseAuth';
 import { navigateTo } from '../lib/navigation';
 import { useCurrency } from '../lib/currency';
@@ -11,8 +13,9 @@ import { SkeletonBlock } from './SkeletonLoaders';
 
 const stripePublishableKey = ((import.meta as any).env || {}).VITE_STRIPE_PUBLISHABLE_KEY || '';
 const stripePromise = stripePublishableKey ? loadStripe(stripePublishableKey) : null;
-const MIN_GIFT_CARD_AMOUNT = 25;
-const presetAmounts = [25, 50, 75, 100];
+const STANDARD_MIN_GIFT_CARD_AMOUNT = 25;
+const TEST_MIN_GIFT_CARD_AMOUNT = 1;
+const standardPresetAmounts = [25, 50, 75, 100];
 
 type DeliveryMode = 'self' | 'gift';
 
@@ -129,8 +132,11 @@ export default function GiftCardPurchasePage() {
   const [clientSecret, setClientSecret] = useState('');
   const [paymentIntentId, setPaymentIntentId] = useState('');
   const [creatingIntent, setCreatingIntent] = useState(false);
+  const [allowOneDollarGiftCard, setAllowOneDollarGiftCard] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const minimumGiftCardAmount = allowOneDollarGiftCard ? TEST_MIN_GIFT_CARD_AMOUNT : STANDARD_MIN_GIFT_CARD_AMOUNT;
+  const presetAmounts = useMemo(() => allowOneDollarGiftCard ? [TEST_MIN_GIFT_CARD_AMOUNT, ...standardPresetAmounts] : standardPresetAmounts, [allowOneDollarGiftCard]);
 
   const amount = useMemo(() => {
     if (amountMode === 'custom') return Math.round(Number(customAmount || 0) * 100) / 100;
@@ -148,6 +154,25 @@ export default function GiftCardPurchasePage() {
     });
     return unsubscribe;
   }, [auth]);
+
+  useEffect(() => {
+    const unsubscribe = onSnapshot(doc(db, 'siteSettings', 'main'), (snap) => {
+      const enabled = snap.exists() && snap.data()?.allowOneDollarGiftCard === true;
+      setAllowOneDollarGiftCard(enabled);
+      if (!enabled && amountMode === TEST_MIN_GIFT_CARD_AMOUNT) {
+        setAmountMode(50);
+        resetPayment();
+      }
+    }, () => {
+      setAllowOneDollarGiftCard(false);
+      if (amountMode === TEST_MIN_GIFT_CARD_AMOUNT) {
+        setAmountMode(50);
+        resetPayment();
+      }
+    });
+
+    return unsubscribe;
+  }, [amountMode]);
 
   const resetPayment = () => {
     setClientSecret('');
@@ -167,8 +192,8 @@ export default function GiftCardPurchasePage() {
       setError('Please create an account or sign in before buying a gift card.');
       return;
     }
-    if (!Number.isFinite(amount) || amount < MIN_GIFT_CARD_AMOUNT || amount > 1000) {
-      setError('Gift card amount must be between $25 and $1,000 CAD.');
+    if (!Number.isFinite(amount) || amount < minimumGiftCardAmount || amount > 1000) {
+      setError(`Gift card amount must be between $${minimumGiftCardAmount} and $1,000 CAD.`);
       return;
     }
     if (!buyerName.trim()) {

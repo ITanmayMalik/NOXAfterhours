@@ -3,6 +3,7 @@ export interface SiteSettings {
   restockingMode: boolean;
   ecommerceMode: boolean;
   issueMode: boolean;
+  allowOneDollarGiftCard?: boolean;
   updatedAt: any; // Firestore Timestamp
   updatedBy: string;
 }
