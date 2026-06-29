@@ -2338,6 +2338,23 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                   <span>Updated at: {siteSettings.updatedAt?.seconds ? new Date(siteSettings.updatedAt.seconds * 1000).toLocaleString() : 'N/A'}</span>
                 </div>
 
+                <div className="mt-6 border-t border-white/5 pt-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-brand-black border border-white/10 rounded">
+                    <div className="min-w-0">
+                      <span className="block font-display text-sm tracking-wider uppercase font-semibold">$1 Gift Card Testing</span>
+                      <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">
+                        Shows $1 gift card.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => updateGiftCardTestingMode(!(siteSettings.allowOneDollarGiftCard === true))}
+                      className={`w-full sm:w-auto px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest rounded transition ${siteSettings.allowOneDollarGiftCard ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
+                    >
+                      {siteSettings.allowOneDollarGiftCard ? 'ENABLED' : 'DISABLED'}
+                    </button>
+                  </div>
+                </div>
               </div>
             </motion.div>
           )}
@@ -4158,22 +4175,6 @@ export default function AdminPanel({ adminEmail, adminRole }: AdminPanelProps) {
                 </div>
 
                 <div className="space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 bg-brand-black border border-white/10 rounded">
-                    <div className="min-w-0">
-                      <span className="block font-display text-sm tracking-wider uppercase font-semibold">$1 Gift Card Testing</span>
-                      <span className="font-mono text-[9px] text-white/30 tracking-widest uppercase">
-                        Shows $1 gift card.
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => updateGiftCardTestingMode(!(siteSettings.allowOneDollarGiftCard === true))}
-                      className={`w-full sm:w-auto px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest rounded transition ${siteSettings.allowOneDollarGiftCard ? 'bg-white text-black font-semibold' : 'bg-white/5 text-white hover:bg-white/10'}`}
-                    >
-                      {siteSettings.allowOneDollarGiftCard ? 'ENABLED' : 'DISABLED'}
-                    </button>
-                  </div>
-
                   <div className="bg-red-950/20 border border-red-500/10 rounded overflow-hidden">
                     <button
                       type="button"

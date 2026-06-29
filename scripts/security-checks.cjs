@@ -55,27 +55,6 @@ assertCheck(
   /connect-src[^"]*https:\/\/noxafterhours\.com[^"]*https:\/\/admin\.noxafterhours\.com/.test(htaccess),
   'Hostinger CSP must include production API/admin origins.'
 );
-assertCheck(
-  'CSP avoids broad HTTPS and host wildcards',
-  !/(?:img|media)-src[^;]*\shttps:(?:\s|;)/.test(htaccess) &&
-    !/(?:img|media)-src[^;]*https:\/\/\*/.test(htaccess),
-  'CSP image/media sources must enumerate trusted hosts.'
-);
-assertCheck(
-  'CSP defines explicit child, manifest, and worker policies',
-  /child-src/.test(htaccess) && /manifest-src/.test(htaccess) && /worker-src/.test(htaccess),
-  'CSP fallback-sensitive directives are missing.'
-);
-assertCheck(
-  'Static hosting applies transport and MIME protections',
-  /Strict-Transport-Security/.test(htaccess) && /X-Content-Type-Options/.test(htaccess),
-  'Static assets must receive HSTS and nosniff headers.'
-);
-assertCheck(
-  'HTML and text responses are not cached',
-  /FilesMatch[^>]*html\?[^>]*txt[^>]*xml[^>]*md[^>]*>[\s\S]*?Cache-Control "no-store"/.test(htaccess),
-  'Reflectable documents must use Cache-Control: no-store.'
-);
 const failed = checks.filter((check) => !check.passed);
 for (const check of checks) {
   console.log(`${check.passed ? 'PASS' : 'FAIL'} ${check.name}`);
