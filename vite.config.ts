@@ -1,11 +1,35 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+
+function subresourceIntegrity(): Plugin {
+  return {
+    name: 'nox-subresource-integrity',
+    enforce: 'post',
+    writeBundle(options) {
+      const outputDirectory = options.dir || path.dirname(options.file || 'dist');
+      const htmlPath = path.join(outputDirectory, 'index.html');
+      const html = readFileSync(htmlPath, 'utf8');
+      const securedHtml = html.replace(
+        /<(script|link)\b([^>]*?\b(?:src|href)="\/(assets\/[^"]+)"[^>]*)>/g,
+        (tag, element, attributes, fileName) => {
+          if (/\bintegrity=/.test(attributes)) return tag;
+          const contents = readFileSync(path.join(outputDirectory, fileName));
+          const integrity = createHash('sha384').update(contents).digest('base64');
+          return `<${element}${attributes} integrity="sha384-${integrity}">`;
+        }
+      );
+      writeFileSync(htmlPath, securedHtml);
+    }
+  };
+}
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), subresourceIntegrity()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

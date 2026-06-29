@@ -221,15 +221,19 @@ function rateLimit(name: string, max: number, windowMs: number) {
 app.disable('x-powered-by');
 
 const staticAssetOptions = {
-  maxAge: '30d',
+  maxAge: 0,
   setHeaders: (res: express.Response, filePath: string) => {
     if (filePath.endsWith('index.html')) {
-      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Cache-Control', 'no-store');
       return;
     }
 
-    if (/\.(?:js|css|png|jpe?g|webp|avif|svg|ico|woff2?)$/i.test(filePath)) {
-      res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
+    if (/[.-][A-Za-z0-9_-]{8,}\.(?:js|css)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    } else if (/\.(?:js|css|png|jpe?g|webp|avif|svg|ico|woff2?)$/i.test(filePath)) {
+      res.setHeader('Cache-Control', 'public, max-age=86400, must-revalidate');
+    } else {
+      res.setHeader('Cache-Control', 'no-store');
     }
   }
 };
@@ -239,13 +243,16 @@ app.use((req, res, next) => {
     "default-src 'self'",
     "base-uri 'self'",
     "object-src 'none'",
+    "child-src 'self' https://js.stripe.com https://hooks.stripe.com https://m.stripe.network https://noxprojects.firebaseapp.com https://accounts.google.com",
     "script-src 'self' https://js.stripe.com https://m.stripe.network https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://www.gstatic.com https://maps.googleapis.com https://maps.gstatic.com https://us.i.posthog.com https://us-assets.i.posthog.com",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://db.onlinewebfonts.com",
     "font-src 'self' https://fonts.gstatic.com https://db.onlinewebfonts.com data:",
-    "img-src 'self' data: blob: https:",
-    "media-src 'self' https:",
+    "img-src 'self' data: blob: https://firebasestorage.googleapis.com https://storage.googleapis.com https://lh3.googleusercontent.com",
+    "media-src 'self' blob: https://firebasestorage.googleapis.com https://storage.googleapis.com",
     "connect-src 'self' https://noxafterhours.com https://www.noxafterhours.com https://admin.noxafterhours.com https://api.stripe.com https://r.stripe.com https://m.stripe.network https://firestore.googleapis.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://maps.googleapis.com https://firebasestorage.googleapis.com https://us.i.posthog.com https://us-assets.i.posthog.com https://www.google-analytics.com https://region1.google-analytics.com",
     "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://m.stripe.network https://noxprojects.firebaseapp.com https://accounts.google.com",
+    "manifest-src 'self'",
+    "worker-src 'self' blob:",
     "form-action 'self' https://checkout.stripe.com",
     "frame-ancestors 'none'",
     "upgrade-insecure-requests"
