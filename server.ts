@@ -126,6 +126,22 @@ const app = express();
 const PORT = Number(process.env.PORT || 3000);
 app.set('trust proxy', 1);
 
+// Canonicalize at the HTTP layer so crawlers never have to execute JavaScript
+// to discover the preferred hostname.
+app.use((req, res, next) => {
+  const hostname = req.hostname.toLowerCase();
+  if (hostname === 'noxafterhours.com') {
+    return res.redirect(308, `https://www.noxafterhours.com${req.originalUrl}`);
+  }
+  if (
+    hostname === 'www.noxafterhours.com' &&
+    (req.path === '/admin' || req.path.startsWith('/admin/'))
+  ) {
+    return res.redirect(308, 'https://admin.noxafterhours.com/');
+  }
+  next();
+});
+
 const allowedOrigins = new Set([
   'https://noxafterhours.com',
   'https://www.noxafterhours.com',
@@ -1251,19 +1267,20 @@ async function buildSitemapXml() {
   const productUrls: string[] = [];
 
   try {
-    const snap = await db.collection('categories').where('status', '==', 'active').get();
+    const snap = await db.collection('categories').get();
     snap.forEach(doc => {
       const category = doc.data();
-      if (category.slug) categorySlugs.add(String(category.slug));
+      if (category.status !== 'inactive' && category.slug) categorySlugs.add(String(category.slug));
     });
   } catch (error) {
     console.warn('Could not load categories for sitemap; using fallback categories.', error);
   }
 
   try {
-    const snap = await db.collection('collections').where('status', '==', 'active').get();
+    const snap = await db.collection('collections').get();
     snap.forEach(doc => {
       const collection = doc.data();
+      if (collection.status === 'inactive') return;
       const slug = String(collection.slug || doc.id);
       collectionUrls.push(sitemapUrl(`https://www.noxafterhours.com/collections/${slug}`, 'weekly', '0.75'));
     });
@@ -1272,9 +1289,10 @@ async function buildSitemapXml() {
   }
 
   try {
-    const snap = await db.collection('products').where('status', '==', 'active').get();
+    const snap = await db.collection('products').get();
     snap.forEach(doc => {
       const product = doc.data();
+      if (product.status === 'inactive') return;
       const slug = String(product.slug || doc.id);
       const updatedAt = product.updatedAt?.toDate?.()?.toISOString?.();
       productUrls.push(sitemapUrl(`https://www.noxafterhours.com/product/${slug}`, 'weekly', '0.85', updatedAt));
@@ -4513,6 +4531,295 @@ app.use('/api', (req, res) => {
   });
 });
 
+type SeoPage = {
+  title: string;
+  description: string;
+  canonicalPath: string;
+  heading?: string;
+  body?: string;
+  image?: string;
+  robots?: string;
+  type?: 'website' | 'product';
+  status?: number;
+  structuredData?: Record<string, unknown>;
+};
+
+const SITE_ORIGIN = 'https://www.noxafterhours.com';
+const DEFAULT_IMAGE = `${SITE_ORIGIN}/nox-logo.png`;
+const PRIVATE_ROUTES = new Set([
+  '/account', '/cart', '/checkout', '/wishlist', '/order-confirmation',
+  '/gift-card-balance'
+]);
+const STATIC_SEO_PAGES: Record<string, Omit<SeoPage, 'canonicalPath'>> = {
+  '/': {
+    title: 'NOX AFTERHOURS | Canadian Streetwear & Activewear',
+    description: 'Shop NOX AFTERHOURS Canadian streetwear and activewear from Alberta, including limited drops, hoodies, tees, pants, and accessories.',
+    heading: 'NOX AFTERHOURS Canadian Streetwear',
+    body: 'Limited-run streetwear, activewear, hoodies, tees, pants, and accessories designed in Alberta.'
+  },
+  '/shop': {
+    title: 'Shop All Clothing | NOX AFTERHOURS',
+    description: 'Browse NOX AFTERHOURS hoodies, tees, pants, activewear, accessories, sale pieces, and limited Canadian clothing drops.',
+    heading: 'Shop NOX AFTERHOURS Clothing',
+    body: 'Browse the complete NOX AFTERHOURS apparel catalogue.'
+  },
+  '/collections': {
+    title: 'Collections & Limited Drops | NOX AFTERHOURS',
+    description: 'Explore NOX AFTERHOURS limited clothing drops, Canadian streetwear, activewear, hoodies, tees, pants, and accessories.',
+    heading: 'NOX AFTERHOURS Collections',
+    body: 'Explore limited clothing collections and new releases.'
+  },
+  '/sale': {
+    title: 'Sale Clothing | NOX AFTERHOURS',
+    description: 'Shop discounted NOX AFTERHOURS Canadian streetwear, activewear, hoodies, tees, pants, and accessories while stock lasts.',
+    heading: 'NOX AFTERHOURS Sale',
+    body: 'Shop limited-stock sale clothing and accessories.'
+  },
+  '/gift-cards': {
+    title: 'Gift Cards | NOX AFTERHOURS',
+    description: 'Buy a digital NOX AFTERHOURS clothing gift card for Canadian streetwear, activewear, and accessories.',
+    heading: 'NOX AFTERHOURS Gift Cards'
+  },
+  '/faq': {
+    title: 'FAQ | NOX AFTERHOURS Shipping, Drops & Checkout',
+    description: 'Answers about NOX AFTERHOURS shipping, sizing, clothing drops, returns, refunds, accounts, and secure checkout.',
+    heading: 'Frequently Asked Questions'
+  },
+  '/contact': {
+    title: 'Contact NOX AFTERHOURS | Customer Support',
+    description: 'Contact NOX AFTERHOURS for order help, product questions, clothing drop information, and brand inquiries.',
+    heading: 'Contact NOX AFTERHOURS',
+    body: 'For order support and product questions, email info@noxafterhours.com.'
+  },
+  '/waitlist': {
+    title: 'Join the Waitlist | NOX AFTERHOURS',
+    description: 'Join the NOX AFTERHOURS waitlist for Canadian streetwear and activewear launch updates, limited drops, and early access.',
+    heading: 'Join the NOX AFTERHOURS Waitlist'
+  },
+  '/restock': {
+    title: 'Restocking Soon | NOX AFTERHOURS',
+    description: 'NOX AFTERHOURS Canadian streetwear and activewear is restocking soon. Get updates on returning clothing and accessories.',
+    heading: 'NOX AFTERHOURS Is Restocking'
+  },
+  '/issue': {
+    title: 'Service Update | NOX AFTERHOURS',
+    description: 'Current NOX AFTERHOURS store service information and support contact details.',
+    heading: 'NOX AFTERHOURS Service Update'
+  },
+  '/shipping-policy': {
+    title: 'Shipping Policy | NOX AFTERHOURS',
+    description: 'NOX AFTERHOURS shipping times, rates, tracking, delivery, customs, and Canadian order information.',
+    heading: 'Shipping Policy'
+  },
+  '/refund-policy': {
+    title: 'Refund Policy | NOX AFTERHOURS',
+    description: 'NOX AFTERHOURS return, refund, exchange, damaged item, and final-sale terms.',
+    heading: 'Refund Policy'
+  },
+  '/privacy-policy': {
+    title: 'Privacy Policy | NOX AFTERHOURS',
+    description: 'How NOX AFTERHOURS collects, uses, stores, and protects customer information.',
+    heading: 'Privacy Policy'
+  },
+  '/terms-of-service': {
+    title: 'Terms of Service | NOX AFTERHOURS',
+    description: 'Terms governing use of the NOX AFTERHOURS website, customer accounts, purchases, and services.',
+    heading: 'Terms of Service'
+  },
+  '/cookie-notice': {
+    title: 'Cookie Notice | NOX AFTERHOURS',
+    description: 'How NOX AFTERHOURS uses essential, analytics, and preference cookies.',
+    heading: 'Cookie Notice'
+  }
+};
+
+const htmlEscape = (value: unknown) => String(value ?? '')
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;');
+
+const plainText = (value: unknown) => String(value ?? '')
+  .replace(/<[^>]*>/g, ' ')
+  .replace(/\s+/g, ' ')
+  .trim();
+
+async function findPublicDocument(collectionName: 'products' | 'collections' | 'categories', slug: string) {
+  const decodedSlug = decodeURIComponent(slug).trim();
+  if (!decodedSlug) return null;
+  const bySlug = await db.collection(collectionName).where('slug', '==', decodedSlug).limit(1).get();
+  const snapshot = bySlug.empty ? await db.collection(collectionName).doc(decodedSlug).get() : bySlug.docs[0];
+  if (!snapshot.exists) return null;
+  const data = snapshot.data() || {};
+  if (data.status === 'inactive') return null;
+  return { id: snapshot.id, ...data } as Record<string, any>;
+}
+
+async function resolveSeoPage(pathname: string): Promise<SeoPage | null> {
+  const cleanPath = pathname !== '/' ? pathname.replace(/\/+$/, '') : '/';
+  const staticPage = STATIC_SEO_PAGES[cleanPath];
+  if (staticPage) return { ...staticPage, canonicalPath: cleanPath };
+
+  if (PRIVATE_ROUTES.has(cleanPath) || cleanPath.startsWith('/account/')) {
+    const label = cleanPath.split('/')[1].replace(/-/g, ' ');
+    return {
+      title: `${label.replace(/\b\w/g, c => c.toUpperCase())} | NOX AFTERHOURS`,
+      description: 'Secure NOX AFTERHOURS customer page.',
+      canonicalPath: cleanPath,
+      heading: 'NOX AFTERHOURS',
+      robots: 'noindex, follow'
+    };
+  }
+
+  const modePolicy = cleanPath.match(/^\/(waitlist|restock|issue)\/(privacy-policy|terms-of-service|shipping-policy|refund-policy|cookie-notice|faq)$/);
+  if (modePolicy) {
+    const policyPath = `/${modePolicy[2]}`;
+    const policy = STATIC_SEO_PAGES[policyPath] || STATIC_SEO_PAGES['/faq'];
+    return { ...policy, canonicalPath: cleanPath };
+  }
+
+  const productMatch = cleanPath.match(/^\/product\/([^/]+)$/);
+  if (productMatch) {
+    const product = await findPublicDocument('products', productMatch[1]);
+    if (!product) return null;
+    const name = plainText(product.name) || 'NOX AFTERHOURS Product';
+    const description = plainText(product.shortDescription || product.description) ||
+      `Shop ${name} from NOX AFTERHOURS Canadian streetwear and activewear.`;
+    const canonicalSlug = plainText(product.slug || product.id);
+    const canonicalPath = `/product/${encodeURIComponent(canonicalSlug)}`;
+    const price = Number(product.salePrice > 0 ? product.salePrice : product.price);
+    return {
+      title: `${name} | NOX AFTERHOURS`,
+      description: description.slice(0, 300),
+      canonicalPath,
+      heading: name,
+      body: description,
+      image: product.images?.[0] || DEFAULT_IMAGE,
+      type: 'product',
+      structuredData: {
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name,
+        description,
+        image: product.images || [],
+        sku: product.sku || product.id,
+        brand: { '@type': 'Brand', name: 'NOX AFTERHOURS' },
+        offers: Number.isFinite(price) ? {
+          '@type': 'Offer',
+          url: `${SITE_ORIGIN}${canonicalPath}`,
+          priceCurrency: 'CAD',
+          price,
+          availability: product.isOutOfStock
+            ? 'https://schema.org/OutOfStock'
+            : 'https://schema.org/InStock'
+        } : undefined
+      }
+    };
+  }
+
+  const categoryMatch = cleanPath.match(/^\/category\/([^/]+)$/);
+  if (categoryMatch) {
+    const fallbackNames: Record<string, string> = {
+      hoodies: 'Hoodies', 't-shirts': 'T-Shirts', pants: 'Pants',
+      activewear: 'Activewear', accessories: 'Accessories'
+    };
+    const slug = decodeURIComponent(categoryMatch[1]);
+    const category = await findPublicDocument('categories', slug).catch(() => null);
+    const name = plainText(category?.name || fallbackNames[slug]);
+    if (!name) return null;
+    return {
+      title: `${name} | NOX AFTERHOURS`,
+      description: plainText(category?.description) || `Shop NOX AFTERHOURS ${name.toLowerCase()}, designed in Alberta, Canada.`,
+      canonicalPath: `/category/${encodeURIComponent(plainText(category?.slug || slug))}`,
+      heading: `NOX AFTERHOURS ${name}`,
+      body: plainText(category?.description)
+    };
+  }
+
+  const collectionMatch = cleanPath.match(/^\/collections\/([^/]+)$/);
+  if (collectionMatch) {
+    const collection = await findPublicDocument('collections', collectionMatch[1]);
+    if (!collection) return null;
+    const name = plainText(collection.name) || 'NOX AFTERHOURS Collection';
+    return {
+      title: `${name} | NOX AFTERHOURS`,
+      description: plainText(collection.description) || `Shop the ${name} limited clothing collection from NOX AFTERHOURS.`,
+      canonicalPath: `/collections/${encodeURIComponent(plainText(collection.slug || collection.id))}`,
+      heading: name,
+      body: plainText(collection.description),
+      image: collection.image || DEFAULT_IMAGE
+    };
+  }
+
+  return null;
+}
+
+function renderSeoHtml(template: string, page: SeoPage): string {
+  const canonical = `${SITE_ORIGIN}${page.canonicalPath === '/' ? '/' : page.canonicalPath}`;
+  const robots = page.robots || 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1';
+  const image = page.image || DEFAULT_IMAGE;
+  const seoHead = [
+    `<link rel="canonical" href="${htmlEscape(canonical)}" />`,
+    `<meta property="og:type" content="${page.type || 'website'}" />`,
+    `<meta property="og:url" content="${htmlEscape(canonical)}" />`,
+    `<meta property="og:title" content="${htmlEscape(page.title)}" />`,
+    `<meta property="og:description" content="${htmlEscape(page.description)}" />`,
+    `<meta property="og:image" content="${htmlEscape(image)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${htmlEscape(page.title)}" />`,
+    `<meta name="twitter:description" content="${htmlEscape(page.description)}" />`,
+    `<meta name="twitter:image" content="${htmlEscape(image)}" />`,
+    page.structuredData
+      ? `<script type="application/ld+json">${JSON.stringify(page.structuredData).replace(/</g, '\\u003c')}</script>`
+      : ''
+  ].join('\n    ');
+  const crawlableContent = `<main data-server-rendered-seo="true"><h1>${htmlEscape(page.heading || page.title)}</h1>${page.body ? `<p>${htmlEscape(page.body)}</p>` : ''}<p><a href="/shop">Shop NOX AFTERHOURS</a> · <a href="/collections">Collections</a> · <a href="/contact">Contact</a></p></main>`;
+
+  return template
+    .replace(/<title>[\s\S]*?<\/title>/i, `<title>${htmlEscape(page.title)}</title>`)
+    .replace(/<meta name="description"[^>]*>/i, `<meta name="description" content="${htmlEscape(page.description)}" />`)
+    .replace(/<meta name="robots"[^>]*>/i, `<meta name="robots" content="${htmlEscape(robots)}" />`)
+    .replace(/<meta name="googlebot"[^>]*>/i, `<meta name="googlebot" content="${htmlEscape(robots)}" />`)
+    .replace(/<meta name="bingbot"[^>]*>/i, `<meta name="bingbot" content="${htmlEscape(robots)}" />`)
+    .replace(/<meta property="og:[^>]*>\s*/gi, '')
+    .replace(/<meta property="twitter:[^>]*>\s*/gi, '')
+    .replace('</head>', `    ${seoHead}\n  </head>`)
+    .replace('<div id="root"></div>', `<div id="root">${crawlableContent}</div>`);
+}
+
+function configureProductionFrontend() {
+  const distPath = path.join(process.cwd(), 'dist');
+  app.use(express.static(distPath, { ...staticAssetOptions, index: false }));
+  app.get('*', async (req, res, next) => {
+    if (!['GET', 'HEAD'].includes(req.method)) return next();
+    try {
+      const template = fs.readFileSync(path.join(distPath, 'index.html'), 'utf8');
+      const page = await resolveSeoPage(req.path);
+      if (!page) {
+        const notFound: SeoPage = {
+          title: 'Page Not Found | NOX AFTERHOURS',
+          description: 'The requested NOX AFTERHOURS page could not be found.',
+          canonicalPath: req.path,
+          heading: 'Page Not Found',
+          body: 'The page you requested does not exist.',
+          robots: 'noindex, follow',
+          status: 404
+        };
+        return res.status(404).type('html').send(renderSeoHtml(template, notFound));
+      }
+      res.setHeader('Cache-Control', page.type === 'product' ? 'public, max-age=300' : 'public, max-age=900');
+      return res.status(page.status || 200).type('html').send(renderSeoHtml(template, page));
+    } catch (error) {
+      next(error);
+    }
+  });
+}
+
+if (isProduction) {
+  configureProductionFrontend();
+}
+
 // Start core fullstack engine
 async function startServer() {
   // Vite Integration for Hot Middleware support during development mode
@@ -4524,12 +4831,7 @@ async function startServer() {
     app.use(vite.middlewares);
     console.log('Vite middleware coupled successfully for hot reloading.');
   } else {
-    const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath, staticAssetOptions));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
-    console.log('Production static delivery configured at path:', distPath);
+    console.log('Production crawlable frontend delivery configured.');
   }
 
   app.listen(PORT, '0.0.0.0', () => {

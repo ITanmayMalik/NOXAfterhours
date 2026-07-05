@@ -24,7 +24,7 @@
       },
       {
         "source": "**",
-        "destination": "/index.html"
+        "function": "api"
       }
     ]
   },
@@ -33,7 +33,6 @@
     "codebase": "default",
     "ignore": [
       "node_modules",
-      "dist",
       ".git"
     ]
   },
