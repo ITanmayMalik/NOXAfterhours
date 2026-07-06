@@ -13,6 +13,7 @@
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
     "security:check": "node scripts/security-checks.cjs",
+    "seo:check": "node scripts/seo-checks.cjs",
     "backfill:order-customer-ids": "node scripts/backfill-order-customer-ids.cjs"
   },
   "dependencies": {

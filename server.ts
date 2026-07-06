@@ -4547,6 +4547,7 @@ type SeoPage = {
   type?: 'website' | 'product';
   status?: number;
   structuredData?: Record<string, unknown>;
+  keywords?: string;
 };
 
 const SITE_ORIGIN = 'https://www.noxafterhours.com';
@@ -4557,42 +4558,42 @@ const PRIVATE_ROUTES = new Set([
 ]);
 const STATIC_SEO_PAGES: Record<string, Omit<SeoPage, 'canonicalPath'>> = {
   '/': {
-    title: 'NOX AFTERHOURS | Canadian Streetwear & Activewear',
-    description: 'Shop NOX AFTERHOURS Canadian streetwear and activewear from Alberta, including limited drops, hoodies, tees, pants, and accessories.',
-    heading: 'NOX AFTERHOURS Canadian Streetwear',
-    body: 'Limited-run streetwear, activewear, hoodies, tees, pants, and accessories designed in Alberta.'
+    title: 'NOX AFTERHOURS | Calgary Streetwear',
+    description: 'NOX AFTERHOURS is an independent Calgary streetwear and activewear brand from The NOX Projects. Shop limited Alberta clothing drops, hoodies, tees, pants, and accessories.',
+    heading: 'NOX AFTERHOURS Calgary Streetwear',
+    body: 'Independent Calgary streetwear, activewear, hoodies, tees, pants, and accessories from The NOX Projects.'
   },
   '/shop': {
-    title: 'Shop All Clothing | NOX AFTERHOURS',
-    description: 'Browse NOX AFTERHOURS hoodies, tees, pants, activewear, accessories, sale pieces, and limited Canadian clothing drops.',
+    title: 'Shop | NOX AFTERHOURS',
+    description: 'Shop all NOX AFTERHOURS clothing, including limited Calgary streetwear drops, hoodies, T-shirts, pants, activewear, and accessories designed in Alberta.',
     heading: 'Shop NOX AFTERHOURS Clothing',
     body: 'Browse the complete NOX AFTERHOURS apparel catalogue.'
   },
   '/collections': {
-    title: 'Collections & Limited Drops | NOX AFTERHOURS',
-    description: 'Explore NOX AFTERHOURS limited clothing drops, Canadian streetwear, activewear, hoodies, tees, pants, and accessories.',
+    title: 'Collections | NOX AFTERHOURS',
+    description: 'Explore NOX AFTERHOURS limited clothing collections and Calgary streetwear drops featuring hoodies, tees, pants, activewear, and accessories.',
     heading: 'NOX AFTERHOURS Collections',
     body: 'Explore limited clothing collections and new releases.'
   },
   '/sale': {
-    title: 'Sale Clothing | NOX AFTERHOURS',
-    description: 'Shop discounted NOX AFTERHOURS Canadian streetwear, activewear, hoodies, tees, pants, and accessories while stock lasts.',
+    title: 'Sale | NOX AFTERHOURS',
+    description: 'Shop discounted NOX AFTERHOURS Calgary streetwear, hoodies, tees, pants, activewear, and accessories while limited stock lasts.',
     heading: 'NOX AFTERHOURS Sale',
     body: 'Shop limited-stock sale clothing and accessories.'
   },
   '/gift-cards': {
     title: 'Gift Cards | NOX AFTERHOURS',
-    description: 'Buy a digital NOX AFTERHOURS clothing gift card for Canadian streetwear, activewear, and accessories.',
+    description: 'Buy a digital NOX AFTERHOURS gift card for Calgary-designed streetwear, activewear, limited clothing drops, and accessories.',
     heading: 'NOX AFTERHOURS Gift Cards'
   },
   '/faq': {
-    title: 'FAQ | NOX AFTERHOURS Shipping, Drops & Checkout',
-    description: 'Answers about NOX AFTERHOURS shipping, sizing, clothing drops, returns, refunds, accounts, and secure checkout.',
+    title: 'FAQ | NOX AFTERHOURS',
+    description: 'Answers about NOX AFTERHOURS sizing, shipping, Alberta clothing drops, returns, customer accounts, secure checkout, and product availability.',
     heading: 'Frequently Asked Questions'
   },
   '/contact': {
-    title: 'Contact NOX AFTERHOURS | Customer Support',
-    description: 'Contact NOX AFTERHOURS for order help, product questions, clothing drop information, and brand inquiries.',
+    title: 'Contact | NOX AFTERHOURS',
+    description: 'Contact NOX AFTERHOURS in Calgary for order support, product questions, limited-drop information, collaborations, and inquiries about The NOX Projects.',
     heading: 'Contact NOX AFTERHOURS',
     body: 'For order support and product questions, email info@noxafterhours.com.'
   },
@@ -4722,7 +4723,8 @@ async function resolveSeoPage(pathname: string): Promise<SeoPage | null> {
             ? 'https://schema.org/OutOfStock'
             : 'https://schema.org/InStock'
         } : undefined
-      }
+      },
+      keywords: `${name}, NOX clothing, Calgary streetwear, Alberta streetwear`
     };
   }
 
@@ -4738,10 +4740,11 @@ async function resolveSeoPage(pathname: string): Promise<SeoPage | null> {
     if (!name) return null;
     return {
       title: `${name} | NOX AFTERHOURS`,
-      description: plainText(category?.description) || `Shop NOX AFTERHOURS ${name.toLowerCase()}, designed in Alberta, Canada.`,
+      description: plainText(category?.description) || `Shop NOX AFTERHOURS ${name.toLowerCase()}, Calgary streetwear designed in Alberta, Canada.`,
       canonicalPath: `/category/${encodeURIComponent(plainText(category?.slug || slug))}`,
       heading: `NOX AFTERHOURS ${name}`,
-      body: plainText(category?.description)
+      body: plainText(category?.description),
+      keywords: `NOX ${name}, Calgary streetwear, Alberta streetwear, ${name} Canada`
     };
   }
 
@@ -4752,11 +4755,12 @@ async function resolveSeoPage(pathname: string): Promise<SeoPage | null> {
     const name = plainText(collection.name) || 'NOX AFTERHOURS Collection';
     return {
       title: `${name} | NOX AFTERHOURS`,
-      description: plainText(collection.description) || `Shop the ${name} limited clothing collection from NOX AFTERHOURS.`,
+      description: plainText(collection.description) || `Shop the ${name} limited Calgary streetwear collection from NOX AFTERHOURS.`,
       canonicalPath: `/collections/${encodeURIComponent(plainText(collection.slug || collection.id))}`,
       heading: name,
       body: plainText(collection.description),
-      image: collection.image || DEFAULT_IMAGE
+      image: collection.image || DEFAULT_IMAGE,
+      keywords: `${name}, NOX collections, Calgary streetwear drops, Alberta clothing`
     };
   }
 
@@ -4767,6 +4771,7 @@ function renderSeoHtml(template: string, page: SeoPage): string {
   const canonical = `${SITE_ORIGIN}${page.canonicalPath === '/' ? '/' : page.canonicalPath}`;
   const robots = page.robots || 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1';
   const image = page.image || DEFAULT_IMAGE;
+  const keywords = page.keywords || `${page.heading || page.title}, NOX Afterhours, Calgary streetwear, Alberta streetwear, The NOX Projects`;
   const seoHead = [
     `<link rel="canonical" href="${htmlEscape(canonical)}" />`,
     `<meta property="og:type" content="${page.type || 'website'}" />`,
@@ -4782,11 +4787,31 @@ function renderSeoHtml(template: string, page: SeoPage): string {
       ? `<script type="application/ld+json">${JSON.stringify(page.structuredData).replace(/</g, '\\u003c')}</script>`
       : ''
   ].join('\n    ');
-  const crawlableContent = `<main data-server-rendered-seo="true"><h1>${htmlEscape(page.heading || page.title)}</h1>${page.body ? `<p>${htmlEscape(page.body)}</p>` : ''}<p><a href="/shop">Shop NOX AFTERHOURS</a> · <a href="/collections">Collections</a> · <a href="/contact">Contact</a></p></main>`;
+  const crawlableContent = `<main data-server-rendered-seo="true">
+    <h1>${htmlEscape(page.heading || page.title)}</h1>
+    ${page.body ? `<p>${htmlEscape(page.body)}</p>` : ''}
+    <nav aria-label="NOX AFTERHOURS site links">
+      <a href="/shop">Shop Calgary streetwear</a>
+      <a href="/collections">Explore NOX clothing collections</a>
+      <a href="/sale">Shop NOX sale</a>
+      <a href="/category/hoodies">Shop NOX hoodies</a>
+      <a href="/category/t-shirts">Shop NOX T-shirts</a>
+      <a href="/category/pants">Shop NOX pants</a>
+      <a href="/category/activewear">Shop NOX activewear</a>
+      <a href="/category/accessories">Shop NOX accessories</a>
+      <a href="/gift-cards">Buy NOX gift cards</a>
+      <a href="/faq">Streetwear shopping FAQ</a>
+      <a href="/shipping-policy">Canadian shipping information</a>
+      <a href="/refund-policy">Returns and refunds</a>
+      <a href="/contact">Contact The NOX Projects</a>
+    </nav>
+  </main>`;
 
   return template
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${htmlEscape(page.title)}</title>`)
+    .replace(/<meta name="title"[^>]*>/i, `<meta name="title" content="${htmlEscape(page.title)}" />`)
     .replace(/<meta name="description"[^>]*>/i, `<meta name="description" content="${htmlEscape(page.description)}" />`)
+    .replace(/<meta name="keywords"[^>]*>/i, `<meta name="keywords" content="${htmlEscape(keywords)}" />`)
     .replace(/<meta name="robots"[^>]*>/i, `<meta name="robots" content="${htmlEscape(robots)}" />`)
     .replace(/<meta name="googlebot"[^>]*>/i, `<meta name="googlebot" content="${htmlEscape(robots)}" />`)
     .replace(/<meta name="bingbot"[^>]*>/i, `<meta name="bingbot" content="${htmlEscape(robots)}" />`)

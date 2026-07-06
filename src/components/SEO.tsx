@@ -34,7 +34,11 @@ export default function SEO({ title, description, canonical, image, type = 'webs
     setMetaTag('bingbot', robots);
     setMetaTag('author', 'The NOX Projects');
     setMetaTag('application-name', 'NOX. Afterhours');
-    if (keywords) setMetaTag('keywords', keywords);
+    if (keywords) {
+      setMetaTag('keywords', keywords);
+    } else {
+      document.querySelector('meta[name="keywords"]')?.remove();
+    }
     
     // 2. Open Graph tags
     setMetaTag('og:type', type, true);
