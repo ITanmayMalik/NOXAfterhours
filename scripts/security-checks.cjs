@@ -13,6 +13,10 @@ const firestoreRules = read('firestore.rules');
 const storageRules = read('storage.rules');
 const htaccess = read(path.join('public', '.htaccess'));
 const server = read('server.ts');
+const waitlist = read(path.join('src', 'components', 'Waitlist.tsx'));
+const restocking = read(path.join('src', 'components', 'Restocking.tsx'));
+const issueMode = read(path.join('src', 'components', 'IssueMode.tsx'));
+const modePolicy = read(path.join('src', 'components', 'ModePolicyPage.tsx'));
 
 assertCheck(
   'Firestore has default deny catch-all',
@@ -54,6 +58,29 @@ assertCheck(
   'Hostinger CSP allows admin API origins',
   /connect-src[^"]*https:\/\/noxafterhours\.com[^"]*https:\/\/admin\.noxafterhours\.com/.test(htaccess),
   'Hostinger CSP must include production API/admin origins.'
+);
+assertCheck(
+  'Ecommerce sitemap excludes private and inactive-mode routes',
+  /const ecommerceSitemapUrls = \[[\s\S]*?const fallbackCategorySlugs/.test(server) &&
+    !/const ecommerceSitemapUrls = \[[\s\S]*?gift-card-balance[\s\S]*?const fallbackCategorySlugs/.test(server) &&
+    !/const ecommerceSitemapUrls = \[[\s\S]*?\/waitlist[\s\S]*?const fallbackCategorySlugs/.test(server) &&
+    !/const ecommerceSitemapUrls = \[[\s\S]*?\/restock[\s\S]*?const fallbackCategorySlugs/.test(server) &&
+    !/const ecommerceSitemapUrls = \[[\s\S]*?\/issue[\s\S]*?const fallbackCategorySlugs/.test(server),
+  'The ecommerce sitemap must not publish private pages or inactive mode routes.'
+);
+assertCheck(
+  'Dynamic sitemap deduplicates products and collections',
+  /const collectionUrls = new Map/.test(server) &&
+    /const productUrls = new Map/.test(server),
+  'Dynamic sitemap URLs must be keyed by canonical URL.'
+);
+assertCheck(
+  'Mode pages are always noindex',
+  [waitlist, restocking, issueMode, modePolicy].every(file =>
+    /robots="noindex, follow"/.test(file)
+  ) &&
+    /if \(activeMode\)[\s\S]*?<urlset[^>]*>\s*<\/urlset>/.test(server),
+  'Waitlist, restock, issue, and their subpages must be noindex and absent from the active-mode sitemap.'
 );
 const failed = checks.filter((check) => !check.passed);
 for (const check of checks) {

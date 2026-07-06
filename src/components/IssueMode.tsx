@@ -10,6 +10,7 @@ export default function IssueMode() {
         title="Temporarily Unavailable | NOX AFTERHOURS"
         description="NOX AFTERHOURS is temporarily unavailable while we fix a site issue. We are working on it and will be back soon."
         canonical="https://www.noxafterhours.com/issue"
+        robots="noindex, follow"
         image="https://www.noxafterhours.com/og-image.jpg"
         keywords="NOX Afterhours temporarily unavailable, NOX. Afterhours site maintenance"
       />

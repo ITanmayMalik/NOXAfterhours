@@ -67,6 +67,7 @@ export default function ModePolicyPage({ mode, policy }: ModePolicyPageProps) {
         title={`${modeCopy.label} ${meta.title} | NOX AFTERHOURS`}
         description={`${meta.subtitle} Read the NOX AFTERHOURS ${modeCopy.label.toLowerCase()} mode ${meta.title.toLowerCase()} for customer notices and legal disclosures from NOX. Afterhours, the clothing branch of The NOX Projects connected to NOX. Studio.`}
         canonical={`https://www.noxafterhours.com${modeCopy.basePath}/${policy}`}
+        robots="noindex, follow"
         image="https://www.noxafterhours.com/og-image.jpg"
         keywords={`NOX Afterhours ${modeCopy.label.toLowerCase()} ${meta.title.toLowerCase()}, NOX. Afterhours, The NOX Projects, NOX Studio, Calgary streetwear, Edmonton clothing brand, Alberta clothing brand`}
       />

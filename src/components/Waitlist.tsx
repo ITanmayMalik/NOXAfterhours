@@ -115,6 +115,7 @@ export default function Waitlist() {
         title="Join the Waitlist | NOX AFTERHOURS"
         description="Join the NOX AFTERHOURS waitlist for limited streetwear drops, early launch updates, restock alerts, and premium clothing releases from Alberta. NOX. Afterhours is the clothing branch of The NOX Projects, connected to NOX. Studio."
         canonical="https://www.noxafterhours.com/waitlist"
+        robots="noindex, follow"
         image="https://www.noxafterhours.com/og-image.jpg"
         keywords="NOX Afterhours waitlist, NOX. Afterhours, The NOX Projects, NOX Studio, clothing drop waitlist, Calgary streetwear, Edmonton clothing brand, Alberta clothing brand, limited streetwear Canada"
       />

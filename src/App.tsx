@@ -179,7 +179,9 @@ export default function App() {
   useEffect(() => {
     if (isAdminRoute || !settingsReady) return;
 
-    const modePath = siteSettings?.issueMode
+    const modePath = siteSettings?.ecommerceMode
+      ? ''
+      : siteSettings?.issueMode
       ? '/issue'
       : siteSettings?.restockingMode
         ? '/restock'
@@ -300,13 +302,13 @@ export default function App() {
   } else if (issuePolicy) {
     activeLayoutComponent = <ModePolicyPage mode="issue" policy={issuePolicy[1] as PolicyKey} />;
     navigationKey = `issue-policy-${issuePolicy[1]}`;
-  } else if (legalPaths.includes(currentPathname) && siteSettings?.waitlistMode) {
+  } else if (legalPaths.includes(currentPathname) && !siteSettings?.ecommerceMode && siteSettings?.waitlistMode) {
     activeLayoutComponent = <ModePolicyPage mode="waitlist" policy={currentPathname.slice(1) as PolicyKey} />;
     navigationKey = `waitlist-policy-${currentPathname}`;
-  } else if (legalPaths.includes(currentPathname) && siteSettings?.restockingMode) {
+  } else if (legalPaths.includes(currentPathname) && !siteSettings?.ecommerceMode && siteSettings?.restockingMode) {
     activeLayoutComponent = <ModePolicyPage mode="restock" policy={currentPathname.slice(1) as PolicyKey} />;
     navigationKey = `restock-policy-${currentPathname}`;
-  } else if (legalPaths.includes(currentPathname) && siteSettings?.issueMode) {
+  } else if (legalPaths.includes(currentPathname) && !siteSettings?.ecommerceMode && siteSettings?.issueMode) {
     activeLayoutComponent = <ModePolicyPage mode="issue" policy={currentPathname.slice(1) as PolicyKey} />;
     navigationKey = `issue-policy-${currentPathname}`;
   } else if (legalPaths.includes(currentPathname)) {
@@ -319,15 +321,15 @@ export default function App() {
     activeLayoutComponent = <Restocking />;
     navigationKey = 'restock-page';
   } else if (currentPathname === '/') {
-    if (siteSettings?.issueMode) {
+    if (siteSettings?.ecommerceMode) {
+      activeLayoutComponent = <Storefront />;
+      navigationKey = 'shop';
+    } else if (siteSettings?.issueMode) {
       activeLayoutComponent = <IssueMode />;
       navigationKey = 'issue';
     } else if (siteSettings?.restockingMode) {
       activeLayoutComponent = <Restocking />;
       navigationKey = 'restock';
-    } else if (siteSettings?.ecommerceMode) {
-      activeLayoutComponent = <Storefront />;
-      navigationKey = 'shop';
     } else {
       activeLayoutComponent = <Waitlist />;
       navigationKey = 'wait';

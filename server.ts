@@ -1219,52 +1219,52 @@ const sitemapUrl = (loc: string, changefreq: string, priority: string, lastmod?:
     <priority>${priority}</priority>
   </url>`;
 
-const baseSitemapUrls = [
+const ecommerceSitemapUrls = [
   sitemapUrl('https://www.noxafterhours.com/', 'daily', '1.0'),
-  sitemapUrl('https://www.noxafterhours.com/waitlist', 'weekly', '0.7'),
-  sitemapUrl('https://www.noxafterhours.com/restock', 'weekly', '0.7'),
-  sitemapUrl('https://www.noxafterhours.com/issue', 'weekly', '0.5'),
   sitemapUrl('https://www.noxafterhours.com/shop', 'daily', '0.9'),
   sitemapUrl('https://www.noxafterhours.com/collections', 'weekly', '0.8'),
   sitemapUrl('https://www.noxafterhours.com/sale', 'daily', '0.8'),
   sitemapUrl('https://www.noxafterhours.com/faq', 'monthly', '0.6'),
   sitemapUrl('https://www.noxafterhours.com/contact', 'monthly', '0.6'),
   sitemapUrl('https://www.noxafterhours.com/gift-cards', 'monthly', '0.6'),
-  sitemapUrl('https://www.noxafterhours.com/gift-card-balance', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/shipping-policy', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/refund-policy', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/privacy-policy', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/terms-of-service', 'monthly', '0.4'),
   sitemapUrl('https://www.noxafterhours.com/cookie-notice', 'monthly', '0.4'),
-  sitemapUrl('https://www.noxafterhours.com/waitlist/privacy-policy', 'monthly', '0.3'),
-  sitemapUrl('https://www.noxafterhours.com/waitlist/terms-of-service', 'monthly', '0.3'),
-  sitemapUrl('https://www.noxafterhours.com/waitlist/shipping-policy', 'monthly', '0.3'),
-  sitemapUrl('https://www.noxafterhours.com/waitlist/refund-policy', 'monthly', '0.3'),
-  sitemapUrl('https://www.noxafterhours.com/waitlist/cookie-notice', 'monthly', '0.3'),
-  sitemapUrl('https://www.noxafterhours.com/waitlist/faq', 'monthly', '0.3'),
-  sitemapUrl('https://www.noxafterhours.com/restock/privacy-policy', 'monthly', '0.3'),
-  sitemapUrl('https://www.noxafterhours.com/restock/terms-of-service', 'monthly', '0.3'),
-  sitemapUrl('https://www.noxafterhours.com/restock/shipping-policy', 'monthly', '0.3'),
-  sitemapUrl('https://www.noxafterhours.com/restock/refund-policy', 'monthly', '0.3'),
-  sitemapUrl('https://www.noxafterhours.com/restock/cookie-notice', 'monthly', '0.3'),
-  sitemapUrl('https://www.noxafterhours.com/restock/faq', 'monthly', '0.3'),
-  sitemapUrl('https://www.noxafterhours.com/issue/privacy-policy', 'monthly', '0.2'),
-  sitemapUrl('https://www.noxafterhours.com/issue/terms-of-service', 'monthly', '0.2'),
-  sitemapUrl('https://www.noxafterhours.com/issue/shipping-policy', 'monthly', '0.2'),
-  sitemapUrl('https://www.noxafterhours.com/issue/refund-policy', 'monthly', '0.2'),
-  sitemapUrl('https://www.noxafterhours.com/issue/cookie-notice', 'monthly', '0.2'),
-  sitemapUrl('https://www.noxafterhours.com/issue/faq', 'monthly', '0.2'),
   sitemapUrl('https://www.noxafterhours.com/llms.txt', 'monthly', '0.3'),
   sitemapUrl('https://www.noxafterhours.com/llm-full.txt', 'monthly', '0.3'),
   sitemapUrl('https://www.noxafterhours.com/markdown.md', 'monthly', '0.3')
 ];
 
 const fallbackCategorySlugs = ['hoodies', 't-shirts', 'pants', 'activewear', 'accessories'];
-
 async function buildSitemapXml() {
   const categorySlugs = new Set(fallbackCategorySlugs);
-  const collectionUrls: string[] = [];
-  const productUrls: string[] = [];
+  const collectionUrls = new Map<string, string>();
+  const productUrls = new Map<string, string>();
+  let activeMode: 'waitlist' | 'restock' | 'issue' | null = null;
+
+  try {
+    const settingsSnap = await db.collection('siteSettings').doc('main').get();
+    const settings = settingsSnap.data() || {};
+    activeMode = settings.ecommerceMode
+      ? null
+      : settings.issueMode
+      ? 'issue'
+      : settings.restockingMode
+        ? 'restock'
+        : settings.waitlistMode
+          ? 'waitlist'
+          : null;
+  } catch (error) {
+    console.warn('Could not load site mode for sitemap; using ecommerce routes.', error);
+  }
+
+  if (activeMode) {
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+</urlset>`;
+  }
 
   try {
     const snap = await db.collection('categories').get();
@@ -1282,7 +1282,8 @@ async function buildSitemapXml() {
       const collection = doc.data();
       if (collection.status === 'inactive') return;
       const slug = String(collection.slug || doc.id);
-      collectionUrls.push(sitemapUrl(`https://www.noxafterhours.com/collections/${slug}`, 'weekly', '0.75'));
+      const loc = `https://www.noxafterhours.com/collections/${encodeURIComponent(slug)}`;
+      collectionUrls.set(loc, sitemapUrl(loc, 'weekly', '0.75'));
     });
   } catch (error) {
     console.warn('Could not load collections for sitemap.', error);
@@ -1295,7 +1296,10 @@ async function buildSitemapXml() {
       if (product.status === 'inactive') return;
       const slug = String(product.slug || doc.id);
       const updatedAt = product.updatedAt?.toDate?.()?.toISOString?.();
-      productUrls.push(sitemapUrl(`https://www.noxafterhours.com/product/${slug}`, 'weekly', '0.85', updatedAt));
+      const loc = `https://www.noxafterhours.com/product/${encodeURIComponent(slug)}`;
+      const entry = sitemapUrl(loc, 'weekly', '0.85', updatedAt);
+      const existing = productUrls.get(loc);
+      if (!existing || (updatedAt && !existing.includes('<lastmod>'))) productUrls.set(loc, entry);
     });
   } catch (error) {
     console.warn('Could not load products for sitemap.', error);
@@ -1307,7 +1311,7 @@ async function buildSitemapXml() {
 
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[...baseSitemapUrls, ...categoryUrls, ...collectionUrls.sort(), ...productUrls.sort()].join('\n')}
+${[...ecommerceSitemapUrls, ...categoryUrls, ...Array.from(collectionUrls.values()).sort(), ...Array.from(productUrls.values()).sort()].join('\n')}
 </urlset>`;
 }
 
@@ -1315,6 +1319,7 @@ ${[...baseSitemapUrls, ...categoryUrls, ...collectionUrls.sort(), ...productUrls
 app.get('/sitemap.xml', async (_req, res) => {
   try {
     res.header('Content-Type', 'application/xml');
+    res.header('Cache-Control', 'no-store, max-age=0');
     res.send(await buildSitemapXml());
   } catch (error) {
     console.error('Static sitemap serving error:', error);
@@ -4594,17 +4599,20 @@ const STATIC_SEO_PAGES: Record<string, Omit<SeoPage, 'canonicalPath'>> = {
   '/waitlist': {
     title: 'Join the Waitlist | NOX AFTERHOURS',
     description: 'Join the NOX AFTERHOURS waitlist for Canadian streetwear and activewear launch updates, limited drops, and early access.',
-    heading: 'Join the NOX AFTERHOURS Waitlist'
+    heading: 'Join the NOX AFTERHOURS Waitlist',
+    robots: 'noindex, follow'
   },
   '/restock': {
     title: 'Restocking Soon | NOX AFTERHOURS',
     description: 'NOX AFTERHOURS Canadian streetwear and activewear is restocking soon. Get updates on returning clothing and accessories.',
-    heading: 'NOX AFTERHOURS Is Restocking'
+    heading: 'NOX AFTERHOURS Is Restocking',
+    robots: 'noindex, follow'
   },
   '/issue': {
     title: 'Service Update | NOX AFTERHOURS',
     description: 'Current NOX AFTERHOURS store service information and support contact details.',
-    heading: 'NOX AFTERHOURS Service Update'
+    heading: 'NOX AFTERHOURS Service Update',
+    robots: 'noindex, follow'
   },
   '/shipping-policy': {
     title: 'Shipping Policy | NOX AFTERHOURS',
@@ -4676,7 +4684,7 @@ async function resolveSeoPage(pathname: string): Promise<SeoPage | null> {
   if (modePolicy) {
     const policyPath = `/${modePolicy[2]}`;
     const policy = STATIC_SEO_PAGES[policyPath] || STATIC_SEO_PAGES['/faq'];
-    return { ...policy, canonicalPath: cleanPath };
+    return { ...policy, canonicalPath: cleanPath, robots: 'noindex, follow' };
   }
 
   const productMatch = cleanPath.match(/^\/product\/([^/]+)$/);

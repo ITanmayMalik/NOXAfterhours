@@ -45,6 +45,7 @@ export default function Restocking() {
         title="Restock Alerts | NOX AFTERHOURS"
         description="Sign up for NOX AFTERHOURS restock alerts and get notified when limited clothing pieces, streetwear essentials, and accessories return. NOX. Afterhours is the Alberta clothing branch of The NOX Projects, connected to NOX. Studio."
         canonical="https://www.noxafterhours.com/restock"
+        robots="noindex, follow"
         image="https://www.noxafterhours.com/og-image.jpg"
         keywords="NOX Afterhours restock, NOX. Afterhours, The NOX Projects, NOX Studio, streetwear restock alerts, Calgary clothing restock, Edmonton clothing brand, Alberta clothing brand, limited clothing Canada"
       />
