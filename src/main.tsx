@@ -37,6 +37,8 @@ const checkIsAdminPath = () => {
 
 const posthogToken = env.VITE_POSTHOG_TOKEN || '';
 const isAdminPath = checkIsAdminPath();
+let posthogClient: typeof import('posthog-js').default | null = null;
+let analyticsInitializing = false;
 
 const runAfterPageStart = (callback: () => void, delay: number) => {
   const schedule = () => window.setTimeout(callback, delay);
@@ -48,15 +50,37 @@ const runAfterPageStart = (callback: () => void, delay: number) => {
   }
 };
 
+const syncAnalyticsConsent = async () => {
+  const consentGranted = localStorage.getItem('nox_cookie_consent') === 'accepted';
+  if (!consentGranted) {
+    posthogClient?.opt_out_capturing();
+    return;
+  }
+  if (posthogClient) {
+    posthogClient.opt_in_capturing();
+    return;
+  }
+  if (analyticsInitializing) return;
+
+  analyticsInitializing = true;
+  try {
+    const { default: posthog } = await import('posthog-js');
+    posthog.init(posthogToken, posthogOptions);
+    posthogClient = posthog;
+  } catch (error) {
+    console.warn('PostHog analytics failed to initialize:', error);
+  } finally {
+    analyticsInitializing = false;
+  }
+};
+
 if (posthogToken && !isAdminPath) {
-  runAfterPageStart(async () => {
-    try {
-      const { default: posthog } = await import('posthog-js');
-      posthog.init(posthogToken, posthogOptions);
-    } catch (error) {
-      console.warn('PostHog analytics failed to initialize:', error);
-    }
+  runAfterPageStart(() => {
+    void syncAnalyticsConsent();
   }, 3000);
+  window.addEventListener('nox-cookie-consent-changed', () => {
+    void syncAnalyticsConsent();
+  });
 }
 
 createRoot(document.getElementById('root')!).render(

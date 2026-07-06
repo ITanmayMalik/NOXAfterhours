@@ -935,6 +935,9 @@ export default function CustomerAccount() {
                   <span>6-digit verification code</span>
                   <span className="text-[#d6cbbc] lowercase">sent to {email}</span>
                 </label>
+                <p className="mb-2 text-[9px] uppercase tracking-widest text-white/45">
+                  One-time code expires in 5 minutes
+                </p>
                 <input
                   type="text"
                   required
@@ -1367,12 +1370,17 @@ export default function CustomerAccount() {
               </p>
             </div>
             {deleteAccountStep === 'code-sent' && (
-              <input
-                value={deleteAccountCode}
-                onChange={(e) => setDeleteAccountCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                placeholder="6 digit code"
-                className="w-full bg-black/60 border border-red-500/20 rounded px-3 py-2.5 text-[12px] text-center tracking-[0.35em] font-bold focus:outline-none focus:border-red-400 text-white"
-              />
+              <div>
+                <p className="mb-2 text-[9px] uppercase tracking-widest text-red-200/60">
+                  One-time code expires in 5 minutes
+                </p>
+                <input
+                  value={deleteAccountCode}
+                  onChange={(e) => setDeleteAccountCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="6 digit code"
+                  className="w-full bg-black/60 border border-red-500/20 rounded px-3 py-2.5 text-[12px] text-center tracking-[0.35em] font-bold focus:outline-none focus:border-red-400 text-white"
+                />
+              </div>
             )}
             <button
               type="button"

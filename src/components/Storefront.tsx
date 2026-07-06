@@ -582,7 +582,10 @@ export default function Storefront() {
   const [zoomScale, setZoomScale] = useState(1);
   const [zoomOffset, setZoomOffset] = useState({ x: 0, y: 0 });
   const [zoomMouseDragging, setZoomMouseDragging] = useState(false);
-  const [cookieConsent, setCookieConsent] = useState(() => localStorage.getItem('nox_cookie_consent') === 'accepted');
+  const [cookieChoiceMade, setCookieChoiceMade] = useState(() => {
+    const choice = localStorage.getItem('nox_cookie_consent');
+    return choice === 'accepted' || choice === 'rejected';
+  });
   const [helpfulPagesOpen, setHelpfulPagesOpen] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const galleryTouchStartRef = useRef<{ x: number; y: number } | null>(null);
@@ -3822,17 +3825,29 @@ export default function Storefront() {
         </div>
       </footer>
 
-      {!cookieConsent && (
+      {!cookieChoiceMade && (
         <div className="fixed bottom-4 left-4 right-4 z-[88] mx-auto max-w-3xl rounded border border-white/10 bg-black/95 p-4 shadow-2xl">
           <div className="flex flex-col sm:flex-row sm:items-center gap-3">
             <p className="flex-1 text-[11px] uppercase tracking-widest leading-relaxed text-white/55">
-              NOX. Afterhours uses functional cookies for cart/account checkout and analytics cookies to understand site traffic. You can accept or keep browsing with browser-level controls.
+              Essential storage keeps cart and account checkout working. Optional analytics stays off unless you choose Accept.
             </p>
             <button
               type="button"
               onClick={() => {
+                localStorage.setItem('nox_cookie_consent', 'rejected');
+                setCookieChoiceMade(true);
+                window.dispatchEvent(new Event('nox-cookie-consent-changed'));
+              }}
+              className="rounded border border-white/20 px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-white"
+            >
+              Reject
+            </button>
+            <button
+              type="button"
+              onClick={() => {
                 localStorage.setItem('nox_cookie_consent', 'accepted');
-                setCookieConsent(true);
+                setCookieChoiceMade(true);
+                window.dispatchEvent(new Event('nox-cookie-consent-changed'));
               }}
               className="rounded bg-white px-4 py-2 text-[10px] font-bold uppercase tracking-widest text-black"
             >

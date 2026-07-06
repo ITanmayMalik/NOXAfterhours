@@ -17,6 +17,8 @@ const waitlist = read(path.join('src', 'components', 'Waitlist.tsx'));
 const restocking = read(path.join('src', 'components', 'Restocking.tsx'));
 const issueMode = read(path.join('src', 'components', 'IssueMode.tsx'));
 const modePolicy = read(path.join('src', 'components', 'ModePolicyPage.tsx'));
+const main = read(path.join('src', 'main.tsx'));
+const storefront = read(path.join('src', 'components', 'Storefront.tsx'));
 
 assertCheck(
   'Firestore has default deny catch-all',
@@ -81,6 +83,36 @@ assertCheck(
   ) &&
     /if \(activeMode\)[\s\S]*?<urlset[^>]*>\s*<\/urlset>/.test(server),
   'Waitlist, restock, issue, and their subpages must be noindex and absent from the active-mode sitemap.'
+);
+assertCheck(
+  'OTP codes are cryptographic, hashed, short-lived, and one-time',
+  /crypto\.randomInt\(100000,\s*1000000\)/.test(server) &&
+    /const OTP_TTL_MS = 5 \* 60 \* 1000/.test(server) &&
+    /codeHash: hashOtpCode/.test(server) &&
+    /transaction\.delete\(ref\)/.test(server) &&
+    !/Math\.random\(\) \* 900000/.test(server),
+  'OTP codes must use crypto.randomInt, HMAC-only storage, five-minute expiry, and atomic consumption.'
+);
+assertCheck(
+  'Analytics requires explicit consent',
+  /localStorage\.getItem\('nox_cookie_consent'\) === 'accepted'/.test(main) &&
+    /if \(!consentGranted\)/.test(main) &&
+    /nox-cookie-consent-changed/.test(main) &&
+    /nox_cookie_consent', 'rejected'/.test(storefront),
+  'PostHog must remain unloaded until acceptance and the banner must provide a reject choice.'
+);
+assertCheck(
+  'Nova Scotia uses the current 14% HST rate',
+  /case 'NS': case 'NOVA SCOTIA':\s*return \{ rate: 0\.14, label: 'HST \(14%\)' \}/.test(server),
+  'Nova Scotia HST must be 14%.'
+);
+assertCheck(
+  'Scheduled Firebase backup is configured',
+  /export const scheduledFirebaseBackup = onSchedule/.test(server) &&
+    /:exportDocuments/.test(server) &&
+    /copyStorageBackup/.test(server) &&
+    /manifests\//.test(server),
+  'A scheduled Firestore export, Storage copy, and completion manifest are required.'
 );
 const failed = checks.filter((check) => !check.passed);
 for (const check of checks) {

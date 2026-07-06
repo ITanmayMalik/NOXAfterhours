@@ -14,9 +14,12 @@
     "lint": "tsc --noEmit",
     "security:check": "node scripts/security-checks.cjs",
     "seo:check": "node scripts/seo-checks.cjs",
-    "backfill:order-customer-ids": "node scripts/backfill-order-customer-ids.cjs"
+    "backfill:order-customer-ids": "node scripts/backfill-order-customer-ids.cjs",
+    "backup:verify": "node scripts/verify-firebase-restore.cjs",
+    "backup:restore-test": "node scripts/verify-firebase-restore.cjs --restore"
   },
   "dependencies": {
+    "@google-cloud/storage": "^7.17.3",
     "@posthog/react": "^1.9.1",
     "@stripe/react-stripe-js": "^6.4.0",
     "@stripe/stripe-js": "^9.6.0",
@@ -31,7 +34,7 @@
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "node-domexception": "^1.0.0",
-    "nodemailer": "^8.0.7",
+    "nodemailer": "^9.0.3",
     "posthog-js": "^1.376.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",

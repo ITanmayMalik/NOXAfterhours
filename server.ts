@@ -8,10 +8,85 @@ import fs from 'fs';
 import crypto from 'crypto';
 import { onRequest } from 'firebase-functions/v2/https';
 import { onDocumentDeleted } from 'firebase-functions/v2/firestore';
+import { onSchedule } from 'firebase-functions/v2/scheduler';
+import { Storage } from '@google-cloud/storage';
 
 dotenv.config();
 
 const isProduction = process.env.NODE_ENV === 'production';
+const OTP_TTL_MS = 5 * 60 * 1000;
+const OTP_MAX_ATTEMPTS = 5;
+
+function getOtpSecret() {
+  const secret = String(process.env.OTP_CODE_SECRET || '').trim();
+  if (secret) return secret;
+  if (isProduction) {
+    throw new Error('OTP_CODE_SECRET must be configured in production.');
+  }
+  return 'local-development-only-otp-secret';
+}
+
+function generateOtpCode() {
+  return crypto.randomInt(100000, 1000000).toString();
+}
+
+function hashOtpCode(subject: string, purpose: string, code: string) {
+  return crypto
+    .createHmac('sha256', getOtpSecret())
+    .update(`${purpose}:${subject}:${code}`)
+    .digest('hex');
+}
+
+function otpHashesMatch(expectedHash: string, actualHash: string) {
+  const expected = Buffer.from(expectedHash, 'hex');
+  const actual = Buffer.from(actualHash, 'hex');
+  return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+}
+
+async function consumeOtp(
+  ref: admin.firestore.DocumentReference,
+  subject: string,
+  purpose: string,
+  submittedCode: string
+) {
+  return db.runTransaction(async (transaction) => {
+    const snapshot = await transaction.get(ref);
+    const data = snapshot.data();
+    if (!snapshot.exists || !data || data.purpose !== purpose || typeof data.codeHash !== 'string') {
+      return 'invalid' as const;
+    }
+
+    const expiresAt = data.expiresAt?.toDate?.().getTime?.() || 0;
+    if (!expiresAt || expiresAt <= Date.now()) {
+      transaction.delete(ref);
+      return 'expired' as const;
+    }
+
+    const attempts = Number(data.attemptCount || 0);
+    if (attempts >= OTP_MAX_ATTEMPTS) {
+      transaction.delete(ref);
+      return 'locked' as const;
+    }
+
+    const submittedHash = hashOtpCode(subject, purpose, submittedCode);
+    if (!otpHashesMatch(data.codeHash, submittedHash)) {
+      const nextAttempts = attempts + 1;
+      if (nextAttempts >= OTP_MAX_ATTEMPTS) {
+        transaction.delete(ref);
+        return 'locked' as const;
+      }
+      transaction.update(ref, {
+        attemptCount: nextAttempts,
+        lastAttemptAt: admin.firestore.FieldValue.serverTimestamp()
+      });
+      return 'invalid' as const;
+    }
+
+    // Successful codes are deleted atomically, making them truly one-time.
+    transaction.delete(ref);
+    return 'valid' as const;
+  });
+}
 
 function publicErrorMessage(error: any, fallback = 'Something went wrong. Please try again.') {
   if (!isProduction) {
@@ -1083,14 +1158,15 @@ app.post('/api/auth/send-code', requireAppCheck, rateLimit('auth-send-code', 5, 
       return res.status(400).json({ error: 'Email address is required.' });
     }
     const cleanEmail = email.toLowerCase().trim();
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = generateOtpCode();
 
-    // Store in Firestore
+    // Store only a keyed digest. A Firestore read cannot reveal a usable code.
     await db.collection('email_verifications').doc(cleanEmail).set({
       email: cleanEmail,
-      code,
-      verified: false,
-      expiresAt: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 15 * 60 * 1000)), // 15 mins expiration
+      purpose: 'email_verification',
+      codeHash: hashOtpCode(cleanEmail, 'email_verification', code),
+      attemptCount: 0,
+      expiresAt: admin.firestore.Timestamp.fromDate(new Date(Date.now() + OTP_TTL_MS)),
       createdAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
@@ -1111,11 +1187,11 @@ app.post('/api/auth/send-code', requireAppCheck, rateLimit('auth-send-code', 5, 
         await sendNoxEmail(
           cleanEmail,
           `${code} is your NOX verification code`,
-          `NOX. Afterhours by The NOX Projects\n\nYour one-time verification code is ${code}.\n\nThis code expires in 15 minutes. If you did not request it, you can ignore this email.\n\nYou've received this email because you requested a verification code to create or access a NOX. Afterhours customer account.\nTerms & Conditions: ${getSitePageUrl('/terms-of-service')}\nPrivacy Policy: ${getSitePageUrl('/privacy-policy')}`,
+          `NOX. Afterhours by The NOX Projects\n\nYour one-time verification code is ${code}.\n\nThis code expires in 5 minutes. If you did not request it, you can ignore this email.\n\nYou've received this email because you requested a verification code to create or access a NOX. Afterhours customer account.\nTerms & Conditions: ${getSitePageUrl('/terms-of-service')}\nPrivacy Policy: ${getSitePageUrl('/privacy-policy')}`,
           noxEmailShell('Your verification code', `
             <p style="color:#cfcfcf;font-size:14px;line-height:1.7;margin:0 0 18px;">Use this one-time code to finish creating your NOX. Afterhours customer account.</p>
             <div style="background:#0b0b0b;border:1px solid #252525;text-align:center;padding:24px;margin:24px 0;font-size:34px;font-weight:700;letter-spacing:.28em;color:#fff;">${code}</div>
-            <p style="color:#888;font-size:13px;line-height:1.7;margin:0;">This code expires in 15 minutes. If you did not request it, you can safely ignore this email.</p>
+            <p style="color:#888;font-size:13px;line-height:1.7;margin:0;">This code expires in 5 minutes. If you did not request it, you can safely ignore this email.</p>
           `, 'you requested a verification code to create or access a NOX. Afterhours customer account')
         );
         emailSent = true;
@@ -1168,33 +1244,16 @@ app.post('/api/auth/verify-code', requireAppCheck, rateLimit('auth-verify-code',
 
     const cleanEmail = email.toLowerCase().trim();
     const docRef = db.collection('email_verifications').doc(cleanEmail);
-    const docSnap = await docRef.get();
-
-    if (!docSnap.exists) {
-      return res.status(400).json({ error: 'No active verification request found for this email address.' });
-    }
-
-    const data = docSnap.data();
-    if (!data) {
-      return res.status(400).json({ error: 'Failed to retrieve verification registry.' });
-    }
-
-    // Expiry check
-    const expiresAt = data.expiresAt;
-    if (expiresAt && expiresAt.toDate().getTime() < Date.now()) {
+    const result = await consumeOtp(docRef, cleanEmail, 'email_verification', code.trim());
+    if (result === 'expired') {
       return res.status(400).json({ error: 'This verification code is expired. Request a new one.' });
     }
-
-    // Checking match
-    if (data.code !== code.trim()) {
+    if (result === 'locked') {
+      return res.status(429).json({ error: 'Too many incorrect attempts. Request a new code.' });
+    }
+    if (result !== 'valid') {
       return res.status(400).json({ error: 'The verification code entered is incorrect.' });
     }
-
-    // Set verified: true
-    await docRef.update({
-      verified: true,
-      verifiedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
 
     console.log(`[AUTH] Email verification successful for ${cleanEmail}`);
     res.json({ success: true, message: 'Email address successfully verified.' });
@@ -1450,23 +1509,25 @@ app.post('/api/account/send-delete-code', requireAppCheck, rateLimit('account-de
       return res.status(400).json({ error: 'A signed-in customer account is required.' });
     }
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    const code = generateOtpCode();
     await db.collection('account_delete_codes').doc(uid).set({
       uid,
       email,
-      code,
-      used: false,
-      expiresAt: admin.firestore.Timestamp.fromDate(new Date(Date.now() + 15 * 60 * 1000)),
+      purpose: 'account_deletion',
+      codeHash: hashOtpCode(uid, 'account_deletion', code),
+      attemptCount: 0,
+      expiresAt: admin.firestore.Timestamp.fromDate(new Date(Date.now() + OTP_TTL_MS)),
       createdAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
     await sendNoxEmail(
       email,
       `${code} is your NOX account deletion code`,
-      `NOX. Afterhours by The NOX Projects\n\nYour account deletion verification code is ${code}.\n\nThis code expires in 15 minutes. If you did not request account deletion, contact info@noxafterhours.com immediately.\n\nYou've received this email because you requested to delete your NOX. Afterhours customer account.\nTerms & Conditions: ${getSitePageUrl('/terms-of-service')}\nPrivacy Policy: ${getSitePageUrl('/privacy-policy')}`,
+      `NOX. Afterhours by The NOX Projects\n\nYour account deletion verification code is ${code}.\n\nThis code expires in 5 minutes. If you did not request account deletion, contact info@noxafterhours.com immediately.\n\nYou've received this email because you requested to delete your NOX. Afterhours customer account.\nTerms & Conditions: ${getSitePageUrl('/terms-of-service')}\nPrivacy Policy: ${getSitePageUrl('/privacy-policy')}`,
       noxEmailShell('Confirm account deletion', `
         <p style="color:#cfcfcf;font-size:14px;line-height:1.7;margin:0 0 18px;">We received a request to delete your NOX. Afterhours customer account. Enter this code on the account page to confirm the deletion.</p>
         <div style="background:#0b0b0b;border:1px solid #3b1111;text-align:center;padding:24px;margin:24px 0;font-size:34px;font-weight:700;letter-spacing:.28em;color:#fff;">${code}</div>
+        <p style="color:#aaa;font-size:13px;line-height:1.7;margin:0 0 10px;">This one-time code expires in 5 minutes.</p>
         <p style="color:#d99;font-size:13px;line-height:1.7;margin:0;">This action deletes your customer profile and login account. Order records may be retained where required for tax, fraud prevention, chargeback, or legal reasons.</p>
       `, 'you requested to delete your NOX. Afterhours customer account')
     );
@@ -1489,19 +1550,16 @@ app.post('/api/account/delete', requireAppCheck, rateLimit('account-delete', 5, 
     }
 
     const codeRef = db.collection('account_delete_codes').doc(uid);
-    const codeSnap = await codeRef.get();
-    const data = codeSnap.data();
-    if (!codeSnap.exists || !data || data.used || data.code !== code) {
-      return res.status(400).json({ error: 'Invalid account deletion code.' });
-    }
-    if (data.expiresAt?.toDate && data.expiresAt.toDate().getTime() < Date.now()) {
+    const result = await consumeOtp(codeRef, uid, 'account_deletion', code);
+    if (result === 'expired') {
       return res.status(400).json({ error: 'This account deletion code is expired. Request a new one.' });
     }
-
-    await codeRef.update({
-      used: true,
-      usedAt: admin.firestore.FieldValue.serverTimestamp()
-    });
+    if (result === 'locked') {
+      return res.status(429).json({ error: 'Too many incorrect attempts. Request a new code.' });
+    }
+    if (result !== 'valid') {
+      return res.status(400).json({ error: 'Invalid account deletion code.' });
+    }
     await db.collection('customers').doc(uid).delete().catch(() => {});
     await db.collection('customers').doc(email).delete().catch(() => {});
     await admin.auth().deleteUser(uid);
@@ -3065,9 +3123,10 @@ function getCanadianClothingTaxRateAndLabel(stateStr: string, countryStr: string
       return { rate: 0.13, label: 'HST (13%)' };
     case 'NB': case 'NEW BRUNSWICK':
     case 'NL': case 'NEWFOUNDLAND': case 'NEWFOUNDLAND AND LABRADOR':
-    case 'NS': case 'NOVA SCOTIA':
     case 'PE': case 'PEI': case 'PRINCE EDWARD ISLAND':
       return { rate: 0.15, label: 'HST (15%)' };
+    case 'NS': case 'NOVA SCOTIA':
+      return { rate: 0.14, label: 'HST (14%)' };
     case 'AB': case 'ALBERTA':
     case 'BC': case 'BRITISH COLUMBIA':
     case 'SK': case 'SASKATCHEWAN':
@@ -4835,6 +4894,148 @@ if (isProduction) {
   configureProductionFrontend();
 }
 
+const backupStorage = new Storage();
+
+async function getGoogleAccessToken() {
+  const credential = admin.app().options.credential;
+  if (!credential) throw new Error('Firebase Admin credentials are unavailable.');
+  const token = await credential.getAccessToken();
+  return token.access_token;
+}
+
+async function googleApiRequest(url: string, accessToken: string, init: RequestInit = {}) {
+  const response = await fetch(url, {
+    ...init,
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+      ...(init.headers || {})
+    }
+  });
+  const payload = await response.json();
+  if (!response.ok) {
+    throw new Error(payload?.error?.message || `Google API request failed (${response.status}).`);
+  }
+  return payload;
+}
+
+async function waitForGoogleOperation(operationName: string, accessToken: string, timeoutMs = 8 * 60 * 1000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const operation = await googleApiRequest(
+      `https://firestore.googleapis.com/v1/${operationName}`,
+      accessToken
+    );
+    if (operation.done) {
+      if (operation.error) throw new Error(operation.error.message || 'Firestore export failed.');
+      return operation;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10_000));
+  }
+  throw new Error('Firestore export did not complete before the backup timeout.');
+}
+
+async function copyStorageBackup(sourceBucketName: string, backupBucketName: string, prefix: string) {
+  const sourceBucket = backupStorage.bucket(sourceBucketName);
+  const destinationBucket = backupStorage.bucket(backupBucketName);
+  const [files] = await sourceBucket.getFiles();
+  let copied = 0;
+
+  for (let index = 0; index < files.length; index += 20) {
+    const batch = files.slice(index, index + 20);
+    await Promise.all(batch.map(async (file) => {
+      await file.copy(destinationBucket.file(`${prefix}/${file.name}`));
+      copied += 1;
+    }));
+  }
+  return copied;
+}
+
+async function pruneExpiredBackups(backupBucketName: string, retentionDays: number) {
+  const bucket = backupStorage.bucket(backupBucketName);
+  const [manifestFiles] = await bucket.getFiles({ prefix: 'manifests/' });
+  const cutoff = Date.now() - retentionDays * 24 * 60 * 60 * 1000;
+
+  for (const manifestFile of manifestFiles) {
+    const timestamp = manifestFile.name.replace(/^manifests\//, '').replace(/\.json$/, '');
+    const createdAt = Date.parse(timestamp.replace(
+      /^(\d{4}-\d{2}-\d{2}T\d{2})-(\d{2})-(\d{2})-(\d{3})Z$/,
+      '$1:$2:$3.$4Z'
+    ));
+    if (!Number.isFinite(createdAt) || createdAt >= cutoff) continue;
+
+    const [contents] = await manifestFile.download();
+    const manifest = JSON.parse(contents.toString('utf8'));
+    const prefixes = [
+      String(manifest?.storage?.prefix || ''),
+      String(manifest?.firestore?.objectPrefix || '')
+    ].filter(Boolean);
+    for (const prefix of prefixes) {
+      await bucket.deleteFiles({ prefix, force: true });
+    }
+    await manifestFile.delete({ ignoreNotFound: true });
+  }
+}
+
+async function runFirebaseBackup() {
+  const projectId = String(firebaseProjectId || '').trim();
+  const databaseId = String(firebaseFirestoreDatabaseId || '(default)').trim();
+  const sourceBucketName = String(
+    process.env.FIREBASE_STORAGE_SOURCE_BUCKET || admin.app().options.storageBucket || ''
+  ).replace(/^gs:\/\//, '').trim();
+  const backupBucketName = String(process.env.FIREBASE_BACKUP_BUCKET || '').replace(/^gs:\/\//, '').trim();
+  const retentionDays = Math.max(1, Number(process.env.FIREBASE_BACKUP_RETENTION_DAYS || 30));
+
+  if (!projectId || !sourceBucketName || !backupBucketName) {
+    throw new Error('FIREBASE_PROJECT_ID, FIREBASE_STORAGE_SOURCE_BUCKET, and FIREBASE_BACKUP_BUCKET are required.');
+  }
+  if (sourceBucketName === backupBucketName) {
+    throw new Error('The backup bucket must be different from the production Storage bucket.');
+  }
+
+  const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const firestoreObjectPrefix = `firestore/${timestamp}`;
+  const storagePrefix = `storage/${timestamp}`;
+  const accessToken = await getGoogleAccessToken();
+  const exportOperation = await googleApiRequest(
+    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/${encodeURIComponent(databaseId)}:exportDocuments`,
+    accessToken,
+    {
+      method: 'POST',
+      body: JSON.stringify({ outputUriPrefix: `gs://${backupBucketName}/${firestoreObjectPrefix}` })
+    }
+  );
+
+  const [, storageObjectCount] = await Promise.all([
+    waitForGoogleOperation(exportOperation.name, accessToken),
+    copyStorageBackup(sourceBucketName, backupBucketName, storagePrefix)
+  ]);
+
+  const manifest = {
+    version: 1,
+    createdAt: new Date().toISOString(),
+    projectId,
+    databaseId,
+    firestore: {
+      outputUriPrefix: `gs://${backupBucketName}/${firestoreObjectPrefix}`,
+      objectPrefix: firestoreObjectPrefix,
+      operationName: exportOperation.name,
+      completed: true
+    },
+    storage: {
+      sourceBucket: sourceBucketName,
+      prefix: storagePrefix,
+      objectCount: storageObjectCount
+    }
+  };
+  await backupStorage
+    .bucket(backupBucketName)
+    .file(`manifests/${timestamp}.json`)
+    .save(JSON.stringify(manifest, null, 2), { contentType: 'application/json' });
+  await pruneExpiredBackups(backupBucketName, retentionDays);
+  console.log('Firebase backup completed.', { timestamp, storageObjectCount });
+}
+
 // Start core fullstack engine
 async function startServer() {
   // Vite Integration for Hot Middleware support during development mode
@@ -4885,6 +5086,16 @@ export const onCustomerDeleted = onDocumentDeleted({
   }
 
   await deleteCustomerAccountCompletely(target);
+});
+
+export const scheduledFirebaseBackup = onSchedule({
+  schedule: 'every day 03:00',
+  timeZone: 'America/Edmonton',
+  timeoutSeconds: 540,
+  memory: '512MiB',
+  maxInstances: 1
+}, async () => {
+  await runFirebaseBackup();
 });
 
 // Only skip the HTTP listener inside managed Firebase/Cloud Run functions.
