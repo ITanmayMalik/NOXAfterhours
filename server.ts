@@ -4787,25 +4787,7 @@ function renderSeoHtml(template: string, page: SeoPage): string {
       ? `<script type="application/ld+json">${JSON.stringify(page.structuredData).replace(/</g, '\\u003c')}</script>`
       : ''
   ].join('\n    ');
-  const crawlableContent = `<main data-server-rendered-seo="true">
-    <h1>${htmlEscape(page.heading || page.title)}</h1>
-    ${page.body ? `<p>${htmlEscape(page.body)}</p>` : ''}
-    <nav aria-label="NOX AFTERHOURS site links">
-      <a href="/shop">Shop Calgary streetwear</a>
-      <a href="/collections">Explore NOX clothing collections</a>
-      <a href="/sale">Shop NOX sale</a>
-      <a href="/category/hoodies">Shop NOX hoodies</a>
-      <a href="/category/t-shirts">Shop NOX T-shirts</a>
-      <a href="/category/pants">Shop NOX pants</a>
-      <a href="/category/activewear">Shop NOX activewear</a>
-      <a href="/category/accessories">Shop NOX accessories</a>
-      <a href="/gift-cards">Buy NOX gift cards</a>
-      <a href="/faq">Streetwear shopping FAQ</a>
-      <a href="/shipping-policy">Canadian shipping information</a>
-      <a href="/refund-policy">Returns and refunds</a>
-      <a href="/contact">Contact The NOX Projects</a>
-    </nav>
-  </main>`;
+  const crawlableContent = `<main data-server-rendered-seo="true"><h1>${htmlEscape(page.heading || page.title)}</h1>${page.body ? `<p>${htmlEscape(page.body)}</p>` : ''}<p><a href="/shop">Shop NOX AFTERHOURS</a> · <a href="/collections">Collections</a> · <a href="/contact">Contact</a></p></main>`;
 
   return template
     .replace(/<title>[\s\S]*?<\/title>/i, `<title>${htmlEscape(page.title)}</title>`)

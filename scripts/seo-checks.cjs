@@ -45,15 +45,6 @@ const checks = [
     /if \(activeMode\)[\s\S]*?<urlset[^>]*>\s*<\/urlset>/.test(server) &&
       !/const ecommerceSitemapUrls = \[[\s\S]*?\/waitlist[\s\S]*?const fallbackCategorySlugs/.test(server),
     'Temporary mode routes must not be indexed.'
-  ],
-  [
-    'Public pages expose descriptive internal links',
-    /aria-label="Explore NOX AFTERHOURS"/.test(storefront) &&
-      /Shop Calgary streetwear/.test(storefront) &&
-      /Contact NOX Projects/.test(storefront) &&
-      /aria-label="NOX AFTERHOURS site links"/.test(server) &&
-      /href="\/category\/hoodies"/.test(server),
-    'Public pages need crawlable links to commerce, category, support, and brand pages.'
   ]
 ];
 

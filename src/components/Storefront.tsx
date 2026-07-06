@@ -3701,46 +3701,6 @@ export default function Storefront() {
         )}
       </main>
 
-      <nav aria-label="Explore NOX AFTERHOURS" className="border-t border-white/10 bg-[#050505] px-6 py-8 sm:px-10 lg:px-14">
-        <div className="mx-auto grid max-w-[1500px] gap-7 md:grid-cols-3">
-          <div className="space-y-3">
-            <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-white/45">Explore Streetwear</h2>
-            <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/70">
-              <a href="/shop" onClick={(e) => { e.preventDefault(); setView('shop'); }} className="hover:text-white">Shop Calgary streetwear</a>
-              <a href="/collections" onClick={(e) => { e.preventDefault(); setView('collections'); }} className="hover:text-white">Explore clothing collections</a>
-              <a href="/sale" onClick={(e) => { e.preventDefault(); setView('shop-sale'); }} className="hover:text-white">Shop streetwear sale</a>
-              <a href="/gift-cards" onClick={(e) => { e.preventDefault(); setView('gift-cards'); }} className="hover:text-white">Buy NOX gift cards</a>
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-white/45">Shop Categories</h2>
-            <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/70">
-              {(activeCategories.length > 0 ? activeCategories : BOOTSTRAP_CATEGORIES).map(category => (
-                <a
-                  key={`interlink-${category.id || category.slug}`}
-                  href={`/category/${category.slug}`}
-                  onClick={(e) => { e.preventDefault(); setView(`category-${category.slug}`); }}
-                  className="hover:text-white"
-                >
-                  Shop NOX {category.name}
-                </a>
-              ))}
-            </div>
-          </div>
-
-          <div className="space-y-3">
-            <h2 className="font-mono text-[10px] font-bold uppercase tracking-[0.3em] text-white/45">Help & Brand</h2>
-            <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-white/70">
-              <a href="/faq" onClick={(e) => { e.preventDefault(); setView('faq'); }} className="hover:text-white">Streetwear shopping FAQ</a>
-              <a href="/shipping-policy" onClick={(e) => { e.preventDefault(); setView('shipping-policy'); }} className="hover:text-white">Canadian shipping information</a>
-              <a href="/refund-policy" onClick={(e) => { e.preventDefault(); setView('refund-policy'); }} className="hover:text-white">Returns and refunds</a>
-              <a href="/contact" onClick={(e) => { e.preventDefault(); setView('contact'); }} className="hover:text-white">Contact NOX Projects</a>
-            </div>
-          </div>
-        </div>
-      </nav>
-
       {/* FOOTER COVENANT */}
       <footer id="brand-core-footer" className="border-t border-white/10 bg-black relative z-20 text-left font-sans">
         <div className="grid grid-cols-1 lg:grid-cols-[1.45fr_1fr] border-b border-white/10">
