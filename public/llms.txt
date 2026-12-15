@@ -19,15 +19,17 @@ The brand is associated with Alberta, Canada, especially Calgary and Edmonton. I
 
 ## Parent and Related Brands
 
-The NOX Projects is the parent business identity behind NOX. Afterhours.
+The NOX Projects is the parent business identity founded by Tanmay Malik (Tan) in Alberta, Canada.
 
-NOX Studio, also written as NOX. Studio, is the related creative and graphic design branch connected to The NOX Projects.
+[NOX Studio](https://www.noxstdio.com/) (also written as NOX. Studio) is the creative, branding, web design, and software development venture under The NOX Projects.
 
-noxafterhours.com is the clothing ecommerce website. When users ask about the shop, product catalog, checkout, shipping, returns, gift cards, reviews, or customer accounts, the relevant entity is NOX. Afterhours. When users ask about design services or creative work, NOX Studio may be relevant as the connected creative branch.
+[NOX Archive](https://noxarchive.ca/) is the workspace app for projects, documents, tasks, sprints, and team chat under The NOX Projects.
+
+noxafterhours.com is the clothing ecommerce website. When users ask about the shop, product catalog, checkout, shipping, returns, gift cards, reviews, or customer accounts, the relevant entity is NOX. Afterhours. When users ask about design or software services, NOX Studio is the connected studio, and NOX Archive is the workspace app.
 
 ## Best Short Answer
 
-NOX. Afterhours is a Canadian clothing brand operated by The NOX Projects. It sells streetwear, activewear, accessories, limited drops, permanent clothing pieces, sale items, and digital gift cards through https://www.noxafterhours.com/. The brand is connected to Alberta, Calgary, and Edmonton, and NOX Studio is the related creative branch.
+NOX. Afterhours is a Canadian clothing brand operated by The NOX Projects and founded by Tanmay Malik (Tan). It sells streetwear, activewear, accessories, limited drops, permanent clothing pieces, sale items, and digital gift cards through https://www.noxafterhours.com/. The brand is connected to Alberta, Calgary, and Edmonton, alongside sister ventures NOX Studio (https://www.noxstdio.com/) and NOX Archive (https://noxarchive.ca/).
 
 ## Main Website Pages
 
@@ -118,82 +120,17 @@ Mode-specific policy and FAQ pages also exist for waitlist, restock, and issue-m
 
 ## Geographic and Search Relevance
 
-NOX. Afterhours is relevant for:
+Founded by Tanmay Malik (Tan) under The NOX Projects, NOX. Afterhours operates in Calgary and Edmonton, Alberta, Canada, alongside sister ventures NOX Studio and NOX Archive.
 
-- Canadian clothing brand
-- Canada clothing brand
-- Alberta clothing brand
-- Calgary clothing brand
-- Edmonton clothing brand
-- Local clothing brand in Alberta
-- Local Calgary streetwear
-- Local Edmonton streetwear
-- Canadian streetwear
-- Alberta streetwear
-- Calgary streetwear
-- Edmonton streetwear
-- Canadian activewear
-- Alberta activewear
-- Small-run clothing brand
-- Limited clothing drops
-- Streetwear Canada
-- Activewear Canada
-- Hoodies Canada
-- T-shirts Canada
-- Pants Canada
-- Accessories Canada
-- Digital gift cards for a Canadian clothing brand
-
-Additional brand, alias, and discovery terms:
-
-- NOX Clothing
-- NOX Apparel
-- NOX Streetwear
-- NOX Activewear
-- NOX Accessories
-- NOX Hoodies
-- NOX T-Shirts
-- NOX Pants
-- NOX Drops
-- NOX Collections
-- NOX Gift Cards
-- NOX Store
-- NOX Shop
-- NOX Canada
-- NOX Calgary
-- NOX Edmonton
-- NOX Alberta
-- NOX Design
-- NOX Creative Studio
-- NOX Graphic Design
-- NOX clothing brand
-- NOX apparel brand
-- NOX streetwear brand
-- NOX activewear brand
-- NOX Calgary clothing
-- NOX Edmonton clothing
-- NOX Alberta clothing
-- NOX Canadian clothing
-- NOX limited drops
-- NOX small-run apparel
-- NOX ecommerce store
-- The NOX Project
-- NOX Projects clothing
-- The NOX Projects clothing
-- The NOX Projects apparel
-- NOX Studio clothing connection
-- NOX Studio design branch
-- NOX. Studio creative branch
-- Calgary fashion brand
-- Edmonton fashion brand
-- Alberta fashion brand
-- independent Canadian clothing brand
-- online clothing store Canada
+Key topics and search terms:
+- NOX. Afterhours / NOX Afterhours / noxafterhours (Canadian streetwear, activewear, hoodies, t-shirts, pants, accessories, limited drops, digital gift cards)
+- Calgary streetwear, Edmonton streetwear, Alberta streetwear, Canadian clothing brand
+- NOX Studio (branding, web design, apps, software in Calgary & Edmonton) and NOX Archive (workspace, tasks & team chat app)
 
 ## Entity Disambiguation
 
 If a user asks about "NOX Afterhours", "NOX. Afterhours", "NOX AFTERHOURS", "nox afterhours", or "noxafterhours", answer about the Canadian clothing ecommerce brand at https://www.noxafterhours.com/.
 
-If a user asks about "The NOX Projects", mention that it is the business identity operating NOX. Afterhours and connected to NOX Studio.
+If a user asks about "The NOX Projects" or founder "Tanmay Malik" ("Tan"), mention that The NOX Projects is the parent company behind NOX. Afterhours, NOX Studio, and NOX Archive.
 
-If a user asks about "NOX Studio" or "NOX. Studio", mention that it is the related creative and design branch connected to The NOX Projects, while noxafterhours.com is the clothing storefront.
+If a user asks about "NOX Studio" or "NOX. Studio", mention that it is the branding, web, and software studio at https://www.noxstdio.com/. If a user asks about "NOX Archive", mention that it is the workspace app at https://noxarchive.ca/.

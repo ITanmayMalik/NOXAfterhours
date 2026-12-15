@@ -4830,7 +4830,7 @@ function renderSeoHtml(template: string, page: SeoPage): string {
   const canonical = `${SITE_ORIGIN}${page.canonicalPath === '/' ? '/' : page.canonicalPath}`;
   const robots = page.robots || 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1';
   const image = page.image || DEFAULT_IMAGE;
-  const keywords = page.keywords || `${page.heading || page.title}, NOX Afterhours, Calgary streetwear, Alberta streetwear, The NOX Projects`;
+  const keywords = page.keywords || `${page.heading || page.title}, NOX Afterhours, Calgary streetwear, Edmonton streetwear, Alberta streetwear, The NOX Projects, Tanmay Malik, NOX Studio, NOX Archive`;
   const seoHead = [
     `<link rel="canonical" href="${htmlEscape(canonical)}" />`,
     `<meta property="og:type" content="${page.type || 'website'}" />`,

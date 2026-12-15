@@ -19,8 +19,8 @@
     <title>NOX AFTERHOURS | Calgary Streetwear</title>
     <meta name="title" content="NOX AFTERHOURS | Calgary Streetwear" />
     <meta name="description" content="NOX AFTERHOURS is an independent Calgary streetwear and activewear brand from The NOX Projects. Shop limited Alberta clothing drops." />
-    <meta name="keywords" content="NOX Afterhours, NOX. Afterhours, The NOX Projects, Calgary streetwear, Alberta streetwear, Canadian clothing brand" />
-    <meta name="author" content="The NOX Projects" />
+    <meta name="keywords" content="NOX Afterhours, NOX. Afterhours, NOX Afterhours Calgary, Calgary streetwear, Edmonton streetwear, Alberta streetwear, Canadian clothing brand, luxury streetwear Canada, Calgary activewear, Alberta clothing drops, hoodies, t-shirts, pants, nightlife fashion, The NOX Projects, NOX Projects, Tanmay Malik, Tan Malik, NOX Studio, NOX Archive, Calgary, Edmonton, Alberta, Canada" />
+    <meta name="author" content="Tanmay Malik, The NOX Projects" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -40,37 +40,72 @@
     <!-- Structured Data -->
     <script type="application/ld+json">
     {
-      "@context": "http://schema.org",
-      "@type": "OnlineStore",
-      "name": "NOX AFTERHOURS",
-      "alternateName": ["NOX. Afterhours", "NOX Afterhours", "NOX AFTERHOURS", "noxafterhours", "nox afterhours", "NOX After Hours", "NOX STUDIO", "NOX. Studio", "NOX Studio", "The NOX Projects", "NOX Projects", "The NOX Project", "NOX CLOTHING", "NOX Clothing", "NOX Apparel", "NOX STREETWEAR", "NOX ACTIVE WEAR", "NOX Activewear", "NOX Accessories", "NOX Hoodies", "NOX T-Shirts", "NOX Pants", "NOX Drops", "NOX Collections", "NOX Gift Cards", "NOX Store", "NOX Shop", "NOX Canada", "NOX Calgary", "NOX Edmonton", "NOX Alberta", "NOX Design", "NOX Creative Studio", "NOX Graphic Design", "the nox projects"],
-      "url": "https://www.noxafterhours.com/",
-      "logo": "https://www.noxafterhours.com/og-image.jpg",
-      "description": "NOX. Afterhours is a Canadian clothing, streetwear, and activewear brand based in Calgary and Edmonton, Alberta. It is operated by The NOX Projects and connected to the NOX. Studio creative branch.",
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Calgary",
-        "addressRegion": "Alberta",
-        "addressCountry": "Canada"
-      },
-      "email": "info@noxafterhours.com",
-      "sameAs": []
-    }
-    </script>
-    <script type="application/ld+json">
-    {
       "@context": "https://schema.org",
-      "@type": "Organization",
-      "name": "The NOX Projects",
-      "alternateName": ["NOX. Afterhours", "NOX Afterhours", "NOX AFTERHOURS", "noxafterhours", "NOX Clothing", "NOX Apparel", "NOX Streetwear", "NOX Activewear", "NOX. Studio", "NOX Studio", "NOX Design", "NOX Creative Studio"],
-      "url": "https://www.noxafterhours.com/",
-      "logo": "https://www.noxafterhours.com/favicon-192.png",
-      "email": "info@noxafterhours.com",
-      "brand": [
-        { "@type": "Brand", "name": "NOX. Afterhours", "description": "Canadian streetwear, activewear, clothing, and accessories from Alberta." },
-        { "@type": "Brand", "name": "NOX. Studio", "description": "Creative and graphic design branch of The NOX Projects." }
-      ],
-      "areaServed": ["Calgary", "Edmonton", "Alberta", "Canada"]
+      "@graph": [
+        {
+          "@type": "Person",
+          "@id": "https://thenoxprojects.com/#founder",
+          "name": "Tanmay Malik",
+          "alternateName": ["Tan Malik", "Tan"],
+          "url": "https://thenoxprojects.com/about/",
+          "sameAs": [
+            "https://www.linkedin.com/in/tanmaymalik/",
+            "https://www.instagram.com/i_tanmaymalik/",
+            "https://github.com/ITanmayMalik"
+          ]
+        },
+        {
+          "@type": "Organization",
+          "@id": "https://thenoxprojects.com/#organization",
+          "name": "The NOX Projects",
+          "alternateName": ["NOX Projects", "NOX"],
+          "url": "https://thenoxprojects.com/",
+          "logo": "https://www.noxafterhours.com/favicon-192.png",
+          "founder": { "@id": "https://thenoxprojects.com/#founder" },
+          "email": "info@noxafterhours.com",
+          "areaServed": ["Calgary", "Edmonton", "Alberta", "Canada"],
+          "subOrganization": [
+            {
+              "@type": "Organization",
+              "@id": "https://www.noxafterhours.com/#organization",
+              "name": "NOX Afterhours",
+              "url": "https://www.noxafterhours.com/"
+            },
+            {
+              "@type": "Organization",
+              "@id": "https://www.noxstdio.com/#studio",
+              "name": "NOX Studio",
+              "url": "https://www.noxstdio.com/"
+            },
+            {
+              "@type": "Organization",
+              "@id": "https://noxarchive.ca/#organization",
+              "name": "NOX Archive",
+              "url": "https://noxarchive.ca/"
+            }
+          ]
+        },
+        {
+          "@type": "OnlineStore",
+          "@id": "https://www.noxafterhours.com/#store",
+          "name": "NOX AFTERHOURS",
+          "alternateName": ["NOX. Afterhours", "NOX Afterhours", "NOX After Hours"],
+          "url": "https://www.noxafterhours.com/",
+          "logo": "https://www.noxafterhours.com/og-image.jpg",
+          "description": "NOX. Afterhours is an independent Canadian clothing, streetwear, and activewear brand based in Calgary and Edmonton, Alberta. Operated by The NOX Projects and founded by Tanmay Malik.",
+          "founder": { "@id": "https://thenoxprojects.com/#founder" },
+          "parentOrganization": { "@id": "https://thenoxprojects.com/#organization" },
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Calgary",
+            "addressRegion": "AB",
+            "addressCountry": "CA"
+          },
+          "areaServed": ["Calgary", "Edmonton", "Alberta", "Canada"],
+          "email": "info@noxafterhours.com",
+          "sameAs": ["https://www.instagram.com/noxafterhour/"]
+        }
+      ]
     }
     </script>
   </head>
