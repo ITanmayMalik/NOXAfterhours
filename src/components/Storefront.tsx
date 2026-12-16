@@ -1074,6 +1074,16 @@ export default function Storefront() {
     let unsubCollections: (() => void) | undefined;
     let unsubFaqs: (() => void) | undefined;
 
+    // A local preview may have no reachable Firebase database. Render the
+    // existing storefront and bootstrap content instead of waiting forever.
+    const isLocalPreview = (import.meta as any).env.DEV &&
+      ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+    const previewFallback = isLocalPreview ? window.setTimeout(() => {
+      setCategories(current => current.length ? current : BOOTSTRAP_CATEGORIES);
+      setFaqs(current => current.length ? current : DEFAULT_FAQS);
+      setLoading(false);
+    }, 3000) : undefined;
+
     unsubProducts = onSnapshot(query(collection(db, 'products'), where('status', '==', 'active')), (snap) => {
       const list: Product[] = [];
       snap.forEach(d => list.push({ id: d.id, ...d.data() } as Product));
@@ -1110,6 +1120,7 @@ export default function Storefront() {
     });
 
     return () => {
+      if (previewFallback !== undefined) window.clearTimeout(previewFallback);
       unsubProducts?.();
       unsubCategories?.();
       unsubCollections?.();

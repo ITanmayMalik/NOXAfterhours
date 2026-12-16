@@ -117,6 +117,9 @@ const firebaseFirestoreDatabaseId =
   process.env.VITE_FIREBASE_FIRESTORE_DATABASE_ID ||
   firebaseConfig.firestoreDatabaseId;
 
+const firebaseAuthOrigin = `https://${process.env.VITE_FIREBASE_AUTH_DOMAIN || firebaseConfig.authDomain || `${firebaseProjectId}.firebaseapp.com`}`;
+const firebaseStorageBucket = process.env.VITE_FIREBASE_STORAGE_BUCKET || firebaseConfig.storageBucket;
+
 function parseFirebaseServiceAccount() {
   const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT;
   const rawBase64 = process.env.FIREBASE_SERVICE_ACCOUNT_BASE64;
@@ -154,14 +157,19 @@ try {
     const serviceAccount = parseFirebaseServiceAccount();
 
     if (serviceAccount) {
+      if (firebaseProjectId && serviceAccount.project_id && serviceAccount.project_id !== firebaseProjectId) {
+        throw new Error('Firebase service-account project does not match the configured Firebase project. Replace the old credentials before starting the server.');
+      }
       admin.initializeApp({
         credential: admin.credential.cert(serviceAccount),
-        projectId: serviceAccount.project_id || firebaseProjectId
+        projectId: firebaseProjectId || serviceAccount.project_id,
+        storageBucket: firebaseStorageBucket
       });
       console.log('Firebase Admin initialized with service account.');
     } else {
       admin.initializeApp({
-        projectId: firebaseProjectId
+        projectId: firebaseProjectId,
+        storageBucket: firebaseStorageBucket
       });
       console.log('Firebase Admin initialized with default credentials.');
     }
@@ -326,20 +334,26 @@ const staticAssetOptions = {
 };
 
 app.use((req, res, next) => {
+  // React Refresh injects a startup script in development. Permit it only for
+  // direct loopback requests; deployed and remotely accessed pages stay strict.
+  const isLocalDevelopment = !isProduction &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(req.hostname) &&
+    ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress || '') &&
+    !req.headers['x-forwarded-for'];
   const contentSecurityPolicy = [
     "default-src 'self'",
     "base-uri 'self'",
     "object-src 'none'",
-    "script-src 'self' https://js.stripe.com https://m.stripe.network https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://www.gstatic.com https://maps.googleapis.com https://maps.gstatic.com https://us.i.posthog.com https://us-assets.i.posthog.com",
+    `script-src 'self'${isLocalDevelopment ? " 'unsafe-inline'" : ''} https://js.stripe.com https://m.stripe.network https://www.googletagmanager.com https://www.google-analytics.com https://apis.google.com https://www.gstatic.com https://maps.googleapis.com https://maps.gstatic.com https://us.i.posthog.com https://us-assets.i.posthog.com`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://db.onlinewebfonts.com",
     "font-src 'self' https://fonts.gstatic.com https://db.onlinewebfonts.com data:",
     "img-src 'self' data: blob: https:",
     "media-src 'self' https:",
-    "connect-src 'self' https://noxafterhours.com https://www.noxafterhours.com https://admin.noxafterhours.com https://api.stripe.com https://r.stripe.com https://m.stripe.network https://firestore.googleapis.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://maps.googleapis.com https://firebasestorage.googleapis.com https://us.i.posthog.com https://us-assets.i.posthog.com https://www.google-analytics.com https://region1.google-analytics.com",
-    "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://m.stripe.network https://noxprojects.firebaseapp.com https://accounts.google.com",
+    `connect-src 'self'${isLocalDevelopment ? ' ws://127.0.0.1:* ws://localhost:*' : ''} https://noxafterhours.com https://www.noxafterhours.com https://admin.noxafterhours.com https://api.stripe.com https://r.stripe.com https://m.stripe.network https://firestore.googleapis.com https://firebase.googleapis.com https://firebaseinstallations.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://maps.googleapis.com https://firebasestorage.googleapis.com https://us.i.posthog.com https://us-assets.i.posthog.com https://www.google-analytics.com https://region1.google-analytics.com`,
+    `frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://m.stripe.network ${firebaseAuthOrigin} https://accounts.google.com`,
     "form-action 'self' https://checkout.stripe.com",
     "frame-ancestors 'none'",
-    "upgrade-insecure-requests"
+    ...(isLocalDevelopment ? [] : ["upgrade-insecure-requests"])
   ].join('; ');
 
   res.header('Content-Security-Policy', contentSecurityPolicy);

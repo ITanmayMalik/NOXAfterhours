@@ -1,7 +1,8 @@
 {
   "firestore": {
-    "database": "ai-studio-513aae5b-8ef3-40e7-9dc8-611a199f487f",
-    "rules": "firestore.rules"
+    "database": "(default)",
+    "rules": "firestore.rules",
+    "location": "us-west1"
   },
   "storage": {
     "rules": "storage.rules"
@@ -40,6 +41,22 @@
     "firestore": {
       "host": "127.0.0.1",
       "port": 8085
+    }
+  },
+  "auth": {
+    "providers": {
+      "emailPassword": true,
+      "googleSignIn": {
+        "oAuthBrandDisplayName": "NOX Afterhours",
+        "supportEmail": "tanmaymalik.ml@gmail.com",
+        "authorizedRedirectUris": [
+          "https://noxafterhoursdb.firebaseapp.com/__/auth/handler",
+          "https://noxafterhours.com",
+          "https://www.noxafterhours.com",
+          "https://admin.noxafterhours.com",
+          "http://localhost"
+        ]
+      }
     }
   }
 }
