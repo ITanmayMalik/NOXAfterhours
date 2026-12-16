@@ -242,3 +242,6 @@
   }
 }
 
+
+/* The root size grows with the screen, and everything measured in rem follows it. */
+:root { font-size: clamp(100%, .42vw + .66rem, 150%); }

@@ -1750,7 +1750,7 @@ export default function Storefront() {
           <div className="space-y-16 lg:space-y-20 2xl:space-y-24">
             
             {/* HERO HERO CONTAINER */}
-            <section className="relative min-h-[680px] h-[86vh] 2xl:h-[95vh] w-full flex items-center justify-center overflow-hidden px-4 sm:px-6 text-center border-b border-white/5">
+            <section className="relative min-h-[30rem] h-[calc(100svh-5.3rem)] w-full flex items-center justify-center overflow-hidden px-4 sm:px-6 text-center border-b border-white/5">
               <motion.div
                 style={{ y: heroBackdropY, scale: heroBackdropScale }}
                 className="absolute inset-0 z-0 w-full h-full pointer-events-none select-none bg-black will-change-transform"

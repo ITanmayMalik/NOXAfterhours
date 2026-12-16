@@ -85,7 +85,7 @@ function PageHeadingSkeleton({ wide = false }: { wide?: boolean }) {
 export function HomePageSkeleton() {
   return (
     <div aria-hidden="true">
-      <section className="relative flex min-h-[680px] h-[86vh] items-center justify-center overflow-hidden border-b border-white/5 px-6">
+      <section className="relative flex min-h-[30rem] h-[calc(100svh-5.3rem)] items-center justify-center overflow-hidden border-b border-white/5 px-6">
         <SkeletonBlock className="absolute inset-0 rounded-none bg-white/[0.035]" />
         <div className="relative w-full max-w-3xl space-y-6 text-center">
           <SkeletonBlock className="mx-auto h-3 w-40" />
