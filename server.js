@@ -6,4 +6,8 @@ if (!fs.existsSync('./dist/server.cjs')) {
   execSync('npm run build', { stdio: 'inherit' });
 }
 
-await import('./dist/server.cjs');
+// No top-level await: Hostinger loads this file with require(), which rejects it.
+import('./dist/server.cjs').catch((err) => {
+  console.error('Server failed to start:', err);
+  process.exit(1);
+});
