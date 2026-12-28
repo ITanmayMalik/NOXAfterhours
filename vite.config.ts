@@ -6,6 +6,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // All browsers in Vite's default target support native destructuring.
+    esbuild: { supported: { destructuring: true } },
     plugins: [react(), tailwindcss()],
     css: { postcss: { plugins: [fluidUnits()] } },
     resolve: {
